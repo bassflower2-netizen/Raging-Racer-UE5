@@ -106,3 +106,32 @@ try {
 } finally {
     if (Test-Path -LiteralPath $SummaryTemp) { Remove-Item -LiteralPath $SummaryTemp -Recurse -Force }
 }
+
+
+. (Join-Path $Tools 'Assert-AutomationReport.ps1')
+$Required = @('RagingRacer.UI.DemoMenuState','RagingRacer.UI.RaceResults')
+$Good = @{ tests = @(
+    @{ fullTestPath = $Required[0]; state = 'Success' },
+    @{ fullTestPath = $Required[1]; state = 'Success' },
+    @{ fullTestPath = 'Other.Test'; state = 'Fail' }
+) }
+if ((Assert-RRAutomationReport -Result $Good -ReportPath 'mock.json' -RequiredPaths $Required) -ne 2) {
+    throw 'Expected two successful RagingRacer tests'
+}
+$Cases = @(
+    @{ Report = @{ tests = @() }; Expected = '*No RagingRacer tests*' },
+    @{ Report = @{ tests = @(@{fullTestPath=$Required[0];state='Success'}) }; Expected = '*Required demo tests missing*' },
+    @{ Report = @{ tests = @(@{fullTestPath=$Required[0];state='InProcess'}) }; Expected = '*did not succeed*' },
+    @{ Report = @{ tests = @(@{fullTestPath=$Required[0];state='Fail'}) }; Expected = '*did not succeed*' }
+)
+foreach ($Case in $Cases) {
+    $Rejected = $false
+    try {
+        Assert-RRAutomationReport -Result $Case.Report -ReportPath 'mock.json' -RequiredPaths $Required | Out-Null
+    } catch {
+        if ($_.Exception.Message -notlike $Case.Expected) { throw }
+        $Rejected = $true
+    }
+    if (-not $Rejected) { throw 'Invalid or incomplete automation report accepted' }
+}
+Write-Host 'PASS: automation report success, missing tests, failure and unfinished-test rejection'
