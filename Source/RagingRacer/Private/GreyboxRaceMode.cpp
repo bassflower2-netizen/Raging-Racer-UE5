@@ -291,7 +291,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
             Objects.AddObjectTypesToQuery(ECC_Pawn);
             const FVector Start = Rival->GetActorLocation();
-            RivalBrains[I].SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start);
+            RivalBrains[I].SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
             const bool bRecoveringRoute=RivalBrains[I].IsRouteRecovering();
             const auto Probe = [&](double Angle)
             {

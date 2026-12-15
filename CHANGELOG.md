@@ -404,3 +404,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.115
 - Source CI 0.0.114 passed (49594001577). Added checkpoint-aware rival navigation, missed-gate approach recovery, wrong-leg corner routing, tactical suppression and bounded recovery speed. Authored route regression. UE execution pending.
+
+## 0.0.116
+- Source CI 0.0.115 passed (49594658467). Added polyline lookahead, clearance-checked corner targets and missed-gate approach hysteresis. Authored regression across all twelve greybox courses. No engine execution.

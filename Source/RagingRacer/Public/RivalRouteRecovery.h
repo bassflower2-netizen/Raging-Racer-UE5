@@ -1,5 +1,6 @@
 #pragma once
 #include "GreyboxCourse.h"
+#include "TrackCenterline.h"
 namespace RagingRacer
 {
     // Choose a reachable centreline waypoint on the rectangular ring.
@@ -9,7 +10,7 @@ namespace RagingRacer
         FVector Point=FVector::ZeroVector;
         bool bRecovering=false;
     };
-    inline FRivalRouteTarget ResolveRivalRoute(const FGreyboxCourse& C,int32 NextGate,const FVector& Position,double Lane)
+    inline FRivalRouteTarget ResolveRivalRoute(const FGreyboxCourse& C,int32 NextGate,const FVector& Position,double Lane,double Speed=0,bool bWasRecovering=false)
     {
         if(NextGate<0||NextGate>=4||Position.ContainsNaN()) return {Position,true};
         const auto Gate=C.Gates()[NextGate];
@@ -37,16 +38,18 @@ namespace RagingRacer
         if(FVector::DistSquared2D(Position,Starts[NextGate]+GD*GT)<=Best+1) Leg=NextGate;
         if(Leg==NextGate)
         {
-            if(Signed>=0) return {Before,true};
+            if(Signed>=0||(bWasRecovering&&Signed>-400)) return {Before,true};
             if(Cross>500) return {Before,true};
             // Drive through rather than stop on the gate plane.
             return {After+Right*FMath::Clamp(Lane,-200.0,200.0),false};
         }
         // The leg immediately preceding the required gate is normal route progress.
-        if((Leg+1)%4==NextGate) return {Corners[Leg],false};
+        if((Leg+1)%4==NextGate) return {SafeCornerAim(C,Position,Corners[Leg],After,Speed),false};
         // Otherwise return along the shortest ring direction toward the required leg.
         const int32 Forward=(NextGate-Leg+4)%4;
-        const FVector Target=Forward<=2?Corners[Leg]:Starts[Leg];
+        const FVector Corner=Forward<=2?Corners[Leg]:Starts[Leg];
+        const FVector Beyond=Forward<=2?Corners[(Leg+1)%4]:Starts[(Leg+3)%4];
+        const FVector Target=SafeCornerAim(C,Position,Corner,Beyond,Speed);
         return {Target,true};
     }
 }

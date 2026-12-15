@@ -47,6 +47,7 @@ namespace RagingRacer
             Passing.Clear(); Defense.Clear();
             StuckSeconds=RecoverySeconds=RecoverySteer=0;
             PickupScanRemaining=0;
+            bRouteRecovering=false;
         }
         bool ShouldScanPickups(double Dt)
         {
@@ -63,9 +64,9 @@ namespace RagingRacer
         const FGreyboxCourse& GetCourse() const {return Course;}
         FRivalDefenseState& GetDefenseState(){return Defense;}
         FRivalPassingState& GetPassingState(){return Passing;}
-        void SynchronizeRoute(int32 NextGate,const FVector& Position)
+        void SynchronizeRoute(int32 NextGate,const FVector& Position,double Speed=0)
         {
-            const auto Route=ResolveRivalRoute(Course,NextGate,Position,Lane);
+            const auto Route=ResolveRivalRoute(Course,NextGate,Position,Lane,Speed,bRouteRecovering);
             bCheckpointRoute=true;
             bRouteRecovering=Route.bRecovering;
             RouteTarget=Route.Point;

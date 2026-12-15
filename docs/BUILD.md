@@ -76,3 +76,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.114: AI full pickup target scans limited to roughly 10 Hz; cached target revalidated every fixed step. Race-owned weak references replace repeated global pickup discovery. Rear probes conditional on stuck/recovery; maneuver state cleared while ineligible. Actual CPU savings and runtime correctness require Unreal profiling/testing.
 
 0.0.115: rivals target the next validated gate using current ring leg, return behind missed gates and suppress optional maneuvers while recovering. Recovery is physical driving, no relocation or checkpoint credit. Corner transitions and recovery success need UE validation.
+
+0.0.116: corner lookahead 400–750 cm, sampled road clearance; missed-gate recovery stays active until 400 cm behind gate. Generic polyline helper is a foundation, not a complete custom track system. Actual driving tests pending.
