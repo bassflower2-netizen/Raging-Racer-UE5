@@ -780,3 +780,10 @@ separate. All four launch/test paths reject this marker even after an
 initial fixture-ready marker and a normal process exit. Source assertions
 check the four script gates. Native compilation and execution remain
 pending; no race balance or new game feature has been added.
+
+Windows script run 45 (49661040140) and source run 390 (49661040246)
+passed, including all four runtime-marker gates. Follow-up review moved
+the terminal-phase guard ahead of pawn validation: a lost player pawn
+now aborts an active race once, instead of logging the same failure on
+every subsequent tick. Normal restart/menu handling remains before this
+guard. This fix has not been run in Unreal.
