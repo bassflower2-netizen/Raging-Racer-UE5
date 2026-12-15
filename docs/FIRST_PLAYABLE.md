@@ -163,3 +163,14 @@ both endpoints are visible, a checkpoint number and direct distance in metres.
 The target advances using the real ordered gate state; consumed pickups are
 not labelled. Verify readability, correct ordering, collection and camera
 changes in the actual UE session. These are provisional visuals, not final art.
+
+The local development HUD now includes a fixed world-aligned minimap (+X up,
++Y right), with a uniform scale derived from the current circuit geometry.
+Defined tracks include their actual road boundaries; legacy development
+tracks use their centreline. The map shows ordered gates, a gold next-gate
+marker, player direction and the same visible rival colors as the race HUD.
+Destroyed or cloaked rivals are not marked. Positions outside the map bounds
+are omitted rather than clamped to misleading locations. Projection regression
+cases cover scale, orientation, bounds and P01/P02/P03 road geometry.
+Verify readability and correct updating while driving and changing cameras.
+The map is a prototype display, not a navigation or collision authority.
