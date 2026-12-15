@@ -832,3 +832,16 @@ retained unchanged. Share the local summary after reviewing paths and
 private information; no automatic upload is performed. Mock regression
 cases cover exit-only failures and diagnostic truncation. Native UE
 build remains pending.
+
+### Native source identity
+
+Windows script run 48 (49664855362) passed after repairing the syntax
+regression from run 47. Editor builds and Windows packages now record a
+SHA-256 fingerprint of relative paths and raw file hashes for the local
+project descriptor, Source and Config directories. ZIP checkouts do not
+need Git. The fingerprint is written before the native command and checked
+again afterward; changed inputs reject the evidence. Saved output is
+excluded. This is a scoped source identity, not proof of a clean build,
+engine identity, generated map identity or identical asset contents.
+Regression tests cover relocation, edits, renames and ignored output.
+Native build and packaging remain unverified.
