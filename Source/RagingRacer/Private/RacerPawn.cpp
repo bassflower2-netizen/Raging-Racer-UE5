@@ -735,6 +735,8 @@ bool ARacerPawn::ApplyRechargePickup()
 double ARacerPawn::GetRaceHealth() const { return Combat->GetLife().GetHealth(); }
 int32 ARacerPawn::GetActionCharges(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetCharges(Slot); }
 double ARacerPawn::GetActionCooldown(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetRemaining(Slot); }
+int32 ARacerPawn::GetActionCapacity(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetCapacity(Slot); }
+double ARacerPawn::GetActionCooldownDuration(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetCooldownDuration(Slot); }
 
 void ARacerPawn::UpdateRespawnCollision()
 {
