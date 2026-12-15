@@ -1,5 +1,6 @@
 #include "GreyboxHUD.h"
 #include "GreyboxHUDLayout.h"
+#include "MinimapProjection.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
 #include "GreyboxPickup.h"
@@ -119,6 +120,73 @@ void AGreyboxHUD::DrawHUD()
             const FLinearColor Color=Repair?FLinearColor(.35f,1,.45f):Ammo?FLinearColor(.25f,.75f,1):FLinearColor(1,.8f,.2f);
             Panel(FLinearColor(0,0,0,.8f),X-27,PY-24,54,18);
             TextAt(Repair?TEXT("FIX"):Ammo?TEXT("AMMO"):TEXT("CR"),Color,X-21,PY-24,Font,.78f);
+        }
+
+        // Stable world-aligned minimap, independently of camera rotation.
+        const auto& Nodes=Mode->GetTrackMapNodes();
+        const auto& Road=Mode->GetTrackMapRoad();
+        const float MapX=static_cast<float>(Layout.Width-260),MapY=92;
+        const FVector2D MapCenter(MapX+124,MapY+125);
+        FMinimapProjection Map;
+        // Fit the outer road as well as the centreline; legacy tracks use nodes.
+        TArray<FVector> Extents=Nodes;
+        if(Mode->HasDefinedTrackMap())
+        {
+            Extents.Append(Road.LeftEdge);
+            Extents.Append(Road.RightEdge);
+        }
+        if(FMinimapProjection::Build(Extents,MapCenter,FVector2D(210,176),Map))
+        {
+            Panel(FLinearColor(0,0,0,.82f),MapX,MapY,248,238);
+            TextAt(TEXT("CIRCUIT MAP"),FLinearColor::White,MapX+12,MapY+10,Font,.9f);
+            TextAt(TEXT("+X"),FLinearColor(.6f,.6f,.6f),MapX+208,MapY+10,Font,.8f);
+            const auto Segment=[&](const FVector& A,const FVector& B,const FLinearColor& Color,float Width)
+            {
+                FVector2D P,Q;
+                if(Map.Project(A,P)&&Map.Project(B,Q))
+                    DrawLine(P.X*Scale,P.Y*Scale,Q.X*Scale,Q.Y*Scale,Color,Width*Scale);
+            };
+            const auto Loop=[&](const TArray<FVector>& Points,const FLinearColor& Color,float Width)
+            {
+                for(int32 I=0;I<Points.Num();++I)
+                    Segment(Points[I],Points[(I+1)%Points.Num()],Color,Width);
+            };
+            Loop(Nodes,FLinearColor(.32f,.36f,.42f),5);
+            if(Mode->HasDefinedTrackMap())
+            {
+                Loop(Road.LeftEdge,FLinearColor(.68f,.70f,.74f),1);
+                Loop(Road.RightEdge,FLinearColor(.68f,.70f,.74f),1);
+            }
+            const auto& MapGates=Mode->GetRaceGates();
+            for(int32 I=0;I<MapGates.Num();++I)
+            {
+                const auto& G=MapGates[I];
+                const FVector Side=FVector::CrossProduct(FVector::UpVector,G.Forward)*G.HalfWidth;
+                const bool bNext=I==Mode->GetNextPlayerGate();
+                Segment(G.Center-Side,G.Center+Side,bNext?FLinearColor(1,.8f,.2f):FLinearColor(.6f,.6f,.6f),bNext?3:1);
+                FVector2D P;
+                if(bNext && Map.Project(G.Center,P))
+                    TextAt(FString::Printf(TEXT("%d"),I+1),FLinearColor(1,.8f,.2f),P.X+5,P.Y-12,Font,.75f);
+            }
+            const auto Dot=[&](const ARacerPawn* Racer,const FLinearColor& Color,bool bPlayer)
+            {
+                if(!IsValid(Racer)||!Racer->IsRaceBodyVisible())return;
+                FVector2D P;
+                if(!Map.Project(Racer->GetActorLocation(),P))return;
+                const float R=bPlayer?4.5f:3.5f;
+                Panel(FLinearColor::Black,P.X-R-1,P.Y-R-1,2*R+2,2*R+2);
+                Panel(Color,P.X-R,P.Y-R,2*R,2*R);
+                if(bPlayer)
+                {
+                    const FVector F=Racer->GetActorForwardVector();
+                    DrawLine(P.X*Scale,P.Y*Scale,(P.X+F.Y*10)*Scale,(P.Y-F.X*10)*Scale,Color,2*Scale);
+                }
+            };
+            for(int32 I=0;I<3;++I)Dot(Mode->GetRivalAt(I),RivalColors[I],false);
+            Dot(Pawn,FLinearColor(.25f,.75f,1),true);
+            TextAt(TEXT("YOU"),FLinearColor(.25f,.75f,1),MapX+12,MapY+216,Font,.75f);
+            TextAt(TEXT("AI"),FLinearColor::White,MapX+78,MapY+216,Font,.75f);
+            TextAt(TEXT("NEXT CP"),FLinearColor(1,.8f,.2f),MapX+138,MapY+216,Font,.75f);
         }
 
         // Highlight the actual ordered checkpoint, not a decorative trigger.
