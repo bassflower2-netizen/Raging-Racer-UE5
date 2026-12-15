@@ -725,3 +725,15 @@ actual new framing header with four step sizes, bounds, stopping,
 reverse, invalid input and reset. Actual engine camera behavior and
 rendered visibility still require the local UE build. Framing constants
 are provisional design choices, not changes to vehicle physics.
+
+### Camera mode continuity
+
+Portable C++ run 29 (49657057274) passed 884,202 assertions, including
+867 additional camera checks. Source review found that the live C/right
+stick camera toggle was not reflected in the saved demo settings and
+could revert when resuming from pause. Live camera changes now update
+and persist the demo setting once per change; applying an unchanged
+camera mode no longer resets the framing. Both automated smoke modes
+remain excluded from live input/settings writes. This is a source-level
+integration fix; real pause/resume, controller input and rendered camera
+motion remain unverified in UE.
