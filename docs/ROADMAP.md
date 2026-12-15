@@ -64,3 +64,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.27: race director state, countdown, clock and ranking; physical gate sweep and actor integration pending.
 
 - [x] 0.0.28: checkpoint geometry and swept crossing calculation; physical actor binding and chronological dispatch pending.
+
+- [x] 0.0.29: chronological motion batch and fractional finish timing; real vehicle movement integration pending.

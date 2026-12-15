@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.29
+# GameBlamer UE5 Developer Skill v0.1.30
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -63,3 +63,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Race director owns countdown, active race clock, independent participant checkpoint state and immutable finish order. Gate events require running phase and trusted chronological ordering. Live rank uses completed gate progress, grid order breaks ties provisionally. Player finish freezes the test race. Physical crossing, continuous sector ranking and actor integration remain required.
 
 - Checkpoint geometry uses continuous center-segment sweep across a directed bounded vertical gate, with finite normalized planar normal and centimetre units. Return crossing fraction for chronological sorting. Reverse, out-of-bounds, duplicate and explicitly discontinuous movement rejected. World actor and trusted sweep integration remain required.
+
+- Batch collision-resolved racer motion segments, validate all inputs before changing race state, sort gate crossings by fractional step time and advance clock between events. Exact ties use submitted order provisionally. Split motion at collisions, countdown end and eligibility transitions; never interpolate teleport/respawn segments. World actor integration pending.

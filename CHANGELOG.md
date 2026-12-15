@@ -113,3 +113,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.28
 - Source CI 0.0.27 passed (49531010425).
 - Added directed bounded checkpoint geometry and continuous segment intersection with substep fraction. Authored reverse, bounds, teleport and rotated-gate tests. Actor integration and UE execution pending.
+
+## 0.0.29
+- Source CI 0.0.28 passed (49531468008).
+- Integrated checkpoint sweeps with race director via chronological motion batch, fractional finish times and discontinuity filtering. Authored two-racer regression. Actor integration, exact tie policy, real collision segments and UE execution pending.

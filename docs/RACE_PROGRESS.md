@@ -4,3 +4,5 @@ Initial grid before gate 0. Only expected gate, forward direction and eligible r
 0.0.27: race director implements countdown, running clock, separate progress for up to 64 participants, finish order and player finish freeze. Live rank uses gate progress with provisional grid-order ties. Trusted events must arrive chronologically; same-frame physical crossing order and sector projection remain unresolved. No physical track integration or UE execution yet.
 
 0.0.28: rectangular vertical gate with planar unit normal, width and height in UE centimetres. Center motion segment must cross from negative to nonnegative side within bounds. Returns fractional crossing time for later sorting. Caller must mark teleports/respawns discontinuous and supply actual collision-resolved movement. No world actor or engine execution yet.
+
+0.0.29: motion batch validates participant IDs, geometry and unique segments, sorts crossing fractions across racers and advances race clock to each event. Exact ties use input order provisionally. Countdown movement ignored; caller splits at green, collisions and eligibility changes. No real actor motion or engine execution yet.

@@ -21,6 +21,7 @@ namespace RagingRacer
         double Countdown = 0;
         double Elapsed = 0;
         int32 FinishCount = 0;
+        int32 GateCount = 0;
     public:
         bool Begin(const TArray<FGuid>& InGrid, const FGuid& InPlayer,
                    int32 Gates, int32 Laps, double CountdownSeconds)
@@ -43,11 +44,13 @@ namespace RagingRacer
             Countdown = CountdownSeconds;
             Elapsed = 0;
             FinishCount = 0;
+            GateCount = Gates;
             Phase = Countdown > 0 ? ERacePhase::Countdown : ERacePhase::Running;
             return true;
         }
 
         ERacePhase GetPhase() const { return Phase; }
+        int32 GetGateCount() const { return GateCount; }
         double GetElapsed() const { return Elapsed; }
         double GetCountdown() const { return Countdown; }
         void Advance(double Seconds)
