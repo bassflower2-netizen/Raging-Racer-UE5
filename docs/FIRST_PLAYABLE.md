@@ -322,3 +322,15 @@ A 1e-12-second rounding tolerance corrects that boundary without changing the
 one-second rule; a matching Unreal regression is authored. The portable
 transform is a test value, not verification of the actual Unreal world pose.
 Real engine build, runtime and packaging remain required.
+
+Portable driving and geometry regression: GCC now compiles the original
+ArcadeDriveState, TrackDefinition, TrackRoadGeometry, DefinedWorldCatalog,
+DefinedStartGrid and pickup layout headers through the isolated adapter.
+Checks cover four simulation step sizes, acceleration and braking, forward
+and reverse speed limits, steering, wall-normal velocity response, all three
+defined tracks, directed gate sweeps, four-car grid clearance, 128 centreline
+samples per course and 64 pickup seeds per course. All 30,247 assertions
+passed in hosted portable run 6 (49641365473); source run 279 also passed.
+The adapter uses its own vector math and deterministic random generator;
+these checks are not validation of Unreal collision, rendering, random
+sequences or actual driving. No production tuning changed in this iteration.
