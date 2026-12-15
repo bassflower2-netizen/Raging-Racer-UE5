@@ -671,3 +671,18 @@ simulated seconds and on failure. This permits diagnosis of actual UE
 traffic stalls from the local FullRaceSmoke.log. No normal race behavior
 or balance changed. New script wiring is covered by source assertions;
 actual native compilation and gameplay remain unverified.
+
+### Prototype visual readability
+
+Windows script run 40 (49654571418) passed. The first-playable candidate
+now assigns grid-slot colors (cyan player, red/orange/purple rivals),
+dark wheel/cabin accents, green repair, blue recharge and gold value
+pickup materials. Defined tracks receive a dark brown road, contrasting
+walls, distinct zone colors and white start/gold checkpoint markers.
+The runtime helper discovers supported vector color parameters on the
+existing engine shape material before creating dynamic material instances;
+if unavailable, the original material remains. Colors are provisional
+UI/readability decisions, not approved final chassis liveries. No external
+assets or engine content are committed; collision, track geometry and
+balance are unchanged. Material support, shading, actual appearance,
+compilation and frame rate must still be verified in the installed engine.
