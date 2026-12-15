@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.95
+# GameBlamer UE5 Developer Skill v0.1.96
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -195,3 +195,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - P12 urban expressway and slick pavement, paired street barriers and complete 144 pair surface profile matrix. P12/V12 remain blocked until action consumers and career routing. Provisional greybox and coefficients, engine unverified.
 
 - V12 pulse battery three simultaneous traces, single-contact heat/oil trap, distinct urban dash and side collision guard. All 48 action consumers authored; P12 career routing remains blocked. No runtime verification.
+
+- Career exposes qualified P12 and owned V12 (600 provisional credits), rivals V10/V11/V12. All 12 worlds and chassis now routed; HUD urban surface and V12 action labels. Schema 3 unchanged. Career completion milestone and viewport layout pending. UE unverified.

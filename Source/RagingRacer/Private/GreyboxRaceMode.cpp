@@ -109,7 +109,8 @@ bool AGreyboxRaceMode::StartFixture()
         const TCHAR* OrganicRivals[] = {TEXT("V07"),TEXT("V08"),TEXT("V09")};
         const TCHAR* CanyonRivals[] = {TEXT("V08"),TEXT("V09"),TEXT("V10")};
         const TCHAR* LunarRivals[] = {TEXT("V09"),TEXT("V10"),TEXT("V11")};
-        if (!Rival->InitializeCombat(SelectedWorld == TEXT("P11") ? LunarRivals[I] : SelectedWorld == TEXT("P10") ? CanyonRivals[I] : SelectedWorld == TEXT("P09") ? OrganicRivals[I] : SelectedWorld == TEXT("P08") ? GravityRivals[I] : SelectedWorld == TEXT("P07") ? AcidRivals[I] : SelectedWorld == TEXT("P06") ? WindRivals[I] : SelectedWorld == TEXT("P05") ? AquaticRivals[I] : SelectedWorld == TEXT("P04") ? VolcanicRivals[I] : I == 1 ? TEXT("V02") : (I == 2 && SelectedWorld == TEXT("P03") ? TEXT("V03") : TEXT("V01")),100,SelectedWorld))
+        const TCHAR* UrbanRivals[] = {TEXT("V10"),TEXT("V11"),TEXT("V12")};
+        if (!Rival->InitializeCombat(SelectedWorld == TEXT("P12") ? UrbanRivals[I] : SelectedWorld == TEXT("P11") ? LunarRivals[I] : SelectedWorld == TEXT("P10") ? CanyonRivals[I] : SelectedWorld == TEXT("P09") ? OrganicRivals[I] : SelectedWorld == TEXT("P08") ? GravityRivals[I] : SelectedWorld == TEXT("P07") ? AcidRivals[I] : SelectedWorld == TEXT("P06") ? WindRivals[I] : SelectedWorld == TEXT("P05") ? AquaticRivals[I] : SelectedWorld == TEXT("P04") ? VolcanicRivals[I] : I == 1 ? TEXT("V02") : (I == 2 && SelectedWorld == TEXT("P03") ? TEXT("V03") : TEXT("V01")),100,SelectedWorld))
         {
             Rival->Destroy();
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
@@ -509,7 +510,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
     const bool Ready = bCareerFixture && !bCareerSaveBlocked && Career &&
         Career->IsReady() && Director.GetPhase() == ERacePhase::Finished;
     if (Ready && UpEdge != DownEdge)
-        GarageSelection = (GarageSelection + (UpEdge ? 15 : 1)) % 16;
+        GarageSelection = (GarageSelection + (UpEdge ? 16 : 1)) % 17;
     const FKey Keys[] = {EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4};
     int32 Shortcut = INDEX_NONE;
     for (int32 I=0; I<4; ++I)
@@ -530,7 +531,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
 void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
 {
     using namespace RagingRacer;
-    if (Index < 0 || Index >= 16 || !bCareerFixture || bCareerSaveBlocked ||
+    if (Index < 0 || Index >= 17 || !bCareerFixture || bCareerSaveBlocked ||
         !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
     if (Index == 6)
     {
@@ -607,10 +608,15 @@ void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
         GarageFeedback = OwnsEleventhVehicle() ? TEXT("Zero-G Striker already owned") : TEXT("Qualify for P11 first");
         return;
     }
-    const auto Status = Index == 15 ? Career->PurchaseVehicle(TEXT("P11"),TEXT("V11")) : Index == 14 ? Career->PurchaseVehicle(TEXT("P10"),TEXT("V10")) : Index == 13 ? Career->PurchaseVehicle(TEXT("P09"),TEXT("V09")) : Index == 12 ? Career->PurchaseVehicle(TEXT("P08"),TEXT("V08")) : Index == 11 ? Career->PurchaseVehicle(TEXT("P07"),TEXT("V07")) : Index == 10 ? Career->PurchaseVehicle(TEXT("P06"),TEXT("V06")) : Index == 9 ? Career->PurchaseVehicle(TEXT("P05"),TEXT("V05")) : Index == 8 ? Career->PurchaseVehicle(TEXT("P04"),TEXT("V04")) : Index == 7 ? Career->PurchaseVehicle(TEXT("P03"),TEXT("V03")) : Index == 4 ?
+    if (Index == 16 && (!IsTwelfthWorldUnlocked() || OwnsTwelfthVehicle()))
+    {
+        GarageFeedback = OwnsTwelfthVehicle() ? TEXT("Neon-Bastion already owned") : TEXT("Qualify for P12 first");
+        return;
+    }
+    const auto Status = Index == 16 ? Career->PurchaseVehicle(TEXT("P12"),TEXT("V12")) : Index == 15 ? Career->PurchaseVehicle(TEXT("P11"),TEXT("V11")) : Index == 14 ? Career->PurchaseVehicle(TEXT("P10"),TEXT("V10")) : Index == 13 ? Career->PurchaseVehicle(TEXT("P09"),TEXT("V09")) : Index == 12 ? Career->PurchaseVehicle(TEXT("P08"),TEXT("V08")) : Index == 11 ? Career->PurchaseVehicle(TEXT("P07"),TEXT("V07")) : Index == 10 ? Career->PurchaseVehicle(TEXT("P06"),TEXT("V06")) : Index == 9 ? Career->PurchaseVehicle(TEXT("P05"),TEXT("V05")) : Index == 8 ? Career->PurchaseVehicle(TEXT("P04"),TEXT("V04")) : Index == 7 ? Career->PurchaseVehicle(TEXT("P03"),TEXT("V03")) : Index == 4 ?
         Career->PurchaseVehicle(TEXT("P02"),TEXT("V02")) :
         Career->PurchaseUpgrade(SelectedWorld,SelectedVehicle,static_cast<EUpgradeCategory>(Index));
-    if (Status == ESaveStatus::Valid) GarageFeedback = Index == 15 ? TEXT("Zero-G Striker purchased and saved") : Index == 14 ? TEXT("Canyon-Wraith purchased and saved") : Index == 13 ? TEXT("Spore-Stalker purchased and saved") : Index == 12 ? TEXT("Gravity-Titan purchased and saved") : Index == 11 ? TEXT("Acid-Runner purchased and saved") : Index == 10 ? TEXT("Gale-Phantom purchased and saved") : Index == 9 ? TEXT("Hydro-Dart purchased and saved") : Index == 8 ? TEXT("Magma-Breaker purchased and saved") : Index == 7 ? TEXT("Mire-Crusher purchased and saved") : Index == 4 ? TEXT("Cryo-Fang purchased and saved") : TEXT("Upgrade purchased and saved");
+    if (Status == ESaveStatus::Valid) GarageFeedback = Index == 16 ? TEXT("Neon-Bastion purchased and saved") : Index == 15 ? TEXT("Zero-G Striker purchased and saved") : Index == 14 ? TEXT("Canyon-Wraith purchased and saved") : Index == 13 ? TEXT("Spore-Stalker purchased and saved") : Index == 12 ? TEXT("Gravity-Titan purchased and saved") : Index == 11 ? TEXT("Acid-Runner purchased and saved") : Index == 10 ? TEXT("Gale-Phantom purchased and saved") : Index == 9 ? TEXT("Hydro-Dart purchased and saved") : Index == 8 ? TEXT("Magma-Breaker purchased and saved") : Index == 7 ? TEXT("Mire-Crusher purchased and saved") : Index == 4 ? TEXT("Cryo-Fang purchased and saved") : TEXT("Upgrade purchased and saved");
     else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
     else
     {

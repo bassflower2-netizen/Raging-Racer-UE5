@@ -75,6 +75,7 @@ public:
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
     bool ApplyGravityImpairment(double Seconds);
+    int32 GetUrbanZone() const { return RaceCourse.UrbanZoneAt(GetActorLocation()); }
     double GetLunarGravity() const { return RaceCourse.LunarGravityAt(GetActorLocation()); }
     double GetLocalGravity() const { return RaceCourse.GravityAt(GetActorLocation()); }
     bool IsGravityImpaired() const { return GravityImpairment.IsActive(); }

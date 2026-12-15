@@ -341,3 +341,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.94
 - Source CI 0.0.93 passed (49579979549). Neon-Bastion pulse battery, fire oil trap, urban dash and ram plates; AI activation and regression authored. P12 career integration and engine verification pending.
+
+## 0.0.95
+- Source CI 0.0.94 passed (49580629980). Integrated Aethelgard and Neon-Bastion into career eligibility, dealer, garage cycling, HUD and P12 rival grid. Extended regression through final world. Engine compilation and execution pending.

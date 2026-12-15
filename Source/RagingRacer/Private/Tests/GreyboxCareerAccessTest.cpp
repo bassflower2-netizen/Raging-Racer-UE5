@@ -199,7 +199,27 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Selene start"),Selene.Begin(Career,TEXT("P11"),TEXT("V11"),Player));
     TestTrue(TEXT("Selene finish"),Selene.Finish(Career,Selene.GetRaceId(),2));
     TestEqual(TEXT("Selene points"),Career.GetPoints(TEXT("P11")),int64(9));
-    TestFalse(TEXT("P12 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P12"),TEXT("V11")));
+    TestFalse(TEXT("P12 initially locked"),CanEnterGreyboxCareer(Career,TEXT("P12"),TEXT("V11")));
+    for (int32 I=0; I<5; ++I)
+    {
+        FCareerRaceSession Race;
+        if (!TestTrue(TEXT("Selene start"),Race.Begin(Career,TEXT("P11"),TEXT("V11"),Player))) return false;
+        for (int32 J=0; J<9; ++J)
+            TestTrue(TEXT("Value pickup"),Race.RecordValuePickup(Race.GetRaceId(),Player,FGuid::NewGuid(),15));
+        TestTrue(TEXT("Selene win"),Race.Finish(Career,Race.GetRaceId(),1));
+    }
+    TestTrue(TEXT("Aethelgard starter eligible"),CanEnterGreyboxCareer(Career,TEXT("P12"),TEXT("V01")));
+    TestFalse(TEXT("Unowned Neon"),CanEnterGreyboxCareer(Career,TEXT("P12"),TEXT("V12")));
+    TestEqual(TEXT("Selene to Aethelgard"),NextGreyboxSelection(Career,TEXT("P11"),TEXT("V01"),true),FString(TEXT("P12")));
+    TestEqual(TEXT("Aethelgard to starter"),NextGreyboxSelection(Career,TEXT("P12"),TEXT("V01"),true),FString(TEXT("P01")));
+    TestTrue(TEXT("Buy Neon"),Career.PurchaseVehicle(TEXT("P12"),TEXT("V12")));
+    TestTrue(TEXT("Neon eligible"),CanEnterGreyboxCareer(Career,TEXT("P12"),TEXT("V12")));
+    TestEqual(TEXT("Striker to Neon"),NextGreyboxSelection(Career,TEXT("P12"),TEXT("V11"),false),FString(TEXT("V12")));
+    FCareerRaceSession Aethelgard;
+    TestTrue(TEXT("Aethelgard start"),Aethelgard.Begin(Career,TEXT("P12"),TEXT("V12"),Player));
+    TestTrue(TEXT("Aethelgard finish"),Aethelgard.Finish(Career,Aethelgard.GetRaceId(),1));
+    TestEqual(TEXT("Aethelgard points"),Career.GetPoints(TEXT("P12")),int64(10));
+    TestFalse(TEXT("P13 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P13"),TEXT("V12")));
     return true;
 }
 #endif

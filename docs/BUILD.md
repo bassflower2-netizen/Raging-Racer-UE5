@@ -42,3 +42,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.89: fifteenth garage row purchases Canyon-Wraith after P10 qualification (500 provisional credits). Test jump, landing, drift nails and P10 settlement in UE; no engine run yet. Garage viewport layout pending.
 
 0.0.92: sixteenth garage row purchases Zero-G Striker after P11 qualification (550 provisional credits). Test lunar flight, return, adhesion and P11 settlement in UE; no engine run yet. Garage viewport layout pending.
+
+0.0.95: seventeenth garage row purchases Neon-Bastion after P12 qualification (600 provisional credits). Test final world settlement and V12 combat in UE; no engine run yet. Garage viewport layout pending.
