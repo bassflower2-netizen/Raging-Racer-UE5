@@ -514,10 +514,10 @@ void ARacerPawn::SynchronizeLocalActionButtons()
     const auto* PC=Cast<APlayerController>(GetController());
     if(!PC || !PC->IsLocalController())return;
     const FKey Keyboard[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
-    const FKey Controller[]={EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
+    const FKey GamepadKeys[]={EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
         EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Bottom};
     for(int32 I=0;I<4;++I)
-        PreviousButtons[I]=PC->IsInputKeyDown(Keyboard[I])||PC->IsInputKeyDown(Controller[I]);
+        PreviousButtons[I]=PC->IsInputKeyDown(Keyboard[I])||PC->IsInputKeyDown(GamepadKeys[I]);
     bCameraButtonHeld=PC->IsInputKeyDown(EKeys::C)||PC->IsInputKeyDown(EKeys::Gamepad_RightThumbstick);
 }
 
@@ -530,11 +530,11 @@ void ARacerPawn::PollLocalActions()
     if(bCameraDown&&!bCameraButtonHeld)TogglePrototypeCamera();
     bCameraButtonHeld=bCameraDown;
     const FKey Keyboard[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
-    const FKey Controller[] = {EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
+    const FKey GamepadKeys[] = {EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
         EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Bottom};
     for (int32 I=0; I<4; ++I)
     {
-        const bool Down = PC->IsInputKeyDown(Keyboard[I]) || PC->IsInputKeyDown(Controller[I]);
+        const bool Down = PC->IsInputKeyDown(Keyboard[I]) || PC->IsInputKeyDown(GamepadKeys[I]);
         if (Down && !PreviousButtons[I])
         {
             const auto Slot = ResolveActionKey(Keyboard[I]);
