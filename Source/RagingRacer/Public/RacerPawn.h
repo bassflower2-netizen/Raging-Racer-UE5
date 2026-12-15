@@ -45,6 +45,8 @@ public:
     void ResetDrive();
     void PlayLocalRaceSound(RagingRacer::ERaceSound Sound);
     void SetRaceAudioEnabled(bool bEnabled);
+    void SetRaceAudioVolume(float Volume);
+    void SetPrototypeCamera(bool bHeading);
     void SynchronizeLocalActionButtons();
     void TogglePrototypeCamera();
     bool IsHeadingCamera() const { return bHeadingCamera; }
@@ -112,6 +114,7 @@ private:
     void HandleRespawn(const FTransform& Transform);
     RagingRacer::FCombatCueState CombatCue;
     bool bRaceAudioEnabled=true;
+    float RaceAudioVolume=1.f;
     void UpdateEngineAudio();
     void StopEngineAudio();
     bool CanPlayRaceAudio() const;
