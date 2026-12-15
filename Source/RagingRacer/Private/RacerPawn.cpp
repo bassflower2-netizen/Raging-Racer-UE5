@@ -48,7 +48,12 @@ void ARacerPawn::ResetDrive()
 bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
     FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
 {
+    using namespace RagingRacer;
     auto EffectiveTuning = Tuning;
+    const double Engine = UpgradeMultiplier(RaceUpgrades,EUpgradeCategory::Engine);
+    EffectiveTuning.Acceleration *= Engine;
+    EffectiveTuning.MaxSpeed *= Engine;
+    EffectiveTuning.Grip *= UpgradeMultiplier(RaceUpgrades,EUpgradeCategory::Traction);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
     {
         EffectiveTuning.Acceleration *= 1.5;
@@ -88,6 +93,8 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health)
     Combat->OnDestroyed.RemoveAll(this);
     Combat->OnRespawnDue.RemoveAll(this);
     bDriveEligible = false;
+    RaceUpgrades = {};
+    MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     ActiveVehicleId = VehicleId;
     bPawnCollisionDeferred = false;
@@ -121,7 +128,9 @@ void ARacerPawn::AdvanceCombat(double Seconds) { Combat->AdvanceRaceTime(Seconds
 RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event, ARacerPawn* Source)
 {
     const uint64 LifeId = Combat->GetLife().GetLifeId();
-    const auto Result = Combat->ReceiveDamage(Event);
+    auto Adjusted = Event;
+    Adjusted.Amount /= RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Defense);
+    const auto Result = Combat->ReceiveDamage(Adjusted);
     if (Result == RagingRacer::EHealthChange::Destroyed && IsValid(Source) && Source != this)
         OnConfirmedKill.Broadcast(Source,this,LifeId);
     return Result;
@@ -295,4 +304,14 @@ void ARacerPawn::UpdateRespawnCollision()
         FCollisionShape::MakeSphere(Hull->GetScaledSphereRadius()+5),Query)) return;
     Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
     bPawnCollisionDeferred = false;
+}
+
+void ARacerPawn::SetRaceUpgrades(const RagingRacer::FVehicleUpgrades& Upgrades)
+{
+    if (HasAuthority() && !bDriveEligible) RaceUpgrades = Upgrades;
+}
+
+double ARacerPawn::GetOffenseMultiplier() const
+{
+    return RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Offense);
 }

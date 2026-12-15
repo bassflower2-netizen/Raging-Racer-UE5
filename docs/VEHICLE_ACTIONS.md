@@ -72,3 +72,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.47: occupied respawn keeps saved transform and restores combat after one active second; pawn blocking temporarily ignored until clearance query passes. No added immunity, world blocking retained. Provisional collision solution; actual UE overlap and projectile behavior require runtime tests.
 
 0.0.48: pickup entry times derived from collision-resolved motion, sorted across all participants and pickups. Exact ties use participant and pickup iteration order; no preferential player collection except ties. Eligibility and availability rechecked; full repair/recharge remains available. Gate/finish still processed first. Regression authored, engine execution pending.
+
+0.0.53: V01 career-only post-finish F1–F4 engine/traction/offense/defense upgrade purchases (40/30/50/45 credits). Persisted snapshot applied next race; engine max speed/acceleration x1.1, grip x1.1, projectile/hazard damage x1.1 at deployment, incoming damage divided by 1.1 before active defense. All provisional; no changes to action identities, rivals or development baseline. Not compiled or balanced in UE.

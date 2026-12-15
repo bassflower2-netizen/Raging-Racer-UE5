@@ -18,6 +18,7 @@ void AGreyboxHazard::Initialize(ARacerPawn* Source)
 {
     OwnerRacer = Source;
     Age = 0;
+    Damage = 25 * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -35,7 +36,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-        Racer->ReceiveRaceDamage({25,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
+        Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
         Destroy();
         return;
     }

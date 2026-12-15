@@ -18,4 +18,5 @@ private:
     TWeakObjectPtr<ARacerPawn> SourceRacer;
     TWeakObjectPtr<ARacerPawn> TargetRacer;
     double Age = 0;
+    double Damage = 35;
 };

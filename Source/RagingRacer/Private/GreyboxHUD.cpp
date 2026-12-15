@@ -66,6 +66,21 @@ void AGreyboxHUD::DrawHUD()
     if (Race.GetPhase() == ERacePhase::Finished && Mode->IsCareerFixture() && !Mode->IsCareerSaveBlocked())
         Status = FString::Printf(TEXT("FINISH - P%d | +%d career points | R / MENU"),
             Mode->GetPlayerRank(),PointsForRank(Mode->GetPlayerRank()));
+    if (Mode->IsCareerFixture() && Race.GetPhase() == ERacePhase::Finished && !Mode->IsCareerSaveBlocked())
+    {
+        const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
+        Y = 335;
+        DrawRect(FLinearColor(0,0,0,0.65f),12,327,430,155);
+        Line(TEXT("V01 GARAGE | PROTOTYPE"));
+        for (int32 I=0; I<4; ++I)
+        {
+            const auto Category = static_cast<EUpgradeCategory>(I);
+            const FString Price = Mode->HasUpgrade(Category) ? TEXT("INSTALLED") :
+                FString::Printf(TEXT("%d credits"),Mode->GetUpgradePrice(Category));
+            Line(FString::Printf(TEXT("F%d %s: %s"),I+1,Names[I],*Price));
+        }
+        Line(Mode->GetGarageFeedback());
+    }
     if (!Status.IsEmpty())
         DrawText(Status,FLinearColor::Yellow,24,Canvas->ClipY*0.80f,Font,2.0f,false);
 }

@@ -120,7 +120,11 @@ bool AGreyboxRaceMode::StartFixture()
     {
         bRewardReady = Career && Career->IsReady() &&
             CareerSession.Begin(Career->GetProgress(),TEXT("P01"),TEXT("V01"),PlayerId);
-        if (bRewardReady) RaceId = CareerSession.GetRaceId();
+        if (bRewardReady)
+        {
+            RaceId = CareerSession.GetRaceId();
+            Pawn->SetRaceUpgrades(CareerSession.GetUpgrades());
+        }
     }
     else bRewardReady = Ledger.Begin(RaceId,PlayerId,ERaceMode::Development);
     if (!bRewardReady)
@@ -145,6 +149,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     using namespace RagingRacer;
     const auto* PC = GetWorld()->GetFirstPlayerController();
+    PollGarage(PC);
     const bool bRestart = PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::R) || PC->IsInputKeyDown(EKeys::Gamepad_Special_Right));
     const bool bRestartPressed = bRestart && !bRestartHeld;
@@ -422,6 +427,7 @@ void AGreyboxRaceMode::ResetFixture()
     Accumulator = 0;
     AICombatElapsed = 0;
     PickupSeed = 0;
+    GarageFeedback.Reset();
     // Keep the generated track and possessed pawn; StartFixture initializes
     // fresh combat resources, grid, race identities and randomized pickups.
 }
@@ -430,4 +436,37 @@ bool AGreyboxRaceMode::RecordPickup(const FGuid& PickupId)
 {
     return bCareerFixture ? CareerSession.RecordValuePickup(RaceId,PlayerId,PickupId,15) :
         Ledger.RecordValuePickup(RaceId,PlayerId,PickupId,15);
+}
+
+int32 AGreyboxRaceMode::GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const
+{
+    return Career ? Career->GetProgress().GetUpgradePrice(TEXT("P01"),TEXT("V01"),Category) : 0;
+}
+
+bool AGreyboxRaceMode::HasUpgrade(RagingRacer::EUpgradeCategory Category) const
+{
+    return Career && Career->GetProgress().GetUpgrades(TEXT("V01")).GetLevel(Category) > 0;
+}
+
+void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
+{
+    using namespace RagingRacer;
+    const FKey Keys[] = {EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4};
+    for (int32 I=0; I<4; ++I)
+    {
+        const bool Down = PC && PC->IsLocalController() && PC->IsInputKeyDown(Keys[I]);
+        const bool Pressed = Down && !UpgradeHeld[I];
+        UpgradeHeld[I] = Down;
+        if (!Pressed || !bCareerFixture || bCareerSaveBlocked || !Career ||
+            !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) continue;
+        const auto Category = static_cast<EUpgradeCategory>(I);
+        const auto Status = Career->PurchaseUpgrade(TEXT("P01"),TEXT("V01"),Category);
+        if (Status == ESaveStatus::Valid) GarageFeedback = TEXT("Upgrade purchased and saved");
+        else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
+        else
+        {
+            bCareerSaveBlocked = true;
+            GarageFeedback = TEXT("Purchase save failed - reload profile before continuing");
+        }
+    }
 }

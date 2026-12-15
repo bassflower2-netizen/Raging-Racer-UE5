@@ -24,6 +24,9 @@ public:
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(TEXT("P01")) : 0; }
     bool IsNextWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P02")); }
+    int32 GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const;
+    bool HasUpgrade(RagingRacer::EUpgradeCategory Category) const;
+    const FString& GetGarageFeedback() const { return GarageFeedback; }
     int64 GetCareerBalance() const { return Career ? Career->GetProgress().GetCredits() : 0; }
     int32 GetPlayerRank() const { return Director.GetRank(PlayerId); }
     int32 GetParticipantCount() const { return PlayerId.IsValid() ? Rivals.Num()+1 : 0; }
@@ -56,6 +59,9 @@ private:
     bool RecordPickup(const FGuid& PickupId);
     void ResetFixture();
     bool bRestartHeld = false;
+    bool UpgradeHeld[4] = {};
+    FString GarageFeedback;
+    void PollGarage(const APlayerController* PC);
     bool SpawnPickups();
     bool AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion>& Motions, double Seconds);
     int32 PickupSeed = 0;

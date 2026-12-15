@@ -209,3 +209,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.52
 - Source CI 0.0.51 passed (49543678385).
 - Career HUD now displays saved credit balance, P01 qualification progress, P02 unlock status and successful finish points. Blocked profile startup is visible even without a pawn. P02 track unavailable; visual and runtime tests pending.
+
+## 0.0.53
+- Source CI 0.0.52 passed (49544211450).
+- Added post-finish V01 career garage F1–F4 purchases and HUD. Apply saved upgrades to next race: engine acceleration/speed, grip, deployed weapon damage and incoming damage divisor. Development and rivals remain baseline. Provisional costs and effects; controller garage, later worlds and Unreal execution pending.

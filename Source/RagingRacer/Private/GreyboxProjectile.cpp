@@ -21,6 +21,7 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target)
     SourceRacer = Source;
     TargetRacer = Target;
     Age = 0;
+    Damage = 35 * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxProjectile::Step(double Seconds)
@@ -55,7 +56,7 @@ void AGreyboxProjectile::Step(double Seconds)
             const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
             const auto Direction = Alignment > 0.5 ? EHitDirection::Front :
                 Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-            Target->ReceiveRaceDamage({35,EDamageKind::Projectile,Direction},SourceRacer.Get());
+            Target->ReceiveRaceDamage({Damage,EDamageKind::Projectile,Direction},SourceRacer.Get());
         }
         Destroy();
         return;

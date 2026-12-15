@@ -18,4 +18,5 @@ private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
     TWeakObjectPtr<ARacerPawn> OwnerRacer;
     double Age = 0;
+    double Damage = 25;
 };
