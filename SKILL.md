@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.24
+# GameBlamer UE5 Developer Skill v0.1.25
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -53,3 +53,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Retain an internal sealed copy of pending race events. Never clear pending identity before a retry has been verified on disk or found already settled. Caller-side abort or mutation must not alter a confirmed pending result. Pending results remain memory-only until journal integration.
 
 - Pending result journal record must bind race/profile/world/vehicle, rank and earned credits; fixed-width bounded schema with CRC, reject invalid records before publication. Replay is idempotent by settled race ID. Only trusted confirmed results may produce records; journal disk lifecycle and transaction integration remain open.
+
+- Pending race journal stages verified bytes before non-replacing move; identical record is idempotent, different or corrupt record blocks staging. Clear only when validated persisted profile contains settled race ID. Single-process access, no power-loss guarantee; transaction/startup integration required.

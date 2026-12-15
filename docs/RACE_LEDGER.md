@@ -26,3 +26,5 @@
 0.0.22: retain sealed internal session copy; retry uses that copy and clears pending markers only after validated write or already-settled confirmation. Caller-side abort cannot erase confirmed reward. Failure remains blocked. In-memory only; journal and UE execution pending.
 
 0.0.23: pending result record captures profile/race/world/vehicle/rank/credits, fixed 60-byte encoding including CRC and schema. Replay checks profile, race ID and career access; already settled ID is a no-op. No journal file or startup replay yet; no crash-safety claim.
+
+0.0.24: separate pending file with verified staging and non-replacing move; identical stage is idempotent, conflicting/corrupt journal is preserved. Cleanup requires persisted matching profile and settled ID. Caller must serialize access; no guaranteed power-loss atomicity. Transaction/startup integration and engine verification remain open.

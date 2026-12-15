@@ -93,3 +93,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.23
 - Source CI 0.0.22 passed (49528339916).
 - Added minimal pending race record, fixed-width binary codec and idempotent replay logic, with authored regression for corruption and duplicate settlement. Journal file creation/recovery and transaction integration not yet implemented; no UE compilation.
+
+## 0.0.24
+- Source CI 0.0.23 passed (49528867828).
+- Pending result journal file adapter, verified staging, non-overwrite and settled-only cleanup; authored disk regression. Transaction and startup integration, power-loss guarantees and UE compilation pending.
