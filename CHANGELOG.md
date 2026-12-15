@@ -109,3 +109,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.27
 - Source CI 0.0.26 passed (49530471090).
 - Race director state with countdown, clock, independent racer progress, finish ordering, provisional live rank, restart/abort and player-finish freeze. Authored UE regression. Physical event producers and engine verification remain pending.
+
+## 0.0.28
+- Source CI 0.0.27 passed (49531010425).
+- Added directed bounded checkpoint geometry and continuous segment intersection with substep fraction. Authored reverse, bounds, teleport and rotated-gate tests. Actor integration and UE execution pending.
