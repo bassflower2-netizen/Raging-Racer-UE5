@@ -15,6 +15,7 @@
 #include "PickupContact.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
+#include "UObject/Package.h"
 #include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -33,7 +34,7 @@ void AGreyboxRaceMode::BeginPlay()
     Super::BeginPlay();
     // Explicit opt-in local seven-world career test, never default development mode.
     bCareerFixture = OptionsString.Contains(TEXT("?CareerPrototype=1"),ESearchCase::CaseSensitive);
-    DefinedWorld=RagingRacer::ResolveDefinedWorldOption(OptionsString,bCareerFixture);
+    DefinedWorld=RagingRacer::ResolveLaunchWorld(OptionsString,bCareerFixture,GetWorld()->GetOutermost()->GetName());
     bDefinedPrototype=!DefinedWorld.IsEmpty();
     if (bCareerFixture)
     {
