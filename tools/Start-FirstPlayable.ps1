@@ -2,8 +2,8 @@
 .SYNOPSIS
 Build and launch the local Desert first-playable candidate (not a packaged release).
 .DESCRIPTION
-Requires Windows x64, UE 5.7, C++ toolchain and a locally saved empty
-Content/Maps/Development.umap. See docs/BUILD.md for the one-time map setup.
+Requires Windows x64, UE 5.7 and the C++ toolchain. Creates or validates
+its own local start map using the Unreal Editor; no manual level setup.
 Build is mandatory; -RunTests also executes the existing headless regression suite.
 No career save is opened. Every launch gets a separate log under Saved/DemoRuns.
 .EXAMPLE
@@ -23,8 +23,10 @@ $EngineRoot = (Resolve-Path -LiteralPath $EngineRoot).Path
 $Project = Join-Path $Root 'RagingRacer.uproject'
 $Editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'
 $VersionFile = Join-Path $EngineRoot 'Engine\Build\Build.version'
-$Map = Join-Path $Root 'Content\Maps\Development.umap'
-foreach ($Required in @($Project,$Editor,$VersionFile)) {
+$Map = Join-Path $Root 'Content\Maps\FirstPlayableGenerated.umap'
+$EditorCmd = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+$MapScript = Join-Path $PSScriptRoot 'Prepare-FirstPlayableMap.py'
+foreach ($Required in @($Project,$Editor,$EditorCmd,$VersionFile,$MapScript)) {
     if (-not (Test-Path -LiteralPath $Required -PathType Leaf)) {
         throw "Required file not found: $Required"
     }
@@ -33,9 +35,6 @@ $Version = Get-Content -LiteralPath $VersionFile -Raw | ConvertFrom-Json
 if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 7) {
     throw "Expected UE 5.7; found $($Version.MajorVersion).$($Version.MinorVersion)"
 }
-if (-not (Test-Path -LiteralPath $Map -PathType Leaf)) {
-    throw 'Missing local Development.umap. Open RagingRacer.uproject after building with Build-Editor.ps1, create an Empty Level, save as /Game/Maps/Development, inherit GreyboxRaceMode (or set it explicitly), then close the editor and rerun. See docs/BUILD.md.'
-}
 if ($RunTests) {
     & (Join-Path $PSScriptRoot 'Test-Editor.ps1') -EngineRoot $EngineRoot
 } else {
@@ -43,8 +42,25 @@ if ($RunTests) {
 }
 $Run = Join-Path $Root ('Saved\DemoRuns\' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $Run -Force | Out-Null
+$MapLog = Join-Path $Run 'PrepareMap.log'
+Write-Host "Preparing generated start map. Log: $MapLog"
+$PrepareArgs = @(
+    ('"' + $Project + '"'),
+    '-unattended','-nop4','-nosplash','-nosound',
+    ('"-ExecutePythonScript=' + $MapScript + '"'),
+    ('"-abslog=' + $MapLog + '"')
+)
+$Prepare = Start-Process -FilePath $EditorCmd -ArgumentList $PrepareArgs -WorkingDirectory $Root -Wait -PassThru
+if ($Prepare.ExitCode -ne 0 -or
+    -not (Test-Path -LiteralPath $MapLog -PathType Leaf) -or
+    -not (Test-Path -LiteralPath $Map -PathType Leaf)) {
+    throw "Map preparation failed (exit $($Prepare.ExitCode)). Inspect: $MapLog"
+}
+if (-not (Select-String -LiteralPath $MapLog -Pattern 'LogPython: RAGING_RACER_FIRST_PLAYABLE_MAP_READY' -SimpleMatch -Quiet)) {
+    throw "Map bootstrap did not report success. Inspect: $MapLog"
+}
 $Log = Join-Path $Run 'FirstPlayable.log'
-$MapUrl = '/Game/Maps/Development?DefinedWorld=P01?game=/Script/RagingRacer.GreyboxRaceMode'
+$MapUrl = '/Game/Maps/FirstPlayableGenerated?DefinedWorld=P01?game=/Script/RagingRacer.GreyboxRaceMode'
 Write-Host "Launching Desert development race. No career progression. Log: $Log"
 Write-Host 'Controls: WASD / triggers + left stick; Space brake; 1/2/3/4 or X/B/Y/A; R/Menu restart after finish.'
 $Arguments = @(
