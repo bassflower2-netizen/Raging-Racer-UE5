@@ -422,3 +422,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.121
 - Source CI 0.0.120 passed (49598073369). Added defined-road tactical horizon and clearance-scored pickup, pass and defense targets, integrated with existing maneuver priority and live sweeps. Authored regression; UE untested.
+
+## 0.0.122
+- Source CI 0.0.121 passed (49598627825). Added physical gate half-width calculation, centreline crossing rejection and gate cross-section validation. Authored variable-width and legacy parity regression. UE untested.

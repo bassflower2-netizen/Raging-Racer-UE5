@@ -3,7 +3,7 @@
 
 namespace RagingRacer
 {
-    // Closed planar prototype circuit. Width is constant per segment; gate
+    // Closed planar prototype circuit. Segment widths are nominal upper bounds; gate
     // distances are ordered along the closed centreline, in centimetres.
     // Geometry rendering and collision for nonrectangular layouts are separate.
     class FTrackDefinition
@@ -58,13 +58,52 @@ namespace RagingRacer
             Forward=D/L;Position=Nodes[I]+Forward*(S-Prefix[I]);HalfWidth=Widths[I];
             return true;
         }
+        // Conservative symmetric half-width of the actual mitred road at S.
+        // Intersect the perpendicular cross-section with both generated edges.
+        double PhysicalHalfWidth(double S) const
+        {
+            if(Length<=0||!FMath::IsFinite(S))return 0;
+            S=FMath::Fmod(S,Length);if(S<0)S+=Length;
+            int32 I=Nodes.Num()-1;
+            while(I>0&&Prefix[I]>S)--I;
+            const int32 N=Nodes.Num(),J=(I+1)%N;
+            FVector P,F;double W;
+            if(!Sample(S,P,F,W))return 0;
+            const FVector R=FVector::CrossProduct(FVector::UpVector,F);
+            const auto OffsetAt=[&](int32 K)
+            {
+                const int32 Prev=(K+N-1)%N,Next=(K+1)%N;
+                const FVector A=(Nodes[K]-Nodes[Prev]).GetSafeNormal2D(),B=(Nodes[Next]-Nodes[K]).GetSafeNormal2D();
+                const FVector M=(FVector::CrossProduct(FVector::UpVector,A)+FVector::CrossProduct(FVector::UpVector,B)).GetSafeNormal2D();
+                const double Dot=FVector::DotProduct(M,FVector::CrossProduct(FVector::UpVector,B));
+                return Dot>=.5?M*(FMath::Min(Widths[Prev],Widths[K])/Dot):FVector::ZeroVector;
+            };
+            const FVector A=OffsetAt(I),B=OffsetAt(J);
+            if(A.IsNearlyZero()||B.IsNearlyZero())return 0;
+            double Result=W;
+            for(double Side:{-1.0,1.0})
+            {
+                const FVector X=Nodes[I]+A*Side,Y=Nodes[J]+B*Side;
+                const double Along=FVector::DotProduct(Y-X,F);
+                if(Along<=0)return 0;
+                const double T=FVector::DotProduct(P-X,F)/Along;
+                if(T<0||T>1)return 0;
+                Result=FMath::Min(Result,FMath::Abs(FVector::DotProduct(FMath::Lerp(X,Y,T)-P,R)));
+            }
+            return Result;
+        }
         TArray<FRaceGateGeometry> Gates() const
         {
             TArray<FRaceGateGeometry> Result;
             for(double S:GateDistances)
             {
                 FVector P,F;double W;
-                if(Sample(S,P,F,W)) Result.Add({P,F,W-50,300});
+                if(Sample(S,P,F,W))
+                {
+                    const double Physical=PhysicalHalfWidth(S);
+                    if(Physical<=50)return {};
+                    Result.Add({P,F,Physical-50,300});
+                }
             }
             return Result;
         }

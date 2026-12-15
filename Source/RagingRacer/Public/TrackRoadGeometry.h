@@ -52,6 +52,15 @@ namespace RagingRacer
         const int32 Count=N.Num();
         if(Count<3||W.Num()!=Count)return false;
         FTrackRoadPlan P;
+        // Reject crossing/touching nonadjacent centreline segments even if
+        // their offset boundaries happen not to intersect.
+        for(int32 I=0;I<Count;++I)
+            for(int32 K=I+1;K<Count;++K)
+            {
+                const int32 J=(I+1)%Count,L=(K+1)%Count;
+                if(J==K||L==I)continue;
+                if(EdgesIntersect(N[I],N[J],N[K],N[L]))return false;
+            }
         // Intersect consecutive offset lines. Width changes taper across a
         // segment using the narrower adjacent width at each shared vertex.
         for(int32 I=0;I<Count;++I)
@@ -86,6 +95,15 @@ namespace RagingRacer
             P.Vertices.Append({A,B,C,D});
             // UE clockwise front-face winding; both triangles share the seam.
             P.Triangles.Append({Base,Base+1,Base+2,Base+1,Base+3,Base+2});
+        }
+        const auto Gates=Definition.Gates();
+        if(Gates.Num()!=Definition.GetGateCount())return false;
+        for(const auto& Gate:Gates)
+        {
+            if(!Gate.IsValid()||Gate.HalfWidth<200)return false;
+            const FVector R=FVector::CrossProduct(FVector::UpVector,Gate.Forward);
+            for(int32 I=-4;I<=4;++I)
+                if(!IsInsideRoad(P,Gate.Center+R*(Gate.HalfWidth*I/4.0),0))return false;
         }
         Out=MoveTemp(P);return true;
     }
