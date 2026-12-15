@@ -51,6 +51,7 @@ public:
     void TogglePrototypeCamera();
     bool IsHeadingCamera() const { return bHeadingCamera; }
     bool IsRaceBodyVisible() const;
+    void ApplyPrototypeLivery(int32 Slot);
     const RagingRacer::FCombatCueState& GetCombatCue() const { return CombatCue; }
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     void SetDefinedIce(bool bIce){bDefinedIce=bIce;}
