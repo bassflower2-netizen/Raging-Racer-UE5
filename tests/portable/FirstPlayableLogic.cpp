@@ -10,6 +10,7 @@
 #include "ArcadeDriveState.h"
 #include "DefinedWorldCatalog.h"
 #include "DefinedStartGrid.h"
+#include "GreyboxRivalBrain.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -354,9 +355,77 @@ void CheckTracks()
     }
 }
 
+void CheckRivals()
+{
+    for(int32 W=1;W<=12;++W)
+    {
+        const auto World=FString::Printf("P%02d",W);
+        FGreyboxCourse C;
+        CHECK(FGreyboxCourse::Resolve(World,C));
+        for(const auto& Vehicle:VehicleLoadouts)
+        {
+            FWorldDriveProfile Surface;
+            CHECK(ResolveWorldDrive(World,Vehicle.VehicleId,Surface));
+            const FArcadeDriveTuning Base;
+            const auto T=ComposeDriveTuning(Base,Surface,{});
+            CHECK(T.MaxSpeed>0 && T.Grip>0 && T.Acceleration>0 && T.Brake>0);
+            for(const auto& Driver:DriverProfiles)
+            {
+                const auto Tactics=ResolveDriverTactics(Driver.Id);
+                const auto Drive=ApplyDriverDrive(T,&Driver);
+                FGreyboxRivalBrain B;
+                B.Initialize(0,.7,C,Tactics);
+                B.SynchronizeRoute(0,FVector(1600,0,120),0);
+                CHECK(!B.IsRouteRecovering());
+                const auto Input=B.Update(FVector(1600,0,120),0,0,.02,10000,10000,10000,10000,Drive);
+                CHECK(Input.Throttle>0 && Input.Throttle<=1);
+                CHECK(std::abs(Input.Steering)<1.e-6);
+                CHECK(Input.Brake==0);
+                const auto Emergency=B.Update(FVector(1600,0,120),0,1200,.02,100,100,100,100,Drive);
+                CHECK(Emergency.Brake>=.85);
+            }
+        }
+        const auto G=C.Gates();
+        for(int32 I=0;I<G.Num();++I)
+        {
+            const auto& Gate=G[I];
+            const auto Before=Gate.Center-Gate.Forward*200;
+            const auto After=Gate.Center+Gate.Forward*200;
+            CHECK(!ResolveRivalRoute(C,I,Before,0).bRecovering);
+            CHECK(ResolveRivalRoute(C,I,After,0).bRecovering);
+        }
+    }
+    FGreyboxCourse C;
+    const FVector P(2500,0,120),Corner(5000,0,120),Lead(3100,0,120);
+    FVector Target;
+    CHECK(CanBeginPass(600,200,2500));
+    CHECK(!CanBeginPass(600,100,2500));
+    CHECK(!CanBeginPass(600,200,2000));
+    CHECK(MakePassingTarget(C,P,Corner,Lead,-1,Target));
+    CHECK(Target.Y<0);
+    CHECK(MakePassingTarget(C,P,Corner,Lead,1,Target));
+    CHECK(Target.Y>0);
+    CHECK(CanDefendLine(1,.8,1000,200,3000));
+    CHECK(!CanDefendLine(2,.8,1000,200,3000));
+    CHECK(!CanDefendLine(1,.2,1000,200,3000));
+    CHECK(MakeDefensiveTarget(C,P,Corner,1,Target));
+    CHECK(PickupNeed(EPickupKind::Repair,.3,1)>0);
+    CHECK(PickupNeed(EPickupKind::Value,.3,.3)==0);
+    CHECK(PickupRouteScore(C,P,Corner,FVector(3100,100,120),1)>0);
+    CHECK(PickupRouteScore(C,P,Corner,FVector(1900,100,120),1)==0);
+    CHECK(ResolveRaceStrategy(4,4,2,3,1).Pace>1);
+    CHECK(ResolveRaceStrategy(4,4,2,3,.1).Pace<1);
+    FGreyboxRivalBrain B; B.Initialize(0,.7);
+    FArcadeDriveInput I;
+    for(int N=0;N<45;++N)I=B.Update(P,0,0,.02,100,500,200,1000);
+    CHECK(I.Throttle<0 && I.Steering>0);
+    I=B.Update(P,0,0,.02,100,500,200,100);
+    CHECK(I.Brake==1 && I.Throttle==0);
+}
+
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
