@@ -12,13 +12,13 @@ function Invoke-RRLoggedNative {
     # Windows PowerShell may turn native stderr into nonterminating errors.
     # Preserve stderr in the transcript, but decide failure by exit code.
     $ErrorActionPreference = 'Continue'
-    $LASTEXITCODE = $null
+    $global:LASTEXITCODE = $null
     Write-Host "Native tool log: $LogPath"
     & $Executable @Arguments 2>&1 |
         ForEach-Object { $_.ToString() } |
         Tee-Object -FilePath $LogPath -ErrorAction Stop |
         Out-Host
-    $NativeExit = $LASTEXITCODE
+    $NativeExit = $global:LASTEXITCODE
     if ($null -eq $NativeExit) { throw "Native tool did not report an exit code. Log: $LogPath" }
     Add-Content -LiteralPath $LogPath -Value "RAGING_RACER_NATIVE_EXIT=$NativeExit" -ErrorAction Stop
     if ($NativeExit -ne 0) { throw "Native tool failed ($NativeExit). Log: $LogPath" }
