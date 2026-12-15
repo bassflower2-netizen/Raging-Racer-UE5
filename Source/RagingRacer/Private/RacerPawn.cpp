@@ -111,7 +111,8 @@ void ARacerPawn::TogglePrototypeCamera()
 
 void ARacerPawn::SetPrototypeCamera(bool bHeading)
 {
-    if(!Camera)return;
+    // Applying unchanged menu settings must not snap the camera on resume.
+    if(!Camera || bHeadingCamera==bHeading)return;
     bHeadingCamera=bHeading;
     Camera->SetAbsolute(false,!bHeadingCamera,false);
     CameraFraming.Reset();
