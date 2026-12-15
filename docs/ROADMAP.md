@@ -120,3 +120,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.55: V02 dealer purchase and ownership display after P02 qualification; V02 action consumers and P02 track pending.
 
 - [x] 0.0.56: V02 initial forward/special/defense consumers; freeze mine and race integration pending.
+
+- [x] 0.0.57: V02 freeze mine and four prototype action consumers; launch integration and runtime verification pending.

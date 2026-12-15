@@ -14,11 +14,13 @@ AGreyboxHazard::AGreyboxHazard()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxHazard::Initialize(ARacerPawn* Source)
+void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine)
 {
     OwnerRacer = Source;
     Age = 0;
-    Damage = 25 * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    bFreezing = bFreezeMine;
+    if (bFreezing) Marker->SetRelativeScale3D(FVector(0.9,0.9,0.6));
+    Damage = (bFreezing ? 0.0 : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -36,7 +38,8 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-        Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
+        if (bFreezing) Racer->ApplyFreeze(2.0);
+        else Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
         Destroy();
         return;
     }

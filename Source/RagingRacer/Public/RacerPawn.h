@@ -3,6 +3,7 @@
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
 #include "CareerUpgrades.h"
+#include "FreezeState.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -41,6 +42,8 @@ public:
     double GetRaceHealth() const;
     int32 GetActionCharges(RagingRacer::EActionSlot Slot) const;
     double GetActionCooldown(RagingRacer::EActionSlot Slot) const;
+    bool ApplyFreeze(double Seconds);
+    bool IsFrozen() const { return Freeze.IsActive(); }
     bool ApplyRepairPickup();
     bool ApplyRechargePickup();
     RagingRacer::EHealthChange ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event, ARacerPawn* Source = nullptr);
@@ -69,4 +72,5 @@ private:
     RagingRacer::FArcadeDriveTuning Tuning;
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;
+    RagingRacer::FFreezeState Freeze;
 };

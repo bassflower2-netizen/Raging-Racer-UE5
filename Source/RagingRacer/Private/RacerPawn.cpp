@@ -61,6 +61,8 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
         EffectiveTuning.Acceleration *= 1.5;
         EffectiveTuning.MaxSpeed *= 1.2;
     }
+    EffectiveTuning.MaxSpeed *= Freeze.GetSpeedMultiplier();
+    EffectiveTuning.Acceleration *= Freeze.GetSpeedMultiplier();
     if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,EffectiveTuning,Seconds)) return false;
     UpdateRespawnCollision();
     OutPrevious = GetActorLocation();
@@ -96,6 +98,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health)
     Combat->OnRespawnDue.RemoveAll(this);
     bDriveEligible = false;
     RaceUpgrades = {};
+    Freeze.Clear();
     MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     ActiveVehicleId = VehicleId;
@@ -120,12 +123,17 @@ bool ARacerPawn::ActivateCombat()
 void ARacerPawn::EndCombat()
 {
     Combat->EndRace();
+    Freeze.Clear();
     bDriveEligible = false;
     ResetDrive();
 }
 
 bool ARacerPawn::IsDriveEligible() const { return bDriveEligible; }
-void ARacerPawn::AdvanceCombat(double Seconds) { Combat->AdvanceRaceTime(Seconds); }
+void ARacerPawn::AdvanceCombat(double Seconds)
+{
+    if (bDriveEligible) Freeze.Advance(Seconds);
+    Combat->AdvanceRaceTime(Seconds);
+}
 
 RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event, ARacerPawn* Source)
 {
@@ -140,6 +148,7 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
 
 void ARacerPawn::HandleDestroyed(uint64 LifeId)
 {
+    Freeze.Clear();
     bDriveEligible = false;
     ResetDrive();
     Body->SetVisibility(false);
@@ -257,7 +266,7 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
 void ARacerPawn::UpdatePrototypeAICombat()
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01")) return;
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02"))) return;
     FVector Endpoint;
     // Use identical resource and effect validation as player actions.
     if (FindPrototypeTarget(true,Endpoint))
@@ -272,7 +281,7 @@ void ARacerPawn::UpdatePrototypeAICombat()
 bool ARacerPawn::RequestRearWeapon()
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01") || !GetWorld() ||
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02")) || !GetWorld() ||
         !Actions->GetState().CanActivate(EActionSlot::Rear)) return false;
     const FVector Position = GetActorLocation() - GetActorForwardVector()*240;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(RearHazard),false,this);
@@ -290,7 +299,7 @@ bool ARacerPawn::RequestRearWeapon()
         Hazard->Destroy();
         return false;
     }
-    Hazard->Initialize(this);
+    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"));
     return true;
 }
 
@@ -333,4 +342,11 @@ void ARacerPawn::SetRaceUpgrades(const RagingRacer::FVehicleUpgrades& Upgrades)
 double ARacerPawn::GetOffenseMultiplier() const
 {
     return RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Offense);
+}
+
+bool ARacerPawn::ApplyFreeze(double Seconds)
+{
+    if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds <= 0) return false;
+    Freeze.Apply(Seconds);
+    return true;
 }

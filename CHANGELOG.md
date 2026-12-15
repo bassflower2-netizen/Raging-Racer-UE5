@@ -225,3 +225,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.56
 - Source CI 0.0.55 passed (49545954950).
 - Added V02 CryoPulse energy beam, IceAnchor grip modifier and ReactiveArmor activation via existing single-hit defense resolver. Provisional 30 damage and 1.5 grip multiplier. Freeze mine, vehicle selection and runtime verification pending; V02 remains unavailable for race launch.
+
+## 0.0.57
+- Source CI 0.0.56 passed (49546465480).
+- Added V02 nitrogen mine with distinct marker, non-damaging freeze effect and bounded active-time expiry; clear impairment at lifecycle transitions. V02 AI weapon requests enabled. Authored freeze-state regression. Vehicle selection, world P02 and UE execution pending.

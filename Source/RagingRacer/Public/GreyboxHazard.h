@@ -12,11 +12,12 @@ class RAGINGRACER_API AGreyboxHazard : public AActor
     GENERATED_BODY()
 public:
     AGreyboxHazard();
-    void Initialize(ARacerPawn* Source);
+    void Initialize(ARacerPawn* Source, bool bFreezeMine = false);
     void Step(double Seconds, const TArray<ARacerPawn*>& Racers);
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
     TWeakObjectPtr<ARacerPawn> OwnerRacer;
     double Age = 0;
     double Damage = 25;
+    bool bFreezing = false;
 };
