@@ -9,3 +9,6 @@ Saved/
 *.user
 *.pdb
 .env
+
+# Locally generated first-playable map; source script is authoritative.
+/Content/Maps/FirstPlayableGenerated.umap
