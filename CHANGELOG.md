@@ -65,3 +65,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.16
 - Source CI 0.0.15 passed (49524619349).
 - Bounded binary career snapshot encoding and decoding with CRC, exact integer preservation and authored corruption/roundtrip regression. No actual disk writes, recovery, legacy migration or UE compilation yet.
+
+## 0.0.17
+- Source CI 0.0.16 passed (49525123110).
+- Local file save/load adapter with validated temporary writes, previous-save backup, exact revision conflict checks and corrupt-primary protection. File automation regression authored; engine execution, crash guarantees, multi-process locking, recovery and autosave integration pending.

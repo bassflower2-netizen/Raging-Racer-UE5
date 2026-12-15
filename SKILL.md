@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.17
+# GameBlamer UE5 Developer Skill v0.1.18
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -39,3 +39,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Bind sessions to persistent profile identity; reject cross-profile settlement. Versioned career snapshots preserve profile ID, balances, world points, ownership, upgrades and settled race IDs; validate all fields before mutation. Unknown schema fails closed. Disk serialization, backup, conflict detection and atomic recovery remain separate.
 
 - Encode career snapshots with explicit magic/schema, bounded counts and byte size, exact int64 balances, fixed canonical test vehicle slots and CRC corruption detection. Reject malformed/trailing data before mutating live state; CRC is not authentication. File replacement, backup and recovery remain separate.
+
+- Local save store validates primary and temporary bytes, uses exact loaded bytes for stale-write detection, preserves previous valid primary as backup before replacement, refuses corrupt primary or profile mismatch. Single-process serialized access only; file move crash-atomicity is not guaranteed. Explicit recovery and transaction/UI integration remain required.

@@ -12,3 +12,5 @@
 0.0.15: profile GUID bound at race start and preserved through snapshots; mismatched profile settlement rejected. Snapshot schema 1 validates balances, provisional world progression, ownership, upgrades and settled IDs before mutation. Snapshot is not a disk save; encoding, stale-write protection and recovery remain pending. No legacy Godot save compatibility claimed.
 
 0.0.16: binary codec with magic, schema 1, exact integer balances, fixed three test-car slots, maximum 200000 settled races and 8 MiB payload, CRC32 corruption detection (not tamper resistance). Reject malformed data and preserve live progress. Disk operations and migration remain open; UE tests authored only.
+
+0.0.17: local file store stages and verifies saves, preserves previous primary as backup and detects stale writes using exact loaded bytes. Existing corrupt primary and missing primary with backup are not silently replaced. Single-process serialized calls assumed; platform move crash atomicity and multi-process locking not guaranteed. Recovery and autosave remain open; UE tests unrun.

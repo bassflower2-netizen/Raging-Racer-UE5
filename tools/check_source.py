@@ -60,3 +60,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/CareerSnapshotTest.cpp').is_fil
 
 for p in ('Public/CareerSaveCodec.h','Private/CareerSaveCodec.cpp','Private/Tests/CareerSaveCodecTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/CareerSaveStore.h','Private/CareerSaveStore.cpp','Private/Tests/CareerSaveStoreTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p
