@@ -293,6 +293,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     ? FMath::Clamp(double(Hit.Distance),0.0,Range) : Range;
             };
             const double ForwardClearance = Probe(0);
+            const double LeftClearance=Probe(-35),RightClearance=Probe(35);
             FVector PickupTarget;
             double BestPickupScore=0;
             const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
@@ -313,11 +314,57 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     PickupTarget=P;
                 }
             }
+            // Track the nearest slower racer ahead on this straight. Maintain a
+            // selected side briefly to prevent oscillation between lanes.
+            auto& Passing=RivalBrains[I].GetPassingState();
+            Passing.Advance(RunningTime);
+            FVector PassTarget;
+            bool bPass=false;
+            const FVector Corner=RivalBrains[I].GetRouteCorner();
+            const FVector Along=(Corner-Start).GetSafeNormal2D();
+            const FVector Across=FVector::CrossProduct(FVector::UpVector,Along);
+            ARacerPawn* Lead=nullptr;
+            double Gap=1401;
+            const auto CheckLead=[&](ARacerPawn* Other)
+            {
+                if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
+                const FVector Offset=Other->GetActorLocation()-Start;
+                const double G=FVector::DotProduct(Offset,Along);
+                if(G>0&&G<Gap&&FMath::Abs(FVector::DotProduct(Offset,Across))<270&&FMath::Abs(Offset.Z)<180)
+                {Gap=G;Lead=Other;}
+            };
+            CheckLead(PlayerRacer.Get());
+            for(const auto& Other:Rivals) CheckLead(Other.Get());
+            const double Remaining=FVector::Dist2D(Corner,Start);
+            const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
+            FGreyboxCourse PassCourse;
+            if(Lead&&Remaining>1800&&FGreyboxCourse::Resolve(ActiveWorld,PassCourse))
+            {
+                const auto TrySide=[&](int32 Side)
+                {
+                    if((Side<0?LeftClearance:RightClearance)<550) return false;
+                    FVector Target;
+                    if(!MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target)) return false;
+                    FHitResult Hit;
+                    if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
+                    PassTarget=Target;
+                    return true;
+                };
+                if(Passing.GetSide()!=0)
+                    bPass=TrySide(Passing.GetSide());
+                else if(Passing.CanStart()&&CanBeginPass(Gap,Closing,Remaining)&&HealthFraction>.30)
+                {
+                    const int32 Preferred=LeftClearance>=RightClearance?-1:1;
+                    if(TrySide(Preferred)){Passing.Start(Preferred);bPass=true;}
+                    else if(TrySide(-Preferred)){Passing.Start(-Preferred);bPass=true;}
+                }
+            }
+            if(!bPass) Passing.Stop();
             const auto Command = RivalBrains[I].Update(Start,
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
-                ForwardClearance, Probe(-35), Probe(35),
+                ForwardClearance, LeftClearance, RightClearance,
                 FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))),
-                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr);
+                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr);
             Rival->ConsiderAISpecial(Command,ForwardClearance);
             if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
                 Rival->RequestSelfAction(EActionSlot::Defense);

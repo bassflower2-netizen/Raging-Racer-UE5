@@ -226,3 +226,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.108: driver-specific pace, braking and combat preferences; pickup targeting and overtaking next.
 
 - [x] 0.0.109: need-aware rival repair/recharge targeting; active overtaking next.
+
+- [x] 0.0.110: active rival passing foundation; position-aware strategy and integration tuning next.

@@ -64,3 +64,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.108: AI driver tactics are provisional decision thresholds only; canonical driver percentages unchanged. Verify straight pace, corner braking, rear reserve behavior and low-health attacks in UE. Active overtaking and pickup targeting pending.
 
 0.0.109: rivals may aim toward available repair pickups below 75% health or recharge below 55% combined weapon ammunition; only bounded ahead-of-car straight-line detours, with obstacle and gate checks. Actual pickup consumption remains race-motion based. Verify no missed gates, collection success and CPU cost in UE.
+
+0.0.110: rivals attempt passes on long straights when closing at least 150 cm/s, with 350–1400 cm initial gap, safe side sweep, at most two-second side commitment and .6-second retry cooldown. Passing takes precedence over pickup steering; emergency braking retained. Provisional thresholds and actual success unverified in UE.

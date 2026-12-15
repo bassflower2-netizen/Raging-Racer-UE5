@@ -4,6 +4,7 @@
 #include "WorldDriveTuning.h"
 #include "DriverTactics.h"
 #include "RivalPickupPolicy.h"
+#include "RivalPassingPolicy.h"
 
 namespace RagingRacer
 {
@@ -18,20 +19,23 @@ namespace RagingRacer
         double StuckSeconds = 0;
         double RecoverySeconds = 0;
         double RecoverySteer = 0;
+        FRivalPassingState Passing;
     public:
         void Initialize(double LaneOffset, double Throttle, const FGreyboxCourse& InCourse = {}, const FDriverTactics& InTactics = {})
         {
             Course = InCourse;
+            Passing.Clear();
             Tactics=InTactics;
             NextCorner = 0;
             StuckSeconds = RecoverySeconds = RecoverySteer = 0;
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
             Cruise = FMath::Clamp(Throttle,0.3,0.85);
         }
+        FRivalPassingState& GetPassingState(){return Passing;}
         FVector GetRouteCorner() const { return Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr)
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -73,7 +77,8 @@ namespace RagingRacer
                 Delta = Course.Corner(NextCorner,Lane)-Position;
                 Delta.Z = 0;
             }
-            const FVector Aim=PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0 ? *PickupTarget-Position : Delta;
+            const bool bPassing=PassTarget && !PassTarget->ContainsNaN() && Delta.Size2D()>1800;
+            const FVector Aim=bPassing ? *PassTarget-Position : PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0 ? *PickupTarget-Position : Delta;
             const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Aim.Y,Aim.X));
             const double Error = FMath::FindDeltaAngleDegrees(Yaw,TargetYaw);
             const double Distance = Delta.Size();
@@ -94,7 +99,8 @@ namespace RagingRacer
             // Prefer a clearer forward diagonal; brake if neither side offers space.
             const double StoppingDistance = FMath::Square(FMath::Max(0.0,Speed))/(2.0*Tuning.Brake*0.65)*Tactics.BrakeMargin;
             const double LookAhead = FMath::Clamp(FMath::Max(Speed*0.65,StoppingDistance)+250.0,250.0,3000.0);
-            if (ForwardClearance < LookAhead)
+            // A verified passing lane can preserve pace, but never bypass emergency braking.
+            if (ForwardClearance < LookAhead && (!bPassing || ForwardClearance<350))
             {
                 Input.Throttle = FMath::Min(Input.Throttle,0.2);
                 if (FMath::Max(LeftClearance,RightClearance) > ForwardClearance + 150)

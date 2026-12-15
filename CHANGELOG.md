@@ -386,3 +386,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.109
 - Source CI 0.0.108 passed (49589994223). Added need-aware repair/recharge targeting, bounded route scoring, obstruction sweep and steering integration. Added policy regression. UE execution and performance profiling pending.
+
+## 0.0.110
+- Source CI 0.0.109 passed (49590646437). Added active passing policy with side choice, route clearance, swept target validation, bounded side commitment and emergency fallback; authored regression. UE execution pending.
