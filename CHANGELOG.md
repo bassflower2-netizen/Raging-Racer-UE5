@@ -266,3 +266,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.69
 - Source CI 0.0.68 passed (49563479457). V04 three-shot unguided salvo, magnetic proximity mine, distinct acceleration ability and ceramic heat/energy defense integrated in shared pawn requests. Added regression cases. Career routing and UE execution pending.
+
+## 0.0.70
+- Source CI 0.0.69 passed (49564090588). Integrated Vulcanis and Magma-Breaker in career eligibility, dealer, garage cycling, HUD and P04 rival grid. Expanded progression regression. UE compilation and execution pending.

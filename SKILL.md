@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.70
+# GameBlamer UE5 Developer Skill v0.1.71
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -145,3 +145,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Vulcanis provisional geometry includes two shared nonblocking heat-strip boxes. Use the same zone data for markers and authoritative active-race heat events, no environmental kill credits. Heat exposure is chassis-specific and existing typed defense applies once. P04 and V04 remain launch-blocked until action consumers and routing are ready.
 
 - V04 uses transactional three-projectile unguided salvo, one charge only after all spawns succeed; magnetic proximity mine checks track obstruction, single eligible target blast. ThermalOverdrive differs from DuneBoost; CeramicBarrier uses existing heat/energy resolver. AI heat guard uses normal resources. P04/V04 career still blocked; visuals and runtime unverified.
+
+- Career fixture now exposes qualified P04 and owned V04 via existing transactional dealer and cycling; V04 price 200 provisional. P04 rivals V02/V03/V04, four participants total. P05 remains unsupported. Keep active world frozen and existing schema 2.

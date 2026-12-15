@@ -25,7 +25,7 @@ AGreyboxRaceMode::AGreyboxRaceMode()
 void AGreyboxRaceMode::BeginPlay()
 {
     Super::BeginPlay();
-    // Explicit opt-in local three-world career test, never default development mode.
+    // Explicit opt-in local four-world career test, never default development mode.
     bCareerFixture = OptionsString.Contains(TEXT("?CareerPrototype=1"),ESearchCase::CaseSensitive);
     if (bCareerFixture)
     {
@@ -101,7 +101,8 @@ bool AGreyboxRaceMode::StartFixture()
             return false;
         }
         Rival->ResetDrive();
-        if (!Rival->InitializeCombat(I == 1 ? TEXT("V02") : (I == 2 && SelectedWorld == TEXT("P03") ? TEXT("V03") : TEXT("V01")),100,SelectedWorld))
+        const TCHAR* VolcanicRivals[] = {TEXT("V02"),TEXT("V03"),TEXT("V04")};
+        if (!Rival->InitializeCombat(SelectedWorld == TEXT("P04") ? VolcanicRivals[I] : I == 1 ? TEXT("V02") : (I == 2 && SelectedWorld == TEXT("P03") ? TEXT("V03") : TEXT("V01")),100,SelectedWorld))
         {
             Rival->Destroy();
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
@@ -491,7 +492,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
     const bool Ready = bCareerFixture && !bCareerSaveBlocked && Career &&
         Career->IsReady() && Director.GetPhase() == ERacePhase::Finished;
     if (Ready && UpEdge != DownEdge)
-        GarageSelection = (GarageSelection + (UpEdge ? 7 : 1)) % 8;
+        GarageSelection = (GarageSelection + (UpEdge ? 8 : 1)) % 9;
     const FKey Keys[] = {EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4};
     int32 Shortcut = INDEX_NONE;
     for (int32 I=0; I<4; ++I)
@@ -512,7 +513,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
 void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
 {
     using namespace RagingRacer;
-    if (Index < 0 || Index >= 8 || !bCareerFixture || bCareerSaveBlocked ||
+    if (Index < 0 || Index >= 9 || !bCareerFixture || bCareerSaveBlocked ||
         !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
     if (Index == 6)
     {
@@ -549,10 +550,15 @@ void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
         GarageFeedback = OwnsThirdVehicle() ? TEXT("Mire-Crusher already owned") : TEXT("Qualify for P03 first");
         return;
     }
-    const auto Status = Index == 7 ? Career->PurchaseVehicle(TEXT("P03"),TEXT("V03")) : Index == 4 ?
+    if (Index == 8 && (!IsFourthWorldUnlocked() || OwnsFourthVehicle()))
+    {
+        GarageFeedback = OwnsFourthVehicle() ? TEXT("Magma-Breaker already owned") : TEXT("Qualify for P04 first");
+        return;
+    }
+    const auto Status = Index == 8 ? Career->PurchaseVehicle(TEXT("P04"),TEXT("V04")) : Index == 7 ? Career->PurchaseVehicle(TEXT("P03"),TEXT("V03")) : Index == 4 ?
         Career->PurchaseVehicle(TEXT("P02"),TEXT("V02")) :
         Career->PurchaseUpgrade(SelectedWorld,SelectedVehicle,static_cast<EUpgradeCategory>(Index));
-    if (Status == ESaveStatus::Valid) GarageFeedback = Index == 7 ? TEXT("Mire-Crusher purchased and saved") : Index == 4 ? TEXT("Cryo-Fang purchased and saved") : TEXT("Upgrade purchased and saved");
+    if (Status == ESaveStatus::Valid) GarageFeedback = Index == 8 ? TEXT("Magma-Breaker purchased and saved") : Index == 7 ? TEXT("Mire-Crusher purchased and saved") : Index == 4 ? TEXT("Cryo-Fang purchased and saved") : TEXT("Upgrade purchased and saved");
     else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
     else
     {

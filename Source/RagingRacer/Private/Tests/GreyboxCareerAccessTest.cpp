@@ -31,7 +31,7 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("P03 qualified"),Career.IsUnlocked(TEXT("P03")));
     TestTrue(TEXT("Bog entry with starter"),CanEnterGreyboxCareer(Career,TEXT("P03"),TEXT("V01")));
     TestFalse(TEXT("Unowned Mire"),CanEnterGreyboxCareer(Career,TEXT("P03"),TEXT("V03")));
-    TestFalse(TEXT("Unknown world"),CanEnterGreyboxCareer(Career,TEXT("P04"),TEXT("V01")));
+    TestFalse(TEXT("Locked fourth world"),CanEnterGreyboxCareer(Career,TEXT("P04"),TEXT("V01")));
     TestEqual(TEXT("Glacies to Bog"),NextGreyboxSelection(Career,TEXT("P02"),TEXT("V01"),true),FString(TEXT("P03")));
     TestEqual(TEXT("Bog to starter"),NextGreyboxSelection(Career,TEXT("P03"),TEXT("V01"),true),FString(TEXT("P01")));
     TestEqual(TEXT("No rank credits"),Career.GetCredits(),int64(0));
@@ -43,6 +43,25 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Buy Mire"),Career.PurchaseVehicle(TEXT("P03"),TEXT("V03")));
     TestEqual(TEXT("Skip unowned Cryo"),NextGreyboxSelection(Career,TEXT("P03"),TEXT("V01"),false),FString(TEXT("V03")));
     TestTrue(TEXT("Mire eligible"),CanEnterGreyboxCareer(Career,TEXT("P03"),TEXT("V03")));
+    for (int32 I=0; I<5; ++I)
+    {
+        FCareerRaceSession Race;
+        if (!TestTrue(TEXT("Bog start"),Race.Begin(Career,TEXT("P03"),TEXT("V03"),Player))) return false;
+        for (int32 J=0; J<4; ++J) Race.RecordValuePickup(Race.GetRaceId(),Player,FGuid::NewGuid(),15);
+        TestTrue(TEXT("Bog win"),Race.Finish(Career,Race.GetRaceId(),1));
+    }
+    TestTrue(TEXT("Vulcanis starter eligible"),CanEnterGreyboxCareer(Career,TEXT("P04"),TEXT("V01")));
+    TestFalse(TEXT("Unowned Magma"),CanEnterGreyboxCareer(Career,TEXT("P04"),TEXT("V04")));
+    TestEqual(TEXT("Bog to Vulcanis"),NextGreyboxSelection(Career,TEXT("P03"),TEXT("V01"),true),FString(TEXT("P04")));
+    TestEqual(TEXT("Vulcanis to starter"),NextGreyboxSelection(Career,TEXT("P04"),TEXT("V01"),true),FString(TEXT("P01")));
+    TestTrue(TEXT("Buy Magma"),Career.PurchaseVehicle(TEXT("P04"),TEXT("V04")));
+    TestTrue(TEXT("Magma eligible"),CanEnterGreyboxCareer(Career,TEXT("P04"),TEXT("V04")));
+    TestEqual(TEXT("Mire to Magma"),NextGreyboxSelection(Career,TEXT("P04"),TEXT("V03"),false),FString(TEXT("V04")));
+    FCareerRaceSession Vulcanis;
+    TestTrue(TEXT("Vulcanis start"),Vulcanis.Begin(Career,TEXT("P04"),TEXT("V04"),Player));
+    TestTrue(TEXT("Vulcanis finish"),Vulcanis.Finish(Career,Vulcanis.GetRaceId(),3));
+    TestEqual(TEXT("Vulcanis points"),Career.GetPoints(TEXT("P04")),int64(8));
+    TestFalse(TEXT("P05 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P05"),TEXT("V04")));
     return true;
 }
 #endif

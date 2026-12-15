@@ -25,6 +25,9 @@ public:
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
     const FString& GetActiveWorld() const { return ActiveWorld; }
     const FString& GetSelectedWorld() const { return SelectedWorld; }
+    bool IsFourthWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P04")); }
+    bool OwnsFourthVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V04")); }
+    int64 GetFourthVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P04"),TEXT("V04")) : 0; }
     bool IsThirdWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P03")); }
     bool IsNextWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P02")); }
     int32 GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const;

@@ -24,3 +24,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.66: eighth garage row purchases V03 for 150 credits after P03 qualification. Vehicle/world switch rows cycle eligible owned/unlocked entries; R/Menu launches next race. Test P03 with V01, purchase V03, switch, return to P01 and reload save. P04 not supported; selection session-local; UE unverified.
 
 0.0.67: save/journal schema 2 supports P04/V04; existing v1 files read without conversion on load, next successful save writes v2 and preserves previous validated bytes as backup. Older builds cannot read v2. Test legacy save and pending replay in UE before acceptance. P04 not selectable yet.
+
+0.0.70: ninth garage row purchases V04 after P04 qualification (200 provisional credits). Cycle eligible worlds/chassis, then R/Menu. Test heat zones, V04 actions, P04 settlement and returning to previous worlds. P05 unsupported; no UE run yet.
