@@ -310,3 +310,15 @@ supported settings combinations and invalid settings, plus HUD status bounds.
 A green result means these selected logic cases passed against the adapter;
 it does not validate real Unreal types, UHT, actor code, rendering, audio,
 engine ABI, packaging or a complete race. Native UE remains the next gate.
+
+Portable regression expansion: actual damage/effect, vehicle lifecycle, race
+ director and reward ledger headers now compile with the independent test
+adapter. The matrix exercises 12 defenses against 9 damage categories and 4
+impact directions, 8 step partitions of the one-second respawn, repeated life
+identities, rank and lap timing, duplicate credit rejection and career-only
+settlement (10/9/8/0 points, 50 threshold). The first expanded run exposed a
+fixed-step floating-point boundary: ten 0.1-second steps could sum below 1.0.
+A 1e-12-second rounding tolerance corrects that boundary without changing the
+one-second rule; a matching Unreal regression is authored. The portable
+transform is a test value, not verification of the actual Unreal world pose.
+Real engine build, runtime and packaging remain required.
