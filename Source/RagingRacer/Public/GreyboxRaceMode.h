@@ -24,6 +24,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
+    const FString& GetFixtureStartError() const { return FixtureStartError; }
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
@@ -102,6 +103,8 @@ private:
     RagingRacer::FRaceLedger Ledger;
     FGuid RaceId;
     bool StartFixture();
+    bool ReportFixtureStartFailure(const TCHAR* Stage);
+    FString FixtureStartError;
     bool bCareerFixture = false;
     bool bDefinedPrototype = false;
     FString DefinedWorld;
