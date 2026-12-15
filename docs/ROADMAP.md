@@ -80,3 +80,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.35: rival obstacle probes and provisional reverse recovery; real lap testing and rear clearance pending.
 
 - [x] 0.0.36: rear clearance sensing and guarded reverse recovery; real lap testing and combat integration pending.
+
+- [x] 0.0.37: pawn combat lifecycle and race-time integration; weapon dispatch, overlap resolution and engine tests pending.

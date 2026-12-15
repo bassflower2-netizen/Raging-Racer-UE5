@@ -145,3 +145,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.36
 - Source CI 0.0.35 passed (49535083031).
 - Added rear and rear-diagonal obstacle probes and clearance guards for AI reverse recovery, including cancellation when rear becomes obstructed. Authored regression cases. Engine execution and practical collision testing remain pending.
+
+## 0.0.37
+- Source CI 0.0.36 passed (49535583999).
+- Connected pawn combat initialization, countdown activation, destruction and exact-transform respawn callbacks to greybox coordinator. Offline participants do not produce gate motion. No actual weapon damage producer, overlap resolution or UE runtime verification yet.

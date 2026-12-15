@@ -45,6 +45,7 @@ bool AGreyboxRaceMode::StartFixture()
     if (!Pawn->SetActorLocationAndRotation(Origin - FVector(400,0,0),
         FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return false;
     Pawn->ResetDrive();
+    if (!Pawn->InitializeCombat(TEXT("V01"),100)) return false;
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
     {
@@ -60,6 +61,13 @@ bool AGreyboxRaceMode::StartFixture()
             return false;
         }
         Rival->ResetDrive();
+        if (!Rival->InitializeCombat(TEXT("V01"),100))
+        {
+            Rival->Destroy();
+            for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
+            Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
+            return false;
+        }
         Rivals.Add(Rival);
         RivalIds.Add(FGuid::NewGuid());
         Grid.Add(RivalIds.Last());
@@ -99,18 +107,26 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const double Used = FMath::Min(RunningTime, Director.GetCountdown());
             Director.Advance(Used);
             RunningTime -= Used;
+            if (Director.GetPhase() == ERacePhase::Running)
+            {
+                bool Ready = PlayerRacer->ActivateCombat();
+                for (const auto& Rival : Rivals) Ready = Rival->ActivateCombat() && Ready;
+                if (!Ready) { Director.Abort(); break; }
+            }
         }
         if (RunningTime <= 0 || Director.GetPhase() != ERacePhase::Running) continue;
         FRacerMotion Motion;
         Motion.Racer = PlayerId;
-        if (!PlayerRacer->StepDrive(Input, RunningTime, Motion.Previous,
+        const bool bPlayerEligible = PlayerRacer->IsDriveEligible();
+        PlayerRacer->AdvanceCombat(RunningTime);
+        if (bPlayerEligible && !PlayerRacer->StepDrive(Input, RunningTime, Motion.Previous,
             Motion.Current, Motion.MotionFraction))
         {
             Director.Abort();
             break;
         }
-        Motion.bContinuous = true;
-        Motion.bEligible = true;
+        Motion.bContinuous = bPlayerEligible;
+        Motion.bEligible = bPlayerEligible;
         TArray<FRacerMotion> Motions = {Motion};
         bool bFailed = false;
         for (int32 I=0; I<Rivals.Num(); ++I)
@@ -118,7 +134,10 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             auto* Rival = Rivals[I].Get();
             const auto* Progress = Director.Find(RivalIds[I]);
             if (!IsValid(Rival) || !Progress) { bFailed = true; break; }
-            if (Progress->Checkpoints.IsFinished()) continue;
+            if (Progress->Checkpoints.IsFinished()) { Rival->EndCombat(); continue; }
+            const bool bEligible = Rival->IsDriveEligible();
+            Rival->AdvanceCombat(RunningTime);
+            if (!bEligible) continue;
             // Sphere probes match the approximate pawn hull, ignore self and
             // nonblocking checkpoint markers, and see walls plus other racers.
             FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalObstacle), false, Rival);
@@ -153,6 +172,11 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Director.Abort();
             break;
         }
-        if (Director.GetPhase() != ERacePhase::Running) break;
+        if (Director.GetPhase() != ERacePhase::Running)
+        {
+            PlayerRacer->EndCombat();
+            for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Rival->EndCombat();
+            break;
+        }
     }
 }

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
+#include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
 class USphereComponent;
@@ -20,6 +21,17 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    bool InitializeCombat(const FString& VehicleId, double Health);
+    bool ActivateCombat();
+    void EndCombat();
+    bool IsDriveEligible() const;
+    void AdvanceCombat(double Seconds);
+    RagingRacer::EHealthChange ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event);
+private:
+    void HandleDestroyed(uint64 LifeId);
+    void HandleRespawn(const FTransform& Transform);
+    bool bDriveEligible = false;
+public:
     RagingRacer::FArcadeDriveInput GetLocalDriveInput() const;
     virtual FVector GetVelocity() const override { return Drive.GetVelocity(); }
 protected:

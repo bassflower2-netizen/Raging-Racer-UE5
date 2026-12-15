@@ -41,7 +41,7 @@ void ARacerPawn::ResetDrive()
 bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
     FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
 {
-    if (!HasAuthority() || !Drive.Step(Input,Tuning,Seconds)) return false;
+    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,Tuning,Seconds)) return false;
     OutPrevious = GetActorLocation();
     SetActorRotation(FRotator(0,Drive.GetYaw(),0));
     FHitResult Hit;
@@ -66,4 +66,58 @@ RagingRacer::FArcadeDriveInput ARacerPawn::GetLocalDriveInput() const
     Input.Steering = KeysSteer != 0 ? KeysSteer : (FMath::Abs(PadSteer)>0.15 ? PadSteer : 0);
     Input.Brake = PC->IsInputKeyDown(EKeys::SpaceBar) ? 1.0 : 0.0;
     return Input;
+}
+
+bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health)
+{
+    if (!HasAuthority()) return false;
+    Combat->OnDestroyed.RemoveAll(this);
+    Combat->OnRespawnDue.RemoveAll(this);
+    bDriveEligible = false;
+    if (!Combat->InitializeRace(VehicleId,Health)) return false;
+    Combat->OnDestroyed.AddUObject(this,&ARacerPawn::HandleDestroyed);
+    Combat->OnRespawnDue.AddUObject(this,&ARacerPawn::HandleRespawn);
+    Body->SetVisibility(true);
+    Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    ResetDrive();
+    return true;
+}
+
+bool ARacerPawn::ActivateCombat()
+{
+    bDriveEligible = Combat->EnableCombat();
+    return bDriveEligible;
+}
+
+void ARacerPawn::EndCombat()
+{
+    Combat->EndRace();
+    bDriveEligible = false;
+    ResetDrive();
+}
+
+bool ARacerPawn::IsDriveEligible() const { return bDriveEligible; }
+void ARacerPawn::AdvanceCombat(double Seconds) { Combat->AdvanceRaceTime(Seconds); }
+
+RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event)
+{
+    return Combat->ReceiveDamage(Event);
+}
+
+void ARacerPawn::HandleDestroyed(uint64 LifeId)
+{
+    bDriveEligible = false;
+    ResetDrive();
+    Body->SetVisibility(false);
+    Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void ARacerPawn::HandleRespawn(const FTransform& Transform)
+{
+    SetActorTransform(Transform,false,nullptr,ETeleportType::TeleportPhysics);
+    ResetDrive();
+    Body->SetVisibility(true);
+    // Exact-position return; temporary pawn overlap is tolerated by sweep logic.
+    Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    bDriveEligible = Combat->EnableCombat();
 }
