@@ -157,3 +157,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.39
 - Source CI 0.0.38 passed (49536652799).
 - Connected X/1 to V01 provisional forward hit trace, with obstruction, directional damage and debug feedback. Uses existing action charge/cooldown and damage/respawn rules. Actual guided rockets, rear weapon, AI firing and engine verification pending.
+
+## 0.0.40
+- Source CI 0.0.39 passed (49537175433).
+- Shared prototype target query and AI front attack/rear guard decisions with existing charge and cooldown rules, after motion batch at provisional 0.2 s cadence. Sequential resolution, actual guided projectiles and rear hazards pending. UE execution unverified.

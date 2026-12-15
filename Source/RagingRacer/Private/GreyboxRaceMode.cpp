@@ -173,6 +173,21 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Director.Abort();
             break;
         }
+        // Combat decisions after all motion events are settled, never during a sweep.
+        if (Director.GetPhase() == ERacePhase::Running)
+        {
+            AICombatElapsed += RunningTime;
+            if (AICombatElapsed >= 0.2)
+            {
+                AICombatElapsed -= 0.2;
+                for (int32 I=0; I<Rivals.Num(); ++I)
+                {
+                    const auto* Progress = Director.Find(RivalIds[I]);
+                    if (IsValid(Rivals[I].Get()) && Progress && !Progress->Checkpoints.IsFinished())
+                        Rivals[I]->UpdatePrototypeAICombat();
+                }
+            }
+        }
         if (Director.GetPhase() != ERacePhase::Running)
         {
             PlayerRacer->EndCombat();

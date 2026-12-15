@@ -180,13 +180,12 @@ bool ARacerPawn::RequestForwardWeapon()
     return Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true);
 }
 
-void ARacerPawn::FirePrototypeForward()
+ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) const
 {
     using namespace RagingRacer;
-    // Development-only instantaneous hit proxy, not the final guided rocket.
-    if (!HasAuthority() || !bDriveEligible || !GetWorld()) return;
+    if (!HasAuthority() || !bDriveEligible || !GetWorld()) return nullptr;
     const FVector Start = GetActorLocation();
-    const FVector End = Start + GetActorForwardVector()*1800;
+    const FVector End = Start + GetActorForwardVector()*(bRear ? -1000.0 : 1800.0);
     FCollisionQueryParams Query(SCENE_QUERY_STAT(PrototypeForward),false,this);
     FCollisionObjectQueryParams Objects;
     Objects.AddObjectTypesToQuery(ECC_WorldStatic);
@@ -194,12 +193,35 @@ void ARacerPawn::FirePrototypeForward()
     Objects.AddObjectTypesToQuery(ECC_Pawn);
     FHitResult Hit;
     const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query);
-    DrawDebugLine(GetWorld(),Start,bHit ? Hit.ImpactPoint : End,FColor::Orange,false,0.12f,0,4);
+    OutEndpoint = bHit ? Hit.ImpactPoint : End;
     auto* Target = bHit ? Cast<ARacerPawn>(Hit.GetActor()) : nullptr;
-    if (!IsValid(Target) || Target == this || !Target->IsDriveEligible()) return;
+    return IsValid(Target) && Target != this && Target->IsDriveEligible() ? Target : nullptr;
+}
+
+void ARacerPawn::FirePrototypeForward()
+{
+    using namespace RagingRacer;
+    FVector Endpoint = GetActorLocation();
+    auto* Target = FindPrototypeTarget(false,Endpoint);
+    if (!GetWorld() || !bDriveEligible) return;
+    const FVector Start = GetActorLocation();
+    DrawDebugLine(GetWorld(),Start,Endpoint,FColor::Orange,false,0.12f,0,4);
+    if (!Target) return;
     const FVector TowardSource = (Start-Target->GetActorLocation()).GetSafeNormal();
     const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),TowardSource);
     const auto Direction = TowardSource.IsNearlyZero() ? EHitDirection::Unknown :
         Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
     Target->ReceiveRaceDamage({35,EDamageKind::Projectile,Direction});
+}
+
+void ARacerPawn::UpdatePrototypeAICombat()
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01")) return;
+    FVector Endpoint;
+    // Use identical resource and effect validation as player actions.
+    if (Actions->GetState().CanActivate(EActionSlot::Defense) && FindPrototypeTarget(true,Endpoint))
+        RequestSelfAction(EActionSlot::Defense);
+    if (Actions->GetState().CanActivate(EActionSlot::Forward) && FindPrototypeTarget(false,Endpoint))
+        RequestForwardWeapon();
 }

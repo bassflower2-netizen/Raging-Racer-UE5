@@ -29,5 +29,6 @@ private:
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;
     double Accumulator = 0;
+    double AICombatElapsed = 0;
     bool StartFixture();
 };
