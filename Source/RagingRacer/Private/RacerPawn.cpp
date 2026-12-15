@@ -1,4 +1,5 @@
 #include "RacerPawn.h"
+#include "PrototypeVisualPalette.h"
 #include "PrototypeCombatGeometry.h"
 #include "DefinedSurfaceTuning.h"
 #include "DriverTactics.h"
@@ -78,6 +79,23 @@ ARacerPawn::ARacerPawn()
     Camera->SetFieldOfView(90.0f);
     Actions = CreateDefaultSubobject<UVehicleActionComponent>(TEXT("Actions"));
     Combat = CreateDefaultSubobject<UVehicleCombatComponent>(TEXT("Combat"));
+}
+
+void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
+{
+    using namespace RagingRacer;
+    const auto Color=PrototypeRacerColor(Slot);
+    TArray<UStaticMeshComponent*> Meshes;
+    GetComponents(Meshes);
+    bool Painted=false;
+    for(auto* Mesh:Meshes)
+    {
+        const FString Name=Mesh->GetName();
+        const FLinearColor Tint=Name.StartsWith(TEXT("Wheel"))?FLinearColor(.025,.025,.03):
+            Name==TEXT("Cabin")?FLinearColor(.045,.09,.13):Color;
+        Painted=TintPrototypeMesh(Mesh,0,Tint)||Painted;
+    }
+    if(!Painted)UE_LOG(LogTemp,Warning,TEXT("Prototype livery unavailable; retaining base material"));
 }
 
 bool ARacerPawn::IsRaceBodyVisible() const
