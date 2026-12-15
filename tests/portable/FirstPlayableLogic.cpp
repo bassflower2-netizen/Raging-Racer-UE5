@@ -427,6 +427,16 @@ void CheckRivals()
     CHECK(I.Throttle<0 && I.Steering>0);
     I=B.Update(P,0,0,.02,100,500,200,100);
     CHECK(I.Brake==1 && I.Throttle==0);
+    B.Initialize(0,.7);
+    for(int N=0;N<45;++N)
+    {
+        B.NotifyMotionResult(0,0,.02);
+        CHECK(B.NeedsRearProbe(0,2000));
+        I=B.Update(P,0,0,.02,2000,500,200,1000);
+    }
+    CHECK(I.Throttle<0);
+    B.ResetTransientManeuvers();
+    CHECK(!B.NeedsRearProbe(0,2000));
 }
 
 // Closed-loop single-car trial: actual production route, brain, drive and timing.
@@ -894,6 +904,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     }
                 }
             C.Fraction=Hit;C.Next=C.P+Delta*Hit;
+            C.Brain.NotifyMotionResult(Hit,FVector::Dist2D(C.P,C.Next),Dt);
             if(Hit<1){++C.Blocks;C.Drive.ResolveWall(Normal);}
             Motions.Add({C.Id,C.P,C.Next,true,true,C.Fraction});
         }
