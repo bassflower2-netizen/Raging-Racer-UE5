@@ -117,3 +117,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.29
 - Source CI 0.0.28 passed (49531468008).
 - Integrated checkpoint sweeps with race director via chronological motion batch, fractional finish times and discontinuity filtering. Authored two-racer regression. Actor integration, exact tie policy, real collision segments and UE execution pending.
+
+## 0.0.30
+- Source CI 0.0.29 passed (49531999841).
+- Added planar arcade drive model with acceleration, reverse, brake, coast, steering, grip and wall normal response. Authored regression tests. Tuning provisional, no pawn or actual collision sweep yet; Unreal execution pending.

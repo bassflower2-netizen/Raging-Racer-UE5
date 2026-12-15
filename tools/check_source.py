@@ -90,3 +90,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/RaceGateGeometryTest.cpp').is_f
 
 assert (root / 'Source/RagingRacer/Public/RaceMotionBatch.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/RaceMotionBatchTest.cpp').is_file()
+
+assert (root / 'Source/RagingRacer/Public/ArcadeDriveState.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/ArcadeDriveStateTest.cpp').is_file()

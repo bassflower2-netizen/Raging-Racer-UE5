@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.30
+# GameBlamer UE5 Developer Skill v0.1.31
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -65,3 +65,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Checkpoint geometry uses continuous center-segment sweep across a directed bounded vertical gate, with finite normalized planar normal and centimetre units. Return crossing fraction for chronological sorting. Reverse, out-of-bounds, duplicate and explicitly discontinuous movement rejected. World actor and trusted sweep integration remain required.
 
 - Batch collision-resolved racer motion segments, validate all inputs before changing race state, sort gate crossings by fractional step time and advance clock between events. Exact ties use submitted order provisionally. Split motion at collisions, countdown end and eligibility transitions; never interpolate teleport/respawn segments. World actor integration pending.
+
+- Planar arcade driving uses centimetres/seconds, bounded substeps (<=0.05 s), signed throttle, brake, speed-dependent steering, lateral grip and verified wall normals. Initial tuning is provisional greybox only; vehicle/world/driver modifiers, pair collisions and actor/input integration remain required.
