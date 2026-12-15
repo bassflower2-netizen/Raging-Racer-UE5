@@ -8,3 +8,5 @@ UE version 0.0.127: source scaffold, Bog-Prime defined course and mud zones, not
 Development: GitHub-first, C++ gameplay, data-driven catalog, automated tests. See AGENTS.md, SKILL.md, docs/ROADMAP.md and docs/BUILD.md. No public game release or project license implied.
 
 **Current milestone: First Playable v0.1.0 (not yet verified).** See [acceptance gates](docs/FIRST_PLAYABLE.md) and [local launcher](tools/Start-FirstPlayable.ps1). New planet geometry is deferred until the initial real Unreal build and completed Desert race. Existing gameplay source baseline remains 0.0.127.
+
+Local Windows Development packaging: [Package-FirstPlayable.ps1](tools/Package-FirstPlayable.ps1). Requires UE 5.7 on Windows x64; generated map and packaged binaries remain local. No Windows package or runtime pass has been verified yet.
