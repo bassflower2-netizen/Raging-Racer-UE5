@@ -43,3 +43,10 @@ Remaining: engine compilation and tests, actual collision geometry and elevated 
 ## 0.0.103 — build harness
 - Source CI passed previous revision. Added local engine version guard and automation report validation (nonzero exit, missing report, empty suite or non-success test states fail).
 - Runner inventory endpoint unavailable; no runner registration or workflow changes. No installed Unreal host available to this session. Script authored, not executed.
+
+## 0.0.114 — AI planning
+- Repeated actor discovery for pickup AI and contact handling replaced by race-owned weak references.
+- Full pickup candidate evaluation throttled; cached targets remain subject to availability, route and collision checks each step.
+- Frozen course reused for ranking/pass/defense; rear probes gated by stuck/recovery state.
+- Passing/defense state cleared during ineligibility and stopped when recovery takes priority. Route corner retained across exact-position respawn.
+- No runtime performance measurement or UE compile.

@@ -174,6 +174,8 @@ bool AGreyboxRaceMode::StartFixture()
         return false;
     }
     ActiveWorld = SelectedWorld;
+    ActiveCourse=Course;
+    RivalPickupTargets.SetNum(Rivals.Num());
     PlayerRacer = Pawn;
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
@@ -275,7 +277,12 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const bool bEligible = Rival->IsDriveEligible();
             Rival->SetEnvironmentTime(Director.GetElapsed());
             Rival->AdvanceCombat(RunningTime);
-            if (!bEligible) continue;
+            if (!bEligible)
+            {
+                RivalBrains[I].ResetTransientManeuvers();
+                RivalPickupTargets[I].Reset();
+                continue;
+            }
             // Sphere probes match the approximate pawn hull, ignore self and
             // nonblocking checkpoint markers, and see walls plus other racers.
             FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalObstacle), false, Rival);
@@ -302,21 +309,32 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 Progress->Checkpoints.GetCompletedLaps(),3,HealthFraction);
             const double AmmoFraction=double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/
                 (DefaultActionConfigs[0].Capacity+DefaultActionConfigs[1].Capacity);
-            FGreyboxCourse PickupCourse;
-            if(ForwardClearance>350 && FGreyboxCourse::Resolve(ActiveWorld,PickupCourse) && (HealthFraction<.75 || AmmoFraction<.55))
+            const auto& PickupCourse=RivalBrains[I].GetCourse();
+            auto& CachedPickup=RivalPickupTargets[I];
+            const bool Scan=RivalBrains[I].ShouldScanPickups(RunningTime);
+            const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
             {
-                for(TActorIterator<AGreyboxPickup> It(GetWorld());It;++It)
+                if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
+                const FVector P=Pickup->GetActorLocation();
+                const double Score=PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,
+                    PickupNeed(Pickup->GetKind(),HealthFraction,AmmoFraction))*Strategy.PickupWeight;
+                if(Score<=BestPickupScore||Score<.22) return;
+                FHitResult Hit;
+                if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
+                BestPickupScore=Score;
+                PickupTarget=P;
+                CachedPickup=Pickup;
+            };
+            if(ForwardClearance>350&&(HealthFraction<.75||AmmoFraction<.55))
+            {
+                if(Scan)
                 {
-                    if(!IsValid(*It)||!It->IsAvailable()) continue;
-                    const FVector P=It->GetActorLocation();
-                    const double Score=PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,PickupNeed(It->GetKind(),HealthFraction,AmmoFraction));
-                    if(Score*Strategy.PickupWeight<=BestPickupScore || Score*Strategy.PickupWeight<.22) continue;
-                    FHitResult Hit;
-                    if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) continue;
-                    BestPickupScore=Score*Strategy.PickupWeight;
-                    PickupTarget=P;
+                    CachedPickup.Reset();
+                    for(const auto& Entry:RacePickups) EvaluatePickup(Entry.Get());
                 }
+                else EvaluatePickup(CachedPickup.Get());
             }
+            if(BestPickupScore<=0) CachedPickup.Reset();
             // Track the nearest slower racer ahead on this straight. Maintain a
             // selected side briefly to prevent oscillation between lanes.
             auto& Passing=RivalBrains[I].GetPassingState();
@@ -340,8 +358,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             for(const auto& Other:Rivals) CheckLead(Other.Get());
             const double Remaining=FVector::Dist2D(Corner,Start);
             const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
-            FGreyboxCourse PassCourse;
-            if(Lead&&Remaining>1800&&FGreyboxCourse::Resolve(ActiveWorld,PassCourse))
+            const auto& PassCourse=ActiveCourse;
+            if(Lead&&Remaining>1800)
             {
                 const auto TrySide=[&](int32 Side)
                 {
@@ -388,9 +406,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 InspectRear(PlayerRacer.Get());
                 for(const auto& Other:Rivals) InspectRear(Other.Get());
                 const double RearClosing=Pursuer?FVector::DotProduct(Pursuer->GetVelocity()-Rival->GetVelocity(),Along):0;
-                FGreyboxCourse DefensiveCourse;
-                if(!bAlongside&&Pursuer&&CanDefendLine(1,HealthFraction,RearGap,RearClosing,Remaining)&&
-                    FGreyboxCourse::Resolve(ActiveWorld,DefensiveCourse))
+                const auto& DefensiveCourse=ActiveCourse;
+                if(!bAlongside&&Pursuer&&CanDefendLine(1,HealthFraction,RearGap,RearClosing,Remaining))
                 {
                     const int32 Side=Defense.GetSide()!=0?Defense.GetSide():(RearOffset<0?-1:1);
                     // Require a genuine lateral approach before starting a move.
@@ -408,7 +425,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const auto Command = RivalBrains[I].Update(Start,
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
                 ForwardClearance, LeftClearance, RightClearance,
-                FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))),
+                RivalBrains[I].NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
                 Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr);
             Rival->ConsiderAISpecial(Command,ForwardClearance);
             if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
@@ -515,8 +532,8 @@ void AGreyboxRaceMode::CloseFixture()
         if (IsValid(*It)) It->Destroy();
     for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
         if (IsValid(*It)) It->Destroy();
-    for (TActorIterator<AGreyboxPickup> It(GetWorld()); It; ++It)
-        if (IsValid(*It)) It->Destroy();
+    for (const auto& Entry:RacePickups) if (IsValid(Entry.Get())) Entry->Destroy();
+    RacePickups.Reset(); RivalPickupTargets.Reset();
     if (IsValid(PlayerRacer.Get())) PlayerRacer->EndCombat();
     for (const auto& Rival : Rivals)
         if (IsValid(Rival.Get())) Rival->EndCombat();
@@ -537,6 +554,7 @@ bool AGreyboxRaceMode::SpawnPickups()
         auto* Pickup = GetWorld()->SpawnActor<AGreyboxPickup>(Slot.Position,FRotator::ZeroRotator,Params);
         if (!IsValid(Pickup)) return false;
         Pickup->Initialize(Slot.Kind);
+        RacePickups.Add(Pickup);
     }
     return true;
 }
@@ -554,9 +572,9 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
     };
     TArray<FContact> Contacts;
     int32 PickupOrder = 0;
-    for (TActorIterator<AGreyboxPickup> It(GetWorld()); It; ++It)
+    for (const auto& Entry:RacePickups)
     {
-        auto* Pickup = *It;
+        auto* Pickup = Entry.Get();
         if (!IsValid(Pickup) || !Pickup->IsAvailable()) continue;
         ++PickupOrder;
         for (int32 I=0; I<Motions.Num(); ++I)
@@ -601,8 +619,8 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
         }
         if (bConsume) Pickup->Consume();
     });
-    FGreyboxCourse Course;
-    if(bAdvanced&&Director.GetPhase()==ERacePhase::Running&&FGreyboxCourse::Resolve(ActiveWorld,Course))
+    const auto& Course=ActiveCourse;
+    if(bAdvanced&&Director.GetPhase()==ERacePhase::Running)
     {
         for(const auto& Motion:Motions)
         {

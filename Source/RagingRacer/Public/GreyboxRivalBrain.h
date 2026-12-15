@@ -23,18 +23,39 @@ namespace RagingRacer
         double RecoverySteer = 0;
         FRivalPassingState Passing;
         FRivalDefenseState Defense;
+        double PickupScanRemaining=0;
     public:
         void Initialize(double LaneOffset, double Throttle, const FGreyboxCourse& InCourse = {}, const FDriverTactics& InTactics = {})
         {
             Course = InCourse;
             Passing.Clear();
             Defense.Clear();
+            PickupScanRemaining=0;
             Tactics=InTactics;
             NextCorner = 0;
             StuckSeconds = RecoverySeconds = RecoverySteer = 0;
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
             Cruise = FMath::Clamp(Throttle,0.3,0.85);
         }
+        void ResetTransientManeuvers()
+        {
+            Passing.Clear(); Defense.Clear();
+            StuckSeconds=RecoverySeconds=RecoverySteer=0;
+            PickupScanRemaining=0;
+        }
+        bool ShouldScanPickups(double Dt)
+        {
+            if(!FMath::IsFinite(Dt)||Dt<=0||Dt>.05) return false;
+            PickupScanRemaining-=Dt;
+            if(PickupScanRemaining>0) return false;
+            PickupScanRemaining=.10;
+            return true;
+        }
+        bool NeedsRearProbe(double Speed,double ForwardClearance) const
+        {
+            return RecoverySeconds>0 || (Speed<80 && ForwardClearance<250);
+        }
+        const FGreyboxCourse& GetCourse() const {return Course;}
         FRivalDefenseState& GetDefenseState(){return Defense;}
         FRivalPassingState& GetPassingState(){return Passing;}
         FVector GetRouteCorner() const { return Course.Corner(NextCorner,Lane); }
@@ -51,6 +72,7 @@ namespace RagingRacer
                 !FMath::IsFinite(Tuning.MaxSpeed) || Tuning.MaxSpeed <= 0) return {};
             if (RecoverySeconds > 0)
             {
+                Passing.Stop(); Defense.Stop();
                 if (RearClearance < 200)
                 {
                     RecoverySeconds = 0;
@@ -64,6 +86,7 @@ namespace RagingRacer
             else StuckSeconds = 0;
             if (StuckSeconds >= 0.8)
             {
+                Passing.Stop(); Defense.Stop();
                 if (RearClearance < 300)
                 {
                     StuckSeconds = 0;

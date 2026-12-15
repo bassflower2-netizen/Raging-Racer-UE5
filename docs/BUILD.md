@@ -72,3 +72,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.112: live rank uses current ordered sector fraction only for equal validated checkpoint counts. Invalid/off-route samples retain prior fraction; discontinuous/ineligible motion ignored. Exact finish event ordering unchanged. Rectangular greybox projection is provisional; verify overtakes and respawn behavior in UE.
 
 0.0.113: leading AI may make one early defensive line move (180 cm target offset, .65 s duration, 2 s cooldown) when a closing pursuer approaches from a side. Abort if alongside traffic, blocked geometry, gate diversion or higher-priority pickup/pass. Normal obstacle braking retained. Verify collision avoidance and actual passing/defending interactions in UE; provisional thresholds.
+
+0.0.114: AI full pickup target scans limited to roughly 10 Hz; cached target revalidated every fixed step. Race-owned weak references replace repeated global pickup discovery. Rear probes conditional on stuck/recovery; maneuver state cleared while ineligible. Actual CPU savings and runtime correctness require Unreal profiling/testing.

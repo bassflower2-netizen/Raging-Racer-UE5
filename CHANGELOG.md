@@ -398,3 +398,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.113
 - Source CI 0.0.112 passed (49592656782). Added bounded defensive line policy, rear approach detection, alongside veto, geometry and hull validation, side commitment and cooldown. Added regression. Actual gameplay unverified.
+
+## 0.0.114
+- Source CI 0.0.113 passed (49593296649). Added race-owned pickup registry, bounded AI target scans and per-step cached target safety checks, frozen course reuse, conditional rear probes, transient maneuver reset on ineligibility and recovery. Authored planning regression. CPU cost not measured, UE untested.

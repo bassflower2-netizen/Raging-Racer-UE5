@@ -10,6 +10,7 @@
 
 class ARacerPawn;
 class AGreyboxTrack;
+class AGreyboxPickup;
 
 // Initial single-player development fixture, not a career race.
 UCLASS()
@@ -85,6 +86,9 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<ARacerPawn>> Rivals;
     TArray<FGuid> RivalIds;
     TArray<RagingRacer::FGreyboxRivalBrain> RivalBrains;
+    TArray<TWeakObjectPtr<AGreyboxPickup>> RacePickups;
+    TArray<TWeakObjectPtr<AGreyboxPickup>> RivalPickupTargets;
+    RagingRacer::FGreyboxCourse ActiveCourse;
     RagingRacer::FRaceDirectorState Director;
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;
