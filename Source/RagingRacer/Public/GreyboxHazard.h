@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "CombatDispatch.h"
 #include "GameFramework/Actor.h"
 #include "GreyboxHazard.generated.h"
 
@@ -12,7 +13,7 @@ class RAGINGRACER_API AGreyboxHazard : public AActor
     GENERATED_BODY()
 public:
     AGreyboxHazard();
-    void Initialize(ARacerPawn* Source, bool bFreezeMine = false, bool bOilPatch = false, bool bProximity = false, bool bEMP = false, bool bAcid = false, bool bGravity = false, bool bSpore = false, bool bDrift = false, bool bAdhesion = false, bool bFireOil = false);
+    void Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile Profile);
     void Step(double Seconds, const TArray<ARacerPawn*>& Racers);
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;

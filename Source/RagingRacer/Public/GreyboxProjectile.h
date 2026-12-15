@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "CombatDispatch.h"
 #include "GameFramework/Actor.h"
 #include "GreyboxProjectile.generated.h"
 class ARacerPawn;
@@ -11,7 +12,7 @@ class RAGINGRACER_API AGreyboxProjectile : public AActor
     GENERATED_BODY()
 public:
     AGreyboxProjectile();
-    void Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma = false, bool bSalvo = false, bool bRotary = false, bool bRearNail = false, bool bAcid = false, bool bHeavy = false, bool bRapid = false, bool bVacuum = false);
+    void Initialize(ARacerPawn* Source, ARacerPawn* Target, RagingRacer::EProjectileProfile Profile);
     void Step(double Seconds);
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;

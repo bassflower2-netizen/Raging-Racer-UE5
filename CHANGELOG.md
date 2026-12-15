@@ -350,3 +350,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.97
 - Source CI 0.0.96 passed (49581902466). Fixed P01-only pickup layout, elevated V10/V11 respawn descent, pending landing damage discard, body visibility on race end and V03 AI collision guard activation. Added respawn regression. Engine validation pending.
+
+## 0.0.98
+- Source CI 0.0.97 passed (49582591707). Replaced projectile/hazard boolean dispatch with explicit profiles, fixed airborne trap deployment altitude and non-proximity trap wall bypass, preserved final projectile lifetime movement. Added rear dispatch regression. UE untested.

@@ -7,3 +7,10 @@ Confirmed by reading source, not executing Unreal:
 - EndCombat could retain an invisible mesh after destruction. Visibility restored at end.
 - V03 collision guard AI was not activated before braking early return. Added condition before that return.
 Remaining: engine compilation and tests, actual collision geometry and elevated respawn integration, combat dispatch, save/journal compatibility, HUD viewport scaling. No assertion of engine readiness.
+
+## 0.0.98 — combat dispatch
+- Positional boolean arguments were fragile; typed projectile and hazard identities now prevent accidental flag shifts.
+- Ground traps inherited the airborne source altitude; now deployed at continuous deck height.
+- Contact traps lacked the obstruction check used by proximity mines; all now check blocking geometry.
+- Projectiles discarded the final partial lifetime step; now sweep the remaining lifetime before expiry.
+- Read action state/effect state: charge validation precedes activation, no change to capacities/cooldowns. Runtime integration remains unverified.

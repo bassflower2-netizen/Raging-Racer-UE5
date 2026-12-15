@@ -371,7 +371,7 @@ bool ARacerPawn::RequestForwardWeapon()
         if (!IsValid(Shot)) return false;
         if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true))
         { Shot->Destroy(); return false; }
-        Shot->Initialize(this,nullptr,false,false,false,false,false,false,false,true);
+        Shot->Initialize(this,nullptr,EProjectileProfile::Vacuum);
         return true;
     }
     if (ActiveVehicleId == TEXT("V10"))
@@ -387,7 +387,7 @@ bool ARacerPawn::RequestForwardWeapon()
         }
         if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true))
         {for (auto* S:Shots) S->Destroy(); return false;}
-        for (auto* S:Shots) S->Initialize(this,nullptr,false,false,false,false,false,false,true);
+        for (auto* S:Shots) S->Initialize(this,nullptr,EProjectileProfile::Rapid);
         return true;
     }
     if (ActiveVehicleId == TEXT("V09"))
@@ -419,7 +419,7 @@ bool ARacerPawn::RequestForwardWeapon()
         if (!IsValid(Shot)) return false;
         if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true))
         { Shot->Destroy(); return false; }
-        Shot->Initialize(this,nullptr,false,false,false,false,true);
+        Shot->Initialize(this,nullptr,EProjectileProfile::Acid);
         return true;
     }
     if (ActiveVehicleId == TEXT("V06"))
@@ -434,7 +434,7 @@ bool ARacerPawn::RequestForwardWeapon()
             Shot->Destroy();
             return false;
         }
-        Shot->Initialize(this,nullptr,false,false,true);
+        Shot->Initialize(this,nullptr,RagingRacer::EProjectileProfile::Rotary);
         GaleBurst.Start();
         return true;
     }
@@ -504,7 +504,7 @@ bool ARacerPawn::RequestForwardWeapon()
             for (auto* Shot : Salvo) Shot->Destroy();
             return false;
         }
-        for (auto* Shot : Salvo) Shot->Initialize(this,nullptr,false,true);
+        for (auto* Shot : Salvo) Shot->Initialize(this,nullptr,EProjectileProfile::Salvo);
         return true;
     }
     if (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V08")) return false;
@@ -520,7 +520,7 @@ bool ARacerPawn::RequestForwardWeapon()
         Shot->Destroy();
         return false;
     }
-    Shot->Initialize(this,IsValid(Target) && Target->CanBeGuidedTarget()?Target:nullptr,ActiveVehicleId == TEXT("V03"),false,false,false,false,ActiveVehicleId == TEXT("V08"));
+    Shot->Initialize(this,IsValid(Target) && Target->CanBeGuidedTarget()?Target:nullptr,ActiveVehicleId==TEXT("V03")?EProjectileProfile::Mire:ActiveVehicleId==TEXT("V08")?EProjectileProfile::Heavy:EProjectileProfile::Micro);
     return true;
 }
 
@@ -641,10 +641,13 @@ bool ARacerPawn::RequestRearWeapon()
             Shot->Destroy();
             return false;
         }
-        Shot->Initialize(this,nullptr,false,false,false,true);
+        Shot->Initialize(this,nullptr,EProjectileProfile::RearNail);
         return true;
     }
-    const FVector Position = GetActorLocation() - GetActorForwardVector()*240;
+    EHazardProfile Profile;
+    if (!ResolveRearHazard(ActiveVehicleId,Profile)) return false;
+    FVector Position = GetActorLocation() - GetActorForwardVector()*240;
+    Position.Z=GaleDeckZ;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(RearHazard),false,this);
     FCollisionObjectQueryParams Objects;
     Objects.AddObjectTypesToQuery(ECC_WorldStatic);
@@ -660,7 +663,7 @@ bool ARacerPawn::RequestRearWeapon()
         Hazard->Destroy();
         return false;
     }
-    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"),ActiveVehicleId == TEXT("V03"),ActiveVehicleId == TEXT("V04"),ActiveVehicleId == TEXT("V05"),ActiveVehicleId == TEXT("V07"),ActiveVehicleId == TEXT("V08"),ActiveVehicleId == TEXT("V09"),ActiveVehicleId == TEXT("V10"),ActiveVehicleId == TEXT("V11"),ActiveVehicleId == TEXT("V12"));
+    Hazard->Initialize(this,Profile);
     return true;
 }
 
@@ -771,7 +774,7 @@ void ARacerPawn::SpawnGaleFollowup()
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (auto* Shot=GetWorld()->SpawnActor<AGreyboxProjectile>(GetActorLocation(),GetActorRotation(),Params); IsValid(Shot))
-        Shot->Initialize(this,nullptr,false,false,true);
+        Shot->Initialize(this,nullptr,RagingRacer::EProjectileProfile::Rotary);
 }
 
 void ARacerPawn::ApplyEnvironmentalCorrosion(double Seconds)

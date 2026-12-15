@@ -24,8 +24,19 @@ AGreyboxHazard::AGreyboxHazard()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch, bool bProximity, bool bEMP, bool bAcid, bool bGravity, bool bSpore, bool bDrift, bool bAdhesion, bool bFireOil)
+void AGreyboxHazard::Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile Profile)
 {
+    using namespace RagingRacer;
+    const bool bFreezeMine=Profile==EHazardProfile::Freeze;
+    const bool bOilPatch=Profile==EHazardProfile::Oil;
+    const bool bProximity=Profile==EHazardProfile::Proximity;
+    const bool bEMP=Profile==EHazardProfile::EMP;
+    const bool bAcid=Profile==EHazardProfile::Acid;
+    const bool bGravity=Profile==EHazardProfile::Gravity;
+    const bool bSpore=Profile==EHazardProfile::Spore;
+    const bool bDrift=Profile==EHazardProfile::Drift;
+    const bool bAdhesion=Profile==EHazardProfile::Adhesion;
+    const bool bFireOil=Profile==EHazardProfile::FireOil;
     OwnerRacer = Source;
     Age = 0;
     bElectronic = bEMP;
@@ -67,15 +78,17 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-        if (bMagnetic || bElectronic || bGravityMine || bAdhesionMine)
         {
-            // Proximity detection must not reach through blocking track geometry.
+            // Every trap must respect blocking track geometry.
             FCollisionQueryParams Query(SCENE_QUERY_STAT(MagneticMine),false,this);
             FCollisionObjectQueryParams Objects;
             Objects.AddObjectTypesToQuery(ECC_WorldStatic);
             Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
             FHitResult Hit;
             if (!GetWorld() || GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),Racer->GetActorLocation(),Objects,Query)) continue;
+        }
+        if (bMagnetic || bElectronic || bGravityMine || bAdhesionMine)
+        {
             if (bElectronic) Racer->ApplyEMP(EMPDuration);
             else
             {

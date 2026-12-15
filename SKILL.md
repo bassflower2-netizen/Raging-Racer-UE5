@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.98
+# GameBlamer UE5 Developer Skill v0.1.99
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -201,3 +201,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career champion derived from all 12 worlds individually meeting the existing 50-point threshold. No new save schema, no extra credits, no forced chassis purchase. HUD completion gated on ready, unblocked career; previous worlds remain replayable. Engine unverified.
 
 - Audit pass: pickup generation must use frozen ActiveWorld; V10/V11 respawn resumes descent from exact destruction altitude; pending collision discard includes landing damage; V03 AI defense before brake early return. UE unverified.
+
+- Combat audit: typed projectile/hazard dispatch replaces positional boolean lists; ground-deployed traps use deck altitude and all trap effects require unobstructed line of sight. Projectile final lifetime step is integrated. UE verification pending.

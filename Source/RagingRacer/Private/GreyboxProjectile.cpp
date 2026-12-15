@@ -23,8 +23,17 @@ AGreyboxProjectile::AGreyboxProjectile()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma, bool bSalvo, bool bRotary, bool bRearNail, bool bAcid, bool bHeavy, bool bRapid, bool bVacuum)
+void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, RagingRacer::EProjectileProfile Profile)
 {
+    using namespace RagingRacer;
+    const bool bPlasma=Profile==EProjectileProfile::Mire;
+    const bool bSalvo=Profile==EProjectileProfile::Salvo;
+    const bool bRotary=Profile==EProjectileProfile::Rotary;
+    const bool bRearNail=Profile==EProjectileProfile::RearNail;
+    const bool bAcid=Profile==EProjectileProfile::Acid;
+    const bool bHeavy=Profile==EProjectileProfile::Heavy;
+    const bool bRapid=Profile==EProjectileProfile::Rapid;
+    const bool bVacuum=Profile==EProjectileProfile::Vacuum;
     SourceRacer = Source;
     bPlasmaShot = bPlasma;
     bSalvoShot = bSalvo;
@@ -45,8 +54,10 @@ void AGreyboxProjectile::Step(double Seconds)
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !GetWorld() || !FMath::IsFinite(Seconds) || Seconds <= 0 || Seconds > 0.05) return;
+    const double Lifetime=bPlasmaShot ? FMirePlasmaProfile::Lifetime : 2.0;
+    Seconds=FMath::Min(Seconds,Lifetime-Age);
+    if (Seconds<=0) { Destroy(); return; }
     Age += Seconds;
-    if (Age >= (bPlasmaShot ? FMirePlasmaProfile::Lifetime : 2.0)) { Destroy(); return; }
     const FVector Start = GetActorLocation();
     if (auto* Target = TargetRacer.Get(); IsValid(Target) && Target->CanBeGuidedTarget())
     {
@@ -80,4 +91,5 @@ void AGreyboxProjectile::Step(double Seconds)
         return;
     }
     SetActorLocation(End);
+    if (Age>=Lifetime) Destroy();
 }
