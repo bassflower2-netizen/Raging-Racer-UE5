@@ -26,7 +26,17 @@ bool AGreyboxRaceMode::StartFixture()
 {
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
-    if (!Pawn) return false;
+    if (!PC) return false;
+    // Empty development levels may have no PlayerStart. Explicit fallback
+    // uses the same grid position as the fixture; no camera spectator required.
+    if (!Pawn && !PC->GetPawn())
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        Pawn = GetWorld()->SpawnActor<ARacerPawn>(FVector(1600,0,120),FRotator::ZeroRotator,Params);
+        if (IsValid(Pawn)) PC->Possess(Pawn);
+    }
+    if (!IsValid(Pawn) || PC->GetPawn() != Pawn) return false;
     using namespace RagingRacer;
     // Original square test course, clockwise in UE XY coordinates.
     // Gates on straight sections, aligned with the visible track markers.

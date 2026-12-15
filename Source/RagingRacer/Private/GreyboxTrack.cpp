@@ -2,12 +2,29 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
 AGreyboxTrack::AGreyboxTrack()
 {
     PrimaryActorTick.bCanEverTick = false;
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+    auto* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("FixtureSun"));
+    Sun->SetupAttachment(GetRootComponent());
+    Sun->SetMobility(EComponentMobility::Movable);
+    Sun->SetRelativeRotation(FRotator(-60,-35,0));
+    Sun->SetIntensity(4.0f);
+    for (int32 I=0; I<4; ++I)
+    {
+        const FName Name(*FString::Printf(TEXT("Fill%d"),I));
+        auto* Fill = CreateDefaultSubobject<UPointLightComponent>(Name);
+        Fill->SetupAttachment(GetRootComponent());
+        Fill->SetMobility(EComponentMobility::Movable);
+        Fill->SetRelativeLocation(FVector(I<2 ? 0 : 5000,I%2 ? 5000 : 0,900));
+        Fill->SetAttenuationRadius(4000);
+        Fill->SetIntensity(4000);
+    }
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Shape(TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (Shape.Succeeded()) Cube = Shape.Object;
 }

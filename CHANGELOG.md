@@ -181,3 +181,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.45
 - Source CI 0.0.44 passed (49539908305).
 - Added native development HUD with read-only pawn/race accessors, position, lap, time, speed, health, test credits, four action resources, countdown, respawn and finish status. Wired HUD class to greybox mode. Local development only; no visual or Unreal compilation verification.
+
+## 0.0.46
+- Source CI 0.0.45 passed (49540417300).
+- Configured default greybox game mode, added fixture lighting, missing-pawn fallback and local Windows editor build helper. Documented empty-level PIE setup. No committed map, engine compilation or launch verification.
