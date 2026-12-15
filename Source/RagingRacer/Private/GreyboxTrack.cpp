@@ -4,6 +4,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
@@ -107,6 +108,53 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         DefinedRoad->DestroyComponent();DefinedRoad=nullptr;
         for(auto& Piece:Pieces)if(IsValid(Piece.Get()))Piece->DestroyComponent();
         Pieces.Reset();
+    }
+    if(Ok)
+    {
+        // Visual-only surroundings and lane markings. Nothing in this layer
+        // participates in sweeps, overlap events, navigation or race geometry.
+        FBox Bounds(ForceInit);
+        for(const auto& P:Plan.Vertices)Bounds+=P;
+        const FVector Center=Bounds.GetCenter(), Extent=Bounds.GetExtent();
+        if(AddPiece(FVector(Center.X,Center.Y,Center.Z-60),
+            FVector(2*Extent.X+10000,2*Extent.Y+10000,60),false))
+        {
+            auto* Ground=Pieces.Last().Get();
+            Ground->SetCastShadow(false);
+            Ground->SetCanEverAffectNavigation(false);
+            TintPrototypeMesh(Ground,0,FLinearColor(.57,.34,.15));
+        }
+        auto* Markings=NewObject<UInstancedStaticMeshComponent>(this);
+        if(IsValid(Markings))
+        {
+            AddInstanceComponent(Markings);
+            Markings->SetupAttachment(GetRootComponent());
+            Markings->SetMobility(EComponentMobility::Movable);
+            Markings->SetStaticMesh(Cube.Get());
+            Markings->SetCollisionProfileName(TEXT("NoCollision"));
+            Markings->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Markings->SetGenerateOverlapEvents(false);
+            Markings->SetCanEverAffectNavigation(false);
+            Markings->SetCastShadow(false);
+            Markings->RegisterComponent();
+            TintPrototypeMesh(Markings,0,FLinearColor(.91,.73,.36));
+            const double Length=Definition.GetLength();
+            const double Spacing=FMath::Max(650.0,Length/256.0);
+            for(double S=Spacing*.5; S<Length; S+=Spacing)
+            {
+                bool NearGate=false;
+                for(double G:Definition.GetGateDistances())
+                {
+                    const double D=FMath::Abs(S-G);
+                    if(FMath::Min(D,Length-D)<230){NearGate=true;break;}
+                }
+                FVector P,F;double W;
+                if(NearGate||!Definition.Sample(S,P,F,W))continue;
+                // Keep the entire dash on the road, including at a bend.
+                if(!IsInsideRoad(Plan,P-F*120,40)||!IsInsideRoad(Plan,P+F*120,40))continue;
+                Markings->AddInstance(FTransform(F.Rotation(),P-FVector(0,0,117),FVector(2.4,.16,.025)));
+            }
+        }
     }
     return Ok;
 }
