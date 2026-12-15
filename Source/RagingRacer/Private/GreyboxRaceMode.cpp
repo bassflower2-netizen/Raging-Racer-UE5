@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 
 AGreyboxRaceMode::AGreyboxRaceMode()
 {
@@ -122,6 +123,17 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     using namespace RagingRacer;
+    const auto* PC = GetWorld()->GetFirstPlayerController();
+    const bool bRestart = PC && PC->IsLocalController() &&
+        (PC->IsInputKeyDown(EKeys::R) || PC->IsInputKeyDown(EKeys::Gamepad_Special_Right));
+    const bool bRestartPressed = bRestart && !bRestartHeld;
+    bRestartHeld = bRestart;
+    if (bRestartPressed && (Director.GetPhase() == ERacePhase::Finished ||
+        Director.GetPhase() == ERacePhase::Aborted))
+    {
+        ResetFixture();
+        return;
+    }
     if (Director.GetPhase() == ERacePhase::Idle && !StartFixture()) return;
     if (!IsValid(PlayerRacer)) { Director.Abort(); CloseFixture(); return; }
     if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0 ||
@@ -351,4 +363,27 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
         }
         if (bConsume) Pickup->Consume();
     });
+}
+
+void AGreyboxRaceMode::ResetFixture()
+{
+    using namespace RagingRacer;
+    if (Director.GetPhase() != ERacePhase::Finished && Director.GetPhase() != ERacePhase::Aborted) return;
+    CloseFixture();
+    for (const auto& Rival : Rivals)
+        if (IsValid(Rival.Get())) Rival->Destroy();
+    Rivals.Reset();
+    RivalIds.Reset();
+    RivalBrains.Reset();
+    Gates.Reset();
+    PlayerId.Invalidate();
+    RaceId.Invalidate();
+    PlayerRacer = nullptr;
+    Director = FRaceDirectorState{};
+    Ledger = FRaceLedger{};
+    Accumulator = 0;
+    AICombatElapsed = 0;
+    PickupSeed = 0;
+    // Keep the generated track and possessed pawn; StartFixture initializes
+    // fresh combat resources, grid, race identities and randomized pickups.
 }

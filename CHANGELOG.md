@@ -197,3 +197,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.49
 - Source CI 0.0.48 passed (49542030293).
 - Merged pickup and checkpoint events in the race motion timeline; pre-finish pickups count, simultaneous or later player-finish contacts do not. Disable finished rivals before post-motion combat. Regression authored, engine execution pending.
+
+## 0.0.50
+- Source CI 0.0.49 passed (49542554039).
+- Added development race restart after finish/abort via R or Xbox Menu, with fresh ledger, rival grid, race IDs, timers and randomized pickups. HUD restart hint. Runtime verification pending.

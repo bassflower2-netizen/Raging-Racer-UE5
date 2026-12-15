@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.50
+# GameBlamer UE5 Developer Skill v0.1.51
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -105,3 +105,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Pickup contention uses earliest swept sphere entry scaled by actual motion fraction, sorted across all contacts before consumption; exact ties retain input order. Revalidate eligibility and availability at application, leave full-resource pickups for later eligible contacts. Gate/finish events still precede pickup processing; no claim of fully unified event chronology or runtime verification.
 
 - Merge pickup and checkpoint events on the same normalized race-time timeline. Gate events win exact ties; stop processing at player finish. Revalidate pickup eligibility after each gate. Disable finished rivals before post-motion combat. Projectile/hazard timing still separate; runtime unverified.
+
+- Development restart is allowed only after finish/abort and requires a fresh input edge. Close old ledger and transient weapon/pickup actors, destroy old rivals, reset identities, clocks and director. Reuse track and player pawn, initialize new resources and random layout. Never transfer development rewards to career. Engine verification required.

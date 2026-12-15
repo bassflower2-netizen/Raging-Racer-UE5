@@ -42,6 +42,8 @@ private:
     RagingRacer::FRaceLedger Ledger;
     FGuid RaceId;
     bool StartFixture();
+    void ResetFixture();
+    bool bRestartHeld = false;
     bool SpawnPickups();
     bool AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion>& Motions, double Seconds);
     int32 PickupSeed = 0;

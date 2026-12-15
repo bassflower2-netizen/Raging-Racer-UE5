@@ -45,8 +45,8 @@ void AGreyboxHUD::DrawHUD()
     {
         case ERacePhase::Idle: Status = TEXT("Preparing race"); break;
         case ERacePhase::Countdown: Status = FString::Printf(TEXT("%d"),FMath::CeilToInt(Race.GetCountdown())); break;
-        case ERacePhase::Finished: Status = FString::Printf(TEXT("FINISH - POSITION %d"),Mode->GetPlayerRank()); break;
-        case ERacePhase::Aborted: Status = TEXT("RACE ABORTED"); break;
+        case ERacePhase::Finished: Status = FString::Printf(TEXT("FINISH - POSITION %d | R / MENU: RESTART"),Mode->GetPlayerRank()); break;
+        case ERacePhase::Aborted: Status = TEXT("RACE ABORTED | R / MENU: RESTART"); break;
         case ERacePhase::Running: if (!Pawn->IsDriveEligible()) Status = TEXT("RESPAWNING"); break;
     }
     if (!Status.IsEmpty())
