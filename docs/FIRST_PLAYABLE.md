@@ -498,3 +498,19 @@ reports to exercise full coverage, missing tests and duplicate results.
 This does not execute any Unreal tests. The native compiler and editor
 remain the next acceptance gate; do not increase portable test counts
 as a substitute for the real build.
+
+### Native startup action gate
+
+The actual engine startup smoke now calls all four public V01 pawn action
+requests after the existing player acceleration, checkpoint and braking
+checks. It requires each request to consume exactly one charge, start a
+cooldown, and reject an immediate repeated request without additional
+consumption. It compares effective acceleration and max speed before and
+after the boost (1.5x and 1.2x), then calls the production recharge pickup
+consumer twice: the first must refill front and rear, the second must
+reject an already full loadout, and special/defense charges must remain
+spent. The script requires the extended pass marker Actions=4 Cooldown=1
+Boost=1 Recharge=1. These checks are authored for actual engine execution,
+not yet executed in UE. They verify activation and refill consumers, not
+projectile impact, defense effectiveness, physical pickup contact, manual
+controller input or a complete race. No vehicle balance changed.
