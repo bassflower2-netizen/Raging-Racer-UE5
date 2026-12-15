@@ -504,12 +504,17 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         (PC->IsInputKeyDown(EKeys::R) || PC->IsInputKeyDown(EKeys::Gamepad_Special_Right));
     const bool bRestartPressed = bRestart && !bRestartHeld;
     bRestartHeld = bRestart;
-    if (bRestartPressed && (Director.GetPhase() == ERacePhase::Finished ||
-        Director.GetPhase() == ERacePhase::Aborted))
+    if (bRestartPressed && (!FixtureStartError.IsEmpty() ||
+        Director.GetPhase() == ERacePhase::Finished || Director.GetPhase() == ERacePhase::Aborted))
     {
+        // A failed fixture must never be recreated every frame. Retry only
+        // on a fresh user input, disposing any partially started race first.
+        if(!FixtureStartError.IsEmpty()) Director.Abort();
         ResetFixture();
+        if(Director.GetPhase()==ERacePhase::Idle) FixtureStartError.Reset();
         return;
     }
+    if (!FixtureStartError.IsEmpty()) return;
     if (Director.GetPhase() == ERacePhase::Idle && !StartFixture()) return;
     if (!IsValid(PlayerRacer)) { Director.Abort(); CloseFixture(); return; }
     if(Director.GetPhase()==ERacePhase::Countdown)
