@@ -698,3 +698,15 @@ Existing dynamic livery materials are reused on restart rather than
 nesting new instances. This provisional visual layer uses engine basic
 shapes only. No race geometry, combat values or steering parameters
 changed. Actual rendering and performance have not been verified in UE.
+
+### Start line and checkpoint readability
+
+Defined tracks now generate a two-row checkerboard over the existing
+start/finish strip using its physical gate width (4–64 columns), and
+paired forward-facing chevrons before each later checkpoint. Chevron
+arm corners are validated against the existing road plan. The shared
+instanced marking constructor disables collision, overlaps, shadows
+and navigation contribution. Decoration failure is not a race failure.
+The track definition, blocking geometry, checkpoints and vehicle tuning
+are unchanged. Colors and mark dimensions are provisional design choices;
+actual rendering, compilation and performance remain unverified in UE.
