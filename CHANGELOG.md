@@ -326,3 +326,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.89
 - Source CI 0.0.88 passed (49576644721). Integrated Rubicon and Canyon-Wraith in eligibility, dealer, garage cycling, HUD and P10 rival grid. Extended career regression. UE compilation and execution pending.
+
+## 0.0.90
+- Source CI 0.0.89 passed (49577271155). Selene-V 125x90 m fixture, low/zero gravity zones, meteor blockers, lunar surface tuning, 121 profiles and extended bounded jump/return rules. V11 action and career integration pending.

@@ -38,13 +38,16 @@ namespace RagingRacer
             }
             else if (bBlocked || !bAirborne) Clear();
         }
-        double Advance(double Dt,double& LandingSpeed)
+        double Advance(double Dt,double& LandingSpeed,double GravityScale=1,bool bReturn=false)
         {
             LandingSpeed=0;
-            if (!bAirborne || !FMath::IsFinite(Dt) || Dt<=0 || Dt>0.05) return 0;
+            if (!bAirborne || !FMath::IsFinite(Dt) || Dt<=0 || Dt>0.05 || !FMath::IsFinite(GravityScale) || GravityScale<0 || GravityScale>3) return 0;
             const double Old=Height;
-            Height+=Velocity*Dt-500*Dt*Dt;
-            Velocity-=1000*Dt;
+            // A small deck attraction keeps even zero-g fixture flights bounded.
+            const double Down=bReturn?1800.0:1000.0*FMath::Max(.12,GravityScale);
+            if (bReturn) Velocity=FMath::Min(Velocity,-250.0);
+            Height+=Velocity*Dt-.5*Down*Dt*Dt;
+            Velocity-=Down*Dt;
             if (Height>=250) {Height=250; Velocity=FMath::Min(0.0,Velocity);}
             if (Height<=0) {LandingSpeed=FMath::Max(0.0,-Velocity); Clear();}
             return Height-Old;

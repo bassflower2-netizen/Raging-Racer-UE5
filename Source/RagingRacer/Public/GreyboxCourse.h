@@ -15,6 +15,7 @@ namespace RagingRacer
         bool bGravity = false;
         bool bOrganic = false;
         bool bCanyon = false;
+        bool bLunar = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
@@ -27,6 +28,7 @@ namespace RagingRacer
             if (World == TEXT("P08")) { Out = {11000,8000,false,false,false,false,true}; return true; }
             if (World == TEXT("P09")) { Out = {9500,10500,false,false,false,false,false,true}; return true; }
             if (World == TEXT("P10")) { Out = {12000,7000,false,false,false,false,false,false,true}; return true; }
+            if (World == TEXT("P11")) { Out = {12500,9000,false,false,false,false,false,false,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -134,6 +136,26 @@ namespace RagingRacer
             if (!bCanyon) return {};
             return {FBox(FVector(Width-650,Height*.25,0),FVector(Width-350,Height*.25+200,100)),
                 FBox(FVector(Width+350,Height*.65,0),FVector(Width+650,Height*.65+200,100))};
+        }
+        TArray<FBox> LunarZones() const
+        {
+            if (!bLunar) return {};
+            return {FBox(FVector(Width*.3,-650,0),FVector(Width*.75,650,500)),
+                FBox(FVector(Width*.2,Height-650,0),FVector(Width*.7,Height+650,500))};
+        }
+        double LunarGravityAt(const FVector& Position) const
+        {
+            if (!bLunar || Position.ContainsNaN()) return 1;
+            const auto Zones=LunarZones();
+            if (Zones[0].IsInsideOrOn(Position)) return .16;
+            if (Zones[1].IsInsideOrOn(Position)) return 0;
+            return .35;
+        }
+        TArray<FBox> MeteorObstacles() const
+        {
+            if (!bLunar) return {};
+            return {FBox(FVector(Width-650,Height*.25,0),FVector(Width-350,Height*.25+250,140)),
+                FBox(FVector(Width+350,Height*.65,0),FVector(Width+650,Height*.65+250,140))};
         }
         TArray<FRaceGateGeometry> Gates() const
         {

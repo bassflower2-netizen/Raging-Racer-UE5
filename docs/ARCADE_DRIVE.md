@@ -34,3 +34,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.84: Mycelia 95x105 m greybox, two root side blockers, organic floor grip/acceleration penalties and spore cloud refresh of 1.5 s impairment. Exposure V09 .2, standard 1; PurgeDrive clears lingering spores but cloud reapplies. Provisional geometry and coefficients, no final visuals or UE execution.
 
 0.0.87: Rubicon 120x70 m continuous greybox; two gravel strips, two side rocks. Gravel grip/brake/acceleration penalties scaled by chassis exposure (V10 .2). Standalone jump integrates constant vertical acceleration, caps height 250 cm, reports landing speed; not yet connected to pawn sweep. Provisional values.
+
+0.0.90: Selene-V 125x90 m continuous deck, .35g base, .16g and 0g strips, two meteor side blockers. Lunar exposure V11 .15; surface response reduces grip/brake/acceleration/coast. Jump gravity scale uses minimum .12g deck attraction, return thrust 1800 cm/s², height cap 250 cm. V11 flight initiation and return activation not wired yet; no true free flight or engine run.

@@ -6,6 +6,7 @@
 #include "CorrosiaRules.h"
 #include "BaryonGravityRules.h"
 #include "RubiconRules.h"
+#include "SeleneRules.h"
 #include "CanyonCombatRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
@@ -59,7 +60,7 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
     const bool Anchor=Actions->GetEffects().HasEffect(EEffectKind::GravityStability);
     const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(Surface,ActiveVehicleId,GetWaterDepth()),
         GravityImpairment.Gravity(RaceCourse.GravityAt(GetActorLocation()),Anchor),Anchor);
-    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(LocalSurface,RaceCourse.OrganicZoneAt(GetActorLocation())),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
+    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyLunarSurface(LocalSurface,RaceCourse.LunarGravityAt(GetActorLocation())),RaceCourse.OrganicZoneAt(GetActorLocation())),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
@@ -92,7 +93,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     const bool bJumping=ActiveVehicleId==TEXT("V10") && Jump.IsAirborne();
     if (bJumping)
     {
-        Jump.Advance(Seconds,LandingSpeed);
+        Jump.Advance(Seconds,LandingSpeed,RaceCourse.LunarGravityAt(GetActorLocation()));
         Delta.Z=RagingRacer::GaleDeckZ+Jump.GetHeight()-GetActorLocation().Z;
     }
     AddActorWorldOffset(Delta,true,&Hit);

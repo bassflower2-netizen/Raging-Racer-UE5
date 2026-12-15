@@ -19,12 +19,14 @@ namespace RagingRacer
         double GravityExposure = 1;
         double SporeExposure = 1;
         double GravelExposure = 1;
+        double LunarExposure = 1;
     };
     inline bool ResolveWorldDrive(const FString& World, const FString& Vehicle, FWorldDriveProfile& Out)
     {
-        if (Vehicle != TEXT("V01") && Vehicle != TEXT("V02") && Vehicle != TEXT("V03") && Vehicle != TEXT("V04") && Vehicle != TEXT("V05") && Vehicle != TEXT("V06") && Vehicle != TEXT("V07") && Vehicle != TEXT("V08") && Vehicle != TEXT("V09") && Vehicle != TEXT("V10")) return false;
+        if (Vehicle != TEXT("V01") && Vehicle != TEXT("V02") && Vehicle != TEXT("V03") && Vehicle != TEXT("V04") && Vehicle != TEXT("V05") && Vehicle != TEXT("V06") && Vehicle != TEXT("V07") && Vehicle != TEXT("V08") && Vehicle != TEXT("V09") && Vehicle != TEXT("V10") && Vehicle != TEXT("V11")) return false;
         if (World == TEXT("P01"))
         {
+            if (Vehicle == TEXT("V11")) { Out = {0.8,0.8,0.85,1.1,0.9,false}; return true; }
             if (Vehicle == TEXT("V10")) { Out = {0.9,0.9,0.9,1.05,0.95,false}; return true; }
             if (Vehicle == TEXT("V09")) { Out = {0.88,0.85,0.9,1.05,0.9,false}; return true; }
             if (Vehicle == TEXT("V08")) { Out = {0.85,0.9,0.7,1.2,0.8,false}; return true; }
@@ -38,6 +40,7 @@ namespace RagingRacer
         }
         if (World == TEXT("P02"))
         {
+            if (Vehicle == TEXT("V11")) { Out = {0.55,0.7,0.8,0.85,0.85,false}; return true; }
             if (Vehicle == TEXT("V10")) { Out = {0.55,0.7,0.8,0.85,0.85,false}; return true; }
             if (Vehicle == TEXT("V09")) { Out = {0.55,0.7,0.8,0.85,0.85,false}; return true; }
             if (Vehicle == TEXT("V08")) { Out = {0.55,0.7,0.65,0.85,0.75,false}; return true; }
@@ -52,7 +55,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P03"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.8,0.85,0.8,1.2,0.85,true};
+            if (Vehicle == TEXT("V11")) Out = {0.65,0.75,0.7,1.4,0.75,true};
+            else if (Vehicle == TEXT("V10")) Out = {0.8,0.85,0.8,1.2,0.85,true};
             else if (Vehicle == TEXT("V09")) Out = {0.85,0.85,0.85,1.15,0.9,true};
             else if (Vehicle == TEXT("V08")) Out = {0.7,0.8,0.65,1.45,0.7,true};
             else if (Vehicle == TEXT("V07")) Out = {0.8,0.85,0.8,1.2,0.85,true};
@@ -66,7 +70,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P04"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.75,0.8,0.8,1.15,0.85,false,0.9};
+            if (Vehicle == TEXT("V11")) Out = {0.7,0.8,0.8,1.2,0.85,false,0.8};
+            else if (Vehicle == TEXT("V10")) Out = {0.75,0.8,0.8,1.15,0.85,false,0.9};
             else if (Vehicle == TEXT("V09")) Out = {0.65,0.75,0.8,1.2,0.85,false,1.1};
             else if (Vehicle == TEXT("V08")) Out = {0.8,0.85,0.7,1.2,0.8,false,0.7};
             else if (Vehicle == TEXT("V07")) Out = {0.7,0.8,0.8,1.15,0.85,false,0.8};
@@ -80,7 +85,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P05"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.7,0.8,0.75,1.2,0.8,false};
+            if (Vehicle == TEXT("V11")) Out = {0.7,0.8,0.75,1.2,0.8,false};
+            else if (Vehicle == TEXT("V10")) Out = {0.7,0.8,0.75,1.2,0.8,false};
             else if (Vehicle == TEXT("V09")) Out = {0.75,0.8,0.8,1.2,0.85,false};
             else if (Vehicle == TEXT("V08")) Out = {0.65,0.8,0.65,1.4,0.7,false};
             else if (Vehicle == TEXT("V07")) Out = {0.8,0.85,0.8,1.15,0.85,false};
@@ -94,7 +100,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P06"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.8,0.85,0.85,1.1,0.9,false,1,0.8};
+            if (Vehicle == TEXT("V11")) Out = {0.9,0.85,0.9,1.0,0.95,false,1,0.5};
+            else if (Vehicle == TEXT("V10")) Out = {0.8,0.85,0.85,1.1,0.9,false,1,0.8};
             else if (Vehicle == TEXT("V09")) Out = {0.8,0.8,0.85,1.1,0.9,false,1,0.9};
             else if (Vehicle == TEXT("V08")) Out = {0.85,0.85,0.7,1.2,0.8,false,1,0.4};
             else if (Vehicle == TEXT("V07")) Out = {0.78,0.85,0.85,1.1,0.9,false,1,0.75};
@@ -108,7 +115,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P07"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.75,0.8,0.8,1.15,0.85,false,1,1,0.85};
+            if (Vehicle == TEXT("V11")) Out = {0.75,0.8,0.8,1.15,0.85,false,1,1,0.8};
+            else if (Vehicle == TEXT("V10")) Out = {0.75,0.8,0.8,1.15,0.85,false,1,1,0.85};
             else if (Vehicle == TEXT("V09")) Out = {0.8,0.85,0.85,1.1,0.9,false,1,1,0.8};
             else if (Vehicle == TEXT("V08")) Out = {0.8,0.85,0.7,1.2,0.8,false,1,1,0.65};
             else if (Vehicle == TEXT("V07")) Out = {0.95,0.95,0.95,1.05,0.95,false,1,1,0.20};
@@ -122,7 +130,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P08"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.8,0.85,0.8,1.1,0.85,false,1,1,1,0.85};
+            if (Vehicle == TEXT("V11")) Out = {0.85,0.85,0.85,1.1,0.9,false,1,1,1,0.5};
+            else if (Vehicle == TEXT("V10")) Out = {0.8,0.85,0.8,1.1,0.85,false,1,1,1,0.85};
             else if (Vehicle == TEXT("V09")) Out = {0.8,0.8,0.85,1.1,0.9,false,1,1,1,0.9};
             else if (Vehicle == TEXT("V08")) Out = {0.95,0.95,0.9,1.1,0.95,false,1,1,1,0.2};
             else if (Vehicle == TEXT("V01")) Out = {0.8,0.85,0.85,1.1,0.9,false,1,1,1,1.0};
@@ -136,7 +145,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P09"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.85,0.85,0.85,1.1,0.9,false,1,1,1,1,0.75};
+            if (Vehicle == TEXT("V11")) Out = {0.75,0.8,0.8,1.2,0.85,false,1,1,1,1,0.85};
+            else if (Vehicle == TEXT("V10")) Out = {0.85,0.85,0.85,1.1,0.9,false,1,1,1,1,0.75};
             else if (Vehicle == TEXT("V09")) Out = {0.95,0.95,0.95,1.05,0.95,false,1,1,1,1,0.2};
             else if (Vehicle == TEXT("V01")) Out = {0.75,0.8,0.85,1.15,0.9,false,1,1,1,1,1};
             else if (Vehicle == TEXT("V02")) Out = {0.65,0.75,0.8,1.2,0.85,false,1,1,1,1,1.1};
@@ -150,7 +160,8 @@ namespace RagingRacer
         }
         if (World == TEXT("P10"))
         {
-            if (Vehicle == TEXT("V10")) Out = {0.95,0.95,0.95,1.0,0.95,false,1,1,1,1,1,0.2};
+            if (Vehicle == TEXT("V11")) Out = {0.85,0.85,0.85,1.1,0.9,false,1,1,1,1,1,0.65};
+            else if (Vehicle == TEXT("V10")) Out = {0.95,0.95,0.95,1.0,0.95,false,1,1,1,1,1,0.2};
             else if (Vehicle == TEXT("V01")) Out = {0.85,0.85,0.85,1.1,0.9,false};
             else if (Vehicle == TEXT("V02")) Out = {0.65,0.75,0.8,1.2,0.8,false};
             else if (Vehicle == TEXT("V03")) Out = {0.85,0.9,0.8,1.15,0.85,false,1,1,1,1,1,0.6};
@@ -160,6 +171,21 @@ namespace RagingRacer
             else if (Vehicle == TEXT("V07")) Out = {0.8,0.85,0.85,1.1,0.9,false};
             else if (Vehicle == TEXT("V08")) Out = {0.8,0.85,0.75,1.2,0.8,false,1,1,1,1,1,0.8};
             else Out = {0.85,0.85,0.85,1.1,0.9,false,1,1,1,1,1,0.75};
+            return true;
+        }
+        if (World == TEXT("P11"))
+        {
+            if (Vehicle == TEXT("V11")) Out = {0.95,0.95,0.95,1.0,0.95,false,1,1,1,1,1,1,0.15};
+            else if (Vehicle == TEXT("V01")) Out = {0.8,0.85,0.85,1.1,0.9,false};
+            else if (Vehicle == TEXT("V02")) Out = {0.7,0.8,0.8,1.1,0.85,false};
+            else if (Vehicle == TEXT("V03")) Out = {0.75,0.85,0.75,1.2,0.8,false};
+            else if (Vehicle == TEXT("V04")) Out = {0.75,0.85,0.8,1.15,0.85,false};
+            else if (Vehicle == TEXT("V05")) Out = {0.7,0.8,0.8,1.1,0.85,false};
+            else if (Vehicle == TEXT("V06")) Out = {0.9,0.85,0.9,1.0,0.95,false,1,1,1,1,1,1,0.55};
+            else if (Vehicle == TEXT("V07")) Out = {0.8,0.85,0.85,1.1,0.9,false};
+            else if (Vehicle == TEXT("V08")) Out = {0.85,0.85,0.8,1.1,0.85,false,1,1,1,1,1,1,0.4};
+            else if (Vehicle == TEXT("V09")) Out = {0.8,0.85,0.85,1.1,0.9,false};
+            else Out = {0.85,0.85,0.9,1.05,0.9,false,1,1,1,1,1,1,0.7};
             return true;
         }
         return false;

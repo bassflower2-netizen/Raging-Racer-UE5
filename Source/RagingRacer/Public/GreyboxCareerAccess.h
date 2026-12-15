@@ -8,7 +8,7 @@ namespace RagingRacer
     inline bool CanEnterGreyboxCareer(const FCareerProgress& Career, const FString& World, const FString& Vehicle)
     {
         FGreyboxCourse Course;
-        return FGreyboxCourse::Resolve(World,Course) &&
+        return World != TEXT("P11") && FGreyboxCourse::Resolve(World,Course) &&
             (Vehicle == TEXT("V01") || Vehicle == TEXT("V02") || Vehicle == TEXT("V03") || Vehicle == TEXT("V04") || Vehicle == TEXT("V05") || Vehicle == TEXT("V06") || Vehicle == TEXT("V07") || Vehicle == TEXT("V08") || Vehicle == TEXT("V09") || Vehicle == TEXT("V10")) &&
             Career.CanEnterRace(World,Vehicle);
     }
