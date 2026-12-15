@@ -116,6 +116,7 @@ private:
     FGuid RaceId;
     bool StartFixture();
     bool CheckStartupSmoke();
+    int32 LastAudibleCountdown=INDEX_NONE;
     bool bStartupSmoke = false;
     bool bStartupSmokeDone = false;
     TArray<FVector> SmokeGridPositions;
