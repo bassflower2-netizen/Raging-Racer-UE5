@@ -13,7 +13,8 @@ powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Progra
 param(
     [Parameter(Mandatory=$true)][string]$EngineRoot,
     [switch]$RunTests,
-    [switch]$PrepareOnly
+    [switch]$PrepareOnly,
+    [switch]$RunFullRace
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or
@@ -66,6 +67,9 @@ if (-not (Select-String -LiteralPath $MapLog -Pattern 'LogPython: RAGING_RACER_F
 if ($RunTests) {
     & (Join-Path $PSScriptRoot 'Test-Editor.ps1') -EngineRoot $EngineRoot -SkipBuild
     & (Join-Path $PSScriptRoot 'Test-StartupSmoke.ps1') -EngineRoot $EngineRoot
+}
+if ($RunFullRace) {
+    & (Join-Path $PSScriptRoot 'Test-FullRaceSmoke.ps1') -EngineRoot $EngineRoot
 }
 if ($PrepareOnly) {
     Write-Host "Editor build and map preparation completed. Log: $MapLog"
