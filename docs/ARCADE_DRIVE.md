@@ -36,3 +36,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.87: Rubicon 120x70 m continuous greybox; two gravel strips, two side rocks. Gravel grip/brake/acceleration penalties scaled by chassis exposure (V10 .2). Standalone jump integrates constant vertical acceleration, caps height 250 cm, reports landing speed; not yet connected to pawn sweep. Provisional values.
 
 0.0.90: Selene-V 125x90 m continuous deck, .35g base, .16g and 0g strips, two meteor side blockers. Lunar exposure V11 .15; surface response reduces grip/brake/acceleration/coast. Jump gravity scale uses minimum .12g deck attraction, return thrust 1800 cm/s², height cap 250 cm. V11 flight initiation and return activation not wired yet; no true free flight or engine run.
+
+0.0.93: Aethelgard 115x115 m continuous greybox; expressway grip +10%, slick pavement grip/brake/acceleration penalties scaled by chassis exposure (V12 .2); paired barriers leave 860 cm centre corridor. All 144 pair profiles defined, not balanced or engine tested.

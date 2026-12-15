@@ -16,6 +16,7 @@ namespace RagingRacer
         bool bOrganic = false;
         bool bCanyon = false;
         bool bLunar = false;
+        bool bUrban = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
@@ -29,6 +30,7 @@ namespace RagingRacer
             if (World == TEXT("P09")) { Out = {9500,10500,false,false,false,false,false,true}; return true; }
             if (World == TEXT("P10")) { Out = {12000,7000,false,false,false,false,false,false,true}; return true; }
             if (World == TEXT("P11")) { Out = {12500,9000,false,false,false,false,false,false,false,true}; return true; }
+            if (World == TEXT("P12")) { Out = {11500,11500,false,false,false,false,false,false,false,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -156,6 +158,30 @@ namespace RagingRacer
             if (!bLunar) return {};
             return {FBox(FVector(Width-650,Height*.25,0),FVector(Width-350,Height*.25+250,140)),
                 FBox(FVector(Width+350,Height*.65,0),FVector(Width+650,Height*.65+250,140))};
+        }
+        TArray<FBox> UrbanZones() const
+        {
+            if (!bUrban) return {};
+            // Smooth expressway and slick industrial pavement.
+            return {FBox(FVector(Width*.3,-650,0),FVector(Width*.75,650,180)),
+                FBox(FVector(Width-650,Height*.5,0),FVector(Width+650,Height*.8,180))};
+        }
+        int32 UrbanZoneAt(const FVector& Position) const
+        {
+            if (Position.ContainsNaN()) return 0;
+            const auto Zones=UrbanZones();
+            for (int32 I=0; I<Zones.Num(); ++I)
+                if (Zones[I].IsInsideOrOn(Position)) return I+1;
+            return 0;
+        }
+        TArray<FBox> UrbanBarriers() const
+        {
+            if (!bUrban) return {};
+            // Symmetric narrowed corridor; leave centreline and gates clear.
+            return {FBox(FVector(Width*.30,Height-650,0),FVector(Width*.45,Height-430,450)),
+                FBox(FVector(Width*.30,Height+430,0),FVector(Width*.45,Height+650,450)),
+                FBox(FVector(-650,Height*.25,0),FVector(-430,Height*.40,450)),
+                FBox(FVector(430,Height*.25,0),FVector(650,Height*.40,450))};
         }
         TArray<FRaceGateGeometry> Gates() const
         {

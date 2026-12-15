@@ -335,3 +335,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.92
 - Source CI 0.0.91 passed (49578671130). Integrated Selene-V and Zero-G Striker into eligibility, dealer, garage cycling, HUD and P11 rival grid. Extended career regression. UE compilation and execution pending.
+
+## 0.0.93
+- Source CI 0.0.92 passed (49579251527). Aethelgard 115x115 m fixture, urban surface zones and narrowed street corridors, complete 144 vehicle-world profiles and authored regressions. V12 action consumers and career integration pending.

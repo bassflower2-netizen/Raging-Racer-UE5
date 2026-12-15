@@ -183,3 +183,6 @@ for p in ('Public/SeleneRules.h','Private/Tests/SeleneRulesTest.cpp'):
 
 for p in ('Public/ZeroGCombatRules.h','Private/Tests/ZeroGCombatRulesTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/AethelgardRules.h','Private/Tests/AethelgardRulesTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

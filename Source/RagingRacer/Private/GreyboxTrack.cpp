@@ -121,5 +121,12 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
     }
     for (const auto& Meteor : Course.MeteorObstacles())
         Ok &= AddPiece(Meteor.GetCenter(),Meteor.GetSize(),true);
+    for (const auto& Zone : Course.UrbanZones())
+    {
+        const FVector Center=Zone.GetCenter(), Size=Zone.GetSize();
+        Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
+    }
+    for (const auto& Barrier : Course.UrbanBarriers())
+        Ok &= AddPiece(Barrier.GetCenter(),Barrier.GetSize(),true);
     return Ok;
 }

@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.93
+# GameBlamer UE5 Developer Skill v0.1.94
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -191,3 +191,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - V11 vacuum plasma, adhesion proximity mine, bounded automatic lunar launch once per low-g passage, airborne RCS return and frontal shield connected. RCS suppresses own landing damage; adhesion cleared by PurgeDrive/life reset. P11 career blocked. Continuous deck and engine unverified.
 
 - Career exposes qualified P11 and owned V11 (550 provisional credits), rivals V09/V10/V11. HUD lunar gravity, flight/RCS and adhesion status. P12 remains blocked; schema 3 unchanged. Continuous deck and engine unverified.
+
+- P12 urban expressway and slick pavement, paired street barriers and complete 144 pair surface profile matrix. P12/V12 remain blocked until action consumers and career routing. Provisional greybox and coefficients, engine unverified.

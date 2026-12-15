@@ -10,8 +10,8 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Sand V02"),ResolveWorldDrive(TEXT("P01"),TEXT("V02"),CryoSand));
     TestTrue(TEXT("Ice V01"),ResolveWorldDrive(TEXT("P02"),TEXT("V01"),Ice));
     TestTrue(TEXT("Ice V02"),ResolveWorldDrive(TEXT("P02"),TEXT("V02"),Cryo));
-    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P12"),TEXT("V01"),Ice));
-    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V12"),Ice));
+    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P13"),TEXT("V01"),Ice));
+    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V13"),Ice));
     const FArcadeDriveTuning Base;
     const auto A=ComposeDriveTuning(Base,Sand,{});
     const auto B=ComposeDriveTuning(Base,Ice,{});
@@ -57,11 +57,12 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Vulcanis Mire"),ResolveWorldDrive(TEXT("P04"),TEXT("V03"),HotMire));
     TestTrue(TEXT("Magma grip advantage"),Magma.Grip>HotViper.Grip && Magma.Grip>HotCryo.Grip && Magma.Grip>HotMire.Grip);
     TestTrue(TEXT("Magma heat resistance"),Magma.HeatExposure<HotViper.HeatExposure && Magma.HeatExposure<HotCryo.HeatExposure && Magma.HeatExposure<HotMire.HeatExposure);
-    for (int32 W=1; W<=11; ++W)
-        for (int32 Car=1; Car<=11; ++Car)
+    for (int32 W=1; W<=12; ++W)
+        for (int32 Car=1; Car<=12; ++Car)
         {
             FWorldDriveProfile Pair;
-            TestTrue(TEXT("All 121 pairs"),ResolveWorldDrive(FString::Printf(TEXT("P%02d"),W),FString::Printf(TEXT("V%02d"),Car),Pair));
+            TestTrue(TEXT("All 144 pairs"),ResolveWorldDrive(FString::Printf(TEXT("P%02d"),W),FString::Printf(TEXT("V%02d"),Car),Pair));
+            TestTrue(TEXT("Positive finite tuning"),FMath::IsFinite(Pair.Grip) && Pair.Grip>0 && Pair.Brake>0 && Pair.Acceleration>0 && Pair.MaxSpeed>0 && Pair.Coast>0);
         }
     FWorldDriveProfile Hydro,Land;
     ResolveWorldDrive(TEXT("P05"),TEXT("V05"),Hydro);

@@ -6,7 +6,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGreyboxCourseTest,"RagingRacer.Race.Course",EA
 bool FGreyboxCourseTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
-    FGreyboxCourse A,B,C,D,E,F,G,H,J,K,L;
+    FGreyboxCourse A,B,C,D,E,F,G,H,J,K,L,M;
     TestTrue(TEXT("P01"),FGreyboxCourse::Resolve(TEXT("P01"),A));
     TestTrue(TEXT("P02"),FGreyboxCourse::Resolve(TEXT("P02"),B));
     TestTrue(TEXT("P03"),FGreyboxCourse::Resolve(TEXT("P03"),C));
@@ -18,7 +18,10 @@ bool FGreyboxCourseTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("P09"),FGreyboxCourse::Resolve(TEXT("P09"),J));
     TestTrue(TEXT("P10"),FGreyboxCourse::Resolve(TEXT("P10"),K));
     TestTrue(TEXT("P11"),FGreyboxCourse::Resolve(TEXT("P11"),L));
-    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P12"),B));
+    TestTrue(TEXT("P12"),FGreyboxCourse::Resolve(TEXT("P12"),M));
+    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P13"),B));
+    TestEqual(TEXT("Two urban zones"),M.UrbanZones().Num(),2);
+    TestEqual(TEXT("Four barriers"),M.UrbanBarriers().Num(),4);
     TestEqual(TEXT("Two lunar zones"),L.LunarZones().Num(),2);
     TestEqual(TEXT("Two meteor obstacles"),L.MeteorObstacles().Num(),2);
     TestEqual(TEXT("Two gravel zones"),K.GravelZones().Num(),2);
