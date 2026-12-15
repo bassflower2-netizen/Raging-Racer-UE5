@@ -194,3 +194,16 @@ projectiles retain round shapes. These are placeholder HUD/mesh effects,
 not Niagara particles, audio or final explosions. Damage, credit accounting,
 collision sweeps and the one-second respawn rule are unchanged. Automation
 covers cue timing, priority and reset; verify actual visuals in the UE demo.
+
+## Placeholder audio
+
+Original mono 24 kHz PCM synthesis supplies eleven short sound profiles.
+The locally controlled player's engine uses a replenished half-second buffer
+with speed-dependent pitch and volume; action, damage, destruction, respawn,
+accepted pickup and countdown/GO events trigger short local cues. Engine
+playback stops on destruction, end of race and actor teardown. Sound is
+suppressed for -nosound, dedicated servers and startup smoke runs. No external
+assets or imported music, no spatialized rival engine or weapon audio yet.
+Synthesis automation covers deterministic buffers, length and peak bounds;
+actual procedural playback, audio-device compatibility, timing and mix must
+be verified in the Windows Unreal session. Audio is presentation only.
