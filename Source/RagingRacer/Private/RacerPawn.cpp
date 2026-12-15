@@ -270,7 +270,7 @@ RagingRacer::FArcadeDriveInput ARacerPawn::GetLocalDriveInput() const
     const double PadSteer = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
     Input.Throttle = KeysThrottle != 0 ? KeysThrottle : (FMath::Abs(PadThrottle)>0.12 ? PadThrottle : 0);
     Input.Steering = KeysSteer != 0 ? KeysSteer : (FMath::Abs(PadSteer)>0.15 ? PadSteer : 0);
-    Input.Brake = PC->IsInputKeyDown(EKeys::SpaceBar) ? 1.0 : 0.0;
+    Input.Brake = (PC->IsInputKeyDown(EKeys::SpaceBar)||PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)) ? 1.0 : 0.0;
     return Input;
 }
 
