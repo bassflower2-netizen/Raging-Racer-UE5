@@ -132,3 +132,11 @@ Shipping builds. It injects test-only driving commands into the normal
 motion consumer, not keyboard or gamepad events. It does not check
 rendering, human input, complete laps,
 combat balance or packaged execution. Actual UE execution remains pending.
+
+Defined-course starting grids now derive all four vehicle positions from the
+first gate and its forward direction. The pre-spawn guard verifies 200 cm
+road-edge clearance, 260 cm pairwise spacing and sampled straight approaches
+through the first gate. P01/P02/P03 retain their original initial positions;
+legacy career grids are unchanged. Automation cases cover all three defined
+tracks and an empty-road rejection. These are geometric preconditions, not
+proof of physics collision behavior on the actual Unreal host.
