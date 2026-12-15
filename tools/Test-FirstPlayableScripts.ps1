@@ -256,3 +256,33 @@ foreach ($Name in @('Start-FirstPlayable.ps1','Package-FirstPlayable.ps1','Test-
     }
 }
 Write-Host 'PASS: all four native launch paths reject runtime abort markers (source check only)'
+
+
+. (Join-Path $Tools 'SourceFingerprint.ps1')
+$FingerprintTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('RR fingerprint ' + [Guid]::NewGuid().ToString('N'))
+try {
+    foreach ($Copy in @('A','B')) {
+        $Fixture = Join-Path $FingerprintTemp $Copy
+        New-Item -ItemType Directory -Path (Join-Path $Fixture 'Source'),(Join-Path $Fixture 'Config'),(Join-Path $Fixture 'Saved') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $Fixture 'RagingRacer.uproject') -Value '{}'
+        Set-Content -LiteralPath (Join-Path $Fixture 'Source\Game.cpp') -Value 'source'
+        Set-Content -LiteralPath (Join-Path $Fixture 'Config\DefaultEngine.ini') -Value 'config'
+    }
+    $A = Join-Path $FingerprintTemp 'A'
+    $B = Join-Path $FingerprintTemp 'B'
+    $First = Get-RRSourceFingerprint -ProjectRoot $A
+    $Second = Get-RRSourceFingerprint -ProjectRoot $B
+    if ($First.files -ne 3 -or $First.sha256 -notmatch '^[A-F0-9]{64}$' -or $First.sha256 -ne $Second.sha256) {
+        throw 'Fingerprint must be stable across identical checkouts'
+    }
+    Set-Content -LiteralPath (Join-Path $B 'Saved\Game.log') -Value 'ignored output'
+    if ((Get-RRSourceFingerprint -ProjectRoot $B).sha256 -ne $First.sha256) { throw 'Saved output changed fingerprint' }
+    Set-Content -LiteralPath (Join-Path $B 'Source\Game.cpp') -Value 'changed source'
+    if ((Get-RRSourceFingerprint -ProjectRoot $B).sha256 -eq $First.sha256) { throw 'Source edit not detected' }
+    Set-Content -LiteralPath (Join-Path $B 'Source\Game.cpp') -Value 'source'
+    Rename-Item -LiteralPath (Join-Path $B 'Source\Game.cpp') -NewName 'Renamed.cpp'
+    if ((Get-RRSourceFingerprint -ProjectRoot $B).sha256 -eq $First.sha256) { throw 'Source rename not detected' }
+    Write-Host 'PASS: source fingerprint is location-independent and detects file changes and renames'
+} finally {
+    if (Test-Path -LiteralPath $FingerprintTemp) { Remove-Item -LiteralPath $FingerprintTemp -Recurse -Force }
+}
