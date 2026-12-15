@@ -7,6 +7,9 @@
 #include "UObject/ConstructorHelpers.h"
 #include "VehicleActionComponent.h"
 #include "VehicleActionInput.h"
+#include "Engine/World.h"
+#include "CollisionQueryParams.h"
+#include "DrawDebugHelpers.h"
 #include "VehicleCombatComponent.h"
 
 ARacerPawn::ARacerPawn()
@@ -134,6 +137,7 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
 
 void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
 {
+    if (Slot == RagingRacer::EActionSlot::Forward) FirePrototypeForward();
     // Supported self-effects are consumed directly by drive and damage resolution.
     UE_LOG(LogTemp, Verbose, TEXT("Racer action %s"), *ActionId.ToString());
 }
@@ -159,7 +163,43 @@ void ARacerPawn::PollLocalActions()
     for (int32 I=0; I<4; ++I)
     {
         const bool Down = PC->IsInputKeyDown(Keyboard[I]) || PC->IsInputKeyDown(Controller[I]);
-        if (Down && !PreviousButtons[I]) RequestSelfAction(ResolveActionKey(Keyboard[I]));
+        if (Down && !PreviousButtons[I])
+        {
+            const auto Slot = ResolveActionKey(Keyboard[I]);
+            if (Slot == EActionSlot::Forward) RequestForwardWeapon();
+            else RequestSelfAction(Slot);
+        }
         PreviousButtons[I] = Down;
     }
+}
+
+bool ARacerPawn::RequestForwardWeapon()
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01") || !GetWorld()) return false;
+    return Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true);
+}
+
+void ARacerPawn::FirePrototypeForward()
+{
+    using namespace RagingRacer;
+    // Development-only instantaneous hit proxy, not the final guided rocket.
+    if (!HasAuthority() || !bDriveEligible || !GetWorld()) return;
+    const FVector Start = GetActorLocation();
+    const FVector End = Start + GetActorForwardVector()*1800;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(PrototypeForward),false,this);
+    FCollisionObjectQueryParams Objects;
+    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+    Objects.AddObjectTypesToQuery(ECC_Pawn);
+    FHitResult Hit;
+    const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query);
+    DrawDebugLine(GetWorld(),Start,bHit ? Hit.ImpactPoint : End,FColor::Orange,false,0.12f,0,4);
+    auto* Target = bHit ? Cast<ARacerPawn>(Hit.GetActor()) : nullptr;
+    if (!IsValid(Target) || Target == this || !Target->IsDriveEligible()) return;
+    const FVector TowardSource = (Start-Target->GetActorLocation()).GetSafeNormal();
+    const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),TowardSource);
+    const auto Direction = TowardSource.IsNearlyZero() ? EHitDirection::Unknown :
+        Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
+    Target->ReceiveRaceDamage({35,EDamageKind::Projectile,Direction});
 }

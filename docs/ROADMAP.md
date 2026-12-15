@@ -84,3 +84,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.37: pawn combat lifecycle and race-time integration; weapon dispatch, overlap resolution and engine tests pending.
 
 - [x] 0.0.38: V01 self-action input and boost drive modifiers; forward/rear weapon producers and remaining chassis effects pending.
+
+- [x] 0.0.39: temporary V01 forward damage producer for development; actual guided projectile, rear weapon and AI combat pending.

@@ -153,3 +153,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.38
 - Source CI 0.0.37 passed (49536139657).
 - Connected local face-button/keyboard action polling and V01 boost/defense requests to existing resource and effect state. Boost applies provisional temporary drive modifiers; defense uses existing rear damage resolver. X/B not consumed until weapon consumers exist. No damage producer or UE execution yet.
+
+## 0.0.39
+- Source CI 0.0.38 passed (49536652799).
+- Connected X/1 to V01 provisional forward hit trace, with obstruction, directional damage and debug feedback. Uses existing action charge/cooldown and damage/respawn rules. Actual guided rockets, rear weapon, AI firing and engine verification pending.

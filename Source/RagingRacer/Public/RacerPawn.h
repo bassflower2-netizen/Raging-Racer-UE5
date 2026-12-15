@@ -22,6 +22,7 @@ public:
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
     void PollLocalActions();
+    bool RequestForwardWeapon();
     bool RequestSelfAction(RagingRacer::EActionSlot Slot);
     bool InitializeCombat(const FString& VehicleId, double Health);
     bool ActivateCombat();
@@ -35,6 +36,7 @@ private:
     bool bDriveEligible = false;
     bool PreviousButtons[4] = {};
     FString ActiveVehicleId;
+    void FirePrototypeForward();
     void HandleAction(RagingRacer::EActionSlot Slot, FName ActionId);
 public:
     RagingRacer::FArcadeDriveInput GetLocalDriveInput() const;
