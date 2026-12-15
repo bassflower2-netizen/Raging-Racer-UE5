@@ -30,7 +30,7 @@ try {
     if ($Process.ExitCode -ne 0) { throw "Full race smoke exited $($Process.ExitCode). Log: $Log" }
     if (-not (Test-Path -LiteralPath $Log -PathType Leaf)) { throw "Missing full race log: $Log" }
     if (-not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_FULL_RACE_PASS Laps=3 RivalsAdvanced=3 Rank=[1-4] RivalsFinished=[0-3] Time=' -Quiet) -or
-        (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_FULL_RACE_FAILED|RAGING_RACER_FIXTURE_FAILED' -Quiet)) {
+        (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_FULL_RACE_FAILED|RAGING_RACER_FIXTURE_FAILED|RAGING_RACER_RUNTIME_FAILED' -Quiet)) {
         throw "Full race did not pass cleanly. Log: $Log"
     }
     Write-Host "PASS: actual Unreal player race finish, three timed laps, rival progress and reward accounting. Log: $Log"
