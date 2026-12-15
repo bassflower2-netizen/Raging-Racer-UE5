@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "RaceMotionBatch.h"
+#include "GreyboxRivalBrain.h"
 #include "GreyboxRaceMode.generated.h"
 
 class ARacerPawn;
@@ -21,6 +22,9 @@ protected:
 private:
     UPROPERTY(Transient) TObjectPtr<ARacerPawn> PlayerRacer;
     UPROPERTY(Transient) TObjectPtr<AGreyboxTrack> Track;
+    UPROPERTY(Transient) TArray<TObjectPtr<ARacerPawn>> Rivals;
+    TArray<FGuid> RivalIds;
+    TArray<RagingRacer::FGreyboxRivalBrain> RivalBrains;
     RagingRacer::FRaceDirectorState Director;
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;

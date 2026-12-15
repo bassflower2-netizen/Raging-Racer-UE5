@@ -133,3 +133,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.33
 - Source CI 0.0.32 passed (49533556355).
 - Procedural square ring test track with floor, blocking outer walls, central island and four nonblocking visible checkpoint markers. Aligned gates and start grid to straight sections. No map asset or lighting setup yet; runtime collision and engine compilation unverified.
+
+## 0.0.34
+- Source CI 0.0.33 passed (49534040083).
+- Added three provisional AI rivals with waypoint steering, individual lane/cruise settings and shared drive, collision sweep and race director. Authored controller regression. No verified full laps, obstacle avoidance, AI combat or Unreal execution yet.

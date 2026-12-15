@@ -44,7 +44,33 @@ bool AGreyboxRaceMode::StartFixture()
     if (!Pawn->SetActorLocationAndRotation(Origin - FVector(400,0,0),
         FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return false;
     Pawn->ResetDrive();
-    if (!Director.Begin({Id}, Id, Candidate.Num(), 3, 3.0)) return false;
+    TArray<FGuid> Grid = {Id};
+    for (int32 I=0; I<3; ++I)
+    {
+        const double Lane = (I-1)*180.0;
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
+        auto* Rival = GetWorld()->SpawnActor<ARacerPawn>(
+            Origin + FVector(-800-350*I,Lane,0), FRotator::ZeroRotator, Params);
+        if (!Rival)
+        {
+            for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
+            Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
+            return false;
+        }
+        Rival->ResetDrive();
+        Rivals.Add(Rival);
+        RivalIds.Add(FGuid::NewGuid());
+        Grid.Add(RivalIds.Last());
+        RivalBrains.AddDefaulted();
+        RivalBrains.Last().Initialize(Lane,0.62+0.07*I);
+    }
+    if (!Director.Begin(Grid, Id, Candidate.Num(), 3, 3.0))
+    {
+        for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
+        Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
+        return false;
+    }
     PlayerRacer = Pawn;
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
@@ -84,7 +110,25 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         }
         Motion.bContinuous = true;
         Motion.bEligible = true;
-        if (!FRaceMotionBatch::Advance(Director,Gates,{Motion},RunningTime))
+        TArray<FRacerMotion> Motions = {Motion};
+        bool bFailed = false;
+        for (int32 I=0; I<Rivals.Num(); ++I)
+        {
+            auto* Rival = Rivals[I].Get();
+            const auto* Progress = Director.Find(RivalIds[I]);
+            if (!IsValid(Rival) || !Progress) { bFailed = true; break; }
+            if (Progress->Checkpoints.IsFinished()) continue;
+            const auto Command = RivalBrains[I].Update(Rival->GetActorLocation(),
+                Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size());
+            FRacerMotion RM;
+            RM.Racer = RivalIds[I];
+            if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
+            { bFailed = true; break; }
+            RM.bContinuous = true;
+            RM.bEligible = true;
+            Motions.Add(RM);
+        }
+        if (bFailed || !FRaceMotionBatch::Advance(Director,Gates,Motions,RunningTime))
         {
             Director.Abort();
             break;

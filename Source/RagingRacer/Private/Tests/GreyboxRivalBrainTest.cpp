@@ -1,0 +1,17 @@
+#include "GreyboxRivalBrain.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGreyboxRivalBrainTest,"RagingRacer.Drive.RivalBrain",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FGreyboxRivalBrainTest::RunTest(const FString& Parameters)
+{
+    using namespace RagingRacer;
+    FGreyboxRivalBrain B;
+    B.Initialize(0,0.7);
+    auto Input = B.Update(FVector(1000,0,120),0,0);
+    TestTrue(TEXT("Accelerate on straight"), Input.Throttle > 0 && Input.Steering == 0);
+    Input = B.Update(FVector(4800,0,120),0,2000);
+    TestTrue(TEXT("Steer toward next leg"), Input.Steering > 0);
+    TestTrue(TEXT("Brake for turn"), Input.Brake > 0);
+    return true;
+}
+#endif

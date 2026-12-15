@@ -74,3 +74,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.32: greybox race game mode and fixed-step pawn/director integration; map setup, visible test track, opponents and engine verification pending.
 
 - [x] 0.0.33: procedural greybox track geometry and gate alignment; map setup, rivals and engine verification pending.
+
+- [x] 0.0.34: three prototype rivals integrated into greybox race; runtime lap validation, recovery, combat and engine compilation pending.
