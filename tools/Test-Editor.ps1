@@ -10,7 +10,7 @@ $Editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $VersionFile = Join-Path $EngineRoot 'Engine\Build\Build.version'
 if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "Editor command executable missing: $Editor" }
 $Version = Get-Content -LiteralPath $VersionFile -Raw | ConvertFrom-Json
-if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 7) { throw "Expected UE 5.7; found $($Version.MajorVersion).$($Version.MinorVersion)" }
+if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 9) { throw "Expected UE 5.9; found $($Version.MajorVersion).$($Version.MinorVersion)" }
 if (-not $SkipBuild) { & (Join-Path $PSScriptRoot 'Build-Editor.ps1') -EngineRoot $EngineRoot }
 $Run = Join-Path $Root ('Saved\AutomationRuns\' + [Guid]::NewGuid().ToString('N'))
 $Report = Join-Path $Run 'Report'
