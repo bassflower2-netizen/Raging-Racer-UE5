@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.56
+# GameBlamer UE5 Developer Skill v0.1.57
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -117,3 +117,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Post-finish garage supports D-pad/arrows and explicit A/Enter purchase edge, retains F1-F4 shortcuts. Track held input even outside garage; navigation and confirmation in same frame cannot buy unexpectedly. One purchase per frame, transactional checks preserved. No change to in-race action mapping. Runtime verification pending.
 
 - Next vehicle dealer offer uses persisted qualification, ownership and transactional purchase checks. V02 Cryo-Fang X7 purchase at P02 qualification, provisional 100 credits. Ownership does not imply drivable implementation; prevent launching unsupported chassis. Keep P01/V01 race unchanged. Runtime verification pending.
+
+- V02 CryoPulse uses obstruction-aware instantaneous energy trace and temporary cyan beam, IceAnchor applies grip multiplier, ReactiveArmor consumes one eligible weapon hit via existing resolver. Provisional effects only; V02 must remain unavailable for racing until freeze mine and integration are ready. No shared V01 identity substitution.

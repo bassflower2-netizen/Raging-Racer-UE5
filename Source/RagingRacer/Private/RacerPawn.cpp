@@ -54,6 +54,8 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     EffectiveTuning.Acceleration *= Engine;
     EffectiveTuning.MaxSpeed *= Engine;
     EffectiveTuning.Grip *= UpgradeMultiplier(RaceUpgrades,EUpgradeCategory::Traction);
+    if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
+        EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
     {
         EffectiveTuning.Acceleration *= 1.5;
@@ -167,7 +169,7 @@ void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
 bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01")) return false;
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02"))) return false;
     // Do not spend charges on weapons or other chassis effects without a consumer.
     if (Slot != EActionSlot::Special && Slot != EActionSlot::Defense) return false;
     FEffectContext Context;
@@ -199,8 +201,25 @@ void ARacerPawn::PollLocalActions()
 bool ARacerPawn::RequestForwardWeapon()
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01") || !GetWorld()) return false;
+    if (!HasAuthority() || !bDriveEligible || !GetWorld()) return false;
     if (!Actions->GetState().CanActivate(EActionSlot::Forward)) return false;
+    if (ActiveVehicleId == TEXT("V02"))
+    {
+        FVector Endpoint = GetActorLocation();
+        auto* Target = FindPrototypeTarget(false,Endpoint);
+        if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true)) return false;
+        DrawDebugLine(GetWorld(),GetActorLocation(),Endpoint,FColor::Cyan,false,0.12f,0,6);
+        if (IsValid(Target))
+        {
+            const FVector TowardSource = (GetActorLocation()-Target->GetActorLocation()).GetSafeNormal();
+            const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),TowardSource);
+            const auto Direction = Alignment > 0.5 ? EHitDirection::Front :
+                Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
+            Target->ReceiveRaceDamage({30*GetOffenseMultiplier(),EDamageKind::Energy,Direction},this);
+        }
+        return true;
+    }
+    if (ActiveVehicleId != TEXT("V01")) return false;
     FVector Endpoint;
     auto* Target = FindPrototypeTarget(false,Endpoint);
     FActorSpawnParameters Params;

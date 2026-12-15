@@ -221,3 +221,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.55
 - Source CI 0.0.54 passed (49545330895).
 - Added qualification-gated Cryo-Fang X7 dealer entry to garage navigation, transactional purchase and saved ownership feedback. Existing provisional 100 credit price retained. V02 driving and P02 track not implemented; UE execution pending.
+
+## 0.0.56
+- Source CI 0.0.55 passed (49545954950).
+- Added V02 CryoPulse energy beam, IceAnchor grip modifier and ReactiveArmor activation via existing single-hit defense resolver. Provisional 30 damage and 1.5 grip multiplier. Freeze mine, vehicle selection and runtime verification pending; V02 remains unavailable for race launch.
