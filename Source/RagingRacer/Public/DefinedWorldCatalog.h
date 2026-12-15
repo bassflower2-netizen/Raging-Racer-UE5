@@ -12,6 +12,16 @@ namespace RagingRacer
             {800,800,550,550,800,750,600,800},{2000,10000,15500,21500,28000,36000,42500});
         return D;
     }
+    inline FTrackDefinition MakeBogPrototype()
+    {
+        FTrackDefinition D;
+        // Broad start, winding marsh perimeter and narrow causeway.
+        D.Initialize({FVector(0,0,120),FVector(7000,0,120),FVector(11500,2500,120),
+            FVector(12500,8000,120),FVector(8500,11500,120),FVector(3500,10000,120),
+            FVector(-2500,13500,120),FVector(-6500,8500,120),FVector(-4500,3000,120)},
+            {800,700,550,550,650,650,500,700,800},{2000,9500,15000,19500,24500,31000,36500,42500});
+        return D;
+    }
     inline FString ResolveDefinedWorldOption(const FString& Options,bool Career)
     {
         if(Career)return {};
@@ -24,6 +34,7 @@ namespace RagingRacer
             if(Part==TEXT("DesertPrototype=1"))Candidate=TEXT("P01");
             else if(Part==TEXT("DefinedWorld=P01"))Candidate=TEXT("P01");
             else if(Part==TEXT("DefinedWorld=P02"))Candidate=TEXT("P02");
+            else if(Part==TEXT("DefinedWorld=P03"))Candidate=TEXT("P03");
             if(!Candidate.IsEmpty())
             {
                 if(!World.IsEmpty()&&World!=Candidate)return {};
@@ -37,6 +48,7 @@ namespace RagingRacer
         FTrackDefinition D;
         if(World==TEXT("P01"))D=MakeDesertPrototype();
         else if(World==TEXT("P02"))D=MakeGlaciesPrototype();
+        else if(World==TEXT("P03"))D=MakeBogPrototype();
         else return false;
         FTrackRoadPlan Plan;
         if(!BuildTrackRoadPlan(D,Plan))return false;

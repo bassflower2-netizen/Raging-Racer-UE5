@@ -260,3 +260,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.125: defined environment zone geometry and classification; localized physics integration and surface materials next.
 
 - [x] 0.0.126: localized Glacies ice handling; Bog-Prime defined course and mud integration next.
+
+- [x] 0.0.127: Bog-Prime defined track and local mud; Vulcanis defined course and heat integration next.

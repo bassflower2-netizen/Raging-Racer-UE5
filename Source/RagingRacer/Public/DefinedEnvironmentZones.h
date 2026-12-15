@@ -22,6 +22,7 @@ namespace RagingRacer
     }
     inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
     {
+        if(World==TEXT("P03"))return {{EDefinedZoneKind::Mud,11500,14500},{EDefinedZoneKind::Mud,27500,30500},{EDefinedZoneKind::Mud,37500,40000}};
         if(World==TEXT("P02"))return {{EDefinedZoneKind::Ice,12000,15000},{EDefinedZoneKind::Ice,30000,33500}};
         return {};
     }

@@ -98,3 +98,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.125: Glacies defined road has ice intervals at 120–150 m and 300–335 m along centreline. Nonblocking overlay sections generated; vertex colors require suitable material, not guaranteed visible. Zone membership query implemented, localized handling not yet applied; existing world-wide P02 physics unchanged. UE execution pending.
 
 0.0.126: defined Glacies ice zones multiply base grip/brake by .90/.95 for V02 and .70/.80 otherwise; outside zones base values restored. Both player and rivals sampled at step start, no stacking. Career and other tracks unchanged. Coefficients provisional, overlay material and UE tests pending.
+
+0.0.127: ?DefinedWorld=P03 selects Bog-Prime defined course. Mud intervals 115–145 m, 275–305 m, 375–400 m; additional grip/acceleration/speed/coast factors V03 .90/.90/.95/1.05, others .75/.70/.80/1.25. Existing MudResistance applies afterward. Whole-world base unchanged; overlay colors require material. UE execution pending.

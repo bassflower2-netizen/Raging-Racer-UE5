@@ -269,6 +269,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         const bool bPlayerEligible = PlayerRacer->IsDriveEligible();
         PlayerRacer->SetEnvironmentTime(Director.GetElapsed());
         PlayerRacer->SetDefinedIce(bDefinedPrototype&&IsDefinedIce(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,PlayerRacer->GetActorLocation()));
+        PlayerRacer->SetDefinedMud(bDefinedPrototype&&IsDefinedMud(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,PlayerRacer->GetActorLocation()));
         PlayerRacer->AdvanceCombat(RunningTime);
         if (bPlayerEligible && !PlayerRacer->StepDrive(Input, RunningTime, Motion.Previous,
             Motion.Current, Motion.MotionFraction))
@@ -290,6 +291,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const bool bEligible = Rival->IsDriveEligible();
             Rival->SetEnvironmentTime(Director.GetElapsed());
             Rival->SetDefinedIce(bDefinedPrototype&&IsDefinedIce(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,Rival->GetActorLocation()));
+            Rival->SetDefinedMud(bDefinedPrototype&&IsDefinedMud(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,Rival->GetActorLocation()));
             Rival->AdvanceCombat(RunningTime);
             if (!bEligible)
             {

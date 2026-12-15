@@ -14,7 +14,7 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
     if(!TestTrue(TEXT("Glacies geometry"),ResolveDefinedWorld(TEXT("P02"),D)))return false;
     TestEqual(TEXT("Eight legs"),D.GetNodes().Num(),8);
     TestEqual(TEXT("Seven gates"),D.GetGateCount(),7);
-    TestTrue(TEXT("Unknown world rejected"),!ResolveDefinedWorld(TEXT("P03"),D));
+    TestTrue(TEXT("Unknown world rejected"),!ResolveDefinedWorld(TEXT("P04"),D));
     FTrackRoadPlan Road;
     if(!BuildTrackRoadPlan(D,Road))return false;
     for(int32 Seed=0;Seed<64;++Seed)

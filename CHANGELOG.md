@@ -437,3 +437,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.126
 - Source CI 0.0.125 passed (49601282394). Connected defined ice membership to player and rival effective handling, preserved base world profiles and reset local state on initialization/end. Authored localized surface regression. Provisional coefficients; UE untested.
+
+## 0.0.127
+- Source CI 0.0.126 passed (49601834643). Added Bog-Prime defined prototype, local mud zone handling for player and rivals, V03 reduced penalties and existing MudSurge compatibility, provisional overlay vertex colors and regression tests. UE untested.

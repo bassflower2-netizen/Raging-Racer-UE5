@@ -78,7 +78,7 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         TArray<FVector> N;N.Init(FVector::UpVector,V.Num());
         TArray<FVector2D> U;
         TArray<FLinearColor> Colors;
-        for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(FLinearColor(.35,.75,1,1));}
+        for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(Zone.Kind==EDefinedZoneKind::Mud?FLinearColor(.26,.17,.08,1):FLinearColor(.35,.75,1,1));}
         DefinedRoad->CreateMeshSection_LinearColor(Section++,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);
     }
     for(const auto* Edge:{&Plan.LeftEdge,&Plan.RightEdge})

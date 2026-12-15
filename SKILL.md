@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.127
+# GameBlamer UE5 Developer Skill v0.1.128
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -259,3 +259,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Defined-world environment zone intervals in centreline centimetres, sorted/non-overlap validation, physical road membership query and noncolliding overlay geometry. Glacies two ice intervals; existing whole-world surface coefficients unchanged. Overlay color needs vertex-color material; no localized handling effect yet. UE unverified.
 
 - Defined Glacies ice intervals apply additional grip/brake multipliers to a copy of the base world profile, sampled for player and rivals each simulation step before drive tuning. V02 native penalty .90/.95 versus other chassis .70/.80. No cumulative degradation or speed bonus. Legacy career unaffected; UE unverified.
+
+- Bog-Prime P03 defined prototype uses nine segments, eight gates and three local mud intervals. Extra mud penalties apply to copied world profile; V03 reduced penalties and existing MudResistance effect applied afterward. Both player and rivals sample zones; career unchanged. Provisional geometry and coefficients, UE unverified.
