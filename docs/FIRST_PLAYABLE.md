@@ -569,3 +569,18 @@ The race is deliberately aborted after the action checks; this is not a
 completed three-lap race or actual projectile-hit test. Actual UE execution
 remains pending. The startup failure latch and return/retry paths also
 remain unverified in-engine.
+
+### Finished rival retirement
+
+Windows script run 32 (49651002316) passed. Source review found that
+EndCombat stopped movement but retained the actor's collision, unlike
+the portable traffic trial which removes finished cars from traffic.
+EndCombat now disables actor collision and hides non-player bodies,
+while preserving the pawn reference and race director's finish result.
+InitializeCombat restores actor collision for the next race. Destruction
+and one-second respawn use their separate existing hull collision path.
+The native two-cycle smoke now calls the same retirement consumer on a
+rival before aborting, checks inactive/hidden/noncolliding state and
+requires collision restored on the next grid; Retire=1 is required in
+the final marker. This directly tests the consumer when run in UE, not
+an actual rival completing three laps. Unreal execution remains open.
