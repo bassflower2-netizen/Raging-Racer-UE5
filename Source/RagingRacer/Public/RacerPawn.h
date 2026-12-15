@@ -33,6 +33,7 @@ public:
     void ResetDrive();
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
+    void ApplyEnvironmentalCorrosion(double Seconds);
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
     void ResolvePendingCollisionDamage();
     void DiscardPendingCollisionDamage();

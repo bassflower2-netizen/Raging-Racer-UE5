@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.78
+# GameBlamer UE5 Developer Skill v0.1.79
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -161,3 +161,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - V06 rotary plasma burst consumes one charge, queues three timed followups, clears on life/race transitions; rear kinetic nail is a distinct unguided backward projectile. HoverLift moves the swept pawn vertically up to 200 cm above deck, returns smoothly, remains within gate height and uses continuous deck; no gap traversal or general gravity simulation. WingShield halves side weapon hits only. P06/V06 career blocked; UE tests pending.
 
 - Career fixture now exposes qualified P06 and owned V06 via dealer (300 provisional credits), P06 rivals V04/V05/V06. HUD displays lift height relative to deck. P07 remains blocked; schema 3 unchanged. Continuous deck only, runtime unverified.
+
+- P07 shared pool/mist zone geometry, post-motion typed corrosion damage without kill attribution, chassis exposure coefficients. Pool altitude limit 180 cm, mist 450 cm. P07/V07 launch blocked until action consumers and routing. No final acid rendering or lingering debuff yet; UE tests pending.

@@ -286,6 +286,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     for (auto* Participant : Participants)
                         if (IsValid(Participant)) Participant->ApplyEnvironmentalHeat(HeatCourse,RunningTime);
             }
+            if (ActiveWorld == TEXT("P07"))
+                for (auto* Participant : Participants)
+                    if (IsValid(Participant)) Participant->ApplyEnvironmentalCorrosion(RunningTime);
             for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
                 if (IsValid(*It)) It->Step(RunningTime,Participants);
             for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)

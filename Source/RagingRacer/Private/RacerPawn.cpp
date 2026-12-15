@@ -3,6 +3,7 @@
 #include "VolcanicHeatRules.h"
 #include "MagmaCombatRules.h"
 #include "AeolusWindRules.h"
+#include "CorrosiaRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -570,4 +571,12 @@ void ARacerPawn::SpawnGaleFollowup()
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     if (auto* Shot=GetWorld()->SpawnActor<AGreyboxProjectile>(GetActorLocation(),GetActorRotation(),Params); IsValid(Shot))
         Shot->Initialize(this,nullptr,false,false,true);
+}
+
+void ARacerPawn::ApplyEnvironmentalCorrosion(double Seconds)
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible) return;
+    const double Amount=CorrosionDamage(RaceCourse,GetActorLocation(),Surface.CorrosionExposure,Seconds);
+    if (Amount>0) ReceiveRaceDamage({Amount,EDamageKind::Corrosion,EHitDirection::Unknown},nullptr);
 }

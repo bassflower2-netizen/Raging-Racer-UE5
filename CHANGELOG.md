@@ -290,3 +290,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.77
 - Source CI 0.0.76 passed (49568621027). Integrated Aeolus and Gale-Phantom in eligibility, dealer, garage cycling, HUD and P06 rival grid. Extended career regression. UE compilation and execution pending.
+
+## 0.0.78
+- Source CI 0.0.77 passed (49569231171). Corrosia 80x95 m fixture, pool/mist zones, typed environmental corrosion, 49 world/chassis profiles and resistance regression. V07 action consumers, lingering corrosion, routing and UE execution pending.

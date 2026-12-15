@@ -26,3 +26,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.72: Pelagia 90x65 m provisional course with shallow and deep water strips. Sample position each step against frozen course; compose water grip/brake/acceleration/speed/coast on a copy before upgrades and timed effects. Hydro-Dart V05 has relative advantage. Planar arcade approximation, no buoyancy or real depth geometry, no engine test.
 
 0.0.75: Aeolus 100x75 m floating-ring greybox with continuous deck. Two crosswind strips apply deterministic acceleration (500+350*sin(2*t)) cm/s², exposure V01 1, V02 .8, V03 .65, V04 .55, V05 1.15, V06 .25. Shared race clock, fixed-step velocity integration before sweep. No actual height dynamics, gaps or final visuals; P06 blocked.
+
+0.0.78: Corrosia 80x95 m planar greybox. Pool rate 16/s, mist 6/s, exposure V01 1, V02 1.1, V03 .75, V04 .65, V05 .85, V06 .9, V07 .2. Typed post-motion environmental damage, no opponent credits. Shared zone markers, no final visuals or lingering effects. P07 blocked, engine untested.

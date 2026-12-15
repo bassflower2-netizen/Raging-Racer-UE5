@@ -11,6 +11,7 @@ namespace RagingRacer
         bool bVolcanic = false;
         bool bAquatic = false;
         bool bWindy = false;
+        bool bCorrosive = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
@@ -19,6 +20,7 @@ namespace RagingRacer
             if (World == TEXT("P04")) { Out = {8500,5500,true}; return true; }
             if (World == TEXT("P05")) { Out = {9000,6500,false,true}; return true; }
             if (World == TEXT("P06")) { Out = {10000,7500,false,false,true}; return true; }
+            if (World == TEXT("P07")) { Out = {8000,9500,false,false,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -53,6 +55,15 @@ namespace RagingRacer
             return {
                 FBox(FVector(Width*0.35,-650,0),FVector(Width*0.80,650,300)),
                 FBox(FVector(Width-650,Height*0.22,0),FVector(Width+650,Height*0.75,300))
+            };
+        }
+        TArray<FBox> CorrosionZones() const
+        {
+            if (!bCorrosive) return {};
+            // Acid pool and airborne corrosive mist, respectively.
+            return {
+                FBox(FVector(Width-650,Height*0.18,0),FVector(Width+650,Height*0.55,180)),
+                FBox(FVector(Width*0.25,Height-650,0),FVector(Width*0.70,Height+650,450))
             };
         }
         TArray<FRaceGateGeometry> Gates() const
