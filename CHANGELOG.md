@@ -425,3 +425,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.122
 - Source CI 0.0.121 passed (49598627825). Added physical gate half-width calculation, centreline crossing rejection and gate cross-section validation. Authored variable-width and legacy parity regression. UE untested.
+
+## 0.0.123
+- Source CI 0.0.122 passed (49599296047). Added variable-width Desert prototype and reusable seeded defined-road pickup layout with lateral variation, four of each kind, gate/grid exclusion and clearance. Authored 256-seed regression. UE untested.

@@ -278,3 +278,6 @@ assert (module / 'Public/DefinedTrackTactics.h').is_file()
 assert (module / 'Private/Tests/DefinedTrackTacticsTest.cpp').is_file()
 
 assert (module / 'Private/Tests/TrackWidthParityTest.cpp').is_file()
+
+assert (module / 'Public/DefinedPickupLayout.h').is_file()
+assert (module / 'Private/Tests/DefinedPickupLayoutTest.cpp').is_file()

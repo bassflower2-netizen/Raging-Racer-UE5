@@ -1,6 +1,6 @@
 #pragma once
 #include "TrackRoadGeometry.h"
-#include "GreyboxPickupLayout.h"
+#include "DefinedPickupLayout.h"
 namespace RagingRacer
 {
     inline FTrackDefinition MakeDesertPrototype()
@@ -8,21 +8,12 @@ namespace RagingRacer
         FTrackDefinition D;
         D.Initialize({FVector(0,0,120),FVector(9000,0,120),FVector(13000,4000,120),
             FVector(11000,10000,120),FVector(5000,12000,120),FVector(-3000,7000,120)},
-            {650,650,650,650,650,650},{2000,11000,18000,25000,33000});
+            {850,850,450,850,850,850},{2000,11000,18000,25000,33000});
         return D;
     }
     inline TArray<FPickupSlot> MakeDesertPickups(const FTrackDefinition& D,int32 Seed)
     {
-        TArray<FPickupSlot> Result;
-        FRandomStream RNG(Seed);
-        for(int32 I=0;I<12;++I)
-        {
-            FVector P,F;double W;
-            if(!D.Sample(4000+(I+.25+RNG.FRand()*.5)*(D.GetLength()-5000)/12,P,F,W))return {};
-            // Centreline only until arbitrary width clearance is integrated.
-            Result.Add({P,static_cast<EPickupKind>(I%3)});
-        }
-        return Result;
+        return MakeDefinedPickupLayout(D,Seed);
     }
     inline bool DesertRouteAim(const FTrackDefinition& D,int32 Gate,int64 Progress,const FVector& P,double Speed,FVector& Out)
     {

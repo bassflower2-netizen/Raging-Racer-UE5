@@ -252,3 +252,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.121: defined-track tactical AI integration; width parity and topology validation next.
 
 - [x] 0.0.122: conservative gate width and topology validation; varied-width prototype layouts and pickup clearance next.
+
+- [x] 0.0.123: Desert width variation and defined-road randomized pickups; Glacies prototype and shared world selection next.

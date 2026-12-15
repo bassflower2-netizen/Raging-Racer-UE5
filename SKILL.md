@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.123
+# GameBlamer UE5 Developer Skill v0.1.124
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -251,3 +251,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Defined-track tactics use separate straight horizon bounded by next gate and heading change, physical road clearance and existing live sweeps. Pickup, pass and defensive targets enabled on opt-in Desert mode; recovery suppresses them. Legacy career unchanged; UE unverified.
 
 - Gate widths derive from conservative symmetric intersection with actual mitred boundaries, not nominal segment width alone. Road plans reject nonadjacent centreline intersections and invalid gate cross-sections. Legacy constant-width fixtures retained; varying-width projection still uses nominal width with physical road check in defined mode. UE unverified.
+
+- Desert prototype nominal half-widths 850/450 cm create wide straights and a narrow leg with tapered transitions. Generic defined-road pickups use bounded seeded sampling, randomized lateral position and kind order, actual road clearance, gate/grid exclusion and minimum separation. Exactly four of each kind or fail the layout. UE unverified.

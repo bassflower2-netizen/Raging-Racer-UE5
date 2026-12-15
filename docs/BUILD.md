@@ -90,3 +90,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.121: Desert optional tactics use up to 3000 cm straight horizon capped by next gate or heading change, road clearance 150 cm, and existing collision sweeps. Tactical maneuvers suppressed during recovery. Legacy career unchanged. Practical AI and UE tests pending.
 
 0.0.122: defined road gate widths use actual mitred boundary intersections, with 50 cm margin; road plans reject nonadjacent centreline crossing and gate samples outside road. Segment width remains nominal; actual geometry may be narrower due to transition rules. UE collision and visual checks pending.
+
+0.0.123: Desert nominal road widths 17 m and 9 m; actual transitions taper. Defined-road pickup layout uses 12 stratified randomized samples, 240 cm boundary clearance, 500 cm separation, 400 cm gate exclusion, protected grid and randomized kind order. Bounded retries fail closed. Authored 256-seed UE regression, not executed. Career unchanged.
