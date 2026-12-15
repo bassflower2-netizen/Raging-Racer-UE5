@@ -40,3 +40,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/VehicleLifeStateTest.cpp').is_f
 
 for p in ('Public/VehicleCombatComponent.h', 'Private/VehicleCombatComponent.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+assert (root / 'Source/RagingRacer/Public/RaceLedger.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/RaceLedgerTest.cpp').is_file()

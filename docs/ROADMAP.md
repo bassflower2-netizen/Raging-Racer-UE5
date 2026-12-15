@@ -26,3 +26,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.8: isolated vehicle health/destruction/respawn lifecycle; integration into race simulation and UE compilation pending.
 
 - [x] 0.0.9: authoritative combat lifecycle adapter; world transform consumer, actor integration tests and UE compilation pending.
+
+- [x] 0.0.10: isolated race reward ledger; trusted event producers and persistent settlement pending.
