@@ -486,3 +486,15 @@ C++ build on the owner's Windows x64 machine: FirstPlayable.cmd, option
 then option 2 opens the first playable race. If compilation fails, use
 Saved/EditorBuilds/<run>/BuildFailureSummary.txt and BuildConsole.log.
 No executable or in-engine gameplay is verified yet.
+
+### Native automation coverage gate
+
+The Windows script regression on run 22 (49647351452) verified that the
+seven minimum required test paths match the 87 simple automation tests
+currently declared in the C++ test source. Test-Editor.ps1 now requires
+all declared simple test paths in addition to the minimum gate, and
+rejects duplicate report entries. New script regressions use synthetic
+reports to exercise full coverage, missing tests and duplicate results.
+This does not execute any Unreal tests. The native compiler and editor
+remain the next acceptance gate; do not increase portable test counts
+as a substitute for the real build.
