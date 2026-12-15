@@ -483,7 +483,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     bDemoReturnHeld=bReturn;
     if(bReturnEdge)
     {
-        if(Director.GetPhase()==ERacePhase::Running || Director.GetPhase()==ERacePhase::Countdown)
+        if(FixtureStartError.IsEmpty() &&
+            (Director.GetPhase()==ERacePhase::Running || Director.GetPhase()==ERacePhase::Countdown))
         {
             DemoMenu.Open(true);
             bDemoMenuOpen=true;
