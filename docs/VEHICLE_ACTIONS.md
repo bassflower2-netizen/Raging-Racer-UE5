@@ -38,3 +38,5 @@ The table is a concise reference to existing canon, not a balance specification.
 | V12 | UrbanDash: Brief steering-assisted acceleration | RamPlates: Temporary side impact resistance |
 
 These are provisional original game-design decisions, not approved final balance. Effects require implementation and tests. The 48 unique action IDs are now defined in the C++ catalog; no weapon or ability can yet be fired in UE.
+
+0.0.3: isolated C++ action resource state with provisional capacities X/B/Y/A = 12/6/3/3 and cooldowns 0.4/1/5/6 seconds. No effects, input integration or pickup integration yet. Caller must validate effect context before consuming. Inactive state freezes timers and rejects actions/refills; initialize resets for new race. Per-chassis tuning and respawn resource policy remain open.

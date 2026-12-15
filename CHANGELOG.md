@@ -10,3 +10,6 @@ User confirmed X forward weapon, B rear weapon, Y special ability, A vehicle-spe
 
 ## 0.0.2
 - Previous source CI 49516466161 passed. Define 48 action identities and provisional special/defense effects, add lookup and source/UE automation regression. No effects implemented; UE compile unavailable.
+
+## 0.0.3
+Independent action charges, cooldowns, capped refill and inactive gating in C++; UE automation regression authored. Previous CI status could not be fetched (connector error); no UE compilation executed. Prototype settings shared across chassis, no effects yet.

@@ -16,3 +16,6 @@ ids = [re.findall(r'TEXT\("([A-Za-z0-9]+)"\)', line) for _, line in rows]
 assert all(len(row) == 4 for row in ids)
 assert len({x for row in ids for x in row}) == 48
 print("PASS: 12 vehicles and 48 unique action IDs (source only)")
+
+assert (root / 'Source/RagingRacer/Public/VehicleActionState.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/VehicleActionStateTest.cpp').is_file()
