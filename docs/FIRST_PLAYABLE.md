@@ -364,3 +364,24 @@ seconds per course. This is a closed-loop integration of pure C++ rules,
 not an Unreal race: no other cars, combat, pickup contacts, local surface
 zones, actor collision sweeps or rendering. No production tuning changed.
 Next gate: multi-car traffic/finish ordering and the actual UE editor build.
+
+### Four-car closed-loop traffic regression
+
+Desert P01, four V01/D01 cars from the actual defined start grid, three
+laps each, cruise requests .62/.78/.70/.55, fixed step .02 seconds.
+The first traffic run (49643221496) failed: two cars finished, two became
+blocked by the harness's symmetric all-or-nothing collision rejection.
+After inspecting RacerPawn::StepDrive, the test-only collision adapter was
+changed to sequential swept contact clipping with normal-based velocity
+response, rather than stopping both cars. Portable run 13 (49643520381)
+then passed all 160,579 assertions: ranks 1/2/3/4 at 172.344, 173.188,
+173.658 and 174.559 simulated seconds, respectively; 12 total laps,
+46 clipped movement steps, 914 ticks with an accepted passing target.
+No car is teleported. Active cars maintain at least 220 cm separation
+within numerical tolerance. Separate director observers follow each car
+until its own finish, because actual local races end at player finish.
+Finished cars leave the portable traffic set. This validates an approximate
+planar traffic harness, not actual Unreal collisions or completed physical
+overtakes. No production AI, tuning or collision code changed in this
+iteration. Combat, pickup contacts and local environment zones remain
+outside this scenario. Actual UE build and in-engine race remain pending.
