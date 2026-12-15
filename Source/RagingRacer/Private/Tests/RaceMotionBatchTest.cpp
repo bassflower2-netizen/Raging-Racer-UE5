@@ -27,6 +27,13 @@ bool FRaceMotionBatchTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Player second"), D.GetRank(P),2);
     TestEqual(TEXT("Exact finish clock"), D.GetElapsed(),3.75);
     TestEqual(TEXT("Rival finish time"), D.Find(R)->FinishTime,3.25);
+    FRaceDirectorState C;
+    C.Begin({P},P,2,1,0);
+    FRaceMotionBatch::Advance(C,Gates,{{P,FVector(-100,0,0),FVector(100,0,0),true,true}},1);
+    FRaceMotionBatch::Advance(C,Gates,{{P,FVector(900,0,0),FVector(1100,0,0),true,true}},1);
+    TestTrue(TEXT("Collision-truncated motion"), FRaceMotionBatch::Advance(C,Gates,
+        {{P,FVector(-100,0,0),FVector(100,0,0),true,true,0.5}},1));
+    TestEqual(TEXT("Finish before blocking impact"), C.GetElapsed(),2.25);
     return true;
 }
 #endif

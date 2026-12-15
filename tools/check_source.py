@@ -96,3 +96,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/ArcadeDriveStateTest.cpp').is_f
 
 for p in ('Public/RacerPawn.h','Private/RacerPawn.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/GreyboxRaceMode.h','Private/GreyboxRaceMode.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

@@ -11,6 +11,7 @@ namespace RagingRacer
         FVector Current = FVector::ZeroVector;
         bool bContinuous = false;
         bool bEligible = false;
+        double MotionFraction = 1.0;
     };
 
     // One collision-resolved linear motion segment per racer per simulation step.
@@ -39,14 +40,15 @@ namespace RagingRacer
             {
                 const auto& M = Motions[I];
                 if (!Director.Find(M.Racer) || Seen.Contains(M.Racer) ||
-                    M.Previous.ContainsNaN() || M.Current.ContainsNaN()) return false;
+                    M.Previous.ContainsNaN() || M.Current.ContainsNaN() ||
+                    !FMath::IsFinite(M.MotionFraction) || M.MotionFraction < 0 || M.MotionFraction > 1) return false;
                 Seen.Add(M.Racer);
-                if (!M.bEligible || !M.bContinuous) continue;
+                if (!M.bEligible || !M.bContinuous || M.MotionFraction == 0) continue;
                 for (int32 G=0; G<Gates.Num(); ++G)
                 {
                     double Alpha = 0;
                     if (Gates[G].Sweep(M.Previous, M.Current, true, Alpha))
-                        Events.Add({M.Racer, G, I, Alpha});
+                        Events.Add({M.Racer, G, I, Alpha * M.MotionFraction});
                 }
             }
             // Countdown motion is never credited. Split at green before moving.

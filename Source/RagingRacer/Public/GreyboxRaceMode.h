@@ -1,0 +1,27 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "RaceMotionBatch.h"
+#include "GreyboxRaceMode.generated.h"
+
+class ARacerPawn;
+
+// Initial single-player development fixture, not a career race.
+UCLASS()
+class RAGINGRACER_API AGreyboxRaceMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    AGreyboxRaceMode();
+    virtual void Tick(float DeltaSeconds) override;
+    const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
+protected:
+    virtual void BeginPlay() override;
+private:
+    UPROPERTY(Transient) TObjectPtr<ARacerPawn> PlayerRacer;
+    RagingRacer::FRaceDirectorState Director;
+    TArray<RagingRacer::FRaceGateGeometry> Gates;
+    FGuid PlayerId;
+    double Accumulator = 0;
+    bool StartFixture();
+};

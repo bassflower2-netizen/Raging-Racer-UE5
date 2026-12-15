@@ -125,3 +125,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.31
 - Source CI 0.0.30 passed (49532501076).
 - Initial APawn with sphere hull, engine primitive visual, overhead camera, local keyboard/gamepad driving input, swept world movement and wall response, action/combat component ownership. No autonomous tick; coordinator must explicitly step and initialize pawn. No action dispatch, pair impulses, track or engine compilation yet.
+
+## 0.0.32
+- Source CI 0.0.31 passed (49532995325).
+- Initial single-player greybox game mode connects possessed pawn, fixed-step drive, countdown, four logical gates and three laps. Corrected gate timing for blocking sweeps and authored regression. No map/default mode configuration, visible track, opponents, combat integration or UE compilation yet.

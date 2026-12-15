@@ -70,3 +70,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.30: planar arcade driving model; pawn, input, camera and collision integration pending.
 
 - [x] 0.0.31: initial greybox pawn and swept drive/input adapter; race coordinator, test world, action execution and engine verification pending.
+
+- [x] 0.0.32: greybox race game mode and fixed-step pawn/director integration; map setup, visible test track, opponents and engine verification pending.
