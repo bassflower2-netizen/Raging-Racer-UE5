@@ -76,3 +76,33 @@ try {
 } finally {
     if (Test-Path -LiteralPath $NativeTemp) { Remove-Item -LiteralPath $NativeTemp -Recurse -Force }
 }
+
+
+. (Join-Path $Tools 'BuildFailureSummary.ps1')
+$SummaryTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('RR compiler summary ' + [Guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Path $SummaryTemp | Out-Null
+    $Original = Join-Path $SummaryTemp 'BuildConsole.log'
+    $Summary = Join-Path $SummaryTemp 'BuildFailureSummary.txt'
+    @('Compiling RacerPawn.cpp','RacerPawn.cpp(42): error C2039: missing member',
+        'warning C4996: deprecated','RagingRacer.exe : fatal error LNK1120: unresolved externals',
+        'ERROR: UnrealBuildTool failed','RAGING_RACER_NATIVE_EXIT=6') | Set-Content -LiteralPath $Original
+    $HashBefore = (Get-FileHash -LiteralPath $Original).Hash
+    Write-RRBuildFailureSummary -LogPath $Original -SummaryPath $Summary
+    $Body = Get-Content -LiteralPath $Summary -Raw
+    foreach ($Expected in @('2: RacerPawn.cpp','C2039','LNK1120','UnrealBuildTool failed','RAGING_RACER_NATIVE_EXIT=6')) {
+        if (-not $Body.Contains($Expected)) { throw "Missing $Expected in summary" }
+    }
+    if ($Body.Contains('warning C4996') -or $Body.Contains('Compiling RacerPawn.cpp')) {
+        throw 'Compiler summary included unrelated lines'
+    }
+    if ((Get-FileHash -LiteralPath $Original).Hash -ne $HashBefore) { throw 'Original log changed' }
+    Set-Content -LiteralPath $Original -Value 'Unknown failure'
+    Write-RRBuildFailureSummary -LogPath $Original -SummaryPath $Summary
+    if (-not ((Get-Content -LiteralPath $Summary -Raw).Contains('No recognized compiler diagnostic'))) {
+        throw 'Missing fallback for unknown failure'
+    }
+    Write-Host 'PASS: filtered compiler diagnostics, original log preserved, unknown failure fallback'
+} finally {
+    if (Test-Path -LiteralPath $SummaryTemp) { Remove-Item -LiteralPath $SummaryTemp -Recurse -Force }
+}
