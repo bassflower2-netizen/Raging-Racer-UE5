@@ -87,7 +87,13 @@ bool ARacerPawn::IsRaceBodyVisible() const
 void ARacerPawn::TogglePrototypeCamera()
 {
     if(!Camera || !IsPlayerControlled())return;
-    bHeadingCamera=!bHeadingCamera;
+    SetPrototypeCamera(!bHeadingCamera);
+}
+
+void ARacerPawn::SetPrototypeCamera(bool bHeading)
+{
+    if(!Camera)return;
+    bHeadingCamera=bHeading;
     Camera->SetAbsolute(false,!bHeadingCamera,false);
     Camera->SetRelativeLocation(FVector(0,0,bHeadingCamera?1800:1400));
     // World-aligned overhead remains the original default. In the alternate
@@ -107,9 +113,15 @@ void ARacerPawn::SetRaceAudioEnabled(bool bEnabled)
     if(!bEnabled)StopEngineAudio();
 }
 
+void ARacerPawn::SetRaceAudioVolume(float Volume)
+{
+    RaceAudioVolume=FMath::Clamp(Volume,0.f,1.f);
+    if(RaceAudioVolume<=0)StopEngineAudio();
+}
+
 bool ARacerPawn::CanPlayRaceAudio() const
 {
-    return bRaceAudioEnabled && IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
+    return bRaceAudioEnabled && RaceAudioVolume>0 && IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
         GetNetMode()!=NM_DedicatedServer &&
         !FParse::Param(FCommandLine::Get(),TEXT("nosound")) &&
         !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"));
@@ -128,7 +140,7 @@ void ARacerPawn::PlayLocalRaceSound(RagingRacer::ERaceSound Sound)
     Wave->bLooping=false;
     Wave->QueueAudio(reinterpret_cast<const uint8*>(PCM.GetData()),PCM.Num()*sizeof(int16));
     // Explicit cleanup even if a procedural wave does not signal natural completion.
-    auto* Audio=UGameplayStatics::SpawnSound2D(this,Wave,.45f,1.f,0.f,nullptr,false,false);
+    auto* Audio=UGameplayStatics::SpawnSound2D(this,Wave,.45f*RaceAudioVolume,1.f,0.f,nullptr,false,false);
     if(!IsValid(Audio))return;
     FTimerHandle Handle;
     GetWorld()->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Audio,[Audio]()
@@ -162,7 +174,7 @@ void ARacerPawn::UpdateEngineAudio()
         EngineWave->bLooping=false;
         for(int32 I=0;I<3;++I)
             EngineWave->QueueAudio(reinterpret_cast<const uint8*>(EnginePCM.GetData()),EnginePCM.Num()*sizeof(int16));
-        EngineAudio=UGameplayStatics::SpawnSound2D(this,EngineWave,.12f,1.f,0.f,nullptr,false,false);
+        EngineAudio=UGameplayStatics::SpawnSound2D(this,EngineWave,.12f*RaceAudioVolume,1.f,0.f,nullptr,false,false);
         if(!IsValid(EngineAudio.Get())){StopEngineAudio();return;}
     }
     const int32 Bytes=EnginePCM.Num()*sizeof(int16);
@@ -170,7 +182,7 @@ void ARacerPawn::UpdateEngineAudio()
         EngineWave->QueueAudio(reinterpret_cast<const uint8*>(EnginePCM.GetData()),Bytes);
     const double Speed=FMath::Clamp(GetVelocity().Size2D()/3000.0,0.0,1.0);
     EngineAudio->SetPitchMultiplier(static_cast<float>(.8+1.6*Speed));
-    EngineAudio->SetVolumeMultiplier(static_cast<float>(.07+.10*Speed));
+    EngineAudio->SetVolumeMultiplier(static_cast<float>(.07+.10*Speed)*RaceAudioVolume);
 }
 
 void ARacerPawn::ResetDrive()
