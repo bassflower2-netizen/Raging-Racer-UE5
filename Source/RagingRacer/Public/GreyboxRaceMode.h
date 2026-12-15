@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "RaceMotionBatch.h"
+#include "RaceLedger.h"
 #include "GreyboxRivalBrain.h"
 #include "GreyboxRaceMode.generated.h"
 
@@ -17,6 +18,7 @@ public:
     AGreyboxRaceMode();
     virtual void Tick(float DeltaSeconds) override;
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
+    int64 GetTestCredits() const { return Ledger.GetCredits(); }
 protected:
     virtual void BeginPlay() override;
 private:
@@ -30,5 +32,9 @@ private:
     FGuid PlayerId;
     double Accumulator = 0;
     double AICombatElapsed = 0;
+    RagingRacer::FRaceLedger Ledger;
+    FGuid RaceId;
     bool StartFixture();
+    void HandleConfirmedKill(ARacerPawn* Source, ARacerPawn* Target, uint64 LifeId);
+    void CloseFixture();
 };

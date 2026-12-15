@@ -86,6 +86,15 @@ bool AGreyboxRaceMode::StartFixture()
     PlayerRacer = Pawn;
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
+    RaceId = FGuid::NewGuid();
+    if (!Ledger.Begin(RaceId, PlayerId, ERaceMode::Development))
+    {
+        Director.Abort();
+        CloseFixture();
+        return false;
+    }
+    for (const auto& Rival : Rivals)
+        Rival->OnConfirmedKill.AddUObject(this,&AGreyboxRaceMode::HandleConfirmedKill);
     return true;
 }
 
@@ -94,7 +103,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     using namespace RagingRacer;
     if (Director.GetPhase() == ERacePhase::Idle && !StartFixture()) return;
-    if (!IsValid(PlayerRacer)) { Director.Abort(); return; }
+    if (!IsValid(PlayerRacer)) { Director.Abort(); CloseFixture(); return; }
     if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0 ||
         Director.GetPhase() == ERacePhase::Finished || Director.GetPhase() == ERacePhase::Aborted) return;
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
@@ -115,7 +124,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             {
                 bool Ready = PlayerRacer->ActivateCombat();
                 for (const auto& Rival : Rivals) Ready = Rival->ActivateCombat() && Ready;
-                if (!Ready) { Director.Abort(); break; }
+                if (!Ready) { Director.Abort(); CloseFixture(); break; }
             }
         }
         if (RunningTime <= 0 || Director.GetPhase() != ERacePhase::Running) continue;
@@ -127,6 +136,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Motion.Current, Motion.MotionFraction))
         {
             Director.Abort();
+            CloseFixture();
             break;
         }
         Motion.bContinuous = bPlayerEligible;
@@ -174,6 +184,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         if (bFailed || !FRaceMotionBatch::Advance(Director,Gates,Motions,RunningTime))
         {
             Director.Abort();
+            CloseFixture();
             break;
         }
         // Combat decisions after all motion events are settled, never during a sweep.
@@ -199,13 +210,39 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         }
         if (Director.GetPhase() != ERacePhase::Running)
         {
-            for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
-                if (IsValid(*It)) It->Destroy();
-            for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
-                if (IsValid(*It)) It->Destroy();
-            PlayerRacer->EndCombat();
-            for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Rival->EndCombat();
+            CloseFixture();
             break;
         }
     }
+}
+
+void AGreyboxRaceMode::HandleConfirmedKill(ARacerPawn* Source, ARacerPawn* Target, uint64 LifeId)
+{
+    if (Director.GetPhase() != RagingRacer::ERacePhase::Running || Source != PlayerRacer.Get()) return;
+    for (int32 I=0; I<Rivals.Num(); ++I)
+    {
+        if (Rivals[I].Get() == Target)
+        {
+            Ledger.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20);
+            return;
+        }
+    }
+}
+
+void AGreyboxRaceMode::CloseFixture()
+{
+    using namespace RagingRacer;
+    if (Director.GetPhase() == ERacePhase::Finished)
+    {
+        FRaceReward Unused;
+        Ledger.Finish(RaceId,Director.GetRank(PlayerId),Unused);
+    }
+    else Ledger.Abort();
+    for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
+        if (IsValid(*It)) It->Destroy();
+    for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
+        if (IsValid(*It)) It->Destroy();
+    if (IsValid(PlayerRacer.Get())) PlayerRacer->EndCombat();
+    for (const auto& Rival : Rivals)
+        if (IsValid(Rival.Get())) Rival->EndCombat();
 }

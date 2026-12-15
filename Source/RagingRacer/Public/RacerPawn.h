@@ -5,6 +5,9 @@
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
+class ARacerPawn;
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FConfirmedRacerKill, ARacerPawn*, ARacerPawn*, uint64);
+
 class USphereComponent;
 class UStaticMeshComponent;
 class UCameraComponent;
@@ -31,7 +34,8 @@ public:
     void EndCombat();
     bool IsDriveEligible() const;
     void AdvanceCombat(double Seconds);
-    RagingRacer::EHealthChange ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event);
+    RagingRacer::EHealthChange ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event, ARacerPawn* Source = nullptr);
+    FConfirmedRacerKill OnConfirmedKill;
 private:
     void HandleDestroyed(uint64 LifeId);
     void HandleRespawn(const FTransform& Transform);

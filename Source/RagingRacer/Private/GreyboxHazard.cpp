@@ -35,7 +35,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-        Racer->ReceiveRaceDamage({25,EDamageKind::Obstacle,Direction});
+        Racer->ReceiveRaceDamage({25,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
         Destroy();
         return;
     }

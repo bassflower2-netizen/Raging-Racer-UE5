@@ -169,3 +169,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.42
 - Source CI 0.0.41 passed (49538264400).
 - Replaced instantaneous V01 forward damage proxy with visible moving projectile, initial line-trace target lock, planar guided steering, swept collision and expiry. Shared player/AI resource validation. Runtime, attribution and balance pending.
+
+## 0.0.43
+- Source CI 0.0.42 passed (49538816269).
+- Connected confirmed projectile/hazard destruction attribution to development race ledger, deduplicated target life IDs, 20 provisional test credits per player-caused rival destruction. Added common finish/abort cleanup. No career payout, pickup rewards or engine verification yet.

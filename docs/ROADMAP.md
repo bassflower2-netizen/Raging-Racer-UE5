@@ -92,3 +92,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.41: provisional V01 rear hazard and shared player/AI deployment; final equipment effects and runtime validation pending.
 
 - [x] 0.0.42: prototype V01 guided projectile actor; runtime verification and final weapon visuals pending.
+
+- [x] 0.0.43: confirmed destruction attribution and development credits; randomized pickups, HUD and career integration pending.

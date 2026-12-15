@@ -64,3 +64,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.41: V01 B/2 deploys temporary visible rear hazard marker, placement checked before charge consumption, 0.25 s arming, 12 s expiry, 25 obstacle damage on first eligible non-owner contact. AI uses same request. Active race step only, cleanup at normal finish. Discrete overlap approximation and all balance values provisional; no final spike visual, attribution or Unreal execution.
 
 0.0.42: moving V01 projectile replaces instantaneous trace damage. Initial visible straight-ahead target, limited planar homing, swept collision and active-time expiry; player and AI share request. Provisional single projectile, no retargeting or final micro-rocket visuals. UE execution and kill attribution pending.
+
+0.0.43: source pawn carried through projectile/hazard damage; only confirmed destruction broadcasts source, target and life ID. Development coordinator validates player source and rival target, credits 20 provisionally via deduplicating race ledger. No self/environment reward, no career payout. Finish/abort closes ledger and cleans weapons. UE runtime unverified.

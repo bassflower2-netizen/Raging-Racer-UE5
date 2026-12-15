@@ -114,9 +114,13 @@ void ARacerPawn::EndCombat()
 bool ARacerPawn::IsDriveEligible() const { return bDriveEligible; }
 void ARacerPawn::AdvanceCombat(double Seconds) { Combat->AdvanceRaceTime(Seconds); }
 
-RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event)
+RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event, ARacerPawn* Source)
 {
-    return Combat->ReceiveDamage(Event);
+    const uint64 LifeId = Combat->GetLife().GetLifeId();
+    const auto Result = Combat->ReceiveDamage(Event);
+    if (Result == RagingRacer::EHealthChange::Destroyed && IsValid(Source) && Source != this)
+        OnConfirmedKill.Broadcast(Source,this,LifeId);
+    return Result;
 }
 
 void ARacerPawn::HandleDestroyed(uint64 LifeId)

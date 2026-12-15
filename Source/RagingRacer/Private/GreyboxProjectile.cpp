@@ -55,7 +55,7 @@ void AGreyboxProjectile::Step(double Seconds)
             const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
             const auto Direction = Alignment > 0.5 ? EHitDirection::Front :
                 Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-            Target->ReceiveRaceDamage({35,EDamageKind::Projectile,Direction});
+            Target->ReceiveRaceDamage({35,EDamageKind::Projectile,Direction},SourceRacer.Get());
         }
         Destroy();
         return;
