@@ -1,4 +1,5 @@
 #include "DefinedWorldCatalog.h"
+#include "DefinedStartGrid.h"
 #include "WorldDriveTuning.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -17,6 +18,21 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Other maps unchanged"),ResolveLaunchWorld(TEXT(""),false,TEXT("/Game/Maps/Development")).IsEmpty());
     TestTrue(TEXT("Conflict does not default"),ResolveLaunchWorld(TEXT("?DesertPrototype=1?DefinedWorld=P02"),false,DemoMap).IsEmpty());
     TestTrue(TEXT("Unknown explicit world does not default"),ResolveLaunchWorld(TEXT("?DefinedWorld=P99"),false,DemoMap).IsEmpty());
+    for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03")})
+    {
+        FTrackDefinition GridDefinition;
+        FTrackRoadPlan GridRoad;
+        TArray<FVector> StartGrid;
+        if(!TestTrue(FString::Printf(TEXT("%s defined geometry"),World),ResolveDefinedWorld(World,GridDefinition)))return false;
+        if(!TestTrue(TEXT("Grid road"),BuildTrackRoadPlan(GridDefinition,GridRoad)))return false;
+        if(!TestTrue(TEXT("Safe start grid"),BuildDefinedStartGrid(GridDefinition,GridRoad,StartGrid)))return false;
+        TestEqual(TEXT("Four distinct grid positions"),StartGrid.Num(),4);
+        TestTrue(TEXT("Player position unchanged"),StartGrid[0].Equals(FVector(1600,0,120),0.01));
+        for(const auto& P:StartGrid)TestTrue(TEXT("Safe road clearance"),IsInsideRoad(GridRoad,P,200.0));
+        FTrackRoadPlan MissingRoad;
+        TestFalse(TEXT("Reject empty road"),BuildDefinedStartGrid(GridDefinition,MissingRoad,StartGrid));
+        TestEqual(TEXT("Failed grid leaves prior output intact"),StartGrid.Num(),4);
+    }
     FTrackDefinition D;
     if(!TestTrue(TEXT("Glacies geometry"),ResolveDefinedWorld(TEXT("P02"),D)))return false;
     TestEqual(TEXT("Eight legs"),D.GetNodes().Num(),8);
