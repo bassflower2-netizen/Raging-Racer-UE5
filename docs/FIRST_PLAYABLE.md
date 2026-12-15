@@ -252,3 +252,25 @@ No pause is introduced into career or automated direct-race mode. Manual
 acceptance: pause during countdown, active fire cooldown and destroyed-car
 respawn; verify times and positions are unchanged until resume, then verify
 restart, audio setting and return. Unreal runtime tests remain pending.
+
+## Persistent demo settings
+
+The main and pause menus provide audio on/off, volume 0–100% in 20% steps,
+default camera orientation, three window sizes (960x540, 1280x720, 1920x1080),
+and windowed or borderless desktop fullscreen. Confirm cycles the selected
+value; Up/Down selects rows. Changes are saved independently to
+Saved/FirstPlayableSettings.txt, using a versioned validated format and a
+temporary file. Invalid data falls back to safe defaults at startup. Display
+changes are applied only in standalone game worlds, not PIE; window size is
+limited to desktop dimensions. Audio and default camera are applied at
+race start and resume. Camera changes with C/right stick are temporary;
+the saved default is changed in Settings. No career save is modified.
+Tests cover settings encoding, validation and navigation. Actual monitor,
+audio and persistence behavior still require the installed UE host.
+
+## Next acceptance gate
+
+Feature expansion for the first playable is now secondary to a real UE 5.7
+Windows x64 editor build, automation, startup smoke and hands-on race. Use
+FirstPlayable.cmd option 3 for the automated gate; option 2 for manual race.
+Source-only CI is not evidence that the game compiles or plays.
