@@ -95,6 +95,12 @@ void ARacerPawn::TogglePrototypeCamera()
     Camera->SetRelativeRotation(FRotator(-90,0,0));
 }
 
+void ARacerPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    StopEngineAudio();
+    Super::EndPlay(EndPlayReason);
+}
+
 bool ARacerPawn::CanPlayRaceAudio() const
 {
     return IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
