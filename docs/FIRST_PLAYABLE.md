@@ -465,3 +465,24 @@ hits, 3 repairs, 4 recharges, 3 value pickups, 21 front and 12 rear
 charges refilled, 8 boosts, 796 boost ticks, 331 pickup-aim ticks and
 485 total development credits. The motion-feedback change resolves this
 reproduced portable deadlock. Unreal execution remains unverified.
+
+### Three-seed regression completed; next gate is native Unreal
+
+Portable run 22 (49647094076) passed 883,335 assertions, including all
+three full P01 combat races (seeds 173, 17, 42): 12/12 cars finished,
+36/36 laps, 69 destructions and exact-position respawns, 205 shots/197
+hits, 108 traps/96 contacts, 24 boosts, 10 repairs, 12 recharge pickups,
+9 value pickups and 1,515 development credits. The tests use a fixed
+portable RNG and approximate contacts; these are not Unreal results.
+Source run 309 also passed. All seven default required UE automation
+paths were checked against their actual C++ declarations. A Windows
+script regression now exercises the default report validator with
+synthetic results generated from source names, to detect stale paths.
+
+Do not treat additional portable assertion counts as progress toward
+native engine compatibility. The next acceptance gate is a real UE 5.7
+C++ build on the owner's Windows x64 machine: FirstPlayable.cmd, option
+6. If it succeeds, option 3 runs actual automation and startup smoke,
+then option 2 opens the first playable race. If compilation fails, use
+Saved/EditorBuilds/<run>/BuildFailureSummary.txt and BuildConsole.log.
+No executable or in-engine gameplay is verified yet.
