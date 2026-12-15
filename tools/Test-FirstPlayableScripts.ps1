@@ -35,13 +35,15 @@ try {
         New-Item -ItemType File -Path $Path -Force | Out-Null
     }
     $Version = Join-Path $Temp 'Engine\Build\Build.version'
-    Set-Content -LiteralPath $Version -Value '{"MajorVersion":5,"MinorVersion":7,"PatchVersion":0}'
-    Assert-Result 'complete UE 5.7 layout with spaces accepted' (Test-EngineRoot $Temp) $true
-    Set-Content -LiteralPath $Version -Value '{"MajorVersion":5,"MinorVersion":6}'
+    Set-Content -LiteralPath $Version -Value '{"MajorVersion":5,"MinorVersion":9,"PatchVersion":0}'
+    Assert-Result 'complete UE 5.9 layout with spaces accepted' (Test-EngineRoot $Temp) $true
+    Set-Content -LiteralPath $Version -Value '{"MajorVersion":5,"MinorVersion":7}'
     Assert-Result 'wrong minor version rejected' (Test-EngineRoot $Temp) $false
+    Set-Content -LiteralPath $Version -Value '{"MajorVersion":5,"MinorVersion":8}'
+    Assert-Result 'UE 5.8 rejected' (Test-EngineRoot $Temp) $false
     Set-Content -LiteralPath $Version -Value 'not json'
     Assert-Result 'invalid version JSON rejected' (Test-EngineRoot $Temp) $false
-    Set-Content -LiteralPath $Version -Value '{"MajorVersion":5,"MinorVersion":7}'
+    Set-Content -LiteralPath $Version -Value '{"MajorVersion":5,"MinorVersion":9}'
     Remove-Item -LiteralPath (Join-Path $Temp 'Engine\Build\BatchFiles\RunUAT.bat')
     Assert-Result 'missing packaging tool rejected' (Test-EngineRoot $Temp) $false
 } finally {
