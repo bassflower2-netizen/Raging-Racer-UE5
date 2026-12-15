@@ -1,5 +1,6 @@
 #include "GreyboxHUD.h"
 #include "GreyboxHUDLayout.h"
+#include "CombatHUDReadout.h"
 #include "MinimapProjection.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
@@ -222,7 +223,7 @@ void AGreyboxHUD::DrawHUD()
                 FLinearColor::White,InfoX+12,46,Font,.85f);
         }
     }
-    Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
+    Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 152);
     Line(FString::Printf(TEXT("RAGING RACER | %s | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId(),*Pawn->GetDriverId()));
     Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
         Mode->GetPlayerRank(),Mode->GetParticipantCount(),Mode->GetPlayerLap()));
@@ -251,11 +252,55 @@ void AGreyboxHUD::DrawHUD()
     const bool Lunar = Pawn->GetVehicleId() == TEXT("V11");
     const bool Neon = Pawn->GetVehicleId() == TEXT("V12");
     const TCHAR* Labels[] = {Neon ? TEXT("X / 1 PULSE BATTERY") : Lunar ? TEXT("X / 1 VACUUM PLASMA") : Canyon ? TEXT("X / 1 RAPID ROCKET") : Spore ? TEXT("X / 1 CUTTING LASER") : Titan ? TEXT("X / 1 HEAVY ROCKET") : Acid ? TEXT("X / 1 ACID PROJECTILE") : Gale ? TEXT("X / 1 ROTARY PLASMA") : Hydro ? TEXT("X / 1 TWIN PULSE") : Magma ? TEXT("X / 1 ROCKET SALVO") : Mire ? TEXT("X / 1 PLASMA") : Cryo ? TEXT("X / 1 CRYOPULSE") : TEXT("X / 1 ROCKET"),Neon ? TEXT("B / 2 FIRE OIL MINE") : Lunar ? TEXT("B / 2 MAGNETIC MINE") : Canyon ? TEXT("B / 2 DRIFT NAILS") : Spore ? TEXT("B / 2 SPORE OIL") : Titan ? TEXT("B / 2 GRAVITY MINE") : Acid ? TEXT("B / 2 ACID TRAP") : Gale ? TEXT("B / 2 KINETIC NAIL") : Hydro ? TEXT("B / 2 EMP MINE") : Magma ? TEXT("B / 2 MAGNETIC MINE") : Mire ? TEXT("B / 2 OIL SPRAY") : Cryo ? TEXT("B / 2 NITROGEN") : TEXT("B / 2 CALTROPS"),Neon ? TEXT("Y / 3 URBAN DASH") : Lunar ? TEXT("Y / 3 RCS RETURN") : Canyon ? TEXT("Y / 3 SUSPENSION JUMP") : Spore ? TEXT("Y / 3 SPORE CLOAK") : Titan ? TEXT("Y / 3 GRAVITY ANCHOR") : Acid ? TEXT("Y / 3 PURGE DRIVE") : Gale ? TEXT("Y / 3 HOVERLIFT") : Hydro ? TEXT("Y / 3 HYDROJET") : Magma ? TEXT("Y / 3 THERMAL OVERDRIVE") : Mire ? TEXT("Y / 3 MUD SURGE") : Cryo ? TEXT("Y / 3 ICE ANCHOR") : TEXT("Y / 3 BOOST"),Neon ? TEXT("A / 4 RAM PLATES") : Lunar ? TEXT("A / 4 METEOR SHIELD") : Canyon ? TEXT("A / 4 ROLL CAGE BRACE") : Spore ? TEXT("A / 4 VINE GUARD") : Titan ? TEXT("A / 4 REACTIVE TILES") : Acid ? TEXT("A / 4 SACRIFICIAL ARMOR") : Gale ? TEXT("A / 4 WING SHIELD") : Hydro ? TEXT("A / 4 WATER CURTAIN") : Magma ? TEXT("A / 4 CERAMIC BARRIER") : Mire ? TEXT("A / 4 SPLITTER GUARD") : Cryo ? TEXT("A / 4 REACTIVE") : TEXT("A / 4 GUARD")};
-    for (int32 I=0; I<4; ++I)
+    if(Mode->IsCareerFixture())
     {
-        const double Cooldown = Pawn->GetActionCooldown(Slots[I]);
-        Line(FString::Printf(TEXT("%s: %d  |  %.1f s"),Labels[I],Pawn->GetActionCharges(Slots[I]),Cooldown),
-            Cooldown>0 ? FLinearColor(0.7f,0.7f,0.7f) : FLinearColor::White);
+        for(int32 I=0;I<4;++I)
+        {
+            const double Cooldown=Pawn->GetActionCooldown(Slots[I]);
+            Line(FString::Printf(TEXT("%s: %d | %.1f s"),Labels[I],Pawn->GetActionCharges(Slots[I]),Cooldown),
+                Cooldown>0?FLinearColor(.7f,.7f,.7f):FLinearColor::White);
+        }
+    }
+    else
+    {
+        const FLinearColor Dark(.025f,.035f,.045f,.92f),TrackColor(.2f,.23f,.27f);
+        const double Health=FCombatHUDReadout::Fraction(Pawn->GetRaceHealth(),Pawn->GetMaxRaceHealth());
+        const FLinearColor HealthColor=Health<=.25?FLinearColor(1,.22f,.18f):Health<=.5?FLinearColor(1,.7f,.2f):FLinearColor(.28f,.9f,.42f);
+        Panel(TrackColor,24,142,398,8);
+        Panel(HealthColor,24,142,398*Health,8);
+        const float CardY=static_cast<float>(Layout.Height-122);
+        const float CardWidth=static_cast<float>((Layout.Width-60)/4);
+        const FLinearColor SlotColors[]={FLinearColor(.25f,.65f,1),FLinearColor(1,.32f,.25f),FLinearColor(1,.78f,.2f),FLinearColor(.3f,.9f,.42f)};
+        const bool bActive=Race.GetPhase()==ERacePhase::Running && Pawn->IsDriveEligible();
+        for(int32 I=0;I<4;++I)
+        {
+            const float X=12+I*(CardWidth+12);
+            const int32 Charges=Pawn->GetActionCharges(Slots[I]),Capacity=Pawn->GetActionCapacity(Slots[I]);
+            const double Cooldown=Pawn->GetActionCooldown(Slots[I]);
+            const double Remaining=FCombatHUDReadout::Fraction(Cooldown,Pawn->GetActionCooldownDuration(Slots[I]));
+            const double Ammo=FCombatHUDReadout::Fraction(Charges,Capacity);
+            const auto State=FCombatHUDReadout::Status(bActive,Pawn->IsEMPActive(),Charges,Cooldown);
+            const TCHAR* StatusLabel=TEXT("AVAILABLE");
+            FLinearColor StateColor=FLinearColor::White;
+            switch(State)
+            {
+                case EActionHUDStatus::Inactive: StatusLabel=TEXT("INACTIVE");StateColor=FLinearColor(.6f,.6f,.6f);break;
+                case EActionHUDStatus::Disabled: StatusLabel=TEXT("EMP DISABLED");StateColor=FLinearColor::Yellow;break;
+                case EActionHUDStatus::Empty: StatusLabel=TEXT("EMPTY");StateColor=FLinearColor(.95f,.3f,.25f);break;
+                case EActionHUDStatus::Cooling: StatusLabel=TEXT("COOLDOWN");StateColor=FLinearColor(1,.75f,.2f);break;
+                case EActionHUDStatus::Available: break;
+            }
+            Panel(Dark,X,CardY,CardWidth,88);
+            Panel(SlotColors[I],X,CardY,CardWidth,3);
+            TextAt(Labels[I],SlotColors[I],X+8,CardY+9,Font,.84f);
+            TextAt(FString::Printf(TEXT("%d / %d"),Charges,Capacity),FLinearColor::White,X+8,CardY+29,Font,.9f);
+            TextAt(State==EActionHUDStatus::Cooling?FString::Printf(TEXT("%.1f s"),Cooldown):FString(StatusLabel),
+                StateColor,X+CardWidth*.45f,CardY+29,Font,.76f);
+            Panel(TrackColor,X+8,CardY+51,CardWidth-16,9);
+            Panel(SlotColors[I],X+8,CardY+51,(CardWidth-16)*Ammo,9);
+            Panel(TrackColor,X+8,CardY+68,CardWidth-16,5);
+            Panel(StateColor,X+8,CardY+68,(CardWidth-16)*(1-Remaining),5);
+        }
     }
     if (Mode->GetActiveWorld()==TEXT("P05"))
         TextAt(Pawn->GetWaterDepth()==2 ? TEXT("DEEP WATER") : Pawn->GetWaterDepth()==1 ? TEXT("SHALLOW WATER") : TEXT("LAND"),FLinearColor::Cyan,470,24,Font);
@@ -376,5 +421,5 @@ void AGreyboxHUD::DrawHUD()
         TextAt(Pawn->IsHeadingCamera()?TEXT("CAM: HEADING UP | C / RS"):TEXT("CAM: NORTH UP | C / RS"),
             FLinearColor::White,24,static_cast<float>(Layout.Height-28),Font,.85f);
     if (!Status.IsEmpty())
-        TextAt(Status,FLinearColor::Yellow,24,(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished && !Mode->IsCareerSaveBlocked()) ? static_cast<float>(Layout.Height-44) : static_cast<float>(Layout.Height*.80),Font,1.3f,false);
+        TextAt(Status,FLinearColor::Yellow,24,(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished && !Mode->IsCareerSaveBlocked()) ? static_cast<float>(Layout.Height-44) : static_cast<float>(Mode->IsCareerFixture()?Layout.Height*.80:Layout.Height-170),Font,1.3f,false);
 }
