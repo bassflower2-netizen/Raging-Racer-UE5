@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.0
+# GameBlamer UE5 Developer Skill v0.1.1
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -7,3 +7,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Use versioned save data and explicit recovery; no destructive migration. Keep test/dev mode separate from career.
 - Verify compiler, automation tests, Windows packaging, practical controller and performance independently. Source checks are not UE builds.
 - Public repo: never commit engine code, credentials or restricted assets; no untrusted workflows on self-hosted runner.
+
+- Mandatory per-vehicle action loadout: distinct forward weapon, rear-deployed weapon, and active special ability. Four face-button action slots (Xbox X/Y/B/A); fourth role and exact mapping remain provisional until clarified. Preserve canon, separate passive defense and active effects, support independent action resources and controller/keyboard parity. Read docs/VEHICLE_ACTIONS.md before combat, input, upgrades or AI changes.
