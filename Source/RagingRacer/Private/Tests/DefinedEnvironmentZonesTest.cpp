@@ -1,0 +1,30 @@
+#include "DefinedEnvironmentZones.h"
+#include "DefinedWorldCatalog.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDefinedEnvironmentZonesTest,"RagingRacer.Track.EnvironmentZones",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FDefinedEnvironmentZonesTest::RunTest(const FString& Parameters)
+{
+    using namespace RagingRacer;
+    const auto D=MakeGlaciesPrototype();
+    const auto Zones=DefinedWorldZones(TEXT("P02"));
+    FTrackRoadPlan Road;
+    if(!BuildTrackRoadPlan(D,Road))return false;
+    TestTrue(TEXT("Valid intervals"),ValidateDefinedZones(D,Zones));
+    TestFalse(TEXT("Overlap rejected"),ValidateDefinedZones(D,{{EDefinedZoneKind::Ice,1000,2000},{EDefinedZoneKind::Mud,1500,3000}}));
+    FVector P,F;double W;
+    D.Sample(13000,P,F,W);
+    const auto* Z=FindDefinedZone(D,Road,Zones,P);
+    TestTrue(TEXT("Ice classified"),Z&&Z->Kind==EDefinedZoneKind::Ice);
+    D.Sample(2000,P,F,W);
+    TestTrue(TEXT("Grid has no zone"),FindDefinedZone(D,Road,Zones,P)==nullptr);
+    for(const auto& Zone:Zones)
+    {
+        TArray<FVector> V;TArray<int32> T;
+        TestTrue(TEXT("Overlay built"),BuildDefinedZoneOverlay(D,Road,Zone,V,T));
+        TestTrue(TEXT("Triangles"),T.Num()>0&&T.Num()%3==0);
+        for(const auto& Point:V)TestTrue(TEXT("Overlay on deck"),IsInsideRoad(Road,Point,50));
+    }
+    return true;
+}
+#endif

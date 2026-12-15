@@ -256,3 +256,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.123: Desert width variation and defined-road randomized pickups; Glacies prototype and shared world selection next.
 
 - [x] 0.0.124: Glacies defined-world prototype and shared catalog; surface presentation and world-specific zones integration next.
+
+- [x] 0.0.125: defined environment zone geometry and classification; localized physics integration and surface materials next.

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "GreyboxCourse.h"
+#include "DefinedEnvironmentZones.h"
 #include "GreyboxTrack.generated.h"
 
 class UStaticMesh;
@@ -14,7 +15,7 @@ class RAGINGRACER_API AGreyboxTrack : public AActor
     GENERATED_BODY()
 public:
     AGreyboxTrack();
-    bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition);
+    bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones = {});
     bool Build(const RagingRacer::FGreyboxCourse& Course = {});
 private:
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;

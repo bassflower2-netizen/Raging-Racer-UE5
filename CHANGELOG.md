@@ -431,3 +431,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.124
 - Source CI 0.0.123 passed (49599953535). Added Glacies planar prototype and reusable defined-world selection, shared AI/road/pickup pipeline, existing P02 surface profiles, and selection/geometry/64-seed regression. Career unchanged, UE untested.
+
+## 0.0.125
+- Source CI 0.0.124 passed (49600594590). Added generic environment-zone kinds and interval validation, physical membership queries, nonblocking procedural overlay sections and Glacies ice intervals. Authored regression. Localized effects/materials not integrated; UE untested.

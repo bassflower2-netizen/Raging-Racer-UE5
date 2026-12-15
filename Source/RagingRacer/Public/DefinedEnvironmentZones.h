@@ -1,0 +1,67 @@
+#pragma once
+#include "TrackRoadGeometry.h"
+namespace RagingRacer
+{
+    enum class EDefinedZoneKind : uint8 { Ice, Mud, Heat, ShallowWater, DeepWater, Wind, Corrosion, HighGravity, LowGravity, Spores, Gravel, Lunar, Urban };
+    struct FDefinedEnvironmentZone
+    {
+        EDefinedZoneKind Kind=EDefinedZoneKind::Ice;
+        double Start=0,End=0;
+    };
+    inline bool ValidateDefinedZones(const FTrackDefinition& D,const TArray<FDefinedEnvironmentZone>& Zones)
+    {
+        if(D.GetLength()<=0||Zones.Num()>64)return false;
+        double Previous=0;
+        for(const auto& Z:Zones)
+        {
+            if(!FMath::IsFinite(Z.Start)||!FMath::IsFinite(Z.End)||Z.Start<Previous||
+                Z.End-Z.Start<200||Z.End>D.GetLength())return false;
+            Previous=Z.End;
+        }
+        return true;
+    }
+    inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
+    {
+        if(World==TEXT("P02"))return {{EDefinedZoneKind::Ice,12000,15000},{EDefinedZoneKind::Ice,30000,33500}};
+        return {};
+    }
+    inline const FDefinedEnvironmentZone* FindDefinedZone(const FTrackDefinition& D,const FTrackRoadPlan& Road,
+        const TArray<FDefinedEnvironmentZone>& Zones,const FVector& Position)
+    {
+        if(!IsInsideRoad(Road,Position,0))return nullptr;
+        double S=0,Offset=0;
+        if(!D.ProjectNearest(Position,S,Offset))return nullptr;
+        for(const auto& Z:Zones)if(S>=Z.Start&&S<Z.End)return &Z;
+        return nullptr;
+    }
+    // Overlay quads on short straight subsegments; never affect collision.
+    inline bool BuildDefinedZoneOverlay(const FTrackDefinition& D,const FTrackRoadPlan& Road,
+        const FDefinedEnvironmentZone& Zone,TArray<FVector>& Vertices,TArray<int32>& Indices)
+    {
+        if(!ValidateDefinedZones(D,{Zone}))return false;
+        TArray<FVector> V;TArray<int32> T;
+        for(double S=Zone.Start;S<Zone.End;)
+        {
+            const double End=FMath::Min(S+100.0,Zone.End);
+            FVector A,B,F1,F2;double W1,W2;
+            if(!D.Sample(S,A,F1,W1)||!D.Sample(End,B,F2,W2))return false;
+            // Do not bridge corners with overlay geometry.
+            if(FVector::DotProduct(F1,F2)<.999){S=End;continue;}
+            const double W=FMath::Min(D.PhysicalHalfWidth(S),D.PhysicalHalfWidth(End))-100;
+            if(W<=0){S=End;continue;}
+            const FVector R=FVector::CrossProduct(FVector::UpVector,F1)*W;
+            const FVector Q[]={A-R,A+R,B-R,B+R};
+            bool Clear=true;
+            for(const auto& P:Q)if(!IsInsideRoad(Road,P,50))Clear=false;
+            if(Clear)
+            {
+                const int32 Base=V.Num();
+                for(const auto& P:Q)V.Add(P-FVector(0,0,117));
+                T.Append({Base,Base+1,Base+2,Base+1,Base+3,Base+2});
+            }
+            S=End;
+        }
+        if(V.IsEmpty())return false;
+        Vertices=MoveTemp(V);Indices=MoveTemp(T);return true;
+    }
+}

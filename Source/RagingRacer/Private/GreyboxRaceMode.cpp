@@ -108,7 +108,7 @@ bool AGreyboxRaceMode::StartFixture()
     {
         Track = GetWorld()->SpawnActor<AGreyboxTrack>(FVector::ZeroVector, FRotator::ZeroRotator);
         if (!IsValid(Track)) return false;
-        if (!(bDefinedPrototype?Track->BuildDefinedRoad(Definition):Track->Build(Course)))
+        if (!(bDefinedPrototype?Track->BuildDefinedRoad(Definition,DefinedWorldZones(DefinedWorld)):Track->Build(Course)))
         {
             Track->Destroy();
             Track = nullptr;

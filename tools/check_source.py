@@ -284,3 +284,6 @@ assert (module / 'Private/Tests/DefinedPickupLayoutTest.cpp').is_file()
 
 assert (module / 'Public/DefinedWorldCatalog.h').is_file()
 assert (module / 'Private/Tests/DefinedWorldCatalogTest.cpp').is_file()
+
+assert (module / 'Public/DefinedEnvironmentZones.h').is_file()
+assert (module / 'Private/Tests/DefinedEnvironmentZonesTest.cpp').is_file()

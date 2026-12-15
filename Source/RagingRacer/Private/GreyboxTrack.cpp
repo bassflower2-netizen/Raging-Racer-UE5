@@ -50,12 +50,12 @@ bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bB
     return Piece->IsRegistered();
 }
 
-bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition)
+bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
 {
     using namespace RagingRacer;
     if(!HasAuthority()||!Cube||DefinedRoad||!Pieces.IsEmpty())return false;
     FTrackRoadPlan Plan;
-    if(!BuildTrackRoadPlan(Definition,Plan))return false;
+    if(!BuildTrackRoadPlan(Definition,Plan)||!ValidateDefinedZones(Definition,Zones))return false;
     DefinedRoad=NewObject<UProceduralMeshComponent>(this);
     if(!DefinedRoad)return false;
     AddInstanceComponent(DefinedRoad);
@@ -69,6 +69,18 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
     DefinedRoad->CreateMeshSection_LinearColor(0,Plan.Vertices,Plan.Triangles,Normals,UV,
         TArray<FLinearColor>{},TArray<FProcMeshTangent>{},true);
     bool Ok=DefinedRoad->IsRegistered();
+    // Distinct nonblocking mesh sections; material styling remains provisional.
+    int32 Section=1;
+    for(const auto& Zone:Zones)
+    {
+        TArray<FVector> V;TArray<int32> T;
+        if(!BuildDefinedZoneOverlay(Definition,Plan,Zone,V,T)){Ok=false;break;}
+        TArray<FVector> N;N.Init(FVector::UpVector,V.Num());
+        TArray<FVector2D> U;
+        TArray<FLinearColor> Colors;
+        for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(FLinearColor(.35,.75,1,1));}
+        DefinedRoad->CreateMeshSection_LinearColor(Section++,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);
+    }
     for(const auto* Edge:{&Plan.LeftEdge,&Plan.RightEdge})
         for(int32 I=0;I<Edge->Num();++I)
         {
