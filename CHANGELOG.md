@@ -149,3 +149,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.37
 - Source CI 0.0.36 passed (49535583999).
 - Connected pawn combat initialization, countdown activation, destruction and exact-transform respawn callbacks to greybox coordinator. Offline participants do not produce gate motion. No actual weapon damage producer, overlap resolution or UE runtime verification yet.
+
+## 0.0.38
+- Source CI 0.0.37 passed (49536139657).
+- Connected local face-button/keyboard action polling and V01 boost/defense requests to existing resource and effect state. Boost applies provisional temporary drive modifiers; defense uses existing rear damage resolver. X/B not consumed until weapon consumers exist. No damage producer or UE execution yet.

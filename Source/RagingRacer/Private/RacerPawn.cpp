@@ -6,6 +6,7 @@
 #include "InputCoreTypes.h"
 #include "UObject/ConstructorHelpers.h"
 #include "VehicleActionComponent.h"
+#include "VehicleActionInput.h"
 #include "VehicleCombatComponent.h"
 
 ARacerPawn::ARacerPawn()
@@ -41,7 +42,13 @@ void ARacerPawn::ResetDrive()
 bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
     FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
 {
-    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,Tuning,Seconds)) return false;
+    auto EffectiveTuning = Tuning;
+    if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
+    {
+        EffectiveTuning.Acceleration *= 1.5;
+        EffectiveTuning.MaxSpeed *= 1.2;
+    }
+    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,EffectiveTuning,Seconds)) return false;
     OutPrevious = GetActorLocation();
     SetActorRotation(FRotator(0,Drive.GetYaw(),0));
     FHitResult Hit;
@@ -75,6 +82,9 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health)
     Combat->OnRespawnDue.RemoveAll(this);
     bDriveEligible = false;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
+    ActiveVehicleId = VehicleId;
+    Actions->OnActionActivated.RemoveAll(this);
+    Actions->OnActionActivated.AddUObject(this,&ARacerPawn::HandleAction);
     Combat->OnDestroyed.AddUObject(this,&ARacerPawn::HandleDestroyed);
     Combat->OnRespawnDue.AddUObject(this,&ARacerPawn::HandleRespawn);
     Body->SetVisibility(true);
@@ -120,4 +130,36 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
     // Exact-position return; temporary pawn overlap is tolerated by sweep logic.
     Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     bDriveEligible = Combat->EnableCombat();
+}
+
+void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
+{
+    // Supported self-effects are consumed directly by drive and damage resolution.
+    UE_LOG(LogTemp, Verbose, TEXT("Racer action %s"), *ActionId.ToString());
+}
+
+bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01")) return false;
+    // Do not spend charges on weapons or other chassis effects without a consumer.
+    if (Slot != EActionSlot::Special && Slot != EActionSlot::Defense) return false;
+    FEffectContext Context;
+    return Actions->RequestAction(Slot,Context,true);
+}
+
+void ARacerPawn::PollLocalActions()
+{
+    using namespace RagingRacer;
+    const auto* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->IsLocalController()) return;
+    const FKey Keyboard[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+    const FKey Controller[] = {EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
+        EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Bottom};
+    for (int32 I=0; I<4; ++I)
+    {
+        const bool Down = PC->IsInputKeyDown(Keyboard[I]) || PC->IsInputKeyDown(Controller[I]);
+        if (Down && !PreviousButtons[I]) RequestSelfAction(ResolveActionKey(Keyboard[I]));
+        PreviousButtons[I] = Down;
+    }
 }

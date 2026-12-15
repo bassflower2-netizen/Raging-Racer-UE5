@@ -97,6 +97,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
     constexpr double FixedStep = 1.0 / 120.0;
     Accumulator = FMath::Min(Accumulator + double(DeltaSeconds), 0.25);
+    PlayerRacer->PollLocalActions();
     const auto Input = PlayerRacer->GetLocalDriveInput();
     while (Accumulator >= FixedStep)
     {

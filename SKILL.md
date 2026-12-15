@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.38
+# GameBlamer UE5 Developer Skill v0.1.39
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -81,3 +81,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Reverse recovery must check rear and rear-diagonal clearance before activation and throughout recovery; obstructed rear cancels reverse and commands braking. Thresholds provisional, no collision-free guarantee. Keep four-action mapping unchanged.
 
 - Bind combat lifecycle to pawn: destruction disables movement/collision and hides body; respawn restores stored transform, resets drive, restores body/collision and enables combat. Skip motion for any participant offline at substep start so respawn never advances checkpoints. Prototype full-health 100 and V01 fixture only; exact-position overlap handling and runtime verification remain open.
+
+- Poll approved X/B/Y/A and keyboard 1/2/3/4 with combined rising-edge detection once per frame. Only implemented effect consumers may spend charges. V01 boost modifies copied drive tuning provisionally (1.5 acceleration, 1.2 max speed); defense uses existing damage resolver. Other chassis and weapons remain blocked until implemented.
