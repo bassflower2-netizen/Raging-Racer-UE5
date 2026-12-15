@@ -1,10 +1,10 @@
 # Build plan
-Provisional baseline Unreal Engine 5.7, Windows x64, Visual Studio 2022 C++ toolchain compatible with installed engine. Confirm exact engine version before relying on build. Install UE via Epic, not in this repository. Open RagingRacer.uproject, generate project files and build RagingRacerEditor Development Win64. Configure local engine path outside version control.
+Baseline Unreal Engine 5.9 (approved 2026-12-15), Windows x64; Visual Studio 2026 recommended or Visual Studio 2022 17.14 or newer. MSVC 14.50 recommended, minimum 14.38; Windows SDK 10.0.26100.0 recommended, minimum 10.0.22621.0. Confirm exact engine version before relying on build. Install UE via Epic, not in this repository. Open RagingRacer.uproject, generate project files and build RagingRacerEditor Development Win64. Configure local engine path outside version control.
 
 GitHub-hosted CI initially checks project structure and reference JSON only. UE compilation/automation/package require provisioned engine and sufficient disk. Proposed dedicated runner on trusted machine: only explicitly dispatched trusted main commits, never pull_request or pull_request_target; no untrusted public PR checkout, least privilege and isolated workspace. Do not configure until owner sets up runner and reviews risks. Public standard runner minutes do not provision Unreal automatically.
 
 ## Development fixture launch (0.0.46)
-On Windows x64 with the matching UE installation and C++ toolchain, run `powershell -File tools/Build-Editor.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7"` from the repository. Adjust the engine path to your actual installation. The script builds only; no installation, runner configuration or packaging.
+On Windows x64 with the matching UE installation and C++ toolchain, run `powershell -File tools/Build-Editor.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9"` from the repository. Adjust the engine path to your actual installation. The script builds only; no installation, runner configuration or packaging.
 Open the project in Unreal Editor, create an Empty Level, save locally as /Game/Maps/Development, set World Settings GameMode Override to GreyboxRaceMode (or inherit project default), then Play in Editor in standalone/local mode. Do not place other geometry near the generated track. The fixture supplies lighting and attempts a pawn fallback when no pawn is possessed. If PIE creates a spectator or another pawn, stop and add a PlayerStart at (1600,0,120), with zero rotation, then retry. No binary level is committed yet; default map remains engine/editor dependent. This workflow is authored, not executed or verified.
 
 0.0.50: after finish or abort, press R or Xbox Menu to restart the development fixture. No persistent rewards; new race ID and pickup seed. Smoke-test repeated runs and cleanup in Unreal before accepting as functional.
@@ -48,10 +48,10 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.96: champion requires 50 points on each of 12 worlds; title is derived from saved points without a schema migration. No cash reward or required vehicle purchases. Replay remains available. Verify failed-save suppression, reload and final threshold in UE.
 
 ## Local build and automated regression (0.0.103)
-Run on the trusted Windows x64 host with UE 5.7 and the compatible C++ toolchain:
+Run on the trusted Windows x64 host with UE 5.9 and the compatible C++ toolchain:
 
 ```powershell
-powershell -NoProfile -File tools/Test-Editor.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7"
+powershell -NoProfile -File tools/Test-Editor.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9"
 ```
 The script validates the installed version, builds the editor, invokes UnrealEditor-Cmd with NullRHI and runs the RagingRacer automation namespace. Each run writes an isolated report and log under Saved/AutomationRuns. Missing/empty reports and any selected test state other than Success fail the command. -SkipBuild is for an already built matching checkout only. NullRHI does not verify graphics, controller input or real-world frame timing. No self-hosted runner configured; existing public hosted source CI remains separate. Runner inventory could not be verified using available API permissions. Do not execute public PRs on a personal host. Actual engine execution pending.
 
@@ -100,3 +100,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.126: defined Glacies ice zones multiply base grip/brake by .90/.95 for V02 and .70/.80 otherwise; outside zones base values restored. Both player and rivals sampled at step start, no stacking. Career and other tracks unchanged. Coefficients provisional, overlay material and UE tests pending.
 
 0.0.127: ?DefinedWorld=P03 selects Bog-Prime defined course. Mud intervals 115–145 m, 275–305 m, 375–400 m; additional grip/acceleration/speed/coast factors V03 .90/.90/.95/1.05, others .75/.70/.80/1.25. Existing MudResistance applies afterward. Whole-world base unchanged; overlay colors require material. UE execution pending.
+
+UE 5.9 platform requirements: https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes
