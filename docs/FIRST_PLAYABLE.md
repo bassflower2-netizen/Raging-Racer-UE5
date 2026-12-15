@@ -555,3 +555,17 @@ retain their existing cleanup and reuse behavior. The launch acceptance
 check still rejects a session that logged a fixture failure. These
 changes have not been executed in Unreal. No new gameplay or balance
 changes; the actual native build remains the next acceptance gate.
+
+### Native restart smoke gate
+
+The authored engine startup test now performs two complete startup/action
+cycles in the same game world. After the first it aborts and calls the
+normal ResetFixture path, checks cleared participant/pickup arrays and
+invalidated IDs, and rejects surviving live projectile/hazard actors.
+The second fixture must use fresh race and player IDs and pass the same
+drive, checkpoint, action, cooldown, boost and recharge checks. The
+runner requires the restart marker and final Cycles=2 Restart=1 marker.
+The race is deliberately aborted after the action checks; this is not a
+completed three-lap race or actual projectile-hit test. Actual UE execution
+remains pending. The startup failure latch and return/retry paths also
+remain unverified in-engine.
