@@ -232,3 +232,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.111: position/lap-aware rival decisions; continuous sector ranking and defensive lane strategy next.
 
 - [x] 0.0.112: continuous sector ranking; defensive lane strategy and integration tuning next.
+
+- [x] 0.0.113: defensive rival line selection; integration audit, AI planning cost and route recovery next.

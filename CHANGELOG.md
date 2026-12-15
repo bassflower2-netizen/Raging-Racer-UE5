@@ -395,3 +395,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.112
 - Source CI 0.0.111 passed (49591995259). Added bounded sector projection and ranking tiebreaker, post-motion integration and authored regression for corner order, wraparound, shortcut rejection and respawn gating. UE untested.
+
+## 0.0.113
+- Source CI 0.0.112 passed (49592656782). Added bounded defensive line policy, rear approach detection, alongside veto, geometry and hull validation, side commitment and cooldown. Added regression. Actual gameplay unverified.

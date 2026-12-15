@@ -250,3 +250,6 @@ assert (module / 'Private/Tests/RivalRaceStrategyTest.cpp').is_file()
 
 assert (module / 'Public/GreyboxSectorProgress.h').is_file()
 assert (module / 'Private/Tests/GreyboxSectorProgressTest.cpp').is_file()
+
+assert (module / 'Public/RivalDefensePolicy.h').is_file()
+assert (module / 'Private/Tests/RivalDefensePolicyTest.cpp').is_file()

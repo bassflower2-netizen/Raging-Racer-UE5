@@ -363,11 +363,53 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 }
             }
             if(!bPass) Passing.Stop();
+            // Early one-move defensive line selection, subordinate to passing and pickups.
+            auto& Defense=RivalBrains[I].GetDefenseState();
+            Defense.Advance(RunningTime);
+            FVector DefenseTarget;
+            bool bDefend=false;
+            if(!bPass && BestPickupScore<=0 && ForwardClearance>1200 && Remaining>=2600 &&
+                HealthFraction>=.45 && Director.GetRank(RivalIds[I])==1)
+            {
+                ARacerPawn* Pursuer=nullptr;
+                double RearGap=1801,RearOffset=0;
+                bool bAlongside=false;
+                const auto InspectRear=[&](ARacerPawn* Other)
+                {
+                    if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
+                    const FVector Offset=Other->GetActorLocation()-Start;
+                    if(FMath::Abs(Offset.Z)>180) return;
+                    const double G=-FVector::DotProduct(Offset,Along);
+                    const double L=FVector::DotProduct(Offset,Across);
+                    if(FMath::Abs(G)<650&&FMath::Abs(L)<650) bAlongside=true;
+                    if(G>=650&&G<RearGap&&FMath::Abs(L)<550)
+                    {Pursuer=Other;RearGap=G;RearOffset=L;}
+                };
+                InspectRear(PlayerRacer.Get());
+                for(const auto& Other:Rivals) InspectRear(Other.Get());
+                const double RearClosing=Pursuer?FVector::DotProduct(Pursuer->GetVelocity()-Rival->GetVelocity(),Along):0;
+                FGreyboxCourse DefensiveCourse;
+                if(!bAlongside&&Pursuer&&CanDefendLine(1,HealthFraction,RearGap,RearClosing,Remaining)&&
+                    FGreyboxCourse::Resolve(ActiveWorld,DefensiveCourse))
+                {
+                    const int32 Side=Defense.GetSide()!=0?Defense.GetSide():(RearOffset<0?-1:1);
+                    // Require a genuine lateral approach before starting a move.
+                    if((Defense.GetSide()!=0||(Defense.CanStart()&&FMath::Abs(RearOffset)>=100)) &&
+                        (Side<0?LeftClearance:RightClearance)>1000 &&
+                        MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget))
+                    {
+                        FHitResult Hit;
+                        if(!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
+                        {Defense.Start(Side);bDefend=true;}
+                    }
+                }
+            }
+            if(!bDefend) Defense.Stop();
             const auto Command = RivalBrains[I].Update(Start,
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
                 ForwardClearance, LeftClearance, RightClearance,
                 FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))),
-                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy);
+                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr);
             Rival->ConsiderAISpecial(Command,ForwardClearance);
             if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
                 Rival->RequestSelfAction(EActionSlot::Defense);

@@ -6,6 +6,7 @@
 #include "RivalPickupPolicy.h"
 #include "RivalPassingPolicy.h"
 #include "RivalRaceStrategy.h"
+#include "RivalDefensePolicy.h"
 
 namespace RagingRacer
 {
@@ -21,22 +22,25 @@ namespace RagingRacer
         double RecoverySeconds = 0;
         double RecoverySteer = 0;
         FRivalPassingState Passing;
+        FRivalDefenseState Defense;
     public:
         void Initialize(double LaneOffset, double Throttle, const FGreyboxCourse& InCourse = {}, const FDriverTactics& InTactics = {})
         {
             Course = InCourse;
             Passing.Clear();
+            Defense.Clear();
             Tactics=InTactics;
             NextCorner = 0;
             StuckSeconds = RecoverySeconds = RecoverySteer = 0;
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
             Cruise = FMath::Clamp(Throttle,0.3,0.85);
         }
+        FRivalDefenseState& GetDefenseState(){return Defense;}
         FRivalPassingState& GetPassingState(){return Passing;}
         FVector GetRouteCorner() const { return Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {})
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -79,7 +83,9 @@ namespace RagingRacer
                 Delta.Z = 0;
             }
             const bool bPassing=PassTarget && !PassTarget->ContainsNaN() && Delta.Size2D()>1800;
-            const FVector Aim=bPassing ? *PassTarget-Position : PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0 ? *PickupTarget-Position : Delta;
+            const bool bPickup=PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0;
+            const bool bDefending=DefenseTarget && !DefenseTarget->ContainsNaN() && Delta.Size2D()>2200;
+            const FVector Aim=bPassing ? *PassTarget-Position : bPickup ? *PickupTarget-Position : bDefending ? *DefenseTarget-Position : Delta;
             const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Aim.Y,Aim.X));
             const double Error = FMath::FindDeltaAngleDegrees(Yaw,TargetYaw);
             const double Distance = Delta.Size();
