@@ -89,3 +89,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.22
 - Source CI 0.0.21 passed (49527840167).
 - Hardened pending finish retry: internal sealed session copy and pending marker preserved on failed validation/write. Regression covers caller abort before retry. No crash-persistent journal or Unreal execution yet.
+
+## 0.0.23
+- Source CI 0.0.22 passed (49528339916).
+- Added minimal pending race record, fixed-width binary codec and idempotent replay logic, with authored regression for corruption and duplicate settlement. Journal file creation/recovery and transaction integration not yet implemented; no UE compilation.

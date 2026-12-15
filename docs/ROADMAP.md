@@ -52,3 +52,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.21: in-memory pending finish reconciliation and explicit retry; UI, crash persistence and engine verification pending.
 
 - [x] 0.0.22: pending settlement retry hardening; journal and engine tests pending.
+
+- [x] 0.0.23: pending result record and codec; journal persistence and transaction integration pending.

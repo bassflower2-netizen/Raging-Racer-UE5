@@ -70,3 +70,6 @@ for p in ('Public/CareerTransactions.h','Private/CareerTransactions.cpp','Privat
     assert (root / 'Source/RagingRacer' / p).is_file(), p
 
 assert (root / 'Source/RagingRacer/Private/Tests/CareerTransactionRecoveryTest.cpp').is_file()
+
+for p in ('Public/PendingRaceRecord.h','Public/PendingRaceCodec.h','Private/PendingRaceCodec.cpp','Private/Tests/PendingRaceCodecTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

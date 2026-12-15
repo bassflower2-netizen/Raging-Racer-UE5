@@ -24,3 +24,5 @@
 0.0.21: failed finish retains race/profile/rank, seals new reward events and blocks further mutations until explicit retry. Reloaded settled ID closes session without duplicate reward; otherwise retry on matching profile. Pending result lives only in memory; no crash-safe journal or UI yet. UE tests unrun.
 
 0.0.22: retain sealed internal session copy; retry uses that copy and clears pending markers only after validated write or already-settled confirmation. Caller-side abort cannot erase confirmed reward. Failure remains blocked. In-memory only; journal and UE execution pending.
+
+0.0.23: pending result record captures profile/race/world/vehicle/rank/credits, fixed 60-byte encoding including CRC and schema. Replay checks profile, race ID and career access; already settled ID is a no-op. No journal file or startup replay yet; no crash-safety claim.
