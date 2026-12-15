@@ -15,6 +15,7 @@
 #include "DefinedTrackTactics.h"
 #include "RaceMotionBatch.h"
 #include "PickupContact.h"
+#include "PrototypeCombatGeometry.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -507,7 +508,7 @@ void CheckClosedLoop()
 
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
-void CheckTrafficRace(bool Combat=false)
+void CheckTrafficRace(bool Combat=false,bool Autonomous=false)
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
@@ -567,7 +568,7 @@ void CheckTrafficRace(bool Combat=false)
     struct FItem { FGuid Id=FGuid::NewGuid(); FVector P; EPickupKind Kind; bool Used=false; };
     // Controlled fixture placements ensure coverage of each contact type.
     TArray<FItem> Items;
-    if(Combat)
+    if(Combat&&!Autonomous)
     {
         Items.Add({FGuid::NewGuid(),FVector(1800,0,120),EPickupKind::Repair});
         Items.Add({FGuid::NewGuid(),FVector(2300,0,120),EPickupKind::Recharge});
@@ -576,6 +577,11 @@ void CheckTrafficRace(bool Combat=false)
         CHECK(Cars[0].Actions.TryActivate(EActionSlot::Forward)!=nullptr);
         CHECK(Cars[0].Actions.TryActivate(EActionSlot::Rear)!=nullptr);
     }
+    struct FShot {int Source,Target;FVector P;double Yaw,Age=0;bool Used=false;};
+    struct FTrap {int Source;FVector P;double Age=0;bool Used=false;};
+    TArray<FShot> Shots;
+    TArray<FTrap> Traps;
+    int Fired=0,Deployed=0,ShotHits=0,TrapHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
@@ -607,7 +613,7 @@ void CheckTrafficRace(bool Combat=false)
                 }
             }
             // Inject a confirmed hit at a known step; no projectile flight is claimed.
-            if(Step==100)
+            if(!Autonomous&&Step==100)
             {
                 auto& Source=Cars[0];auto& Target=Cars[3];
                 CHECK(Source.Actions.TryActivate(EActionSlot::Rear)!=nullptr);
@@ -618,6 +624,104 @@ void CheckTrafficRace(bool Combat=false)
                 CHECK(!Source.Ledger.RecordDestruction(RaceId,Source.Id,Target.Id,Life,20));
                 Target.DestroyedStep=Step;Target.DestructionProgress=Target.View.Find(Target.Id)->Checkpoints.GetProgress();
                 Target.Actions.SetActive(false);Target.Effects.Clear();Target.Drive.Reset(Target.Drive.GetYaw());
+            }
+        }
+        if(Autonomous)
+        {
+            // One armed AI among four cars; other cars race and may defend.
+            // Production tactics choose a target; test-only sampled road
+            // visibility and sphere intersections replace UE collision queries.
+            const auto WallFraction=[&](const FVector& A,const FVector& B,double Clearance)
+            {
+                const int N=FMath::Max(1,static_cast<int>(std::ceil(FVector::Dist2D(A,B)/25)));
+                for(int I=0;I<=N;++I)
+                    if(!IsInsideRoad(Road,FMath::Lerp(A,B,double(I)/N),Clearance))
+                        return FMath::Max(0.,double(I-1)/N);
+                return 1.;
+            };
+            const auto FindTarget=[&](int Source,const FVector& A,const FVector& B,double R)
+            {
+                int Target=-1;double First=WallFraction(A,B,0);
+                for(int J=0;J<4;++J)
+                {
+                    if(J==Source||!Active(Cars[J]))continue;
+                    double T=0;
+                    if(FindPickupContact({Cars[Source].Id,A,B,true,true,1},Cars[J].P,R,T)&&T<First)
+                    {First=T;Target=J;}
+                }
+                return Target;
+            };
+            const auto Damage=[&](int Source,int Target,double Amount,EDamageKind Kind,EHitDirection Dir)
+            {
+                auto& S=Cars[Source];auto& T=Cars[Target];
+                const uint64 Life=T.Life.GetLifeId();
+                const double Applied=ResolveVehicleDamage(T.Effects,{Amount,Kind,Dir});
+                if(T.Life.ApplyDamage(Applied,{T.P.X,T.P.Y,T.P.Z,T.Drive.GetYaw()})==EHealthChange::Destroyed)
+                {
+                    CHECK(S.Ledger.RecordDestruction(RaceId,S.Id,T.Id,Life,20));
+                    CHECK(!S.Ledger.RecordDestruction(RaceId,S.Id,T.Id,Life,20));
+                    T.DestroyedStep=Step;T.DestructionProgress=T.View.Find(T.Id)->Checkpoints.GetProgress();
+                    T.Actions.SetActive(false);T.Effects.Clear();T.Drive.Reset(T.Drive.GetYaw());
+                }
+            };
+            auto& Shooter=Cars[1];
+            if(Active(Shooter))
+            {
+                const auto F=FRotator(0,Shooter.Drive.GetYaw(),0).Vector();
+                const auto Tactics=ResolveDriverTactics("D01");
+                const int Front=FindTarget(1,Shooter.P,Shooter.P+F*1800.,Radius);
+                if(Front>=0&&ShouldAttackForward(Tactics,Shooter.Life.GetHealth()/100.,Shooter.Actions.GetCharges(EActionSlot::Forward))&&
+                    Shooter.Actions.TryActivate(EActionSlot::Forward))
+                {
+                    Shots.Add({1,Front,Shooter.P,Shooter.Drive.GetYaw()});++Fired;
+                }
+                const int Rear=FindTarget(1,Shooter.P,Shooter.P-F*1000.,Radius);
+                if(Rear>=0)
+                {
+                    const bool Closing=FVector::DotProduct(Cars[Rear].Drive.GetVelocity()-Shooter.Drive.GetVelocity(),F)>100;
+                    const auto P=Shooter.P-F*RearHazardOffset;
+                    if(IsInsideRoad(Road,P,60)&&ShouldDeployRear(Tactics,FVector::Dist2D(Shooter.P,Cars[Rear].P),
+                       Shooter.Actions.GetCharges(EActionSlot::Rear),Closing)&&Shooter.Actions.TryActivate(EActionSlot::Rear))
+                    {Traps.Add({1,P});++Deployed;}
+                }
+            }
+            for(auto& Shot:Shots)
+            {
+                if(Shot.Used)continue;
+                const double Seconds=FMath::Min(Dt,DefaultProjectileLifetime-Shot.Age);
+                if(Seconds<=0){Shot.Used=true;continue;}
+                Shot.Age+=Seconds;
+                if(Shot.Target>=0&&Active(Cars[Shot.Target]))
+                    Shot.Yaw=GuidedProjectileYaw(Shot.Yaw,Cars[Shot.Target].P-Shot.P,Seconds);
+                else Shot.Target=-1;
+                const auto F=FRotator(0,Shot.Yaw,0).Vector();
+                const auto End=Shot.P+F*(MicroProjectileSpeed*Seconds);
+                const int Hit=FindTarget(Shot.Source,Shot.P,End,Radius+MicroProjectileRadius);
+                if(Hit>=0)
+                {
+                    const auto Dir=ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[Hit].Drive.GetYaw(),0).Vector(),F*-1));
+                    Damage(Shot.Source,Hit,MicroProjectileDamage*DriverWeaponMultiplier(FindDriver("D01")),EDamageKind::Projectile,Dir);
+                    ++ShotHits;Shot.Used=true;
+                }
+                else if(WallFraction(Shot.P,End,MicroProjectileRadius)<1||Shot.Age>=DefaultProjectileLifetime)Shot.Used=true;
+                else Shot.P=End;
+            }
+            for(auto& Trap:Traps)
+            {
+                if(Trap.Used)continue;
+                Trap.Age+=Dt;
+                if(Trap.Age>=HazardLifetime){Trap.Used=true;continue;}
+                if(Trap.Age<HazardArmSeconds)continue;
+                for(int J=0;J<4;++J)
+                {
+                    if(J==Trap.Source||!Active(Cars[J]))continue;
+                    const auto Delta=Trap.P-Cars[J].P;
+                    if(!HazardInRange(Delta,CaltropRadius)||WallFraction(Trap.P,Cars[J].P,0)<1)continue;
+                    const auto Dir=Delta.IsNearlyZero()?EHitDirection::Unknown:
+                        ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[J].Drive.GetYaw(),0).Vector(),Delta.GetSafeNormal2D()));
+                    Damage(Trap.Source,J,CaltropDamage*DriverWeaponMultiplier(FindDriver("D01")),EDamageKind::Obstacle,Dir);
+                    ++TrapHits;Trap.Used=true;break;
+                }
             }
         }
         for(auto& C:Cars)
@@ -822,7 +926,7 @@ void CheckTrafficRace(bool Combat=false)
     for(int I=0;I<4;++I)
     {
         const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
-        std::cout << (Combat?"Combat":"Traffic") << " P01 car=" << I+1 << " rank=" << Result->FinishRank
+        std::cout << (Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " P01 car=" << I+1 << " rank=" << Result->FinishRank
             << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
         if(C.Finished)Ranks.insert(Result->FinishRank);
@@ -830,7 +934,7 @@ void CheckTrafficRace(bool Combat=false)
     CHECK(Finished==4);
     CHECK(Ranks==std::set<int32>({1,2,3,4}));
     for(const auto& C:Cars)CHECK(C.View.Find(C.Id)->LapTimes.Num()==3);
-    if(Combat)
+    if(Combat&&!Autonomous)
     {
         std::cout << "Combat contacts repairs=" << Repairs << " recharge=" << Recharges << " values=" << Values << " respawns=" << Respawns << " credits=" << Cars[0].Ledger.GetCredits() << std::endl;
         CHECK(Repairs==1 && Recharges==1 && Values==1 && Respawns==1);
@@ -838,11 +942,23 @@ void CheckTrafficRace(bool Combat=false)
         int64 Total=0;for(auto& C:Cars){Total+=C.Ledger.GetCredits();FRaceReward Reward;CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));CHECK(Reward.Credits==0);}
         CHECK(Total==35);
     }
+    if(Autonomous)
+    {
+        std::cout << "Autonomous combat shots=" << Fired << " hits=" << ShotHits
+            << " traps=" << Deployed << " trap hits=" << TrapHits << " respawns=" << Respawns
+            << " credits=" << Cars[1].Ledger.GetCredits() << std::endl;
+        CHECK(Fired>0&&ShotHits>0);
+        CHECK(Deployed>0&&TrapHits>0);
+        CHECK(ShotHits<=Fired&&TrapHits<=Deployed);
+        CHECK(Cars[1].Ledger.GetCredits()==20*Cars[1].Ledger.GetConfirmedDestructions());
+        CHECK(Cars[1].Actions.GetCharges(EActionSlot::Forward)==12-Fired);
+        CHECK(Cars[1].Actions.GetCharges(EActionSlot::Rear)==6-Deployed);
+    }
 }
 
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
