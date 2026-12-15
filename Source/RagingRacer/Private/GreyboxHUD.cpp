@@ -136,6 +136,38 @@ void AGreyboxHUD::DrawHUD()
         Line(TEXT("See RAGING_RACER_FIXTURE_FAILED in the session log."));
         return;
     }
+    if(!Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
+    {
+        const auto* Result=Mode->GetPlayerRaceProgress();
+        if(Result && Result->FinishRank>0)
+        {
+            const auto& Rewards=Mode->GetDevelopmentLedger();
+            const float X=static_cast<float>(Layout.Width)*.5f-350;
+            const float Y0=static_cast<float>(Layout.Height)*.5f-275;
+            const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
+            Panel(FLinearColor(.025f,.035f,.055f,.97f),X,Y0,700,550);
+            Panel(Gold,X,Y0,700,5);
+            TextAt(TEXT("RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.8f);
+            TextAt(FString::Printf(TEXT("POSITION %d / %d"),Result->FinishRank,Mode->GetParticipantCount()),FLinearColor::White,X+28,Y0+80,Font,1.5f);
+            TextAt(FString::Printf(TEXT("TOTAL TIME  %.3f s"),Result->FinishTime),FLinearColor::White,X+28,Y0+121,Font,1.1f);
+            double Best=MAX_dbl;
+            for(double Time:Result->LapTimes)Best=FMath::Min(Best,Time);
+            for(int32 I=0;I<FMath::Min(3,Result->LapTimes.Num());++I)
+            {
+                const double Time=Result->LapTimes[I];
+                const bool bBest=FMath::IsNearlyEqual(Time,Best,1.e-6);
+                TextAt(FString::Printf(TEXT("LAP %d    %.3f s%s"),I+1,Time,bBest?TEXT("  BEST"):TEXT("")),bBest?Gold:Muted,X+28,Y0+160+I*28,Font,1.f);
+            }
+            Panel(FLinearColor(.10f,.14f,.20f,1),X+20,Y0+258,660,154);
+            TextAt(FString::Printf(TEXT("ENEMY DESTRUCTIONS: %lld   +%lld CR"),static_cast<long long>(Rewards.GetConfirmedDestructions()),static_cast<long long>(Rewards.GetDestructionCredits())),FLinearColor::White,X+32,Y0+275,Font,1.f);
+            TextAt(FString::Printf(TEXT("VALUE PICKUPS: %d   +%lld CR"),Rewards.GetValuePickupCount(),static_cast<long long>(Rewards.GetPickupCredits())),FLinearColor::White,X+32,Y0+308,Font,1.f);
+            TextAt(FString::Printf(TEXT("TOTAL EARNED: %lld CR"),static_cast<long long>(Rewards.GetCredits())),Gold,X+32,Y0+346,Font,1.3f);
+            TextAt(TEXT("Development credits only - no career settlement."),Muted,X+28,Y0+428,Font,.9f);
+            TextAt(TEXT("R / MENU: RESTART"),FLinearColor::White,X+28,Y0+475,Font,1.05f);
+            if(Mode->HasDemoMenu())TextAt(TEXT("ESC / VIEW: MAIN MENU"),FLinearColor::White,X+355,Y0+475,Font,1.05f);
+            return;
+        }
+    }
     if (!Pawn) return;
     if(!Mode->IsCareerFixture() && PC &&
         (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
