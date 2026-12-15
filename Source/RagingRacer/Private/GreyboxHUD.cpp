@@ -437,25 +437,25 @@ void AGreyboxHUD::DrawHUD()
         }
     }
     if (Mode->GetActiveWorld()==TEXT("P05"))
-        TextAt(Pawn->GetWaterDepth()==2 ? TEXT("DEEP WATER") : Pawn->GetWaterDepth()==1 ? TEXT("SHALLOW WATER") : TEXT("LAND"),FLinearColor::Cyan,470,24,Font);
-    if (Gale) TextAt(FString::Printf(TEXT("LIFT: %.2f m"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,72,Font);
+        TextAt(Pawn->GetWaterDepth()==2 ? TEXT("DEEP WATER") : Pawn->GetWaterDepth()==1 ? TEXT("SHALLOW WATER") : TEXT("LAND"),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,24,Font);
+    if (Gale) TextAt(FString::Printf(TEXT("LIFT: %.2f m"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,72,Font);
     if (Pawn->IsEMPActive()) TextAt(TEXT("EMP - ACTIONS DISABLED"),FLinearColor::Yellow,470,48,Font);
     if (Pawn->IsCorroding()) TextAt(TEXT("CORROSION - SPEED REDUCED"),FLinearColor::Yellow,470,96,Font);
-    if (Mode->GetActiveWorld()==TEXT("P08")) TextAt(FString::Printf(TEXT("ZONE GRAVITY: %.2f g"),Pawn->GetLocalGravity()),FLinearColor::Cyan,470,24,Font);
+    if (Mode->GetActiveWorld()==TEXT("P08")) TextAt(FString::Printf(TEXT("ZONE GRAVITY: %.2f g"),Pawn->GetLocalGravity()),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,24,Font);
     if (Pawn->IsGravityImpaired()) TextAt(TEXT("GRAVITY MINE EFFECT"),FLinearColor::Yellow,470,120,Font);
     if (Pawn->IsSporeAffected()) TextAt(TEXT("SPORES - TRACTION REDUCED"),FLinearColor::Yellow,470,144,Font);
-    if (Pawn->IsCloaked()) TextAt(TEXT("CLOAK ACTIVE"),FLinearColor::Cyan,470,168,Font);
-    if (Canyon) TextAt(FString::Printf(TEXT("JUMP: %s | %.2f m"),Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,192,Font);
-    if (Mode->GetActiveWorld()==TEXT("P11")) TextAt(FString::Printf(TEXT("LUNAR GRAVITY: %.2f g"),Pawn->GetLunarGravity()),FLinearColor::Cyan,470,24,Font);
-    if (Lunar) TextAt(FString::Printf(TEXT("FLIGHT: %s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,192,Font);
+    if (Pawn->IsCloaked()) TextAt(TEXT("CLOAK ACTIVE"),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,168,Font);
+    if (Canyon) TextAt(FString::Printf(TEXT("JUMP: %s | %.2f m"),Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,192,Font);
+    if (Mode->GetActiveWorld()==TEXT("P11")) TextAt(FString::Printf(TEXT("LUNAR GRAVITY: %.2f g"),Pawn->GetLunarGravity()),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,24,Font);
+    if (Lunar) TextAt(FString::Printf(TEXT("FLIGHT: %s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,192,Font);
     if (Pawn->IsMagneticallySlowed()) TextAt(TEXT("MAGNETIC ADHESION"),FLinearColor::Yellow,470,216,Font);
-    if (Mode->GetActiveWorld()==TEXT("P12")) TextAt(Pawn->GetUrbanZone()==1?TEXT("EXPRESSWAY"):Pawn->GetUrbanZone()==2?TEXT("SLICK INDUSTRIAL SURFACE"):TEXT("CITY ROAD"),FLinearColor::Cyan,470,24,Font);
+    if (Mode->GetActiveWorld()==TEXT("P12")) TextAt(Pawn->GetUrbanZone()==1?TEXT("EXPRESSWAY"):Pawn->GetUrbanZone()==2?TEXT("SLICK INDUSTRIAL SURFACE"):TEXT("CITY ROAD"),FLinearColor(0.0f, 1.0f, 1.0f, 1.0f),470,24,Font);
     if (Mode->IsCareerFixture()) TextAt(FString::Printf(TEXT("QUALIFIED WORLDS: %d / %d"),Mode->GetQualifiedWorldCount(),CareerWorldCount),FLinearColor::White,470,240,Font);
     FString Status;
     switch (Race.GetPhase())
     {
         case ERacePhase::Idle: Status = TEXT("Preparing race"); break;
-        case ERacePhase::Countdown: Status = FString::Printf(TEXT("%d"),FMath::CeilToInt(Race.GetCountdown())); break;
+        case ERacePhase::Countdown: Status = FString::FromInt(FMath::CeilToInt32(Race.GetCountdown())); break;
         case ERacePhase::Finished: Status = FString::Printf(TEXT("FINISH - POSITION %d | R / MENU: RESTART"),Mode->GetPlayerRank()); break;
         case ERacePhase::Aborted: Status = TEXT("RACE ABORTED | R / MENU: RESTART"); break;
         case ERacePhase::Running: if (!Pawn->IsDriveEligible()) Status = TEXT("RESPAWNING"); break;
