@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "status": "canonical_data_only_not_runtime",
+  "drivers": [
+    {
+      "id": "D01",
+      "name": "Finan „Sandfuchs“ Vance",
+      "signature_vehicle": "V01",
+      "home_world": "P01",
+      "bonuses_percent": {
+        "acceleration": 15,
+        "top_speed": 10,
+        "handling": 20,
+        "offense": 15,
+        "weapon_strength": 10,
+        "defense": -5
+      },
+      "specialties": {
+        "handling": "besonders in Dünen & Sand",
+        "weapon_strength": "Raketen",
+        "defense": "leichte Panzerung"
+      },
+      "biography": "Ehemaliger Wüsten-Scout und Schmuggler aus den Dünenmeeren von DESERT-01, der jahrelang illegale Treibstoffkonvois durch Sandstürme lotste. Als die orbitalen Rennligen Kopfgelder und Preisgelder in astronomischer Höhe aussetzten, schraubte er Raketenwerfer an seinen Wüsten-Buggy und stieg in die Death Races ein.",
+      "strengths": "Liest Dünenkämme und Seitenwinde wie kein Zweiter, hält hohe Kurvengeschwindigkeiten auf losem Untergrund und trifft mit Raketensalven auch bei Vollgas.",
+      "weaknesses": "Geringe Masse macht ihn anfällig für harte Rammstöße schwerer Panzer; auf glattem oder nassem Untergrund fehlt ihm der nötige Biss.",
+      "visual_reference": "Rote Kappe, Schutzbrille auf der Stirn, lächelnd, sandfarbene und braune Schutzrüstung."
+    },
+    {
+      "id": "D02",
+      "name": "Conky „Frostbiss“ Kael",
+      "signature_vehicle": "V02",
+      "home_world": "P02",
+      "bonuses_percent": {
+        "acceleration": 5,
+        "top_speed": 5,
+        "handling": 25,
+        "offense": 10,
+        "weapon_strength": 15,
+        "defense": 10
+      },
+      "specialties": {
+        "handling": "Eis, Schnee & Glätte",
+        "weapon_strength": "Laser-Präzision & Kühlung",
+        "defense": ""
+      },
+      "biography": "Früherer Bergungstechniker auf den eisigen Forschungsposten von Glacies, wo er eingefrorene Frachtkapseln aus Gletscherspalten barg. Nach dem Zusammenbruch der Außenposten nutzte er seine Kenntnisse über Kryo-Kühlung, um Waffen zu übertakten und Gegner im Schnee auszubremsen.",
+      "strengths": "Extrem präzise Schusskontrolle mit Laserwaffen unter widrigen Sichtbedingungen und souveränes Bremsen sowie Driften auf Eis.",
+      "weaknesses": "Reagiert träge auf plötzliche Richtungswechsel in tiefem, zähem Schlamm; bei Überhitzung sinkt die Nachladerate.",
+      "visual_reference": "Eisblauer Helm mit Schutzbrille, angespannter Gesichtsausdruck, blauweiße Rüstung mit orangefarbenen Schläuchen."
+    },
+    {
+      "id": "D03",
+      "name": "Frank „Sumpf-Bulle“ Hagen",
+      "signature_vehicle": "V03",
+      "home_world": "P03",
+      "bonuses_percent": {
+        "acceleration": -5,
+        "top_speed": -10,
+        "handling": 20,
+        "offense": 10,
+        "weapon_strength": 15,
+        "defense": 25
+      },
+      "specialties": {
+        "handling": "Schlamm, Sumpf & weicher Boden",
+        "weapon_strength": "Plasma & Minen/Öl",
+        "defense": ""
+      },
+      "biography": "Jahrzehntelang Vorarbeiter und Schwermaschinenführer in den Torf- und Moorraffinerien von Bog-Prime. Seine bärbeißige Geduld und kompromisslose Art machten ihn zum Schrecken jeder Arena, sobald es tief, schlammig und unübersichtlich wird.",
+      "strengths": "Pflügt mühelos durch tiefen Schlamm und Treibsand, steckt Treffer weg und verwandelt Streckenabschnitte mit Öl und Teer in tödliche Fallen.",
+      "weaknesses": "Langsame Spitzengeschwindigkeit auf langen Geraden und mäßige Wendigkeit in engen, schnellen Schikanen.",
+      "visual_reference": "Sehr kurzes Haar, finsterer Blick, olivgrüne schwere Schutzrüstung mit Funkgerät."
+    },
+    {
+      "id": "D04",
+      "name": "GameBlamer „Schlacke“ Roth",
+      "signature_vehicle": "V04",
+      "home_world": "P04",
+      "bonuses_percent": {
+        "acceleration": 0,
+        "top_speed": 5,
+        "handling": 10,
+        "offense": 20,
+        "weapon_strength": 20,
+        "defense": 20
+      },
+      "specialties": {
+        "handling": "Hitze, Asche & Geröll",
+        "weapon_strength": "Sprengkraft & Minen",
+        "defense": ""
+      },
+      "biography": "Einst Hochofen-Spezialist und Testpilot auf dem vulkanisch aktiven Planeten Vulcanis, wo er extreme Hitze und Aschestürme überlebte. Seine kalte, unerschütterliche Ruhe im Cockpit macht ihn selbst unter schwerstem Beschuss eiskalt berechnend.",
+      "strengths": "Extrem hitzeresistent, durchbricht dichte Hindernisse und liefert verheerende Flächenschäden mit Raketen und Annäherungsminen.",
+      "weaknesses": "Hohes Gewicht führt zu längerem Bremsweg; bei nassen oder glatten Oberflächen fehlt ihm die Feinfühligkeit.",
+      "visual_reference": "Sehr kurzes Haar, ernster Ausdruck, dunkle Rüstung mit orange glühenden Elementen, sichtbare Arm-Tätowierungen."
+    },
+    {
+      "id": "D05",
+      "name": "Dennis „Flutwelle“ Voss",
+      "signature_vehicle": "V05",
+      "home_world": "P05",
+      "bonuses_percent": {
+        "acceleration": 20,
+        "top_speed": 15,
+        "handling": 20,
+        "offense": 10,
+        "weapon_strength": 10,
+        "defense": 0
+      },
+      "specialties": {
+        "handling": "Nässe, Regen & Wasser",
+        "weapon_strength": "",
+        "defense": ""
+      },
+      "biography": "Ehemaliger Sturmboot-Pilot und Unterwasser-Kurier zwischen den Archipelen von Pelagia. Er beherrscht Aquaplaning, Monsunböen und nasse Fahrbahnen wie kaum ein anderer und schlägt aus dem Hinterhalt zu.",
+      "strengths": "Rasante Beschleunigung, messerscharfe Linie bei Nässe und hohe Treffsicherheit mit Impuls-Lasern bei hohem Tempo.",
+      "weaknesses": "Empfindlich gegen direkte Volltreffer schwerer Geschütze; auf trockenem, staubigem Gelände verliert er an Grip.",
+      "visual_reference": "Kurzes aufgestelltes Haar, klare Brille, türkisblauer Anzug mit gelben Akzenten und Gurtzeug."
+    },
+    {
+      "id": "D06",
+      "name": "Soren „Windläufer“ Vance",
+      "signature_vehicle": "V06",
+      "home_world": "P06",
+      "bonuses_percent": {
+        "acceleration": 15,
+        "top_speed": 25,
+        "handling": 15,
+        "offense": 15,
+        "weapon_strength": 10,
+        "defense": 5
+      },
+      "specialties": {
+        "handling": "Luftströmung & Sprünge",
+        "weapon_strength": "",
+        "defense": "Energieschild-Impuls"
+      },
+      "biography": "Aufgewachsen auf den schwebenden Felsinseln von Aeolus, wo er als Kunstflieger und Schmuggler durch Orkanströmungen navigierte. Sein überhebliches Grinsen trügt nicht: In der Luft und bei hohen Geschwindigkeiten ist er kaum einzuholen.",
+      "strengths": "Enorme Höchstgeschwindigkeit, schnelle Reaktion auf Seitenwinde und hohe Kadenz mit seiner Rotations-Plasmakanone.",
+      "weaknesses": "Geringe physische Panzerung bei direkten Kollisionen; Bodenunebenheiten mit starker Reibung bremsen ihn spürbar aus.",
+      "visual_reference": "Dunkles gestyltes Haar, Headset, leichtes Lächeln, silberne Rüstung mit blauen Leuchtelementen."
+    },
+    {
+      "id": "D07",
+      "name": "Viktor „Ätzgas“ Kranz",
+      "signature_vehicle": "V07",
+      "home_world": "P07",
+      "bonuses_percent": {
+        "acceleration": 5,
+        "top_speed": 0,
+        "handling": 10,
+        "offense": 20,
+        "weapon_strength": 25,
+        "defense": 10
+      },
+      "specialties": {
+        "handling": "Säure- & Gefahrenzonen",
+        "weapon_strength": "Ätz- & Säure-Effekte",
+        "defense": ""
+      },
+      "biography": "Ein ehemaliger Chemiewerk-Verwerter von Corrosia, dessen Nerven durch jahrelange Arbeit in giftigen Dämpfen abgestumpft sind. Sein manisches Grinsen begleitet jede Attacke, bei der er Rivalen mit Säure-Plasma und Ätzöl zersetzt.",
+      "strengths": "Zersetzt gegnerische Panzerung nachhaltig, blockiert Verfolger effektiv mit Ätzspuren und kommt mit toxischem Terrain problemlos zurecht.",
+      "weaknesses": "Unberechenbares Fahrverhalten in engen Kurven bei Höchstgeschwindigkeit; geringe direkte Ramm-Stabilität.",
+      "visual_reference": "Breites Grinsen, Schutzbrille auf der Stirn, gelber Schutzanzug, Atemschutz am Hals."
+    },
+    {
+      "id": "D08",
+      "name": "Bram „Amboss“ Lind",
+      "signature_vehicle": "V08",
+      "home_world": "P08",
+      "bonuses_percent": {
+        "acceleration": -10,
+        "top_speed": -10,
+        "handling": 15,
+        "offense": 15,
+        "weapon_strength": 20,
+        "defense": 30
+      },
+      "specialties": {
+        "handling": "Schwerlast & unebenes Gelände",
+        "weapon_strength": "Lenkraketen & Minen",
+        "defense": ""
+      },
+      "biography": "Schwerlast-Kommandant aus den Hochschwerkraft-Minen von Baryon, wo selbst normale Fahrzeuge unter dem Gewicht zerquetscht werden. Er fährt ohne Schnörkel: vorwärts, schwer, unaufhaltsam.",
+      "strengths": "Kaum aus der Spur zu bringen, brutale Defensivwerte und durchschlagskräftige Lenkraketen gegen gepanzerte Gegner.",
+      "weaknesses": "Träge Beschleunigung und begrenzte Höchstgeschwindigkeit auf flachen, schnellen Kursen.",
+      "visual_reference": "Massige graue Rüstung mit kupferfarbenen Teilen, kurzes dunkles Haar, strenger Gesichtsausdruck."
+    },
+    {
+      "id": "D09",
+      "name": "Rhea „Ranke“ Sol",
+      "signature_vehicle": "V09",
+      "home_world": "P09",
+      "bonuses_percent": {
+        "acceleration": 15,
+        "top_speed": 5,
+        "handling": 25,
+        "offense": 15,
+        "weapon_strength": 10,
+        "defense": 5
+      },
+      "specialties": {
+        "handling": "Dschungel, Hindernisse & Kurven",
+        "weapon_strength": "",
+        "defense": ""
+      },
+      "biography": "Wildererin und Fährtenleserin im biolumineszenten Pilzdschungel von Mycelia, wo sie Raubtieren und Rivalen in dichtem Unterholz auflauerte. Sie liebt das Chaos und nutzt Haft-Öl sowie Präzisionslaser, um Gegner zu blenden und abzuhängen.",
+      "strengths": "Hervorragende Agilität in verwinkeltem Gelände, präzise Schnittlaser-Treffer und starke Störeffekte gegen Verfolger.",
+      "weaknesses": "Weniger Durchschlagskraft auf offenen, geraden Hochgeschwindigkeitsstrecken; anfällig für anhaltenden Flächenbeschuss.",
+      "visual_reference": "Langes zurückgebundenes dunkles Haar, Gesichtsbemalung, grinsender Ausdruck, violett-grüne asymmetrische Rüstung. Text beschreibt eine Frau; Darstellung auf Tafel 2, Nr. 9 wirkt abweichend. Vor endgültigem Porträt abgleichen."
+    },
+    {
+      "id": "D10",
+      "name": "Cole „Staubteufel“ Mercer",
+      "signature_vehicle": "V10",
+      "home_world": "P10",
+      "bonuses_percent": {
+        "acceleration": 15,
+        "top_speed": 15,
+        "handling": 20,
+        "offense": 20,
+        "weapon_strength": 15,
+        "defense": 5
+      },
+      "specialties": {
+        "handling": "Schotter, Canyons & Sprünge",
+        "weapon_strength": "Raketen & Nägel",
+        "defense": ""
+      },
+      "biography": "Legendärer Wüsten- und Schluchten-Rennfahrer aus den roten Canyons von Rubicon, bekannt für waghalsige Sprünge über Schluchten und Staubwolken. Seine Stimme ist heiser vom Anschreien des Motors, sein Fahrstil kompromisslos aggressiv.",
+      "strengths": "Souveräne Landungen nach hohen Sprüngen, starker Drift- und Schotter-Grip sowie schnelle Raketensalven im Frontalangriff.",
+      "weaknesses": "Hebt bei extremen Bodenwellen manchmal zu weit ab; bei glattem Eis fehlt ihm der Halt.",
+      "visual_reference": "Kurzes braunes Haar, schreiender Ausdruck, rostbrauner Rennanzug und Schutzbrille am Hals."
+    },
+    {
+      "id": "D11",
+      "name": "Nolan „Vakuum“ Sterling",
+      "signature_vehicle": "V11",
+      "home_world": "P11",
+      "bonuses_percent": {
+        "acceleration": 10,
+        "top_speed": 20,
+        "handling": 20,
+        "offense": 15,
+        "weapon_strength": 15,
+        "defense": 10
+      },
+      "specialties": {
+        "handling": "Low-G, Sprünge & Stabilisierung",
+        "weapon_strength": "",
+        "defense": ""
+      },
+      "biography": "Ehemaliger Orbital-Pilot und Mond-Testfahrer auf Selene-V, wo geringe Schwerkraft und Vakuum jede Bewegung zur Physik-Prüfung machen. Ruhig, präzise und eiskalt behält er selbst in der Schwerelosigkeit die Kontrolle.",
+      "strengths": "Hervorragende Flug- und Lagekontrolle bei geringer Schwerkraft, präziser Plasma-Beschuss und clevere Magnetminen-Taktik.",
+      "weaknesses": "In dichter Atmosphäre mit starkem Luftwiderstand oder tiefem Schlamm wirkt sein leichter Aufbau weniger dominant.",
+      "visual_reference": "Ordentliches braunes Haar, Headset, weiß-goldener Raumanzug. Fremde Logos/Embleme bei späterem eigenem Asset nicht übernehmen."
+    },
+    {
+      "id": "D12",
+      "name": "Kira „Chromklinge“ Sato",
+      "signature_vehicle": "V12",
+      "home_world": "P12",
+      "bonuses_percent": {
+        "acceleration": 15,
+        "top_speed": 15,
+        "handling": 20,
+        "offense": 15,
+        "weapon_strength": 10,
+        "defense": 15
+      },
+      "specialties": {
+        "handling": "Asphalt, Nässe & enge Kurven",
+        "weapon_strength": "",
+        "defense": ""
+      },
+      "biography": "Untergrund-Rennfahrerin und Sicherheits-Hackerin aus den verregneten Megacity-Ruinen von Aethelgard. Zwischen Neonlichtern, nassem Asphalt und engen Straßenschluchten fährt sie gnadenlos auf Sieg und drängt Gegner kalt ab.",
+      "strengths": "Starkes Handling auf nassem Asphalt, aggressive Ramm- und Abdrängmanöver sowie schnelle Impuls-Laser in engen Passagen.",
+      "weaknesses": "Auf weichem, tiefem Untergrund wie Sand oder Moor verliert ihr tiefes Straßenfahrwerk an Bodenfreiheit.",
+      "visual_reference": "Asymmetrisches schwarzes Kurzhaar, Gesichtselemente, dunkler gepanzerter Anzug mit magentafarbenen Leuchtkonturen."
+    }
+  ]
+}

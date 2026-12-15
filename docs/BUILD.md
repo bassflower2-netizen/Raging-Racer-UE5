@@ -1,0 +1,4 @@
+# Build plan
+Provisional baseline Unreal Engine 5.7, Windows x64, Visual Studio 2022 C++ toolchain compatible with installed engine. Confirm exact engine version before relying on build. Install UE via Epic, not in this repository. Open RagingRacer.uproject, generate project files and build RagingRacerEditor Development Win64. Configure local engine path outside version control.
+
+GitHub-hosted CI initially checks project structure and reference JSON only. UE compilation/automation/package require provisioned engine and sufficient disk. Proposed dedicated runner on trusted machine: only explicitly dispatched trusted main commits, never pull_request or pull_request_target; no untrusted public PR checkout, least privilege and isolated workspace. Do not configure until owner sets up runner and reviews risks. Public standard runner minutes do not provision Unreal automatically.

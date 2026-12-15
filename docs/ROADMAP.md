@@ -1,0 +1,10 @@
+# UE5 migration roadmap
+- [x] Pin Godot reference and transfer design canon; create C++ project skeleton.
+- [ ] Verify Unreal installation/version, compile editor and run automation tests.
+- [ ] Port catalog, points, ledger, progression, saves, dealer and upgrades.
+- [ ] Implement arcade driving, input, camera, collisions, race director and opponents.
+- [ ] Port combat, pickups, world mechanics and vehicle profiles.
+- [ ] Integrate career menus, HUD, audio, Windows package.
+- [ ] Build original 3D assets, distinct tracks and effects; practical balance and hardware tests.
+- [ ] Network multiplayer, security and performance validation.
+No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
