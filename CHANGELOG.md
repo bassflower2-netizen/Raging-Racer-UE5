@@ -7,3 +7,6 @@ Recorded mandatory vehicle-specific forward weapon, rear weapon, active special 
 
 ## Developer Skill v0.1.2
 User confirmed X forward weapon, B rear weapon, Y special ability, A vehicle-specific active defense. All twelve vehicles require four active actions. Individual ability designs and gameplay implementation remain open.
+
+## 0.0.2
+- Previous source CI 49516466161 passed. Define 48 action identities and provisional special/defense effects, add lookup and source/UE automation regression. No effects implemented; UE compile unavailable.

@@ -10,3 +10,5 @@
 No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [ ] Define all twelve unique four-action loadouts; implement forward/rear/special/active-defense actions and test independent resources and inputs (docs/VEHICLE_ACTIONS.md).
+
+- [x] 0.0.2: C++ action identity catalog (48 IDs), provisional active effect design; source CI pending, Unreal tests unrun.

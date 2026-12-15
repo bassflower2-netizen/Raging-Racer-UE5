@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.2
+# GameBlamer UE5 Developer Skill v0.1.3
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -9,3 +9,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Public repo: never commit engine code, credentials or restricted assets; no untrusted workflows on self-hosted runner.
 
 - Mandatory per-vehicle action loadout: distinct forward weapon, rear-deployed weapon, and active special ability. Four mandatory active vehicle actions with user-approved mapping: Xbox X = forward weapon, B = rear weapon, Y = special ability, A = vehicle-specific active defense. Passive armor is separate; all four roles have independent availability and upgrade rules. Preserve canon, separate passive defense and active effects, support independent action resources and controller/keyboard parity. Read docs/VEHICLE_ACTIONS.md before combat, input, upgrades or AI changes.
+
+- Maintain a single C++ loadout identity catalog with four distinct actions per chassis; reject unknown vehicles/slots. Provisional active effects documented separately from executed gameplay. Verify 12 chassis and 48 unique IDs in source and UE automation tests.

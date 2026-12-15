@@ -7,3 +7,12 @@ for p in ("Source/RagingRacer.Target.cs", "Source/RagingRacerEditor.Target.cs", 
     assert (root / p).is_file(), p
 json.loads((root / "Reference/Godot/data/drivers.json").read_text())
 print("PASS: source structure and reference JSON (not Unreal compilation)")
+
+import re
+loadouts = (root / "Source/RagingRacer/Public/VehicleLoadouts.h").read_text()
+rows = re.findall(r'\{ TEXT\("(V\d\d)"\), \{ ([^\n]+) \} \}', loadouts)
+assert {v for v, _ in rows} == {f"V{i:02}" for i in range(1, 13)} and len(rows) == 12
+ids = [re.findall(r'TEXT\("([A-Za-z0-9]+)"\)', line) for _, line in rows]
+assert all(len(row) == 4 for row in ids)
+assert len({x for row in ids for x in row}) == 48
+print("PASS: 12 vehicles and 48 unique action IDs (source only)")

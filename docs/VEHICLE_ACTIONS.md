@@ -20,3 +20,21 @@ Four Xbox face buttons X/Y/B/A are reserved for vehicle actions. Confirmed by th
 | V12 Neon-Bastion | Pulse laser batteries | Oil/fire mines | TBD | TBD |
 
 The table is a concise reference to existing canon, not a balance specification. Define twelve distinct special abilities, twelve vehicle-specific active defenses and gameplay differences in overlapping weapon families before implementing final loadouts. User examples are not yet individual assignments.
+
+## Proposed individual active effects (0.0.2; design only)
+| Vehicle | Y Special | A Defense |
+|---|---|---|
+| V01 | DuneBoost: Short straight acceleration burst | HeatDiffuser: Temporary rear damage reduction |
+| V02 | IceAnchor: Temporary grip increase on slippery ground | ReactiveArmor: Absorb one incoming hit |
+| V03 | MudSurge: Temporarily resist bog slowdown | SplitterGuard: Reduce debris and collision damage |
+| V04 | ThermalOverdrive: Temporary engine acceleration increase | CeramicBarrier: Reduce heat and energy damage |
+| V05 | HydroJet: Short water propulsion burst | WaterCurtain: Briefly disrupt enemy target lock |
+| V06 | HoverLift: Controlled vertical lift | WingShield: Temporary lateral shield |
+| V07 | PurgeDrive: Clear movement impairment | SacrificialArmor: Temporary corrosion and projectile resistance |
+| V08 | GravityAnchor: Temporary high-gravity traction and stability | ReactiveTiles: Reduce incoming explosive game damage |
+| V09 | SporeCloak: Brief target-lock invisibility, not collision immunity | VineGuard: Temporary environmental obstacle resistance |
+| V10 | SuspensionJump: Short grounded jump | RollCageBrace: Reduce landing and side collision damage |
+| V11 | RCSReturn: Controlled downward return impulse while airborne | MeteorShield: Brief frontal projectile shield |
+| V12 | UrbanDash: Brief steering-assisted acceleration | RamPlates: Temporary side impact resistance |
+
+These are provisional original game-design decisions, not approved final balance. Effects require implementation and tests. The 48 unique action IDs are now defined in the C++ catalog; no weapon or ability can yet be fired in UE.
