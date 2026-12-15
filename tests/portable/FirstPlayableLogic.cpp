@@ -519,7 +519,7 @@ void CheckClosedLoop()
 
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
-void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false)
+void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173)
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
@@ -590,7 +590,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     }
     if(Full)
     {
-        const auto Slots=MakeDefinedPickupLayout(D,173);
+        const auto Slots=MakeDefinedPickupLayout(D,Seed);
         CHECK(Slots.Num()==12);
         for(const auto& Slot:Slots)Items.Add({FGuid::NewGuid(),Slot.Position,Slot.Kind});
     }
@@ -1030,7 +1030,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         CHECK(TotalCredits==Kills*20+Values*15);
         if(Full)
         {
-            std::cout << "Full pickups repair=" << Repairs << " recharge=" << Recharges << " value=" << Values
+            std::cout << "Full seed=" << Seed << " pickups repair=" << Repairs << " recharge=" << Recharges << " value=" << Values
                 << " front refill=" << RefilledFront << " rear refill=" << RefilledRear
                 << " boost=" << Boosts << " boost ticks=" << BoostTicks << " pickup aim ticks=" << PickupAimTicks << std::endl;
             CHECK(Boosts>0&&BoostTicks>0&&PickupAimTicks>0);
@@ -1043,7 +1043,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
 
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
