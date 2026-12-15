@@ -43,14 +43,50 @@ ARacerPawn::ARacerPawn()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (Cube.Succeeded()) Body->SetStaticMesh(Cube.Object);
     Body->SetRelativeScale3D(FVector(2.0,1.0,0.65));
+    // Primitive visual shell only; the original collision sphere is unchanged.
+    // All parts inherit visibility from Body when destroyed or cloaked.
+    const auto AddVisual=[&](FName Name,const FVector& Location,const FVector& Scale)
+    {
+        auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(Name);
+        Part->SetupAttachment(Body);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        if(Cube.Succeeded())Part->SetStaticMesh(Cube.Object);
+        Part->SetRelativeLocation(Location);
+        Part->SetRelativeScale3D(Scale);
+    };
+    AddVisual(TEXT("Cabin"),FVector(-12,0,65),FVector(.42,.72,.40));
+    AddVisual(TEXT("Nose"),FVector(38,0,36),FVector(.24,.56,.25));
+    AddVisual(TEXT("RearWing"),FVector(-43,0,63),FVector(.12,1.18,.15));
+    AddVisual(TEXT("WheelFL"),FVector(30,-51,-9),FVector(.23,.22,.62));
+    AddVisual(TEXT("WheelFR"),FVector(30,51,-9),FVector(.23,.22,.62));
+    AddVisual(TEXT("WheelRL"),FVector(-30,-51,-9),FVector(.23,.22,.62));
+    AddVisual(TEXT("WheelRR"),FVector(-30,51,-9),FVector(.23,.22,.62));
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
     Camera->SetupAttachment(Hull);
     Camera->SetAbsolute(false,true,false);
     Camera->SetRelativeLocation(FVector(0,0,1400));
     Camera->SetRelativeRotation(FRotator(-90,0,0));
     Camera->bUsePawnControlRotation = false;
+    Camera->SetFieldOfView(90.0f);
     Actions = CreateDefaultSubobject<UVehicleActionComponent>(TEXT("Actions"));
     Combat = CreateDefaultSubobject<UVehicleCombatComponent>(TEXT("Combat"));
+}
+
+bool ARacerPawn::IsRaceBodyVisible() const
+{
+    return Body && Body->IsVisible();
+}
+
+void ARacerPawn::TogglePrototypeCamera()
+{
+    if(!Camera || !IsPlayerControlled())return;
+    bHeadingCamera=!bHeadingCamera;
+    Camera->SetAbsolute(false,!bHeadingCamera,false);
+    Camera->SetRelativeLocation(FVector(0,0,bHeadingCamera?1800:1400));
+    // World-aligned overhead remains the original default. In the alternate
+    // mode the view rotates with the chassis, while remaining overhead.
+    Camera->SetRelativeRotation(FRotator(-90,0,0));
 }
 
 void ARacerPawn::ResetDrive()
@@ -191,7 +227,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     Actions->OnActionActivated.AddUObject(this,&ARacerPawn::HandleAction);
     Combat->OnDestroyed.AddUObject(this,&ARacerPawn::HandleDestroyed);
     Combat->OnRespawnDue.AddUObject(this,&ARacerPawn::HandleRespawn);
-    Body->SetVisibility(true);
+    Body->SetVisibility(true,true);
     Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     ResetDrive();
     return true;
@@ -208,7 +244,7 @@ void ARacerPawn::EndCombat()
     bDefinedIce=false;
     bDefinedMud=false;
     Combat->EndRace();
-    Body->SetVisibility(true);
+    Body->SetVisibility(true,true);
     Freeze.Clear();
     OilSlip.Clear();
     EMP.Clear();
@@ -230,7 +266,7 @@ void ARacerPawn::AdvanceCombat(double Seconds)
 {
     if (bDriveEligible) { Freeze.Advance(Seconds); OilSlip.Advance(Seconds); EMP.Advance(Seconds); GravityImpairment.Advance(Seconds); Spores.Advance(Seconds); Adhesion.Advance(Seconds); CollisionCooldown = FMath::Max(0.0,CollisionCooldown-Seconds); }
     Combat->AdvanceRaceTime(Seconds);
-    if (bDriveEligible) Body->SetVisibility(!IsCloaked() || IsPlayerControlled());
+    if (bDriveEligible) Body->SetVisibility(!IsCloaked() || IsPlayerControlled(),true);
     if (bDriveEligible && GaleBurst.Advance(Seconds)) SpawnGaleFollowup();
 }
 
@@ -265,7 +301,7 @@ void ARacerPawn::HandleDestroyed(uint64 LifeId)
     CollisionCooldown = 0;
     bDriveEligible = false;
     ResetDrive();
-    Body->SetVisibility(false);
+    Body->SetVisibility(false,true);
     Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
@@ -275,7 +311,7 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
     if (ActiveVehicleId==TEXT("V10") || ActiveVehicleId==TEXT("V11"))
         Jump.RestoreAtHeight(GetActorLocation().Z-RagingRacer::GaleDeckZ);
     ResetDrive();
-    Body->SetVisibility(true);
+    Body->SetVisibility(true,true);
     // Keep exact respawn position. Ignore pawn blocking only while overlapping;
     // world collision remains enabled and combat vulnerability is unchanged.
     bPawnCollisionDeferred = true;
@@ -308,7 +344,7 @@ bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
     if (ActiveVehicleId==TEXT("V11") && Slot==EActionSlot::Special) bRCSReturn=true;
     if (ActiveVehicleId==TEXT("V10") && Slot==EActionSlot::Special) Jump.Start();
     if (ActiveVehicleId==TEXT("V09") && Slot==EActionSlot::Special)
-        Body->SetVisibility(IsPlayerControlled());
+        Body->SetVisibility(IsPlayerControlled(),true);
     if (ActiveVehicleId==TEXT("V07") && Slot==EActionSlot::Special)
     {
         Freeze.Clear(); OilSlip.Clear(); Acid.Clear(); AcidSource.Reset(); GravityImpairment.Clear(); Spores.Clear(); Adhesion.Clear();
