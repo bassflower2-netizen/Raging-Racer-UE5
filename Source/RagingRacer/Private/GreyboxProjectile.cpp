@@ -1,4 +1,5 @@
 #include "GreyboxProjectile.h"
+#include "PrototypeCombatGeometry.h"
 #include "RacerPawn.h"
 #include "MireCombatRules.h"
 #include "MagmaCombatRules.h"
@@ -50,14 +51,14 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
     const bool bEnergy=bPlasma||bRotary||bVacuum||bAcid;
     Marker->SetRelativeScale3D(bEnergy?FVector(Radius):FVector(Radius*2.8,Radius*.8,Radius*.8));
     Age = 0;
-    Damage = (bVacuum ? RagingRacer::VacuumPlasmaDamage : bRapid ? RagingRacer::RapidRocketDamage : bHeavy ? RagingRacer::TitanRocketDamage : bAcid ? RagingRacer::AcidImpactDamage : bRotary ? RagingRacer::GalePlasmaDamage : bRearNail ? RagingRacer::GaleNailDamage : bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : 35.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = (bVacuum ? RagingRacer::VacuumPlasmaDamage : bRapid ? RagingRacer::RapidRocketDamage : bHeavy ? RagingRacer::TitanRocketDamage : bAcid ? RagingRacer::AcidImpactDamage : bRotary ? RagingRacer::GalePlasmaDamage : bRearNail ? RagingRacer::GaleNailDamage : bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : MicroProjectileDamage) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxProjectile::Step(double Seconds)
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !GetWorld() || !FMath::IsFinite(Seconds) || Seconds <= 0 || Seconds > 0.05) return;
-    const double Lifetime=bPlasmaShot ? FMirePlasmaProfile::Lifetime : 2.0;
+    const double Lifetime=bPlasmaShot ? FMirePlasmaProfile::Lifetime : DefaultProjectileLifetime;
     Seconds=FMath::Min(Seconds,Lifetime-Age);
     if (Seconds<=0) { Destroy(); return; }
     Age += Seconds;
@@ -65,13 +66,10 @@ void AGreyboxProjectile::Step(double Seconds)
     if (auto* Target = TargetRacer.Get(); IsValid(Target) && Target->CanBeGuidedTarget())
     {
         const FVector Delta = Target->GetActorLocation()-Start;
-        const double DesiredYaw = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y,Delta.X));
-        const double Yaw = GetActorRotation().Yaw;
-        const double Error = FMath::FindDeltaAngleDegrees(Yaw,DesiredYaw);
-        SetActorRotation(FRotator(0,Yaw+FMath::Clamp(Error,-180.0*Seconds,180.0*Seconds),0));
+        SetActorRotation(FRotator(0,GuidedProjectileYaw(GetActorRotation().Yaw,Delta,Seconds),0));
     }
     else TargetRacer.Reset();
-    const FVector End = Start+GetActorForwardVector()*(bVacuumShot ? VacuumPlasmaSpeed : bRapidShot ? RapidRocketSpeed : bHeavyShot ? TitanRocketSpeed : bAcidShot ? 3200.0 : bRotaryShot ? GalePlasmaSpeed : bNailShot ? GaleNailSpeed : bPlasmaShot ? FMirePlasmaProfile::Speed : 4000.0)*Seconds;
+    const FVector End = Start+GetActorForwardVector()*(bVacuumShot ? VacuumPlasmaSpeed : bRapidShot ? RapidRocketSpeed : bHeavyShot ? TitanRocketSpeed : bAcidShot ? 3200.0 : bRotaryShot ? GalePlasmaSpeed : bNailShot ? GaleNailSpeed : bPlasmaShot ? FMirePlasmaProfile::Speed : MicroProjectileSpeed)*Seconds;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(GreyboxProjectile),false,this);
     if (auto* Source = SourceRacer.Get()) Query.AddIgnoredActor(Source);
     FCollisionObjectQueryParams Objects;
@@ -79,14 +77,13 @@ void AGreyboxProjectile::Step(double Seconds)
     Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
     Objects.AddObjectTypesToQuery(ECC_Pawn);
     FHitResult Hit;
-    if (GetWorld()->SweepSingleByObjectType(Hit,Start,End,FQuat::Identity,Objects,FCollisionShape::MakeSphere(bHeavyShot ? 30.0 : bRotaryShot ? GalePlasmaRadius : bNailShot ? 10.0 : bPlasmaShot ? FMirePlasmaProfile::Radius : 18.0),Query))
+    if (GetWorld()->SweepSingleByObjectType(Hit,Start,End,FQuat::Identity,Objects,FCollisionShape::MakeSphere(bHeavyShot ? 30.0 : bRotaryShot ? GalePlasmaRadius : bNailShot ? 10.0 : bPlasmaShot ? FMirePlasmaProfile::Radius : MicroProjectileRadius),Query))
     {
         auto* Target = Cast<ARacerPawn>(Hit.GetActor());
         if (IsValid(Target) && Target->IsDriveEligible())
         {
             const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
-            const auto Direction = Alignment > 0.5 ? EHitDirection::Front :
-                Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
+            const auto Direction = ClassifyImpact(Alignment);
             Target->ReceiveRaceDamage({Damage,bHeavyShot ? EDamageKind::Blast : bAcidShot ? EDamageKind::Corrosion : (bPlasmaShot || bRotaryShot || bVacuumShot) ? EDamageKind::Energy : EDamageKind::Projectile,Direction},SourceRacer.Get());
             if (bAcidShot && Target->IsDriveEligible()) Target->ApplyAcid(AcidDuration,AcidRate,SourceRacer.Get());
         }
