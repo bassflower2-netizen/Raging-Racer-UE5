@@ -26,13 +26,13 @@ function Test-EngineRoot([string]$Path) {
             if (-not (Test-Path -LiteralPath (Join-Path $Path $Relative) -PathType Leaf)) { return $false }
         }
         $V = Get-Content -LiteralPath (Join-Path $Path 'Engine\Build\Build.version') -Raw | ConvertFrom-Json
-        return ($V.MajorVersion -eq 5 -and $V.MinorVersion -eq 7)
+        return ($V.MajorVersion -eq 5 -and $V.MinorVersion -eq 9)
     } catch { return $false }
 }
 
 function Find-EngineRoot {
-    $Candidates = @($env:UE_ENGINE_ROOT, $env:UE_57_ROOT)
-    if ($env:ProgramFiles) { $Candidates += (Join-Path $env:ProgramFiles 'Epic Games\UE_5.7') }
+    $Candidates = @($env:UE_ENGINE_ROOT, $env:UE_59_ROOT)
+    if ($env:ProgramFiles) { $Candidates += (Join-Path $env:ProgramFiles 'Epic Games\UE_5.9') }
     if ($env:ProgramData) {
         $Manifest = Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
         if (Test-Path -LiteralPath $Manifest -PathType Leaf) {
@@ -42,8 +42,8 @@ function Find-EngineRoot {
             } catch { Write-Warning 'Epic installation manifest could not be read.' }
         }
     }
-    foreach ($Key in @('HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.7',
-        'HKLM:\SOFTWARE\WOW6432Node\EpicGames\Unreal Engine\5.7')) {
+    foreach ($Key in @('HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9',
+        'HKLM:\SOFTWARE\WOW6432Node\EpicGames\Unreal Engine\5.9')) {
         $Entry = Get-ItemProperty -LiteralPath $Key -ErrorAction SilentlyContinue
         if ($Entry) { $Candidates += $Entry.InstalledDirectory }
     }
@@ -59,7 +59,7 @@ function Find-EngineRoot {
         $Valid | ForEach-Object { Write-Host "  $_" }
         throw 'Multiple matching Unreal Engine installations.'
     }
-    throw 'UE 5.7 not found. Install via Epic or provide -EngineRoot with the full installation path.'
+    throw 'UE 5.9 not found. Install via Epic or provide -EngineRoot with the full installation path.'
 }
 
 Start-Transcript -LiteralPath $Log | Out-Null
@@ -92,7 +92,7 @@ try {
         }
     }
     if ($EngineRoot) {
-        if (-not (Test-EngineRoot $EngineRoot)) { throw "Invalid or incomplete UE 5.7 installation: $EngineRoot" }
+        if (-not (Test-EngineRoot $EngineRoot)) { throw "Invalid or incomplete UE 5.9 installation: $EngineRoot" }
         $EngineRoot = (Resolve-Path -LiteralPath $EngineRoot).Path
     } else { $EngineRoot = Find-EngineRoot }
     $V = Get-Content -LiteralPath (Join-Path $EngineRoot 'Engine\Build\Build.version') -Raw | ConvertFrom-Json
