@@ -6,12 +6,14 @@ Requires Windows x64, UE 5.7 and the C++ toolchain. Creates or validates
 its own local start map using the Unreal Editor; no manual level setup.
 Build is mandatory; -RunTests also executes the existing headless regression suite.
 No career save is opened. Every launch gets a separate log under Saved/DemoRuns.
+-PrepareOnly builds and generates the map without opening a game window.
 .EXAMPLE
 powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
 #>
 param(
     [Parameter(Mandatory=$true)][string]$EngineRoot,
-    [switch]$RunTests
+    [switch]$RunTests,
+    [switch]$PrepareOnly
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or
@@ -35,11 +37,7 @@ $Version = Get-Content -LiteralPath $VersionFile -Raw | ConvertFrom-Json
 if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 7) {
     throw "Expected UE 5.7; found $($Version.MajorVersion).$($Version.MinorVersion)"
 }
-if ($RunTests) {
-    & (Join-Path $PSScriptRoot 'Test-Editor.ps1') -EngineRoot $EngineRoot
-} else {
-    & (Join-Path $PSScriptRoot 'Build-Editor.ps1') -EngineRoot $EngineRoot
-}
+& (Join-Path $PSScriptRoot 'Build-Editor.ps1') -EngineRoot $EngineRoot
 $Run = Join-Path $Root ('Saved\DemoRuns\' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $Run -Force | Out-Null
 $MapLog = Join-Path $Run 'PrepareMap.log'
@@ -58,6 +56,13 @@ if ($Prepare.ExitCode -ne 0 -or
 }
 if (-not (Select-String -LiteralPath $MapLog -Pattern 'LogPython: RAGING_RACER_FIRST_PLAYABLE_MAP_READY' -SimpleMatch -Quiet)) {
     throw "Map bootstrap did not report success. Inspect: $MapLog"
+}
+if ($RunTests) {
+    & (Join-Path $PSScriptRoot 'Test-Editor.ps1') -EngineRoot $EngineRoot -SkipBuild
+}
+if ($PrepareOnly) {
+    Write-Host "Editor build and map preparation completed. Log: $MapLog"
+    return
 }
 $Log = Join-Path $Run 'FirstPlayable.log'
 $MapUrl = '/Game/Maps/FirstPlayableGenerated?DefinedWorld=P01?game=/Script/RagingRacer.GreyboxRaceMode'
