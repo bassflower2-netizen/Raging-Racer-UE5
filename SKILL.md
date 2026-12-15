@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.108
+# GameBlamer UE5 Developer Skill v0.1.109
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -221,3 +221,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career schema 4 adds one validated driver byte, reads schemas 1–3 with D01 default. Driver changes commit atomically before UI publication; race session freezes driver. Journal remains schema 3. Initial pre-race selection pending; UE unverified.
 
 - Career entry opens driver preview with canonical name, six attributes and qualitative strengths/weaknesses. Left/right and deliberate A/Enter confirmation save selection before race initialization. Existing world/chassis gates unchanged; development mode unaffected. No portraits or engine execution yet.
+
+- Rival tactics use separate provisional decision preferences (pace, braking margin, low-health attack threshold, rear range and reserve), not changes to 72 canonical attributes. Shared action validation remains mandatory. No pickup targeting or active overtaking yet; UE unverified.

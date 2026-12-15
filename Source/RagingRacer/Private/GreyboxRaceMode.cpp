@@ -164,7 +164,7 @@ bool AGreyboxRaceMode::StartFixture()
         RivalIds.Add(FGuid::NewGuid());
         Grid.Add(RivalIds.Last());
         RivalBrains.AddDefaulted();
-        RivalBrains.Last().Initialize(Lane,0.62+0.07*I,Course);
+        RivalBrains.Last().Initialize(Lane,0.62+0.07*I,Course,ResolveDriverTactics(Rival->GetDriverId()));
     }
     if (!Director.Begin(Grid, Id, Candidate.Num(), 3, 3.0))
     {

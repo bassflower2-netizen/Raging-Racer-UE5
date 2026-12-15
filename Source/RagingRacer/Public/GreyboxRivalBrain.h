@@ -2,6 +2,7 @@
 #include "ArcadeDriveState.h"
 #include "GreyboxCourse.h"
 #include "WorldDriveTuning.h"
+#include "DriverTactics.h"
 
 namespace RagingRacer
 {
@@ -12,13 +13,15 @@ namespace RagingRacer
         FGreyboxCourse Course;
         double Lane = 0;
         double Cruise = 0.7;
+        FDriverTactics Tactics;
         double StuckSeconds = 0;
         double RecoverySeconds = 0;
         double RecoverySteer = 0;
     public:
-        void Initialize(double LaneOffset, double Throttle, const FGreyboxCourse& InCourse = {})
+        void Initialize(double LaneOffset, double Throttle, const FGreyboxCourse& InCourse = {}, const FDriverTactics& InTactics = {})
         {
             Course = InCourse;
+            Tactics=InTactics;
             NextCorner = 0;
             StuckSeconds = RecoverySeconds = RecoverySteer = 0;
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
@@ -73,9 +76,9 @@ namespace RagingRacer
             const double Distance = Delta.Size();
             const double GripFactor = FMath::Clamp(Tuning.Grip/6.0,0.2,1.5);
             const double CornerSpeed = 450.0*FMath::Sqrt(GripFactor);
-            const double CruiseSpeed = FMath::Min(2200.0*Cruise,Tuning.MaxSpeed*0.85);
+            const double CruiseSpeed = FMath::Min(2200.0*Cruise*Tactics.Pace,Tuning.MaxSpeed*0.85);
             const double BrakeDistance = FMath::Max(0.0,Distance-350.0);
-            const double ApproachSpeed = FMath::Sqrt(FMath::Square(CornerSpeed)+2.0*Tuning.Brake*0.65*BrakeDistance);
+            const double ApproachSpeed = FMath::Sqrt(FMath::Square(CornerSpeed)+2.0*Tuning.Brake*0.65*BrakeDistance/Tactics.BrakeMargin);
             const double HeadingSpeed = FMath::Lerp(CruiseSpeed,CornerSpeed,
                 FMath::Clamp(FMath::Abs(Error)/65.0,0.0,1.0));
             const double DesiredSpeed = FMath::Min(HeadingSpeed,ApproachSpeed);
@@ -86,7 +89,7 @@ namespace RagingRacer
             Input.Throttle = FMath::Abs(Error)>50 ? 0.20 : DesiredSpeed/Tuning.MaxSpeed;
             Input.Brake = Speed > DesiredSpeed+150 ? 0.8 : 0;
             // Prefer a clearer forward diagonal; brake if neither side offers space.
-            const double StoppingDistance = FMath::Square(FMath::Max(0.0,Speed))/(2.0*Tuning.Brake*0.65);
+            const double StoppingDistance = FMath::Square(FMath::Max(0.0,Speed))/(2.0*Tuning.Brake*0.65)*Tactics.BrakeMargin;
             const double LookAhead = FMath::Clamp(FMath::Max(Speed*0.65,StoppingDistance)+250.0,250.0,3000.0);
             if (ForwardClearance < LookAhead)
             {

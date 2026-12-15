@@ -1,4 +1,5 @@
 #include "RacerPawn.h"
+#include "DriverTactics.h"
 #include "CollisionDamageRules.h"
 #include "VolcanicHeatRules.h"
 #include "MagmaCombatRules.h"
@@ -595,6 +596,8 @@ void ARacerPawn::UpdatePrototypeAICombat()
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12"))) return;
     FVector Endpoint;
+    const auto Tactics=ResolveDriverTactics(ActiveDriverId);
+    const double HealthFraction=GetMaxRaceHealth()>0?GetRaceHealth()/GetMaxRaceHealth():0;
     // Use identical resource and effect validation as player actions.
     if (ActiveVehicleId==TEXT("V06") && Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
     {
@@ -617,12 +620,15 @@ void ARacerPawn::UpdatePrototypeAICombat()
     {
         if (ActiveVehicleId==TEXT("V09")) RequestSelfAction(EActionSlot::Special);
         if (ActiveVehicleId!=TEXT("V06") && ActiveVehicleId!=TEXT("V09") && Actions->GetState().CanActivate(EActionSlot::Defense)) RequestSelfAction(EActionSlot::Defense);
-        if (Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
+        const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
+        const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
+        const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
+        if (ShouldDeployRear(Tactics,Distance,GetActionCharges(EActionSlot::Rear),Closing) && Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
     }
     if (auto* Threat=FindPrototypeTarget(false,Endpoint); IsValid(Threat) && !Threat->IsCloaked())
     {
         if (ActiveVehicleId==TEXT("V11")) RequestSelfAction(EActionSlot::Defense);
-        if (Actions->GetState().CanActivate(EActionSlot::Forward)) RequestForwardWeapon();
+        if (ShouldAttackForward(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward)) && Actions->GetState().CanActivate(EActionSlot::Forward)) RequestForwardWeapon();
     }
 }
 

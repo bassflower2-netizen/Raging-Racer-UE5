@@ -380,3 +380,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.107
 - Source CI 0.0.106 passed (49588720516). Pre-race driver selection, canonical descriptions and attributes, input edge gating and atomic confirmation before race launch. Added selection regression. UE execution pending.
+
+## 0.0.108
+- Source CI 0.0.107 passed (49589331984). Added twelve driver-specific AI decision profiles, pace/braking integration, health-aware forward attacks and closing-pursuer rear reserve logic. Authored tactics regressions; UE execution pending.

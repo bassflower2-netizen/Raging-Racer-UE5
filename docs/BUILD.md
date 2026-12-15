@@ -60,3 +60,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.106: schema 4 adds driver slot; schemas 1–3 load with D01 and migrate on next successful write. Older builds cannot read schema 4. Journal stays schema 3. Garage driver choice is saved atomically, no fee. Initial selection screen pending; UE tests unrun.
 
 0.0.107: career entry now previews the saved driver (or D01 for new/legacy profile). Left/right or D-pad cycles, A/Enter confirms and saves before first race; release held input first. Restart within session retains confirmed driver. Default development fixture unchanged. Portraits and actual visual/input verification pending.
+
+0.0.108: AI driver tactics are provisional decision thresholds only; canonical driver percentages unchanged. Verify straight pace, corner braking, rear reserve behavior and low-health attacks in UE. Active overtaking and pickup targeting pending.
