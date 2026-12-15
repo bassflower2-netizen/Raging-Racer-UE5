@@ -9,7 +9,8 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Starter world"), Career.IsUnlocked(TEXT("P01")));
     TestFalse(TEXT("Second locked"), Career.IsUnlocked(TEXT("P02")));
     TestFalse(TEXT("Third locked"), Career.IsUnlocked(TEXT("P03")));
-    TestFalse(TEXT("Unknown locked"), Career.IsUnlocked(TEXT("P04")));
+    TestFalse(TEXT("Fourth locked"), Career.IsUnlocked(TEXT("P04")));
+    TestFalse(TEXT("Unknown locked"), Career.IsUnlocked(TEXT("P05")));
     TestFalse(TEXT("Locked world settlement"), Career.Settle(FGuid::NewGuid(), TEXT("P02"), {20,10}));
     TestFalse(TEXT("Invalid points"), Career.Settle(FGuid::NewGuid(), TEXT("P01"), {20,7}));
     TestFalse(TEXT("Negative credits"), Career.Settle(FGuid::NewGuid(), TEXT("P01"), {-1,10}));
@@ -31,6 +32,12 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("No points for fourth"), Career.Settle(FGuid::NewGuid(), TEXT("P03"), {15,0}));
     TestEqual(TEXT("Third world points"), Career.GetPoints(TEXT("P03")), int64(0));
     TestEqual(TEXT("Value credits retained"), Career.GetCredits(), int64(115));
+    for (int32 I=0; I<5; ++I) Career.Settle(FGuid::NewGuid(),TEXT("P03"),{20,9});
+    TestFalse(TEXT("P04 requires 50"),Career.IsUnlocked(TEXT("P04")));
+    Career.Settle(FGuid::NewGuid(),TEXT("P03"),{0,8});
+    TestTrue(TEXT("P04 qualified"),Career.IsUnlocked(TEXT("P04")));
+    TestEqual(TEXT("P04 dealer offer"),Career.GetOfferPrice(TEXT("P04"),TEXT("V04")),int64(200));
+    TestFalse(TEXT("P05 still unavailable"),Career.IsUnlocked(TEXT("P05")));
     return true;
 }
 #endif

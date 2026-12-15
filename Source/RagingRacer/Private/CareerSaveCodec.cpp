@@ -12,9 +12,10 @@ namespace RagingRacer
         {
             uint32 Header = Magic;
             Ar << Header << S.SchemaVersion;
-            if (Ar.IsError() || Header != Magic || S.SchemaVersion != 1) return false;
+            if (Ar.IsError() || Header != Magic || (S.SchemaVersion != 1 && S.SchemaVersion != CareerSchemaVersion)) return false;
             Ar << S.ProfileId << S.Credits;
-            for (auto& P : S.Points) Ar << P;
+            const int32 Slots = S.SchemaVersion == 1 ? LegacyCareerWorldCount : CareerWorldCount;
+            for (int32 I=0; I<Slots; ++I) Ar << S.Points[I];
             int32 Count = S.SettledRaces.Num();
             Ar << Count;
             if (Ar.IsError() || Count < 0 || Count > FCareerSaveCodec::MaxRaces) return false;
@@ -33,7 +34,7 @@ namespace RagingRacer
                 }
             }
             // Fixed canonical test-car slots avoid untrusted variable-length strings.
-            for (int32 I=1; I<=3; ++I)
+            for (int32 I=1; I<=Slots; ++I)
             {
                 const FString Id = FString::Printf(TEXT("V%02d"), I);
                 uint8 Owned = S.OwnedVehicles.Contains(Id) ? 1 : 0;

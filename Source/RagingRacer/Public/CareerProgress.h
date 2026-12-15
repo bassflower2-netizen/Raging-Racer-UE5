@@ -4,13 +4,13 @@
 
 namespace RagingRacer
 {
-    // Provisional three-world test progression, inherited from Godot 0.0.71.
-    // No implied final order for the remaining nine planets.
+    // Provisional four-world test progression, inherited from Godot 0.0.71.
+    // No implied final order for the remaining eight planets.
     class FCareerProgress
     {
         FGuid ProfileId = FGuid::NewGuid();
         int64 Credits = 0;
-        int64 Points[3] = {};
+        int64 Points[CareerWorldCount] = {};
         TSet<FGuid> SettledRaces;
         TSet<FString> OwnedVehicles = { TEXT("V01") };
         TMap<FString, FVehicleUpgrades> InstalledUpgrades;
@@ -19,6 +19,7 @@ namespace RagingRacer
             if (World == TEXT("P01")) return 0;
             if (World == TEXT("P02")) return 1;
             if (World == TEXT("P03")) return 2;
+            if (World == TEXT("P04")) return 3;
             return INDEX_NONE;
         }
     public:
@@ -45,6 +46,7 @@ namespace RagingRacer
             if (!IsUnlocked(World) || OwnsVehicle(Vehicle)) return 0;
             if (World == TEXT("P02") && Vehicle == TEXT("V02")) return 100;
             if (World == TEXT("P03") && Vehicle == TEXT("V03")) return 150;
+            if (World == TEXT("P04") && Vehicle == TEXT("V04")) return 200;
             return 0;
         }
         bool PurchaseVehicle(const FString& World, const FString& Vehicle)
@@ -84,7 +86,7 @@ namespace RagingRacer
             FCareerSnapshot S;
             S.ProfileId = ProfileId;
             S.Credits = Credits;
-            for (int32 I=0; I<3; ++I) S.Points[I] = Points[I];
+            for (int32 I=0; I<CareerWorldCount; ++I) S.Points[I] = Points[I];
             S.SettledRaces = SettledRaces;
             S.OwnedVehicles = OwnedVehicles;
             S.InstalledUpgrades = InstalledUpgrades;
@@ -92,9 +94,10 @@ namespace RagingRacer
         }
         bool ImportSnapshot(const FCareerSnapshot& S)
         {
-            if (S.SchemaVersion != 1 || !S.ProfileId.IsValid() || S.Credits < 0 ||
+            if ((S.SchemaVersion != 1 && S.SchemaVersion != CareerSchemaVersion) || !S.ProfileId.IsValid() || S.Credits < 0 ||
                 !S.OwnedVehicles.Contains(TEXT("V01"))) return false;
-            for (int32 I=0; I<3; ++I)
+            if (S.SchemaVersion == 1 && (S.Points[3] != 0 || S.OwnedVehicles.Contains(TEXT("V04")))) return false;
+            for (int32 I=0; I<CareerWorldCount; ++I)
             {
                 if (S.Points[I] < 0) return false;
                 if (I > 0 && S.Points[I] > 0 && S.Points[I-1] < QualificationThreshold) return false;
@@ -105,6 +108,7 @@ namespace RagingRacer
                 if (Id == TEXT("V01")) continue;
                 if (Id == TEXT("V02") && S.Points[0] >= QualificationThreshold) continue;
                 if (Id == TEXT("V03") && S.Points[0] >= QualificationThreshold && S.Points[1] >= QualificationThreshold) continue;
+                if (Id == TEXT("V04") && S.Points[0] >= QualificationThreshold && S.Points[1] >= QualificationThreshold && S.Points[2] >= QualificationThreshold) continue;
                 return false;
             }
             for (const auto& Entry : S.InstalledUpgrades)
@@ -114,7 +118,7 @@ namespace RagingRacer
             }
             ProfileId = S.ProfileId;
             Credits = S.Credits;
-            for (int32 I=0; I<3; ++I) Points[I] = S.Points[I];
+            for (int32 I=0; I<CareerWorldCount; ++I) Points[I] = S.Points[I];
             SettledRaces = S.SettledRaces;
             OwnedVehicles = S.OwnedVehicles;
             InstalledUpgrades = S.InstalledUpgrades;

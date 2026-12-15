@@ -1,4 +1,5 @@
 #include "PendingRaceCodec.h"
+#include "Misc/Crc.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPendingRaceCodecTest, "RagingRacer.Career.PendingCodec", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -31,6 +32,22 @@ bool FPendingRaceCodecTest::RunTest(const FString& Parameters)
     Bad.Pop();
     TestFalse(TEXT("Truncated rejected"), FPendingRaceCodec::Decode(Bad, Loaded));
     TestTrue(TEXT("Failed decode preserves record"), Loaded.Race == R.Race);
+    // Historical v1 journal has identical width; schema byte differs.
+    auto Legacy=Bytes;
+    Legacy[4]=1;
+    const uint32 CRC=FCrc::MemCrc32(Legacy.GetData(),Legacy.Num()-4);
+    for (int32 I=0; I<4; ++I) Legacy[Legacy.Num()-4+I]=uint8(CRC>>(8*I));
+    TestTrue(TEXT("Legacy journal decode"),FPendingRaceCodec::Decode(Legacy,Loaded));
+    TestTrue(TEXT("Legacy replay idempotent"),Loaded.Apply(C));
+    for (const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03")})
+        for (int32 I=0; I<5; ++I) C.Settle(FGuid::NewGuid(),World,{20,10});
+    TestTrue(TEXT("V04 purchased"),C.PurchaseVehicle(TEXT("P04"),TEXT("V04")));
+    R.Race=FGuid::NewGuid(); R.World=TEXT("P04"); R.Vehicle=TEXT("V04");
+    TestTrue(TEXT("New journal encode"),FPendingRaceCodec::Encode(R,Bytes));
+    TestTrue(TEXT("New journal decode"),FPendingRaceCodec::Decode(Bytes,Loaded));
+    TestTrue(TEXT("New journal apply"),Loaded.Apply(C));
+    TestTrue(TEXT("New journal replay"),Loaded.Apply(C));
+    TestEqual(TEXT("P04 points once"),C.GetPoints(TEXT("P04")),int64(9));
     return true;
 }
 #endif

@@ -13,9 +13,9 @@ namespace RagingRacer
         bool Transfer(FArchive& Ar, FPendingRaceRecord& R)
         {
             uint32 Header = Magic;
-            uint32 Schema = 1;
+            uint32 Schema = 2;
             Ar << Header << Schema;
-            if (Ar.IsError() || Header != Magic || Schema != 1) return false;
+            if (Ar.IsError() || Header != Magic || (Schema != 1 && Schema != 2)) return false;
             Ar << R.Race << R.Profile << R.Rank << R.Credits;
             uint8 World = 0, Vehicle = 0;
             uint16 Reserved = 0;
@@ -25,7 +25,8 @@ namespace RagingRacer
                 Vehicle = static_cast<uint8>(FCString::Atoi(*R.Vehicle.Mid(1)));
             }
             Ar << World << Vehicle << Reserved;
-            if (Ar.IsError() || World < 1 || World > 3 || Vehicle < 1 || Vehicle > 3 || Reserved != 0) return false;
+            const uint8 MaxSlot = Schema == 1 ? LegacyCareerWorldCount : CareerWorldCount;
+            if (Ar.IsError() || World < 1 || World > MaxSlot || Vehicle < 1 || Vehicle > MaxSlot || Reserved != 0) return false;
             if (Ar.IsLoading())
             {
                 R.World = FString::Printf(TEXT("P%02d"), int32(World));

@@ -257,3 +257,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.66
 - Source CI 0.0.65 passed (49561535720). Integrated Bog-Prime career travel, Mire-Crusher transactional dealer and selection, three-chassis rivals on P03, V03 HUD labels and eligibility cycling. Regression expanded. Selection session-local; P04 unsupported; UE tests unrun.
+
+## 0.0.67
+- Source CI 0.0.66 passed (49562181235). Extend progression to P04 and V04 dealer contract, schema 2 snapshot and pending journal with legacy schema 1 decoding. Added legacy byte fixture and P04 replay tests. Existing transaction/backup paths unchanged. P04 gameplay remains blocked; UE tests unrun.

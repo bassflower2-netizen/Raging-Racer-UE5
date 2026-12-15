@@ -22,3 +22,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.60: seventh garage row switches next race between P01 and qualified P02 (Glacies). A/Enter confirms, R/Menu starts selected course. V01 remains eligible without purchasing V02. HUD shows completed/current world points and next selected world separately. Verify geometry cleanup, repeated travel, saved P02 points and P03 qualification; no P03 track, ice physics or persistent world selection yet.
 
 0.0.66: eighth garage row purchases V03 for 150 credits after P03 qualification. Vehicle/world switch rows cycle eligible owned/unlocked entries; R/Menu launches next race. Test P03 with V01, purchase V03, switch, return to P01 and reload save. P04 not supported; selection session-local; UE unverified.
+
+0.0.67: save/journal schema 2 supports P04/V04; existing v1 files read without conversion on load, next successful save writes v2 and preserves previous validated bytes as backup. Older builds cannot read v2. Test legacy save and pending replay in UE before acceptance. P04 not selectable yet.

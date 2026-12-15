@@ -1,4 +1,6 @@
 #include "CareerSaveCodec.h"
+#include "Serialization/MemoryWriter.h"
+#include "Misc/Crc.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCareerSaveCodecTest, "RagingRacer.Career.SaveCodec", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -30,6 +32,44 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     Bad.Add(0);
     TestFalse(TEXT("Trailing data"), FCareerSaveCodec::Decode(Bad, Loaded));
     TestEqual(TEXT("Failed decode preserves state"), Loaded.GetCredits(), int64(60));
+    // Independently encode the historical v1 format, including its original fixed slots.
+    TArray<uint8> Legacy;
+    {
+        FMemoryWriter Writer(Legacy,true);
+        uint32 Magic=0x52524331; int32 Schema=1;
+        auto S=Original.ExportSnapshot();
+        Writer << Magic << Schema << S.ProfileId << S.Credits;
+        for (int32 I=0; I<3; ++I) Writer << S.Points[I];
+        int32 Count=S.SettledRaces.Num(); Writer << Count;
+        for (auto Id:S.SettledRaces) Writer << Id;
+        for (int32 I=1; I<=3; ++I)
+        {
+            const FString Id=FString::Printf(TEXT("V%02d"),I);
+            uint8 Owned=S.OwnedVehicles.Contains(Id)?1:0;
+            auto U=Original.GetUpgrades(Id);
+            Writer << Owned;
+            for (auto& Level:U.Levels) Writer << Level;
+        }
+        uint32 CRC=FCrc::MemCrc32(Legacy.GetData(),Legacy.Num()); Writer << CRC;
+    }
+    FCareerProgress Migrated;
+    if (!TestTrue(TEXT("Legacy decode"),FCareerSaveCodec::Decode(Legacy,Migrated))) return false;
+    TestTrue(TEXT("Legacy identity"),Migrated.GetProfileId()==Original.GetProfileId());
+    TestEqual(TEXT("Legacy credits"),Migrated.GetCredits(),int64(60));
+    TestEqual(TEXT("Legacy upgrade"),int32(Migrated.GetUpgrades(TEXT("V01")).GetLevel(EUpgradeCategory::Engine)),1);
+    TestTrue(TEXT("Legacy settled ID"),Migrated.HasSettledRace(Race));
+    TestEqual(TEXT("New world starts zero"),Migrated.GetPoints(TEXT("P04")),int64(0));
+    for (const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03")})
+        for (int32 I=0; I<5; ++I) Migrated.Settle(FGuid::NewGuid(),World,{20,10});
+    TestTrue(TEXT("Vulcanis qualified"),Migrated.IsUnlocked(TEXT("P04")));
+    TestTrue(TEXT("Purchase V04"),Migrated.PurchaseVehicle(TEXT("P04"),TEXT("V04")));
+    TestTrue(TEXT("V04 upgrade"),Migrated.PurchaseUpgrade(TEXT("P04"),TEXT("V04"),EUpgradeCategory::Engine));
+    TestTrue(TEXT("P04 result"),Migrated.Settle(FGuid::NewGuid(),TEXT("P04"),{0,8}));
+    TestTrue(TEXT("Encode v2"),FCareerSaveCodec::Encode(Migrated,Bytes));
+    TestTrue(TEXT("Decode v2"),FCareerSaveCodec::Decode(Bytes,Loaded));
+    TestEqual(TEXT("P04 points retained"),Loaded.GetPoints(TEXT("P04")),int64(8));
+    TestTrue(TEXT("V04 retained"),Loaded.OwnsVehicle(TEXT("V04")));
+    TestEqual(TEXT("V04 upgrade retained"),int32(Loaded.GetUpgrades(TEXT("V04")).GetLevel(EUpgradeCategory::Engine)),1);
     return true;
 }
 #endif

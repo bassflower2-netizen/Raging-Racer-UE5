@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.67
+# GameBlamer UE5 Developer Skill v0.1.68
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -139,3 +139,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Derive provisional collision damage from closing planar velocity before wall response, reject initial penetration, cap damage and rate-limit repeated contacts per pawn. Defer application until motion/gate/pickup processing completes and only while race is running. Moving pawn only, no collision credits or symmetric impulse claim. Clear pending impacts on life/race transitions. SplitterGuard consumes typed collision damage through shared resolver; debris producer remains separate.
 
 - Career fixture now supports P01-P03 and V01-V03, cycles only eligible selections, preserves starter eligibility, offers V03 at P03 qualification for provisional 150 credits. P03 rivals include three chassis. Preserve save schema and transaction gates; P04 remains unsupported.
+
+- Career snapshot schema 2 supports four fixed world/chassis slots; read schema 1 with three slots and initialize new slot to zero/unowned, write schema 2 only. Pending journal schema 2 preserves fixed width and accepts legacy schema 1 with original bounds. Preserve exact revision bytes and backup behavior; P04 progression does not enable fixture travel. Provisional V04 price 200.

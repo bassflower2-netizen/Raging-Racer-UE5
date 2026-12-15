@@ -140,3 +140,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.65: deferred collision damage and SplitterGuard integration; P03 career/HUD, debris and runtime verification pending.
 
 - [x] 0.0.66: three-world career routing and V03 garage/HUD; P04 progression schema and runtime verification pending.
+
+- [x] 0.0.67: four-world progression and backward-compatible save/journal codecs; Vulcanis geometry, heat, V04 combat and routing pending.
