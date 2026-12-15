@@ -177,3 +177,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.44
 - Source CI 0.0.43 passed (49539349833).
 - Added 12 randomized pickups (four each value, repair, weapon recharge), seeded unique slots, visible primitive markers, shared swept collection and capped restoration. Development value pickups grant 15 credits only to player; rivals can consume them. Authored layout regression. No career payout, chronological contact arbitration or UE execution yet.
+
+## 0.0.45
+- Source CI 0.0.44 passed (49539908305).
+- Added native development HUD with read-only pawn/race accessors, position, lap, time, speed, health, test credits, four action resources, countdown, respawn and finish status. Wired HUD class to greybox mode. Local development only; no visual or Unreal compilation verification.

@@ -1,4 +1,5 @@
 #include "GreyboxRaceMode.h"
+#include "GreyboxHUD.h"
 #include "RacerPawn.h"
 #include "GreyboxTrack.h"
 #include "GreyboxHazard.h"
@@ -13,6 +14,7 @@ AGreyboxRaceMode::AGreyboxRaceMode()
 {
     PrimaryActorTick.bCanEverTick = true;
     DefaultPawnClass = ARacerPawn::StaticClass();
+    HUDClass = AGreyboxHUD::StaticClass();
 }
 
 void AGreyboxRaceMode::BeginPlay()

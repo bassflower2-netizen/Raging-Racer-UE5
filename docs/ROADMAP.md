@@ -96,3 +96,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.43: confirmed destruction attribution and development credits; randomized pickups, HUD and career integration pending.
 
 - [x] 0.0.44: randomized three-category pickups and shared collection; chronological contention, HUD, career integration and engine verification pending.
+
+- [x] 0.0.45: development HUD; map launch, lighting, runtime validation and career integration pending.

@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.45
+# GameBlamer UE5 Developer Skill v0.1.46
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -95,3 +95,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Confirmed destruction rewards originate exclusively from damage-induced alive-to-destroyed transitions, carrying source, target and pre-destruction life ID. Race coordinator validates participants and running phase, ledger deduplicates. Development credits never settle to career. Close ledger and weapon actors on finish/abort. Provisional kill value 20; no runtime verification.
 
 - Greybox pickups use seeded random selection without replacement from authored corridor slots, excluding grid and corners. Three categories, shared player/AI swept contact; one consumption, no repair/recharge wasted at full capacity. Test credits only, provisional values and player-first contact order. Engine verification required.
+
+- Development HUD reads authoritative local fixture state without mutating gameplay: rank, lap, time, speed, health, test credits, four action charges/cooldowns and race phase. Explicitly label development credits. Layout and fixed fixture capacities provisional; no multiplayer HUD claim or engine verification.

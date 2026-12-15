@@ -34,6 +34,9 @@ public:
     void EndCombat();
     bool IsDriveEligible() const;
     void AdvanceCombat(double Seconds);
+    double GetRaceHealth() const;
+    int32 GetActionCharges(RagingRacer::EActionSlot Slot) const;
+    double GetActionCooldown(RagingRacer::EActionSlot Slot) const;
     bool ApplyRepairPickup();
     bool ApplyRechargePickup();
     RagingRacer::EHealthChange ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event, ARacerPawn* Source = nullptr);

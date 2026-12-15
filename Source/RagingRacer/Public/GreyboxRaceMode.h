@@ -19,6 +19,13 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     int64 GetTestCredits() const { return Ledger.GetCredits(); }
+    int32 GetPlayerRank() const { return Director.GetRank(PlayerId); }
+    int32 GetParticipantCount() const { return PlayerId.IsValid() ? Rivals.Num()+1 : 0; }
+    int32 GetPlayerLap() const
+    {
+        const auto* P = Director.Find(PlayerId);
+        return P ? FMath::Min(3,P->Checkpoints.GetCompletedLaps()+1) : 0;
+    }
 protected:
     virtual void BeginPlay() override;
 private:

@@ -1,0 +1,54 @@
+#include "GreyboxHUD.h"
+#include "GreyboxRaceMode.h"
+#include "RacerPawn.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+void AGreyboxHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    if (!Canvas || !GetWorld() || !GEngine) return;
+    const auto* Mode = Cast<AGreyboxRaceMode>(GetWorld()->GetAuthGameMode());
+    const auto* PC = GetOwningPlayerController();
+    const auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
+    if (!Mode || !Pawn) return;
+    using namespace RagingRacer;
+    const auto& Race = Mode->GetRaceState();
+    UFont* Font = GEngine->GetMediumFont();
+    if (!Font) return;
+    float Y = 20;
+    const auto Line = [&](const FString& Text, const FLinearColor& Color = FLinearColor::White)
+    {
+        DrawText(Text,Color,24,Y,Font,1.0f,false);
+        Y += 24;
+    };
+    DrawRect(FLinearColor(0,0,0,0.65f),12,12,390,248);
+    Line(TEXT("RAGING RACER | DEVELOPMENT"));
+    Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
+        Mode->GetPlayerRank(),Mode->GetParticipantCount(),Mode->GetPlayerLap()));
+    Line(FString::Printf(TEXT("Time %.2f s   Speed %.0f km/h"),
+        Race.GetElapsed(),Pawn->GetVelocity().Size()*0.036));
+    Line(FString::Printf(TEXT("Health %.0f / 100"),Pawn->GetRaceHealth()));
+    Line(FString::Printf(TEXT("Test credits %lld"),static_cast<long long>(Mode->GetTestCredits())));
+    const EActionSlot Slots[] = {EActionSlot::Forward,EActionSlot::Rear,EActionSlot::Special,EActionSlot::Defense};
+    const TCHAR* Labels[] = {TEXT("X / 1 FRONT"),TEXT("B / 2 REAR"),TEXT("Y / 3 BOOST"),TEXT("A / 4 GUARD")};
+    for (int32 I=0; I<4; ++I)
+    {
+        const double Cooldown = Pawn->GetActionCooldown(Slots[I]);
+        Line(FString::Printf(TEXT("%s: %d  |  %.1f s"),Labels[I],Pawn->GetActionCharges(Slots[I]),Cooldown),
+            Cooldown>0 ? FLinearColor(0.7f,0.7f,0.7f) : FLinearColor::White);
+    }
+    FString Status;
+    switch (Race.GetPhase())
+    {
+        case ERacePhase::Idle: Status = TEXT("Preparing race"); break;
+        case ERacePhase::Countdown: Status = FString::Printf(TEXT("%d"),FMath::CeilToInt(Race.GetCountdown())); break;
+        case ERacePhase::Finished: Status = FString::Printf(TEXT("FINISH - POSITION %d"),Mode->GetPlayerRank()); break;
+        case ERacePhase::Aborted: Status = TEXT("RACE ABORTED"); break;
+        case ERacePhase::Running: if (!Pawn->IsDriveEligible()) Status = TEXT("RESPAWNING"); break;
+    }
+    if (!Status.IsEmpty())
+        DrawText(Status,FLinearColor::Yellow,Canvas->ClipX*0.4f,Canvas->ClipY*0.15f,Font,2.0f,false);
+}
