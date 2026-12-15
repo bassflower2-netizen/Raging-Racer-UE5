@@ -769,3 +769,14 @@ If the build fails, retain BuildFailureSummary.txt and BuildConsole.log
 under Saved/EditorBuilds/<run>. If a native test fails, retain its log
 and report. No native build or executable has been verified as of this
 handoff. Further portable test counts are not a substitute for this gate.
+
+### Native runtime failure reporting
+
+The race coordinator now emits RAGING_RACER_RUNTIME_FAILED with a stage,
+rival index (if applicable) and elapsed race time for internal aborts
+caused by pawn loss, combat activation, missing race progress, invalid
+motion or motion/pickup settlement. Deliberate user cancellation remains
+separate. All four launch/test paths reject this marker even after an
+initial fixture-ready marker and a normal process exit. Source assertions
+check the four script gates. Native compilation and execution remain
+pending; no race balance or new game feature has been added.
