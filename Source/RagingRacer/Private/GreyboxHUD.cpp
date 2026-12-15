@@ -2,6 +2,7 @@
 #include "GreyboxHUDLayout.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
+#include "GreyboxPickup.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -102,6 +103,56 @@ void AGreyboxHUD::DrawHUD()
         const FLinearColor RivalColors[]={FLinearColor(1,.35f,.2f),FLinearColor(1,.8f,.2f),FLinearColor(.35f,1,.45f)};
         const TCHAR* RivalTags[]={TEXT("AI 1"),TEXT("AI 2"),TEXT("AI 3")};
         for(int32 I=0;I<3;++I)DrawRacerTag(Mode->GetRivalAt(I),RivalTags[I],RivalColors[I]);
+
+        // Display only available pickups in the local development race.
+        for(int32 I=0;I<Mode->GetPickupSlotCount();++I)
+        {
+            const auto* Pickup=Mode->GetPickupAt(I);
+            if(!IsValid(Pickup) || !Pickup->IsAvailable())continue;
+            FVector2D Screen;
+            if(!PC->ProjectWorldLocationToScreen(Pickup->GetActorLocation()+FVector(0,0,45),Screen,true))continue;
+            const float X=static_cast<float>(Screen.X/Scale);
+            const float PY=static_cast<float>(Screen.Y/Scale);
+            if(X<34 || X>Layout.Width-34 || PY<24 || PY>Layout.Height-22)continue;
+            const bool Repair=Pickup->GetKind()==EPickupKind::Repair;
+            const bool Ammo=Pickup->GetKind()==EPickupKind::Recharge;
+            const FLinearColor Color=Repair?FLinearColor(.35f,1,.45f):Ammo?FLinearColor(.25f,.75f,1):FLinearColor(1,.8f,.2f);
+            Panel(FLinearColor(0,0,0,.8f),X-27,PY-24,54,18);
+            TextAt(Repair?TEXT("FIX"):Ammo?TEXT("AMMO"):TEXT("CR"),Color,X-21,PY-24,Font,.78f);
+        }
+
+        // Highlight the actual ordered checkpoint, not a decorative trigger.
+        const int32 Next=Mode->GetNextPlayerGate();
+        const auto& Gates=Mode->GetRaceGates();
+        if(Gates.IsValidIndex(Next))
+        {
+            const auto& Gate=Gates[Next];
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,Gate.Forward)*Gate.HalfWidth;
+            const FVector Lift(0,0,20);
+            const FLinearColor Gold(1,.8f,.2f);
+            FVector2D A,B,Center;
+            const auto OnScreen=[&](const FVector2D& P)
+            {
+                return P.X>=0 && P.Y>=0 && P.X<=Canvas->ClipX && P.Y<=Canvas->ClipY;
+            };
+            if(PC->ProjectWorldLocationToScreen(Gate.Center-Side+Lift,A,true) &&
+                PC->ProjectWorldLocationToScreen(Gate.Center+Side+Lift,B,true) && OnScreen(A) && OnScreen(B))
+                DrawLine(A.X,A.Y,B.X,B.Y,Gold,3*Scale);
+            if(PC->ProjectWorldLocationToScreen(Gate.Center+Lift,Center,true) && OnScreen(Center))
+            {
+                const float X=static_cast<float>(Center.X/Scale), PY=static_cast<float>(Center.Y/Scale);
+                if(X>=42 && X<=Layout.Width-42 && PY>=30)
+                {
+                    Panel(FLinearColor(0,0,0,.85f),X-40,PY-28,80,22);
+                    TextAt(FString::Printf(TEXT("CP %d"),Next+1),Gold,X-26,PY-26,Font,.9f);
+                }
+            }
+            const float InfoX=static_cast<float>(Layout.Width-260);
+            Panel(FLinearColor(0,0,0,.7f),InfoX,12,248,68);
+            TextAt(FString::Printf(TEXT("NEXT CP %d / %d"),Next+1,Gates.Num()),Gold,InfoX+12,20,Font);
+            TextAt(FString::Printf(TEXT("Direct distance: %.0f m"),FVector::Dist2D(Pawn->GetActorLocation(),Gate.Center)/100.0),
+                FLinearColor::White,InfoX+12,46,Font,.85f);
+        }
     }
     Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
     Line(FString::Printf(TEXT("RAGING RACER | %s | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId(),*Pawn->GetDriverId()));
