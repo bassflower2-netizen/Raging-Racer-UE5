@@ -727,6 +727,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
             { bFailed = true; break; }
+            RivalBrains[I].NotifyMotionResult(RM.MotionFraction,FVector::Dist2D(RM.Previous,RM.Current),RunningTime);
             RM.bContinuous = true;
             RM.bEligible = true;
             Motions.Add(RM);
