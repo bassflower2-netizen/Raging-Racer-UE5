@@ -1,0 +1,29 @@
+name: Windows first-playable script checks (not Unreal build)
+on:
+  push:
+    paths:
+      - 'tools/**'
+      - 'FirstPlayable.cmd'
+      - '.github/workflows/first-playable-scripts.yml'
+  pull_request:
+    paths:
+      - 'tools/**'
+      - 'FirstPlayable.cmd'
+      - '.github/workflows/first-playable-scripts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scripts:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse PowerShell and test engine layout detection
+        shell: powershell
+        run: .\tools\Test-FirstPlayableScripts.ps1
+      - name: Compile Python bootstrap syntax without importing Unreal
+        shell: powershell
+        run: python -m py_compile tools/Prepare-FirstPlayableMap.py
