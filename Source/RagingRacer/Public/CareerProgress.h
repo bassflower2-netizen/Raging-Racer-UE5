@@ -23,6 +23,7 @@ namespace RagingRacer
         }
     public:
         FGuid GetProfileId() const { return ProfileId; }
+        bool HasSettledRace(const FGuid& Race) const { return SettledRaces.Contains(Race); }
         int64 GetCredits() const { return Credits; }
         int64 GetPoints(const FString& World) const
         {

@@ -14,6 +14,7 @@ namespace RagingRacer
         FString Vehicle;
         FVehicleUpgrades Upgrades;
         bool bActive = false;
+        bool bPendingFinish = false;
     public:
         bool Begin(const FCareerProgress& Career, const FString& InWorld,
                    const FString& InVehicle, const FGuid& Recipient)
@@ -38,12 +39,12 @@ namespace RagingRacer
         bool RecordDestruction(const FGuid& EventRace, const FGuid& Source,
                                const FGuid& Target, uint64 LifeId, int32 Value)
         {
-            return bActive && Ledger.RecordDestruction(EventRace, Source, Target, LifeId, Value);
+            return bActive && !bPendingFinish && Ledger.RecordDestruction(EventRace, Source, Target, LifeId, Value);
         }
         bool RecordValuePickup(const FGuid& EventRace, const FGuid& Collector,
                                const FGuid& PickupId, int32 Value)
         {
-            return bActive && Ledger.RecordValuePickup(EventRace, Collector, PickupId, Value);
+            return bActive && !bPendingFinish && Ledger.RecordValuePickup(EventRace, Collector, PickupId, Value);
         }
         bool Finish(FCareerProgress& Career, const FGuid& EventRace, int32 Rank)
         {
@@ -61,6 +62,7 @@ namespace RagingRacer
             bActive = false;
             return true;
         }
+        void SealPendingFinish() { bPendingFinish = true; }
         void Abort()
         {
             Ledger.Abort();

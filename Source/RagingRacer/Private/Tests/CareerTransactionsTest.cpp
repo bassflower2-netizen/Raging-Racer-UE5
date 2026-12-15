@@ -31,6 +31,13 @@ bool FCareerTransactionsTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Failed write does not publish"), Stale.GetProgress().GetCredits(), int64(0));
     TestTrue(TEXT("Explicit reload"), Stale.Load() == ESaveStatus::Valid);
     TestEqual(TEXT("Reload credits"), Stale.GetProgress().GetCredits(), int64(60));
+    TestTrue(TEXT("Pending result retained"), Stale.HasPendingFinish());
+    TestFalse(TEXT("Reload alone cannot unblock pending result"), Stale.IsReady());
+    TestFalse(TEXT("Late event blocked"), StaleRace.RecordValuePickup(StaleRace.GetRaceId(), Player, FGuid::NewGuid(), 15));
+    TestTrue(TEXT("Explicit retry"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Valid);
+    TestTrue(TEXT("Ready after retry"), Stale.IsReady());
+    TestEqual(TEXT("Retry adds points once"), Stale.GetProgress().GetPoints(TEXT("P01")), int64(20));
+    TestTrue(TEXT("Repeat retry blocked"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Conflict);
     TestTrue(TEXT("Duplicate finish rejected"), Owner.FinishRace(Race, Race.GetRaceId(), 1) == ESaveStatus::Invalid);
     IFileManager::Get().DeleteDirectory(*Dir, false, true);
     return true;

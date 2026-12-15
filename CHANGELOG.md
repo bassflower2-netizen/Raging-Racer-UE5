@@ -81,3 +81,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.20
 - Source CI 0.0.19 passed (49526765536).
 - Integrated explicit backup inspection and recovery into persistent career transactions, with preview separated from active state and purchase continuation after validated recovery. Authored UE regression. UI, pending-result reconciliation and engine execution pending.
+
+## 0.0.21
+- Source CI 0.0.20 passed (49527299697).
+- Pending race finish reconciliation, sealed reward events and explicit retry after reload. Authored stale-write regression. Pending result retained in memory only; UI, crash persistence and UE execution pending.

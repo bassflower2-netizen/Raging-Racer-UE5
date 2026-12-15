@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.21
+# GameBlamer UE5 Developer Skill v0.1.22
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -47,3 +47,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career transaction owner stages purchases and finish in copies, saves against exact loaded revision, publishes only on success. Failed disk commit blocks mutations until explicit reload; no automatic retry against uncertain disk state. Recovery/UI, pending-result reconciliation and engine execution remain separate.
 
 - Career transaction owner exposes explicit backup inspection and confirmation; retain exact inspected revision only until recovery attempt or reload. Inspection does not mutate live career; successful recovery publishes progress and revision together and unblocks mutations. Valid primary remains protected. UI confirmation and physical engine execution remain required.
+
+- Failed race settlement retains pending race/profile/rank in memory, seals late reward events, blocks purchases even after reload and requires explicit retry. If reloaded profile already contains the settled ID, close session without duplicate reward. Never retry against another profile. Pending data is not crash-persistent; recovery during pending settlement remains blocked.

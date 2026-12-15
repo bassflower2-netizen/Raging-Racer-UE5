@@ -14,6 +14,9 @@ namespace RagingRacer
         bool bLoaded = false;
         bool bBlocked = false;
         TArray<uint8> InspectedBackup;
+        FGuid PendingRace;
+        FGuid PendingProfile;
+        int32 PendingRank = 0;
         ESaveStatus Commit(FCareerProgress& Candidate);
     public:
         explicit FCareerTransactions(const FString& Path) : Store(Path) {}
@@ -24,7 +27,9 @@ namespace RagingRacer
         ESaveStatus PurchaseVehicle(const FString& World, const FString& Vehicle);
         ESaveStatus PurchaseUpgrade(const FString& World, const FString& Vehicle, EUpgradeCategory Category);
         ESaveStatus FinishRace(FCareerRaceSession& Session, const FGuid& Race, int32 Rank);
+        ESaveStatus RetryPendingFinish(FCareerRaceSession& Session);
+        bool HasPendingFinish() const { return PendingRace.IsValid(); }
         const FCareerProgress& GetProgress() const { return Progress; }
-        bool IsReady() const { return bLoaded && !bBlocked; }
+        bool IsReady() const { return bLoaded && !bBlocked && !HasPendingFinish(); }
     };
 }

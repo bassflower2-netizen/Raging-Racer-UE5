@@ -22,7 +22,7 @@ namespace RagingRacer
     ESaveStatus FCareerTransactions::CreateNew()
     {
         InspectedBackup.Reset();
-        if (bLoaded) return ESaveStatus::Conflict;
+        if (bLoaded || HasPendingFinish()) return ESaveStatus::Conflict;
         FCareerProgress Candidate;
         TArray<uint8> Empty, Bytes;
         const auto Status = Store.Save(Candidate, Empty, Bytes);
@@ -78,6 +78,13 @@ namespace RagingRacer
         if (!CandidateSession.Finish(Candidate, Race, Rank)) return ESaveStatus::Invalid;
         const auto Status = Commit(Candidate);
         if (Status == ESaveStatus::Valid) Session = MoveTemp(CandidateSession);
+        else
+        {
+            PendingRace = Race;
+            PendingProfile = Progress.GetProfileId();
+            PendingRank = Rank;
+            Session.SealPendingFinish();
+        }
         return Status;
     }
 
@@ -89,7 +96,7 @@ namespace RagingRacer
 
     ESaveStatus FCareerTransactions::RecoverInspectedBackup()
     {
-        if (InspectedBackup.IsEmpty()) return ESaveStatus::Conflict;
+        if (InspectedBackup.IsEmpty() || HasPendingFinish()) return ESaveStatus::Conflict;
         FCareerProgress Candidate;
         TArray<uint8> Bytes;
         const auto Status = Store.RecoverBackup(InspectedBackup, Candidate, Bytes);
@@ -103,5 +110,28 @@ namespace RagingRacer
         }
         else bBlocked = true;
         return Status;
+    }
+
+    ESaveStatus FCareerTransactions::RetryPendingFinish(FCareerRaceSession& Session)
+    {
+        if (!HasPendingFinish() || Session.GetRaceId() != PendingRace) return ESaveStatus::Conflict;
+        const auto Status = Load();
+        if (Status != ESaveStatus::Valid) return Status;
+        if (Progress.GetProfileId() != PendingProfile) return ESaveStatus::Conflict;
+        if (Progress.HasSettledRace(PendingRace))
+        {
+            // Previous write reached disk despite an ambiguous return status.
+            Session.Abort();
+            PendingRace.Invalidate();
+            PendingProfile.Invalidate();
+            PendingRank = 0;
+            return ESaveStatus::Valid;
+        }
+        const FGuid Race = PendingRace;
+        const int32 Rank = PendingRank;
+        PendingRace.Invalidate();
+        PendingProfile.Invalidate();
+        PendingRank = 0;
+        return FinishRace(Session, Race, Rank);
     }
 }

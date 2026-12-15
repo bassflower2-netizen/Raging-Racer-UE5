@@ -20,3 +20,5 @@
 0.0.19: FCareerTransactions stages race settlement and purchases before saving, commits live progress and session only after verified persistence. Failure blocks mutation until explicit reload; ambiguous post-write failures require pending-result reconciliation before public use. Single-process assumption, no UI or actual race director yet. No Unreal execution verified.
 
 0.0.20: career owner integrates explicit backup inspection and recovery, preserving preview/live-state separation. Recovery requires prior inspection, publishes verified revision and progress together and unblocks purchases. Valid primary protected; UI and pending-result reconciliation remain open. No UE execution verified.
+
+0.0.21: failed finish retains race/profile/rank, seals new reward events and blocks further mutations until explicit retry. Reloaded settled ID closes session without duplicate reward; otherwise retry on matching profile. Pending result lives only in memory; no crash-safe journal or UI yet. UE tests unrun.
