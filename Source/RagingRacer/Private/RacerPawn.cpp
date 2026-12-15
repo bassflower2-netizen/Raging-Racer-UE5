@@ -29,6 +29,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "VehicleActionComponent.h"
 #include "VehicleActionInput.h"
+#include "LocalDriveInput.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "DrawDebugHelpers.h"
@@ -303,18 +304,15 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
 
 RagingRacer::FArcadeDriveInput ARacerPawn::GetLocalDriveInput() const
 {
-    RagingRacer::FArcadeDriveInput Input;
     const auto* PC = Cast<APlayerController>(GetController());
-    if (!PC || !PC->IsLocalController()) return Input;
-    const double KeysThrottle = double(PC->IsInputKeyDown(EKeys::W)) - double(PC->IsInputKeyDown(EKeys::S));
-    const double KeysSteer = double(PC->IsInputKeyDown(EKeys::D)) - double(PC->IsInputKeyDown(EKeys::A));
-    const double PadThrottle = PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) -
-        PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
-    const double PadSteer = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
-    Input.Throttle = KeysThrottle != 0 ? KeysThrottle : (FMath::Abs(PadThrottle)>0.12 ? PadThrottle : 0);
-    Input.Steering = KeysSteer != 0 ? KeysSteer : (FMath::Abs(PadSteer)>0.15 ? PadSteer : 0);
-    Input.Brake = (PC->IsInputKeyDown(EKeys::SpaceBar)||PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)) ? 1.0 : 0.0;
-    return Input;
+    if (!PC || !PC->IsLocalController()) return {};
+    return RagingRacer::ResolveLocalDriveInput(
+        PC->IsInputKeyDown(EKeys::W),PC->IsInputKeyDown(EKeys::S),
+        PC->IsInputKeyDown(EKeys::A),PC->IsInputKeyDown(EKeys::D),
+        PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis),
+        PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis),
+        PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX),
+        PC->IsInputKeyDown(EKeys::SpaceBar)||PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder));
 }
 
 bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const FString& WorldId)
