@@ -3,7 +3,7 @@
 Local first-playable build assistant. No downloads or system changes.
 #>
 param(
-    [ValidateSet('Menu','Check','Race','Tests','Package','PackageAndPlay')]
+    [ValidateSet('Menu','Check','Race','Tests','Package','PackageAndPlay','Build')]
     [string]$Mode = 'Menu',
     [string]$EngineRoot
 )
@@ -73,6 +73,7 @@ try {
         Write-Host '3 - Kompilieren und automatisierte Tests'
         Write-Host '4 - Windows-EXE erstellen'
         Write-Host '5 - Windows-EXE erstellen und starten'
+        Write-Host '6 - Nur C++ kompilieren (ohne Map und Tests)'
         Write-Host '0 - Beenden'
         $Choice = Read-Host 'Auswahl'
         switch ($Choice) {
@@ -81,6 +82,7 @@ try {
             '3' { $Mode = 'Tests' }
             '4' { $Mode = 'Package' }
             '5' { $Mode = 'PackageAndPlay' }
+            '6' { $Mode = 'Build' }
             '0' { return }
             default { throw 'Invalid menu selection.' }
         }
@@ -121,6 +123,7 @@ try {
         throw 'Close running Unreal Editor processes before building. No process has been terminated automatically.'
     }
     switch ($Mode) {
+        'Build' { & (Join-Path $PSScriptRoot 'Build-Editor.ps1') -EngineRoot $EngineRoot }
         'Race' { & (Join-Path $PSScriptRoot 'Start-FirstPlayable.ps1') -EngineRoot $EngineRoot }
         'Tests' { & (Join-Path $PSScriptRoot 'Start-FirstPlayable.ps1') -EngineRoot $EngineRoot -PrepareOnly -RunTests }
         'Package' { & (Join-Path $PSScriptRoot 'Package-FirstPlayable.ps1') -EngineRoot $EngineRoot -RunTests }
