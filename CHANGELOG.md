@@ -254,3 +254,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.65
 - Source CI 0.0.64 passed (49560958907). Added deferred moving-pawn collision damage from swept closing speed, directional classification, per-pawn cooldown and lifecycle cleanup. SplitterGuard now has a collision event producer; AI can request guard near imminent impact. No collision credits, symmetric collision physics, debris producer or UE execution yet.
+
+## 0.0.66
+- Source CI 0.0.65 passed (49561535720). Integrated Bog-Prime career travel, Mire-Crusher transactional dealer and selection, three-chassis rivals on P03, V03 HUD labels and eligibility cycling. Regression expanded. Selection session-local; P04 unsupported; UE tests unrun.

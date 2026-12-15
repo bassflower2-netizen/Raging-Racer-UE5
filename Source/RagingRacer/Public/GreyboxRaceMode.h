@@ -29,6 +29,8 @@ public:
     bool IsNextWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P02")); }
     int32 GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const;
     bool HasUpgrade(RagingRacer::EUpgradeCategory Category) const;
+    bool OwnsThirdVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V03")); }
+    int64 GetThirdVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P03"),TEXT("V03")) : 0; }
     bool OwnsNextVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V02")); }
     int64 GetNextVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P02"),TEXT("V02")) : 0; }
     const FString& GetSelectedVehicle() const { return SelectedVehicle; }

@@ -43,13 +43,14 @@ void AGreyboxHUD::DrawHUD()
     {
         Line(FString::Printf(TEXT("Saved balance: %lld"),static_cast<long long>(Mode->GetCareerBalance())));
         Line(FString::Printf(TEXT("%s points: %lld / %d"),*Mode->GetActiveWorld(),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold));
-        Line(Mode->GetActiveWorld()==TEXT("P02") ?
-            (Mode->IsThirdWorldUnlocked() ? TEXT("P03 qualified (track pending)") : TEXT("P03 locked")) :
+        Line(Mode->GetActiveWorld()==TEXT("P03") ? TEXT("Final prototype world (P04 pending)") : Mode->GetActiveWorld()==TEXT("P02") ?
+            (Mode->IsThirdWorldUnlocked() ? TEXT("P03 Bog-Prime unlocked") : TEXT("P03 locked")) :
             (Mode->IsNextWorldUnlocked() ? TEXT("P02 Glacies unlocked") : TEXT("P02 locked")));
     }
     const EActionSlot Slots[] = {EActionSlot::Forward,EActionSlot::Rear,EActionSlot::Special,EActionSlot::Defense};
     const bool Cryo = Pawn->GetVehicleId() == TEXT("V02");
-    const TCHAR* Labels[] = {Cryo ? TEXT("X / 1 CRYOPULSE") : TEXT("X / 1 ROCKET"),Cryo ? TEXT("B / 2 NITROGEN") : TEXT("B / 2 CALTROPS"),Cryo ? TEXT("Y / 3 ICE ANCHOR") : TEXT("Y / 3 BOOST"),Cryo ? TEXT("A / 4 REACTIVE") : TEXT("A / 4 GUARD")};
+    const bool Mire = Pawn->GetVehicleId() == TEXT("V03");
+    const TCHAR* Labels[] = {Mire ? TEXT("X / 1 PLASMA") : Cryo ? TEXT("X / 1 CRYOPULSE") : TEXT("X / 1 ROCKET"),Mire ? TEXT("B / 2 OIL SPRAY") : Cryo ? TEXT("B / 2 NITROGEN") : TEXT("B / 2 CALTROPS"),Mire ? TEXT("Y / 3 MUD SURGE") : Cryo ? TEXT("Y / 3 ICE ANCHOR") : TEXT("Y / 3 BOOST"),Mire ? TEXT("A / 4 SPLITTER GUARD") : Cryo ? TEXT("A / 4 REACTIVE") : TEXT("A / 4 GUARD")};
     for (int32 I=0; I<4; ++I)
     {
         const double Cooldown = Pawn->GetActionCooldown(Slots[I]);
@@ -73,7 +74,7 @@ void AGreyboxHUD::DrawHUD()
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
         Y = 335;
-        DrawRect(FLinearColor(0,0,0,0.65f),12,327,550,275);
+        DrawRect(FLinearColor(0,0,0,0.65f),12,327,550,300);
         Line(FString::Printf(TEXT("%s GARAGE | PROTOTYPE"),*Mode->GetSelectedVehicle()));
         Line(TEXT("D-pad / arrows: select | A / Enter: buy"));
         for (int32 I=0; I<4; ++I)
@@ -93,6 +94,11 @@ void AGreyboxHUD::DrawHUD()
             VehicleSelected ? FLinearColor::Yellow : FLinearColor::White);
         Line(FString::Printf(TEXT("%s Switch next vehicle (selected %s)"),Mode->GetGarageSelection()==5 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedVehicle()),Mode->GetGarageSelection()==5 ? FLinearColor::Yellow : FLinearColor::White);
         Line(FString::Printf(TEXT("%s Switch world (next %s)"),Mode->GetGarageSelection()==6 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedWorld()),Mode->GetGarageSelection()==6 ? FLinearColor::Yellow : FLinearColor::White);
+        const FString MireStatus = Mode->OwnsThirdVehicle() ? TEXT("OWNED") :
+            !Mode->IsThirdWorldUnlocked() ? TEXT("LOCKED / qualify P03") :
+            FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetThirdVehiclePrice()));
+        Line(FString::Printf(TEXT("%s V03 Mire-Crusher 8x8: %s"),Mode->GetGarageSelection()==7 ? TEXT(">") : TEXT(" "),*MireStatus),
+            Mode->GetGarageSelection()==7 ? FLinearColor::Yellow : FLinearColor::White);
         Line(Mode->GetGarageFeedback());
     }
     if (!Status.IsEmpty())

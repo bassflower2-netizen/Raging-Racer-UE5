@@ -20,3 +20,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.58: after acquiring V02, sixth garage row switches next race vehicle between owned V01/V02. Upgrade rows apply to selected vehicle; next race validates ownership and freezes upgrades. P01 only, selection session-local. Mixed V01/V02 rivals; actual driving and input still require UE testing.
 
 0.0.60: seventh garage row switches next race between P01 and qualified P02 (Glacies). A/Enter confirms, R/Menu starts selected course. V01 remains eligible without purchasing V02. HUD shows completed/current world points and next selected world separately. Verify geometry cleanup, repeated travel, saved P02 points and P03 qualification; no P03 track, ice physics or persistent world selection yet.
+
+0.0.66: eighth garage row purchases V03 for 150 credits after P03 qualification. Vehicle/world switch rows cycle eligible owned/unlocked entries; R/Menu launches next race. Test P03 with V01, purchase V03, switch, return to P01 and reload save. P04 not supported; selection session-local; UE unverified.
