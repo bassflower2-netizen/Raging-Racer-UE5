@@ -53,3 +53,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.13
 - Source CI 0.0.12 passed (49522996462).
 - Per-vehicle workshop upgrades, four categories, validated purchases, independent levels and provisional multiplier helper. Authored UE regression for ownership, funds, category, duplicate purchases and chassis separation. No runtime stat application, persistence or UE compilation yet.
+
+## 0.0.14
+- Source CI 0.0.13 passed (49523517478).
+- Career race session binds eligible world/vehicle, upgrade snapshot and unique race ID; routes ledger events and atomically settles in-memory copies on valid finish. Authored UE session regression. Profile identity, driver binding, physical race director, durable save and UE compilation pending.

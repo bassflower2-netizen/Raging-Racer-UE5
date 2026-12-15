@@ -34,3 +34,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.12: isolated career garage ownership and test dealer purchase; persistence and race/menu integration pending.
 
 - [x] 0.0.13: isolated vehicle-specific workshop upgrades; runtime stat application, save and UI pending.
+
+- [x] 0.0.14: isolated validated career race session and in-memory ledger settlement; driver/profile identity, race director and durable save pending.
