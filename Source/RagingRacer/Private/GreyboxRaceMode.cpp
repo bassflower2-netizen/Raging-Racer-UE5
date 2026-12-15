@@ -968,7 +968,13 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     }
     if (!FixtureStartError.IsEmpty()) return;
     if (Director.GetPhase() == ERacePhase::Idle && !StartFixture()) return;
-    if (!IsValid(PlayerRacer)) { Director.Abort(); CloseFixture(); return; }
+    const auto AbortRuntime=[this](const TCHAR* Stage,int32 RivalIndex=INDEX_NONE)
+    {
+        UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_RUNTIME_FAILED Stage=%s RivalIndex=%d Elapsed=%.3f"),Stage,RivalIndex,Director.GetElapsed());
+        Director.Abort();
+        CloseFixture();
+    };
+    if (!IsValid(PlayerRacer)) { AbortRuntime(TEXT("Player pawn lost")); return; }
     if(Director.GetPhase()==ERacePhase::Countdown)
     {
         const int32 Count=FMath::CeilToInt(Director.GetCountdown());
@@ -1018,7 +1024,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             {
                 bool Ready = PlayerRacer->ActivateCombat();
                 for (const auto& Rival : Rivals) Ready = Rival->ActivateCombat() && Ready;
-                if (!Ready) { Director.Abort(); CloseFixture(); break; }
+                if (!Ready) { AbortRuntime(TEXT("Combat activation")); break; }
                 PlayerRacer->PlayLocalRaceSound(ERaceSound::Go);
             }
         }
@@ -1035,7 +1041,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             if(bPlayerEligible)
             {
                 const auto* Progress=Director.Find(PlayerId);
-                if(!Progress){Director.Abort();CloseFixture();break;}
+                if(!Progress){AbortRuntime(TEXT("Player race progress missing"));break;}
                 Input=BuildAICommand(PlayerRacer.Get(),PlayerId,Progress,SmokePlayerBrain,SmokePlayerPickup,RunningTime);
             }
             else
@@ -1047,8 +1053,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         if (bPlayerEligible && !PlayerRacer->StepDrive(Input, RunningTime, Motion.Previous,
             Motion.Current, Motion.MotionFraction))
         {
-            Director.Abort();
-            CloseFixture();
+            AbortRuntime(TEXT("Player motion"));
             break;
         }
         if(bFullRaceSmoke&&bPlayerEligible)
@@ -1056,12 +1061,13 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         Motion.bContinuous = bPlayerEligible;
         Motion.bEligible = bPlayerEligible;
         TArray<FRacerMotion> Motions = {Motion};
-        bool bFailed = false;
+        const TCHAR* RivalFailure=nullptr;
+        int32 FailedRival=INDEX_NONE;
         for (int32 I=0; I<Rivals.Num(); ++I)
         {
             auto* Rival = Rivals[I].Get();
             const auto* Progress = Director.Find(RivalIds[I]);
-            if (!IsValid(Rival) || !Progress) { bFailed = true; break; }
+            if (!IsValid(Rival) || !Progress) { RivalFailure=TEXT("Rival pawn or race progress missing");FailedRival=I;break; }
             if (Progress->Checkpoints.IsFinished()) { Rival->EndCombat(); continue; }
             const bool bEligible = Rival->IsDriveEligible();
             Rival->SetEnvironmentTime(Director.GetElapsed());
@@ -1078,16 +1084,20 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             FRacerMotion RM;
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
-            { bFailed = true; break; }
+            { RivalFailure=TEXT("Rival motion");FailedRival=I;break; }
             RivalBrains[I].NotifyMotionResult(RM.MotionFraction,FVector::Dist2D(RM.Previous,RM.Current),RunningTime);
             RM.bContinuous = true;
             RM.bEligible = true;
             Motions.Add(RM);
         }
-        if (bFailed || !AdvanceWithPickups(Motions,RunningTime))
+        if(RivalFailure)
         {
-            Director.Abort();
-            CloseFixture();
+            AbortRuntime(RivalFailure,FailedRival);
+            break;
+        }
+        if(!AdvanceWithPickups(Motions,RunningTime))
+        {
+            AbortRuntime(TEXT("Motion and pickup settlement"));
             break;
         }
         // Combat decisions after all motion events are settled, never during a sweep.
