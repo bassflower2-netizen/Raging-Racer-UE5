@@ -14,6 +14,7 @@
 #include "DefinedRouteRecovery.h"
 #include "DefinedTrackTactics.h"
 #include "RaceMotionBatch.h"
+#include "PickupContact.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -506,7 +507,7 @@ void CheckClosedLoop()
 
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
-void CheckTrafficRace()
+void CheckTrafficRace(bool Combat=false)
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
@@ -525,6 +526,13 @@ void CheckTrafficRace()
         FGreyboxRivalBrain Brain;
         FArcadeDriveTuning Tuning;
         FRaceDirectorState View;
+        FVehicleLifeState Life;
+        FVehicleActionState Actions;
+        FVehicleEffectState Effects;
+        FRaceLedger Ledger;
+        bool Deferred=false;
+        int64 DestructionProgress=0;
+        int DestroyedStep=-1;
         FVector P,Next;
         bool Finished=false;
         int Blocks=0,PassTicks=0;
@@ -532,6 +540,7 @@ void CheckTrafficRace()
     };
     FCar Cars[4];
     TArray<FGuid> Ids;
+    const FGuid RaceId=FGuid::NewGuid();
     for(const auto& C:Cars)Ids.Add(C.Id);
     const double Cruise[]={.62,.78,.70,.55};
     for(int I=0;I<4;++I)
@@ -543,6 +552,10 @@ void CheckTrafficRace()
         CHECK(ResolveWorldDrive("P01","V01",Surface));
         C.Tuning=ApplyDriverDrive(ComposeDriveTuning({},Surface,{}),FindDriver("D01"));
         CHECK(C.View.Begin(Ids,C.Id,Gates.Num(),3,0));
+        CHECK(C.Life.Initialize(100));
+        CHECK(C.Actions.Initialize("V01"));C.Actions.SetActive(true);
+        CHECK(C.Effects.Initialize("V01"));
+        CHECK(C.Ledger.Begin(RaceId,C.Id,ERaceMode::Development));
     }
     const auto SegmentDistance=[](const FVector& A,const FVector& B,const FVector& P)
     {
@@ -551,13 +564,66 @@ void CheckTrafficRace()
         const double T=L>0?FMath::Clamp(FVector::DotProduct(P-A,V)/L,0.,1.):0.;
         return FVector::Dist2D(A+V*T,P);
     };
+    struct FItem { FGuid Id=FGuid::NewGuid(); FVector P; EPickupKind Kind; bool Used=false; };
+    // Controlled fixture placements ensure coverage of each contact type.
+    TArray<FItem> Items;
+    if(Combat)
+    {
+        Items.Add({FGuid::NewGuid(),FVector(1800,0,120),EPickupKind::Repair});
+        Items.Add({FGuid::NewGuid(),FVector(2300,0,120),EPickupKind::Recharge});
+        Items.Add({FGuid::NewGuid(),FVector(2800,0,120),EPickupKind::Value});
+        CHECK(Cars[0].Life.ApplyDamage(25,{Cars[0].P.X,Cars[0].P.Y,Cars[0].P.Z,0})==EHealthChange::Damaged);
+        CHECK(Cars[0].Actions.TryActivate(EActionSlot::Forward)!=nullptr);
+        CHECK(Cars[0].Actions.TryActivate(EActionSlot::Rear)!=nullptr);
+    }
+    int Repairs=0,Recharges=0,Values=0,Respawns=0;
+    const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<45000 && Finished<4;++Step)
     {
+        if(Combat)
+        {
+            for(auto& C:Cars)
+            {
+                if(C.Finished)continue;
+                if(C.Life.GetPhase()==ELifePhase::Destroyed)
+                {
+                    FTransform Spawn;
+                    if(C.Life.Advance(Dt,Spawn))
+                    {
+                        CHECK(Step-C.DestroyedStep==50);
+                        CHECK(C.View.Find(C.Id)->Checkpoints.GetProgress()==C.DestructionProgress);
+                        CHECK(C.P.Equals(FVector(Spawn.X,Spawn.Y,Spawn.Z)));
+                        C.Drive.Reset(Spawn.Yaw);C.Brain.ResetTransientManeuvers();C.Actions.SetActive(true);
+                        C.Deferred=true;++Respawns;
+                    }
+                }
+                else { C.Actions.Advance(Dt);C.Effects.Advance(Dt); }
+                if(C.Deferred)
+                {
+                    bool Overlap=false;
+                    for(const auto& O:Cars)if(&O!=&C&&Active(O)&&FVector::Dist2D(C.P,O.P)<2*Radius)Overlap=true;
+                    if(!Overlap)C.Deferred=false;
+                }
+            }
+            // Inject a confirmed hit at a known step; no projectile flight is claimed.
+            if(Step==100)
+            {
+                auto& Source=Cars[0];auto& Target=Cars[3];
+                CHECK(Source.Actions.TryActivate(EActionSlot::Rear)!=nullptr);
+                const auto Life=Target.Life.GetLifeId();
+                const auto Damage=ResolveVehicleDamage(Target.Effects,{100,EDamageKind::Projectile,EHitDirection::Front});
+                CHECK(Target.Life.ApplyDamage(Damage,{Target.P.X,Target.P.Y,Target.P.Z,Target.Drive.GetYaw()})==EHealthChange::Destroyed);
+                CHECK(Source.Ledger.RecordDestruction(RaceId,Source.Id,Target.Id,Life,20));
+                CHECK(!Source.Ledger.RecordDestruction(RaceId,Source.Id,Target.Id,Life,20));
+                Target.DestroyedStep=Step;Target.DestructionProgress=Target.View.Find(Target.Id)->Checkpoints.GetProgress();
+                Target.Actions.SetActive(false);Target.Effects.Clear();Target.Drive.Reset(Target.Drive.GetYaw());
+            }
+        }
         for(auto& C:Cars)
         {
             C.Next=C.P;C.Fraction=0;
-            if(C.Finished)continue;
+            if(!Active(C))continue;
             const auto* Progress=C.View.Find(C.Id);
             const double Speed=C.Drive.GetVelocity().Size2D();
             FVector Aim=C.P;bool Recovering=true;
@@ -572,7 +638,7 @@ void CheckTrafficRace()
                     if(!IsInsideRoad(Road,C.P+F*Dist,160)){Limit=Dist-50;break;}
                 for(const auto& Other:Cars)
                 {
-                    if(&Other==&C||Other.Finished)continue;
+                    if(&Other==&C||!Active(Other)||C.Deferred||Other.Deferred)continue;
                     const auto Delta=Other.P-C.P;
                     const double Along=FVector::DotProduct(Delta,F);
                     const double SideSq=FMath::Max(0.,Delta.SizeSquared2D()-Along*Along);
@@ -598,7 +664,7 @@ void CheckTrafficRace()
                 const auto Across=FVector::CrossProduct(FVector::UpVector,Along);
                 for(const auto& Other:Cars)
                 {
-                    if(&Other==&C||Other.Finished)continue;
+                    if(&Other==&C||!Active(Other)||C.Deferred||Other.Deferred)continue;
                     const auto Offset=Other.P-C.P;
                     const double G=FVector::DotProduct(Offset,Along);
                     if(G>0&&G<Gap&&FMath::Abs(FVector::DotProduct(Offset,Across))<270){Lead=&Other;Gap=G;}
@@ -608,7 +674,7 @@ void CheckTrafficRace()
                     if((Side<0?Left:Right)<550||!Lead||
                         !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget))return false;
                     for(const auto& Other:Cars)
-                        if(&Other!=&C&&!Other.Finished&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
+                        if(&Other!=&C&&Active(Other)&&!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
                     return true;
                 };
                 if(Lead)
@@ -639,7 +705,7 @@ void CheckTrafficRace()
         for(int I=0;I<4;++I)
         {
             auto& C=Cars[I];
-            if(C.Finished)continue;
+            if(!Active(C))continue;
             const auto Delta=C.Next-C.P;
             double Hit=1;
             FVector Normal=FVector::ZeroVector;
@@ -668,7 +734,7 @@ void CheckTrafficRace()
             if(A>1.e-12)
                 for(int J=0;J<4;++J)
                 {
-                    if(I==J||Cars[J].Finished)continue;
+                    if(I==J||!Active(Cars[J])||C.Deferred||Cars[J].Deferred)continue;
                     const auto Other=J<I?Cars[J].Next:Cars[J].P;
                     const auto Offset=C.P-Other;
                     const double B=FVector::DotProduct(Offset,Delta);
@@ -686,7 +752,52 @@ void CheckTrafficRace()
             if(Hit<1){++C.Blocks;C.Drive.ResolveWall(Normal);}
             Motions.Add({C.Id,C.P,C.Next,true,true,C.Fraction});
         }
-        for(auto& C:Cars)if(!C.Finished)CHECK(FRaceMotionBatch::Advance(C.View,Gates,Motions,Dt));
+        struct FContact {double Time;int Car,Item;};
+        TArray<FContact> Contacts;
+        if(Combat)
+        {
+            for(int Item=0;Item<Items.Num();++Item)
+            {
+                if(Items[Item].Used)continue;
+                for(const auto& M:Motions)
+                {
+                    double Time;
+                    if(FindPickupContact(M,Items[Item].P,170,Time))
+                        Contacts.Add({Time,Ids.IndexOfByKey(M.Racer),Item});
+                }
+            }
+            Contacts.Sort([](const FContact& A,const FContact& B){
+                if(A.Time!=B.Time)return A.Time<B.Time;
+                if(A.Car!=B.Car)return A.Car<B.Car;
+                return A.Item<B.Item;
+            });
+        }
+        TArray<FTimedRaceContact> Timed;
+        for(int I=0;I<Contacts.Num();++I)Timed.Add({Contacts[I].Time,I});
+        for(auto& C:Cars)if(!C.Finished)
+        {
+            // Use one observer for globally shared pickup callbacks; others
+            // receive the same motion batch without duplicating side effects.
+            if(&C==&Cars[0])
+                CHECK(FRaceMotionBatch::Advance(C.View,Gates,Motions,Dt,Timed,[&](int Index){
+                    const auto& Contact=Contacts[Index];auto& Item=Items[Contact.Item];auto& Racer=Cars[Contact.Car];
+                    if(Item.Used||!Active(Racer)||C.View.Find(Racer.Id)->Checkpoints.IsFinished())return;
+                    switch(Item.Kind)
+                    {
+                        case EPickupKind::Repair: Item.Used=Racer.Life.Repair(35)>0;if(Item.Used)++Repairs;break;
+                        case EPickupKind::Recharge:{
+                            const int Front=Racer.Actions.Refill(EActionSlot::Forward,6);
+                            const int Rear=Racer.Actions.Refill(EActionSlot::Rear,3);
+                            Item.Used=Front+Rear>0;if(Item.Used)++Recharges;break;
+                        }
+                        case EPickupKind::Value:
+                            Item.Used=Racer.Ledger.RecordValuePickup(RaceId,Racer.Id,Item.Id,15);
+                            if(Item.Used){++Values;CHECK(!Racer.Ledger.RecordValuePickup(RaceId,Racer.Id,Item.Id,15));}
+                            break;
+                    }
+                }));
+            else CHECK(FRaceMotionBatch::Advance(C.View,Gates,Motions,Dt));
+        }
         for(auto& C:Cars)
         {
             if(C.Finished)continue;
@@ -705,13 +816,13 @@ void CheckTrafficRace()
             }
         }
         for(int I=0;I<4;++I)for(int J=I+1;J<4;++J)
-            if(!Cars[I].Finished&&!Cars[J].Finished)CHECK(FVector::Dist2D(Cars[I].P,Cars[J].P)>=2*Radius-1.e-6);
+            if(Active(Cars[I])&&Active(Cars[J])&&!Cars[I].Deferred&&!Cars[J].Deferred)CHECK(FVector::Dist2D(Cars[I].P,Cars[J].P)>=2*Radius-1.e-6);
     }
     std::set<int32> Ranks;
     for(int I=0;I<4;++I)
     {
         const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
-        std::cout << "Traffic P01 car=" << I+1 << " rank=" << Result->FinishRank
+        std::cout << (Combat?"Combat":"Traffic") << " P01 car=" << I+1 << " rank=" << Result->FinishRank
             << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
         if(C.Finished)Ranks.insert(Result->FinishRank);
@@ -719,11 +830,19 @@ void CheckTrafficRace()
     CHECK(Finished==4);
     CHECK(Ranks==std::set<int32>({1,2,3,4}));
     for(const auto& C:Cars)CHECK(C.View.Find(C.Id)->LapTimes.Num()==3);
+    if(Combat)
+    {
+        std::cout << "Combat contacts repairs=" << Repairs << " recharge=" << Recharges << " values=" << Values << " respawns=" << Respawns << " credits=" << Cars[0].Ledger.GetCredits() << std::endl;
+        CHECK(Repairs==1 && Recharges==1 && Values==1 && Respawns==1);
+        CHECK(Cars[0].Ledger.GetConfirmedDestructions()==1);
+        int64 Total=0;for(auto& C:Cars){Total+=C.Ledger.GetCredits();FRaceReward Reward;CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));CHECK(Reward.Credits==0);}
+        CHECK(Total==35);
+    }
 }
 
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
