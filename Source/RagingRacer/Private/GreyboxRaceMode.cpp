@@ -847,6 +847,27 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     return Command;
 }
 
+void AGreyboxRaceMode::LogFullRaceProgress() const
+{
+    const auto LogRacer=[this](const ARacerPawn* Pawn,const FGuid& Id,int32 Slot)
+    {
+        const auto* P=Director.Find(Id);
+        if(!IsValid(Pawn)||!P)
+        {
+            UE_LOG(LogTemp,Warning,TEXT("RR_FULL_RACE_PROGRESS Slot=%d Missing participant"),Slot);
+            return;
+        }
+        const FVector Position=Pawn->GetActorLocation();
+        UE_LOG(LogTemp,Display,TEXT("RR_FULL_RACE_PROGRESS Time=%.3f Slot=%d Rank=%d Laps=%d Gates=%d NextGate=%d Eligible=%d Speed=%.2f HP=%.2f XYZ=%.1f,%.1f,%.1f Yaw=%.1f"),
+            Director.GetElapsed(),Slot,Director.GetRank(Id),P->Checkpoints.GetCompletedLaps(),
+            P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Pawn->IsDriveEligible()?1:0,
+            Pawn->GetVelocity().Size2D(),Pawn->GetRaceHealth(),Position.X,Position.Y,Position.Z,Pawn->GetActorRotation().Yaw);
+    };
+    LogRacer(PlayerRacer.Get(),PlayerId,0);
+    for(int32 I=0;I<Rivals.Num()&&I<RivalIds.Num();++I)
+        LogRacer(Rivals[I].Get(),RivalIds[I],I+1);
+}
+
 bool AGreyboxRaceMode::CheckFullRaceSmoke()
 {
     using namespace RagingRacer;
@@ -855,12 +876,18 @@ bool AGreyboxRaceMode::CheckFullRaceSmoke()
     const auto Fail=[this](const TCHAR* Reason)
     {
         bFullRaceSmokeDone=true;
+        LogFullRaceProgress();
         UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_FULL_RACE_FAILED %s Elapsed=%.3f"),Reason,Director.GetElapsed());
         FPlatformMisc::RequestExit(false);
         return true;
     };
     if(!FixtureStartError.IsEmpty())return Fail(*FixtureStartError);
     if(Director.GetPhase()==ERacePhase::Aborted)return Fail(TEXT("Race aborted"));
+    if(Director.GetPhase()==ERacePhase::Running && Director.GetElapsed()>=NextFullRaceReport)
+    {
+        LogFullRaceProgress();
+        NextFullRaceReport=Director.GetElapsed()+10.0;
+    }
     if(Director.GetPhase()==ERacePhase::Running && Director.GetElapsed()>900)
         return Fail(TEXT("Simulated race timeout"));
     if(Director.GetPhase()!=ERacePhase::Finished)return false;
