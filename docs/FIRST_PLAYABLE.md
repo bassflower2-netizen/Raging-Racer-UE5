@@ -526,3 +526,18 @@ player movement and resource checks; normal races retain their combat
 schedule. Each smoke action logs its slot, charges, capacity and cooldown.
 This is a convenience and diagnostic improvement, not a passed native
 build or a packaged executable.
+
+### Native build evidence
+
+The combined launch mode passed Windows script run 28 (49649211559).
+Build-Editor.ps1 now requires the expected nonempty Development Win64
+editor module after UBT exits successfully. It writes EditorBuildResult.json
+in the same Saved/EditorBuilds run directory as BuildConsole.log. The
+record includes engine version, target, configuration, DLL size and SHA256.
+It is local evidence of UBT success and module presence, not proof of a
+fresh rebuild, loadability, completed automation or playable gameplay.
+The automationVerified and runtimeVerified flags remain false. If the
+build fails, retain BuildFailureSummary.txt and BuildConsole.log instead.
+The Windows regression uses mock files to check evidence generation.
+A real UE installation is still required; no self-hosted runner has
+been configured by these changes.
