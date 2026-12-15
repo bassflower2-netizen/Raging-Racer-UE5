@@ -1,4 +1,5 @@
 #include "GreyboxTrack.h"
+#include "PrototypeVisualPalette.h"
 #include "TrackRoadGeometry.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -69,6 +70,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
     DefinedRoad->CreateMeshSection_LinearColor(0,Plan.Vertices,Plan.Triangles,Normals,UV,
         TArray<FLinearColor>{},TArray<FProcMeshTangent>{},true);
     bool Ok=DefinedRoad->IsRegistered();
+    UMaterialInterface* PaletteBase=Cube->GetMaterial(0);
+    TintPrototypeMesh(DefinedRoad.Get(),0,FLinearColor(.16,.12,.08),PaletteBase);
     // Distinct nonblocking mesh sections; material styling remains provisional.
     int32 Section=1;
     for(const auto& Zone:Zones)
@@ -79,16 +82,26 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         TArray<FVector2D> U;
         TArray<FLinearColor> Colors;
         for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(Zone.Kind==EDefinedZoneKind::Mud?FLinearColor(.26,.17,.08,1):FLinearColor(.35,.75,1,1));}
-        DefinedRoad->CreateMeshSection_LinearColor(Section++,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);
+        DefinedRoad->CreateMeshSection_LinearColor(Section,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);
+        TintPrototypeMesh(DefinedRoad.Get(),Section,Zone.Kind==EDefinedZoneKind::Mud?FLinearColor(.26,.17,.08):FLinearColor(.35,.75,1),PaletteBase);
+        ++Section;
     }
     for(const auto* Edge:{&Plan.LeftEdge,&Plan.RightEdge})
         for(int32 I=0;I<Edge->Num();++I)
         {
             const FVector A=(*Edge)[I],B=(*Edge)[(I+1)%Edge->Num()],D=B-A;
-            Ok &= AddPiece((A+B)*.5+FVector(0,0,300),FVector(D.Size2D()+100,100,600),true,D.Rotation().Yaw);
+            const bool Added=AddPiece((A+B)*.5+FVector(0,0,300),FVector(D.Size2D()+100,100,600),true,D.Rotation().Yaw);
+            Ok &= Added;
+            if(Added)TintPrototypeMesh(Pieces.Last().Get(),0,FLinearColor(.65,.31,.12));
         }
+    int32 GateIndex=0;
     for(const auto& Gate:Definition.Gates())
-        Ok &= AddPiece(Gate.Center-FVector(0,0,118),FVector(30,2*Gate.HalfWidth,4),false,Gate.Forward.Rotation().Yaw);
+    {
+        const bool Added=AddPiece(Gate.Center-FVector(0,0,118),FVector(30,2*Gate.HalfWidth,4),false,Gate.Forward.Rotation().Yaw);
+        Ok &= Added;
+        if(Added)TintPrototypeMesh(Pieces.Last().Get(),0,GateIndex==0?FLinearColor(.90,.90,.90):FLinearColor(.95,.65,.08));
+        ++GateIndex;
+    }
     if(!Ok)
     {
         DefinedRoad->DestroyComponent();DefinedRoad=nullptr;
