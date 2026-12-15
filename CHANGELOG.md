@@ -161,3 +161,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.40
 - Source CI 0.0.39 passed (49537175433).
 - Shared prototype target query and AI front attack/rear guard decisions with existing charge and cooldown rules, after motion batch at provisional 0.2 s cadence. Sequential resolution, actual guided projectiles and rear hazards pending. UE execution unverified.
+
+## 0.0.41
+- Source CI 0.0.40 passed (49537719257).
+- Added V01 B/2 rear hazard proxy with placement guard, visible marker, active-time arming and expiry, single contact damage and owner exclusion. AI uses the same request when rear target detected. Discrete contact, no final visuals or Unreal execution yet.

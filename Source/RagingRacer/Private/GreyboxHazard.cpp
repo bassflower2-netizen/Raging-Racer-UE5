@@ -1,0 +1,42 @@
+#include "GreyboxHazard.h"
+#include "RacerPawn.h"
+#include "Components/StaticMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
+
+AGreyboxHazard::AGreyboxHazard()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    Marker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Marker"));
+    SetRootComponent(Marker);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (Cube.Succeeded()) Marker->SetStaticMesh(Cube.Object);
+    Marker->SetRelativeScale3D(FVector(1.2,1.2,0.12));
+    Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void AGreyboxHazard::Initialize(ARacerPawn* Source)
+{
+    OwnerRacer = Source;
+    Age = 0;
+}
+
+void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !FMath::IsFinite(Seconds) || Seconds <= 0) return;
+    Age += Seconds;
+    if (Age >= 12) { Destroy(); return; }
+    if (Age < 0.25) return;
+    for (auto* Racer : Racers)
+    {
+        if (!IsValid(Racer) || Racer == OwnerRacer.Get() || !Racer->IsDriveEligible()) continue;
+        const FVector Delta = GetActorLocation() - Racer->GetActorLocation();
+        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(170.0)) continue;
+        const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
+        const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
+            Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
+        Racer->ReceiveRaceDamage({25,EDamageKind::Obstacle,Direction});
+        Destroy();
+        return;
+    }
+}

@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "DrawDebugHelpers.h"
+#include "GreyboxHazard.h"
 #include "VehicleCombatComponent.h"
 
 ARacerPawn::ARacerPawn()
@@ -167,6 +168,7 @@ void ARacerPawn::PollLocalActions()
         {
             const auto Slot = ResolveActionKey(Keyboard[I]);
             if (Slot == EActionSlot::Forward) RequestForwardWeapon();
+            else if (Slot == EActionSlot::Rear) RequestRearWeapon();
             else RequestSelfAction(Slot);
         }
         PreviousButtons[I] = Down;
@@ -220,8 +222,36 @@ void ARacerPawn::UpdatePrototypeAICombat()
     if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01")) return;
     FVector Endpoint;
     // Use identical resource and effect validation as player actions.
-    if (Actions->GetState().CanActivate(EActionSlot::Defense) && FindPrototypeTarget(true,Endpoint))
-        RequestSelfAction(EActionSlot::Defense);
+    if (FindPrototypeTarget(true,Endpoint))
+    {
+        if (Actions->GetState().CanActivate(EActionSlot::Defense)) RequestSelfAction(EActionSlot::Defense);
+        if (Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
+    }
     if (Actions->GetState().CanActivate(EActionSlot::Forward) && FindPrototypeTarget(false,Endpoint))
         RequestForwardWeapon();
+}
+
+bool ARacerPawn::RequestRearWeapon()
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01") || !GetWorld() ||
+        !Actions->GetState().CanActivate(EActionSlot::Rear)) return false;
+    const FVector Position = GetActorLocation() - GetActorForwardVector()*240;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(RearHazard),false,this);
+    FCollisionObjectQueryParams Objects;
+    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+    if (GetWorld()->OverlapAnyTestByObjectType(Position,FQuat::Identity,Objects,
+        FCollisionShape::MakeSphere(60),Query)) return false;
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Hazard = GetWorld()->SpawnActor<AGreyboxHazard>(Position,FRotator::ZeroRotator,Params);
+    if (!IsValid(Hazard)) return false;
+    if (!Actions->RequestAction(EActionSlot::Rear,FEffectContext{},true))
+    {
+        Hazard->Destroy();
+        return false;
+    }
+    Hazard->Initialize(this);
+    return true;
 }

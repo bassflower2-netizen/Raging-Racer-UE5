@@ -105,3 +105,6 @@ for p in ('Public/GreyboxTrack.h','Private/GreyboxTrack.cpp'):
 
 assert (root / 'Source/RagingRacer/Public/GreyboxRivalBrain.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/GreyboxRivalBrainTest.cpp').is_file()
+
+for p in ('Public/GreyboxHazard.h','Private/GreyboxHazard.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

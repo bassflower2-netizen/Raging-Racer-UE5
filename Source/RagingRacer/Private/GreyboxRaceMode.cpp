@@ -1,6 +1,8 @@
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
 #include "GreyboxTrack.h"
+#include "GreyboxHazard.h"
+#include "EngineUtils.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
@@ -176,6 +178,10 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         // Combat decisions after all motion events are settled, never during a sweep.
         if (Director.GetPhase() == ERacePhase::Running)
         {
+            TArray<ARacerPawn*> Participants = {PlayerRacer.Get()};
+            for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Participants.Add(Rival.Get());
+            for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
+                if (IsValid(*It)) It->Step(RunningTime,Participants);
             AICombatElapsed += RunningTime;
             if (AICombatElapsed >= 0.2)
             {
@@ -190,6 +196,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         }
         if (Director.GetPhase() != ERacePhase::Running)
         {
+            for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
+                if (IsValid(*It)) It->Destroy();
             PlayerRacer->EndCombat();
             for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Rival->EndCombat();
             break;

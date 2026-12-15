@@ -1,0 +1,21 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GreyboxHazard.generated.h"
+
+class ARacerPawn;
+class UStaticMeshComponent;
+
+UCLASS()
+class RAGINGRACER_API AGreyboxHazard : public AActor
+{
+    GENERATED_BODY()
+public:
+    AGreyboxHazard();
+    void Initialize(ARacerPawn* Source);
+    void Step(double Seconds, const TArray<ARacerPawn*>& Racers);
+private:
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
+    TWeakObjectPtr<ARacerPawn> OwnerRacer;
+    double Age = 0;
+};

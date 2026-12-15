@@ -23,6 +23,7 @@ public:
     void ResetDrive();
     void PollLocalActions();
     bool RequestForwardWeapon();
+    bool RequestRearWeapon();
     void UpdatePrototypeAICombat();
     bool RequestSelfAction(RagingRacer::EActionSlot Slot);
     bool InitializeCombat(const FString& VehicleId, double Health);
