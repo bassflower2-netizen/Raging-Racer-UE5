@@ -422,3 +422,17 @@ was exercised in that run. A subsequent four-armed-car regression adds
 rear-guard activation, mitigated-hit checks, ammunition accounting and
 wall-radius priority; its result must be verified separately. Actual
 Unreal build, actor execution and package remain unverified.
+
+Portable run 18 (49645569000) passed 521,145 assertions including the
+prior one-armed trial and the new four-armed trial. All four V01/D01
+racers finished three laps. Finish order car 1/2/4/3 at 174.304,
+175.139, 175.557 and 176.490 simulated seconds. Observed 41 shots/41
+hits, 24 deployed traps/21 contacts, 12 active defense uses, 24
+mitigated hits and 13 confirmed destructions with 13 exact-position
+respawns. The sum of development credits was 260; each ledger's
+settlement returned zero persistent credits and points. Resource
+accounting matched every consumed activation. These metrics describe
+one deterministic portable scenario with shared rule code and approximate
+contacts, not expected balance or live Unreal performance. No special
+ability or randomized pickup contact was exercised in this trial. Source
+checks run 299 and portable run 18 passed; Unreal compilation remains open.
