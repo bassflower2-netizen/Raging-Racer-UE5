@@ -27,8 +27,9 @@ try {
     if ($Process.ExitCode -ne 0) { throw "Startup smoke exited $($Process.ExitCode). Log: $Log" }
     if (-not (Test-Path -LiteralPath $Log -PathType Leaf)) { throw "Missing smoke log: $Log" }
     if (-not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1' -SimpleMatch -Quiet) -or
+        -not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_PASS .*Actions=4 Cooldown=1 Boost=1 Recharge=1' -Quiet) -or
         (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_FAILED|RAGING_RACER_FIXTURE_FAILED' -Quiet)) {
         throw "Startup smoke did not pass cleanly. Log: $Log"
     }
-    Write-Host "PASS: actual Unreal fixture startup, player acceleration/braking and rival checkpoint progress. Log: $Log"
+    Write-Host "PASS: actual Unreal fixture startup, player acceleration/braking, rival checkpoint progress and all four action/resource checks. Log: $Log"
 } finally { $Process.Dispose() }
