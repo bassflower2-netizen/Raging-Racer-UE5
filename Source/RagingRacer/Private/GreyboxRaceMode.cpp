@@ -419,8 +419,40 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
             bPlayerCrossed?1:0,PlayerRacer->GetVelocity().Size2D(),Moved,Advanced);
         return Fail(TEXT("Drive and checkpoint requirements not met"));
     }
+    // Exercise the real actor/component action path before certifying startup.
+    // No target or damage is fabricated, and no career data is touched.
+    auto* Pawn=PlayerRacer.Get();
+    if(!Pawn->IsDriveEligible())return Fail(TEXT("Player not eligible for action checks"));
+    const EActionSlot Slots[]={EActionSlot::Forward,EActionSlot::Rear,EActionSlot::Special,EActionSlot::Defense};
+    const auto BeforeTuning=Pawn->GetEffectiveDriveTuning();
+    for(const auto Slot:Slots)
+    {
+        const int32 Before=Pawn->GetActionCharges(Slot);
+        if(Before!=Pawn->GetActionCapacity(Slot)||Pawn->GetActionCooldown(Slot)>0)
+            return Fail(TEXT("Unexpected initial action resources"));
+        const auto Activate=[&]()
+        {
+            if(Slot==EActionSlot::Forward)return Pawn->RequestForwardWeapon();
+            if(Slot==EActionSlot::Rear)return Pawn->RequestRearWeapon();
+            return Pawn->RequestSelfAction(Slot);
+        };
+        if(!Activate()||Pawn->GetActionCharges(Slot)!=Before-1||Pawn->GetActionCooldown(Slot)<=0)
+            return Fail(TEXT("Action activation or resource consumption"));
+        if(Activate()||Pawn->GetActionCharges(Slot)!=Before-1)
+            return Fail(TEXT("Action cooldown did not reject immediate repeat"));
+    }
+    const auto BoostTuning=Pawn->GetEffectiveDriveTuning();
+    if(!FMath::IsNearlyEqual(BoostTuning.Acceleration,BeforeTuning.Acceleration*1.5,.01)||
+       !FMath::IsNearlyEqual(BoostTuning.MaxSpeed,BeforeTuning.MaxSpeed*1.2,.01))
+        return Fail(TEXT("Dune-Viper boost did not affect drive tuning"));
+    if(!Pawn->ApplyRechargePickup()||Pawn->ApplyRechargePickup()||
+       Pawn->GetActionCharges(EActionSlot::Forward)!=Pawn->GetActionCapacity(EActionSlot::Forward)||
+       Pawn->GetActionCharges(EActionSlot::Rear)!=Pawn->GetActionCapacity(EActionSlot::Rear)||
+       Pawn->GetActionCharges(EActionSlot::Special)!=Pawn->GetActionCapacity(EActionSlot::Special)-1||
+       Pawn->GetActionCharges(EActionSlot::Defense)!=Pawn->GetActionCapacity(EActionSlot::Defense)-1)
+        return Fail(TEXT("Recharge resource accounting"));
     bStartupSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f"),Moved,Advanced,Elapsed);
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1"),Moved,Advanced,Elapsed);
     FPlatformMisc::RequestExit(false);
     return true;
 }
