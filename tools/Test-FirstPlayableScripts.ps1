@@ -186,3 +186,34 @@ if ($AssistantSource -notmatch '''ValidateAndPlay''\s*\{[^\r\n]*Start-FirstPlaya
     throw 'Combined launch must run native tests before opening the race'
 }
 Write-Host 'PASS: combined build/test/play mode is wired to native validation (source check only)'
+
+
+. (Join-Path $Tools 'Assert-EditorBinary.ps1')
+$BinaryTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('RR mock binary ' + [Guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Path (Join-Path $BinaryTemp 'Binaries\Win64') -Force | Out-Null
+    $Dll = Join-Path $BinaryTemp 'Binaries\Win64\UnrealEditor-RagingRacer.dll'
+    $Rejected = $false
+    try { Get-RREditorBinaryEvidence -ProjectRoot $BinaryTemp | Out-Null }
+    catch {
+        if ($_.Exception.Message -notlike '*missing*') { throw }
+        $Rejected = $true
+    }
+    if (-not $Rejected) { throw 'Missing editor binary accepted' }
+    New-Item -ItemType File -Path $Dll | Out-Null
+    $Rejected = $false
+    try { Get-RREditorBinaryEvidence -ProjectRoot $BinaryTemp | Out-Null }
+    catch {
+        if ($_.Exception.Message -notlike '*empty*') { throw }
+        $Rejected = $true
+    }
+    if (-not $Rejected) { throw 'Empty editor binary accepted' }
+    [System.IO.File]::WriteAllBytes($Dll,[byte[]]@(1,2,3,4))
+    $Evidence = Get-RREditorBinaryEvidence -ProjectRoot $BinaryTemp
+    if ($Evidence.bytes -ne 4 -or $Evidence.sha256 -ne (Get-FileHash -LiteralPath $Dll).Hash) {
+        throw 'Editor module evidence incorrect'
+    }
+    Write-Host 'PASS: editor binary existence, nonempty size and SHA256 evidence (mock file only)'
+} finally {
+    if (Test-Path -LiteralPath $BinaryTemp) { Remove-Item -LiteralPath $BinaryTemp -Recurse -Force }
+}
