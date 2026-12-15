@@ -456,3 +456,12 @@ successful full race or actual UE collision behavior. Run 21
 (49646829516) is the verification run; do not remove or weaken the
 seed-173 all-finisher gate. Additional seed coverage follows only once
 this regression is resolved. No vehicle or reward balance changed.
+
+Run 21 (49646829516) subsequently passed 643,053 portable assertions.
+All four cars completed seed-173's three laps at 179.552, 180.393,
+180.806 and 181.749 simulated seconds. Observed: 62 shots/59 hits,
+36 traps/32 hits, 22 destructions/respawns, 12 defenses, 26 mitigated
+hits, 3 repairs, 4 recharges, 3 value pickups, 21 front and 12 rear
+charges refilled, 8 boosts, 796 boost ticks, 331 pickup-aim ticks and
+485 total development credits. The motion-feedback change resolves this
+reproduced portable deadlock. Unreal execution remains unverified.
