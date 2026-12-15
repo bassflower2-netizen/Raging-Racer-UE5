@@ -436,3 +436,23 @@ one deterministic portable scenario with shared rule code and approximate
 contacts, not expected balance or live Unreal performance. No special
 ability or randomized pickup contact was exercised in this trial. Source
 checks run 299 and portable run 18 passed; Unreal compilation remains open.
+
+### Full combat, boost and randomized pickup trial — open regression
+
+Portable run 19 (49646152318) compiled, but the full seed-173 trial
+failed: two cars finished and two remained at two laps, in near-contact
+on the final straight after more than 36,000 clipped movement steps.
+The earlier scenarios still completed. A plausible production blind
+spot is that recovery previously required low speed and a short forward
+probe; swept motion can be blocked laterally despite a clear probe.
+FGreyboxRivalBrain now receives the preceding swept motion fraction and
+actual displacement from GreyboxRaceMode; persistent near-zero clipped
+motion also requests a rear probe and qualifies for the existing
+reverse recovery. Rear safety checks remain intact. The portable
+traffic harness consumes the same feedback, and both portable and
+Unreal automation cases were added for a clear forward probe with
+blocked motion. This is a candidate correction, not yet evidence of a
+successful full race or actual UE collision behavior. Run 21
+(49646829516) is the verification run; do not remove or weaken the
+seed-173 all-finisher gate. Additional seed coverage follows only once
+this regression is resolved. No vehicle or reward balance changed.
