@@ -633,3 +633,27 @@ weapon-contact marker and WeaponContacts=2 in the final result. This is a
 controlled, stationary-target fixture; it does not demonstrate autonomous
 weapon accuracy, a complete live race or all chassis-specific weapons.
 No weapon balance changed. Unreal compilation and execution remain pending.
+
+### Optional complete native race regression
+
+Windows script run 36 (49653439824) passed. The existing rival driving
+command builder has been extracted into a shared coordinator function.
+An opt-in non-shipping `-RRFullRaceSmoke` mode uses that same function
+for the player pawn, with production movement, opponent tactics, weapons,
+randomized pickups (seed 173), checkpoints and reward settlement. It does
+not alter normal human input or the existing short startup smoke mode.
+The full-race result requires the player to complete three timed laps,
+a valid rank, progress by all three rivals, clean fixture closure and
+consistent credit accounting. Normal race rules end the race when the
+player finishes; the test does not require all rivals to finish. It
+fails after 900 active simulated seconds or a runner wall-clock timeout.
+
+Run after native build and map preparation with:
+
+```powershell
+powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -PrepareOnly -RunTests -RunFullRace
+```
+
+This mode is authored but has not been compiled or run in Unreal. It is
+optional and does not add a gate to the ordinary first-playable launch.
+Do not confuse the portable test successes with a successful full UE race.
