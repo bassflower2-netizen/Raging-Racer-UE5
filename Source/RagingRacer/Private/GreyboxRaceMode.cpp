@@ -19,6 +19,7 @@
 #include "UObject/Package.h"
 #include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "InputCoreTypes.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
@@ -50,6 +51,12 @@ void AGreyboxRaceMode::BeginPlay()
         FPlatformMisc::RequestExit(false);
         return;
     }
+    bUseDemoMenu=!bCareerFixture && !bStartupSmoke &&
+        DefinedWorld==TEXT("P01") &&
+        GetWorld()->GetOutermost()->GetName()==TEXT("/Game/Maps/FirstPlayableGenerated") &&
+        !FParse::Param(FCommandLine::Get(),TEXT("RRDirectRace"));
+    bDemoMenuOpen=bUseDemoMenu;
+    if(bDemoMenuOpen)DemoMenu.Open();
     if (bCareerFixture)
     {
         const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("CareerPrototype"));
@@ -65,6 +72,20 @@ void AGreyboxRaceMode::BeginPlay()
             bSelectingDriver=true;
         }
     }
+}
+
+void AGreyboxRaceMode::PollDemoMenu(const APlayerController* PC)
+{
+    if(!PC || !PC->IsLocalController())return;
+    using namespace RagingRacer;
+    const auto Command=DemoMenu.Update(
+        PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up),
+        PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down),
+        PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom),
+        PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right));
+    if(Command==EDemoMenuCommand::StartRace)bDemoMenuOpen=false;
+    else if(Command==EDemoMenuCommand::Quit)
+        UKismetSystemLibrary::QuitGame(this,const_cast<APlayerController*>(PC),EQuitPreference::Quit,false);
 }
 
 void AGreyboxRaceMode::PollDriverSelection(const APlayerController* PC)
@@ -218,6 +239,7 @@ bool AGreyboxRaceMode::StartFixture()
     ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
     RivalPickupTargets.SetNum(Rivals.Num());
     PlayerRacer = Pawn;
+    Pawn->SetRaceAudioEnabled(DemoMenu.bAudio);
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
     RaceId = FGuid::NewGuid();
@@ -322,7 +344,23 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     if(CheckStartupSmoke())return;
     using namespace RagingRacer;
     const auto* PC = GetWorld()->GetFirstPlayerController();
+    if(bDemoMenuOpen) { PollDemoMenu(PC); return; }
     if(bSelectingDriver) { PollDriverSelection(PC); return; }
+    const bool bReturn=bUseDemoMenu && PC && PC->IsLocalController() &&
+        (PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left));
+    const bool bReturnEdge=bReturn&&!bDemoReturnHeld;
+    bDemoReturnHeld=bReturn;
+    if(bReturnEdge)
+    {
+        Director.Abort();
+        ResetFixture();
+        if(Director.GetPhase()==ERacePhase::Idle)
+        {
+            FixtureStartError.Reset();
+            DemoMenu.Open();bDemoMenuOpen=true;
+        }
+        return;
+    }
     PollGarage(PC);
     const bool bRestart = PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::R) || PC->IsInputKeyDown(EKeys::Gamepad_Special_Right));
