@@ -39,11 +39,6 @@ try {
 $Index = Join-Path $Report 'index.json'
 if (-not (Test-Path -LiteralPath $Index -PathType Leaf)) { throw "No automation report: $Index" }
 $Result = Get-Content -LiteralPath $Index -Raw | ConvertFrom-Json
-$Tests = @($Result.tests | Where-Object { $_.fullTestPath -like 'RagingRacer.*' })
-if ($Tests.Count -eq 0) { throw 'No RagingRacer tests executed' }
-$Bad = @($Tests | Where-Object { $_.state -ne 'Success' })
-if ($Bad.Count -gt 0) {
-    $Bad | Select-Object fullTestPath,state | Format-Table | Out-Host
-    throw "$($Bad.Count) tests did not succeed. Report: $Index"
-}
-Write-Host "PASS: $($Tests.Count) Unreal tests. Report: $Index"
+. (Join-Path $PSScriptRoot 'Assert-AutomationReport.ps1')
+$Count = Assert-RRAutomationReport -Result $Result -ReportPath $Index
+Write-Host "PASS: $Count Unreal tests, including required demo regressions. Report: $Index"
