@@ -58,17 +58,15 @@ bool AGreyboxRaceMode::StartFixture()
     using namespace RagingRacer;
     // Original square test course, clockwise in UE XY coordinates.
     // Gates on straight sections, aligned with the visible track markers.
-    TArray<FRaceGateGeometry> Candidate;
+    FGreyboxCourse Course;
+    if (!FGreyboxCourse::Resolve(TEXT("P01"),Course)) return false;
+    TArray<FRaceGateGeometry> Candidate = Course.Gates();
     const FVector Origin(2000,0,120);
-    Candidate.Add({Origin, FVector::ForwardVector, 600, 300});
-    Candidate.Add({FVector(5000,2000,120), FVector::RightVector,600,300});
-    Candidate.Add({FVector(3000,5000,120), -FVector::ForwardVector,600,300});
-    Candidate.Add({FVector(0,3000,120), -FVector::RightVector,600,300});
     if (!IsValid(Track))
     {
         Track = GetWorld()->SpawnActor<AGreyboxTrack>(FVector::ZeroVector, FRotator::ZeroRotator);
         if (!IsValid(Track)) return false;
-        if (!Track->Build())
+        if (!Track->Build(Course))
         {
             Track->Destroy();
             Track = nullptr;
@@ -106,7 +104,7 @@ bool AGreyboxRaceMode::StartFixture()
         RivalIds.Add(FGuid::NewGuid());
         Grid.Add(RivalIds.Last());
         RivalBrains.AddDefaulted();
-        RivalBrains.Last().Initialize(Lane,0.62+0.07*I);
+        RivalBrains.Last().Initialize(Lane,0.62+0.07*I,Course);
     }
     if (!Director.Begin(Grid, Id, Candidate.Num(), 3, 3.0))
     {
@@ -330,7 +328,9 @@ bool AGreyboxRaceMode::SpawnPickups()
 {
     using namespace RagingRacer;
     PickupSeed = static_cast<int32>(FGuid::NewGuid().A);
-    for (const auto& Slot : MakeGreyboxPickupLayout(PickupSeed))
+    FGreyboxCourse Course;
+    if (!FGreyboxCourse::Resolve(TEXT("P01"),Course)) return false;
+    for (const auto& Slot : MakeGreyboxPickupLayout(PickupSeed,Course))
     {
         FActorSpawnParameters Params;
         Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

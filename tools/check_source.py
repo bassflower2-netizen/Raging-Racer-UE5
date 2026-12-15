@@ -123,3 +123,6 @@ for p in ('Public/PickupContact.h','Private/Tests/PickupContactTest.cpp'):
 
 for p in ('Public/FreezeState.h','Private/Tests/FreezeStateTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/GreyboxCourse.h','Private/Tests/GreyboxCourseTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

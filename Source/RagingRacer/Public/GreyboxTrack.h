@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GreyboxCourse.h"
 #include "GreyboxTrack.generated.h"
 
 class UStaticMesh;
@@ -12,7 +13,7 @@ class RAGINGRACER_API AGreyboxTrack : public AActor
     GENERATED_BODY()
 public:
     AGreyboxTrack();
-    bool Build();
+    bool Build(const RagingRacer::FGreyboxCourse& Course = {});
 private:
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
     UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Pieces;

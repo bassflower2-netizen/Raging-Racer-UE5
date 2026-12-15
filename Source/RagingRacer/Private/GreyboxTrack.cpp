@@ -47,22 +47,20 @@ bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bB
     return Piece->IsRegistered();
 }
 
-bool AGreyboxTrack::Build()
+bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
 {
     if (!HasAuthority() || !Cube || !Pieces.IsEmpty()) return false;
-    // Square ring: centerline x/y 0 and 5000; drive corridor +/- 650 cm.
-    // Floor top at zero, pawn center at 120 cm.
-    bool Ok = AddPiece(FVector(2500,2500,-25), FVector(6500,6500,50), true);
-    // Outer boundary, then central island. Each wall reaches 300 cm high.
-    Ok &= AddPiece(FVector(2500,-700,150), FVector(6500,100,300), true);
-    Ok &= AddPiece(FVector(2500,5700,150), FVector(6500,100,300), true);
-    Ok &= AddPiece(FVector(-700,2500,150), FVector(100,6500,300), true);
-    Ok &= AddPiece(FVector(5700,2500,150), FVector(100,6500,300), true);
-    Ok &= AddPiece(FVector(2500,2500,150), FVector(3700,3700,300), true);
-    // Low nonblocking checkpoint markers, shifted onto straight sections.
+    const double W = Course.Width, H = Course.Height;
+    if (!FMath::IsFinite(W) || !FMath::IsFinite(H) || W < 4000 || H < 4000) return false;
+    bool Ok = AddPiece(FVector(W/2,H/2,-25), FVector(W+1500,H+1500,50), true);
+    Ok &= AddPiece(FVector(W/2,-700,150), FVector(W+1500,100,300), true);
+    Ok &= AddPiece(FVector(W/2,H+700,150), FVector(W+1500,100,300), true);
+    Ok &= AddPiece(FVector(-700,H/2,150), FVector(100,H+1500,300), true);
+    Ok &= AddPiece(FVector(W+700,H/2,150), FVector(100,H+1500,300), true);
+    Ok &= AddPiece(FVector(W/2,H/2,150), FVector(W-1300,H-1300,300), true);
     Ok &= AddPiece(FVector(2000,0,2), FVector(30,1200,4), false);
-    Ok &= AddPiece(FVector(5000,2000,2), FVector(1200,30,4), false);
-    Ok &= AddPiece(FVector(3000,5000,2), FVector(30,1200,4), false);
-    Ok &= AddPiece(FVector(0,3000,2), FVector(1200,30,4), false);
+    Ok &= AddPiece(FVector(W,H*0.4,2), FVector(1200,30,4), false);
+    Ok &= AddPiece(FVector(W*0.6,H,2), FVector(30,1200,4), false);
+    Ok &= AddPiece(FVector(0,H*0.6,2), FVector(1200,30,4), false);
     return Ok;
 }

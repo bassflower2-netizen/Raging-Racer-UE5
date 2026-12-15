@@ -1,5 +1,6 @@
 #pragma once
 #include "ArcadeDriveState.h"
+#include "GreyboxCourse.h"
 
 namespace RagingRacer
 {
@@ -7,14 +8,16 @@ namespace RagingRacer
     class FGreyboxRivalBrain
     {
         int32 NextCorner = 0;
+        FGreyboxCourse Course;
         double Lane = 0;
         double Cruise = 0.7;
         double StuckSeconds = 0;
         double RecoverySeconds = 0;
         double RecoverySteer = 0;
     public:
-        void Initialize(double LaneOffset, double Throttle)
+        void Initialize(double LaneOffset, double Throttle, const FGreyboxCourse& InCourse = {})
         {
+            Course = InCourse;
             NextCorner = 0;
             StuckSeconds = RecoverySeconds = RecoverySteer = 0;
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
@@ -53,16 +56,12 @@ namespace RagingRacer
                 StuckSeconds = 0;
                 return {-0.25, RecoverySteer, 0};
             }
-            const FVector Corners[] = {
-                FVector(5000+Lane,-Lane,120), FVector(5000+Lane,5000+Lane,120),
-                FVector(-Lane,5000+Lane,120), FVector(-Lane,-Lane,120)
-            };
-            FVector Delta = Corners[NextCorner]-Position;
+            FVector Delta = Course.Corner(NextCorner,Lane)-Position;
             Delta.Z = 0;
             if (Delta.SizeSquared() < FMath::Square(350.0))
             {
                 NextCorner = (NextCorner+1)%4;
-                Delta = Corners[NextCorner]-Position;
+                Delta = Course.Corner(NextCorner,Lane)-Position;
                 Delta.Z = 0;
             }
             const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y,Delta.X));

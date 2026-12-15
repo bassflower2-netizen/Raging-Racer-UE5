@@ -233,3 +233,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.58
 - Source CI 0.0.57 passed (49547066910).
 - Added owned V01/V02 selection for next P01 career race, chassis-specific garage upgrades and action HUD; mixed V01/V02 rivals. Selection remains session-local. No P02 track or final chassis geometry, engine execution pending.
+
+## 0.0.59
+- Source CI 0.0.58 passed (49547631501). Shared rectangular course profile for track geometry, checkpoint positions, rival corners and randomized pickup slots. P01 remains active; provisional P02 Glacies layout defined but not selectable. Authored UE regression; no engine compilation or ice handling yet.
