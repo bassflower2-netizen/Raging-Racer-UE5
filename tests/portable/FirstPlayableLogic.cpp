@@ -16,6 +16,7 @@
 #include "RaceMotionBatch.h"
 #include "PickupContact.h"
 #include "PrototypeCombatGeometry.h"
+#include "MagmaCombatRules.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -508,7 +509,7 @@ void CheckClosedLoop()
 
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
-void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false)
+void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false)
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
@@ -577,12 +578,19 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         CHECK(Cars[0].Actions.TryActivate(EActionSlot::Forward)!=nullptr);
         CHECK(Cars[0].Actions.TryActivate(EActionSlot::Rear)!=nullptr);
     }
+    if(Full)
+    {
+        const auto Slots=MakeDefinedPickupLayout(D,173);
+        CHECK(Slots.Num()==12);
+        for(const auto& Slot:Slots)Items.Add({FGuid::NewGuid(),Slot.Position,Slot.Kind});
+    }
     struct FShot {int Source,Target;FVector P;double Yaw,Age=0;bool Used=false;};
     struct FTrap {int Source;FVector P;double Age=0;bool Used=false;};
     TArray<FShot> Shots;
     TArray<FTrap> Traps;
     int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
+    int Boosts=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<45000 && Finished<4;++Step)
@@ -760,11 +768,27 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 return Limit;
             };
             const double Front=Probe(0),Left=Probe(-35),Right=Probe(35);
-            const auto Strategy=ResolveRaceStrategy(C.View.GetRank(C.Id),4,Progress->Checkpoints.GetCompletedLaps(),3,1);
-            FVector Along,PassTarget;
+            const auto Strategy=ResolveRaceStrategy(C.View.GetRank(C.Id),4,Progress->Checkpoints.GetCompletedLaps(),3,Full?C.Life.GetHealth()/100.:1);
+            FVector Along,PassTarget,PickupTarget;
             double Remaining=0;
             const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,Along,Remaining);
+            double BestPickup=0;
+            if(Full&&Tactics&&Front>350)
+            {
+                const double Ammo=double(C.Actions.GetCharges(EActionSlot::Forward)+C.Actions.GetCharges(EActionSlot::Rear))/18.;
+                for(const auto& Item:Items)
+                {
+                    if(Item.Used)continue;
+                    const double Score=DefinedPickupScore(Road,C.P,Along,Remaining,Item.P,
+                        PickupNeed(Item.Kind,C.Life.GetHealth()/100.,Ammo))*Strategy.PickupWeight;
+                    if(Score<=BestPickup||Score<.22)continue;
+                    bool Clear=true;
+                    for(const auto& Other:Cars)
+                        if(&Other!=&C&&Active(Other)&&SegmentDistance(C.P,Item.P,Other.P)<Radius+100)Clear=false;
+                    if(Clear){BestPickup=Score;PickupTarget=Item.P;}
+                }
+            }
             auto& Passing=C.Brain.GetPassingState();
             Passing.Advance(Dt);
             bool Pass=false;
@@ -802,11 +826,21 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             }
             if(!Pass)Passing.Stop();else ++C.PassTicks;
             const double Lateral=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw()+90,0).Vector());
+            const auto Effective=[&](){
+                return Full&&C.Effects.HasEffect(EEffectKind::Acceleration)?ApplyAccelerationAbility(C.Tuning,false):C.Tuning;
+            };
+            if(BestPickup>0&&!Pass)++PickupAimTicks;
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
-                C.Tuning,Lateral,nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics);
+                Effective(),Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics);
             if(!Found||FVector::DistSquared2D(C.P,Aim)<1)Input={0,0,1};
-            CHECK(C.Drive.Step(Input,C.Tuning,Dt));
+            if(Full&&Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&Input.Throttle>.4&&Front>2200&&Speed>600&&
+                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+            {
+                CHECK(C.Effects.Start(EActionSlot::Special,{}));++Boosts;
+            }
+            if(Full&&C.Effects.HasEffect(EEffectKind::Acceleration))++BoostTicks;
+            CHECK(C.Drive.Step(Input,Effective(),Dt));
             C.Next=C.P+C.Drive.GetVelocity()*Dt;C.Fraction=1;
         }
         // Approximate sequential swept pawn movement. Stop at contact, remove
@@ -885,11 +919,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         }
         TArray<FTimedRaceContact> Timed;
         for(int I=0;I<Contacts.Num();++I)Timed.Add({Contacts[I].Time,I});
+        bool ContactsDispatched=false;
         for(auto& C:Cars)if(!C.Finished)
         {
             // Use one observer for globally shared pickup callbacks; others
             // receive the same motion batch without duplicating side effects.
-            if(&C==&Cars[0])
+            if((Full&&!ContactsDispatched)||(!Full&& &C==&Cars[0]))
+            {
+                ContactsDispatched=true;
                 CHECK(FRaceMotionBatch::Advance(C.View,Gates,Motions,Dt,Timed,[&](int Index){
                     const auto& Contact=Contacts[Index];auto& Item=Items[Contact.Item];auto& Racer=Cars[Contact.Car];
                     if(Item.Used||!Active(Racer)||C.View.Find(Racer.Id)->Checkpoints.IsFinished())return;
@@ -899,6 +936,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         case EPickupKind::Recharge:{
                             const int Front=Racer.Actions.Refill(EActionSlot::Forward,6);
                             const int Rear=Racer.Actions.Refill(EActionSlot::Rear,3);
+                            RefilledFront+=Front;RefilledRear+=Rear;
                             Item.Used=Front+Rear>0;if(Item.Used)++Recharges;break;
                         }
                         case EPickupKind::Value:
@@ -907,6 +945,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             break;
                     }
                 }));
+            }
             else CHECK(FRaceMotionBatch::Advance(C.View,Gates,Motions,Dt));
         }
         for(auto& C:Cars)
@@ -933,7 +972,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     for(int I=0;I<4;++I)
     {
         const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
-        std::cout << (AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " P01 car=" << I+1 << " rank=" << Result->FinishRank
+        std::cout << (Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " P01 car=" << I+1 << " rank=" << Result->FinishRank
             << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
         if(C.Finished)Ranks.insert(Result->FinishRank);
@@ -951,35 +990,49 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     }
     if(Autonomous)
     {
-        std::cout << (AllArmed?"AllArmed":"Autonomous") << " combat shots=" << Fired << " hits=" << ShotHits
+        std::cout << (Full?"Full":AllArmed?"AllArmed":"Autonomous") << " combat shots=" << Fired << " hits=" << ShotHits
             << " traps=" << Deployed << " trap hits=" << TrapHits << " respawns=" << Respawns
             << " defense uses=" << DefenseUses << " mitigated hits=" << MitigatedHits << std::endl;
         CHECK(Fired>0&&ShotHits>0);
         CHECK(Deployed>0&&TrapHits>0);
         CHECK(ShotHits<=Fired&&TrapHits<=Deployed);
-        int SpentFront=0,SpentRear=0,SpentDefense=0;
+        int SpentFront=0,SpentRear=0,SpentDefense=0,SpentSpecial=0;
+        int64 TotalCredits=0;
         int64 Kills=0;
         for(auto& C:Cars)
         {
-            CHECK(C.Ledger.GetCredits()==20*C.Ledger.GetConfirmedDestructions());
+            CHECK(C.Ledger.GetCredits()==20*C.Ledger.GetConfirmedDestructions()+15*C.Ledger.GetValuePickupCount());
+            TotalCredits+=C.Ledger.GetCredits();
             Kills+=C.Ledger.GetConfirmedDestructions();
             SpentFront+=12-C.Actions.GetCharges(EActionSlot::Forward);
             SpentRear+=6-C.Actions.GetCharges(EActionSlot::Rear);
             SpentDefense+=3-C.Actions.GetCharges(EActionSlot::Defense);
+            SpentSpecial+=3-C.Actions.GetCharges(EActionSlot::Special);
             FRaceReward Reward;
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront==Fired&&SpentRear==Deployed&&SpentDefense==DefenseUses);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts);
         CHECK(Kills>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
-        std::cout << "Confirmed destruction events=" << Kills << " credits=" << Kills*20 << std::endl;
+        std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
+        CHECK(TotalCredits==Kills*20+Values*15);
+        if(Full)
+        {
+            std::cout << "Full pickups repair=" << Repairs << " recharge=" << Recharges << " value=" << Values
+                << " front refill=" << RefilledFront << " rear refill=" << RefilledRear
+                << " boost=" << Boosts << " boost ticks=" << BoostTicks << " pickup aim ticks=" << PickupAimTicks << std::endl;
+            CHECK(Boosts>0&&BoostTicks>0&&PickupAimTicks>0);
+            CHECK(Repairs<=4&&Recharges<=4&&Values<=4);
+            CHECK(Recharges>0&&RefilledFront+RefilledRear>0);
+            CHECK(Values>0);
+        }
     }
 }
 
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
