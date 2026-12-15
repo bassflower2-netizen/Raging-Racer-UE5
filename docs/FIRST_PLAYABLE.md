@@ -334,3 +334,18 @@ passed in hosted portable run 6 (49641365473); source run 279 also passed.
 The adapter uses its own vector math and deterministic random generator;
 these checks are not validation of Unreal collision, rendering, random
 sequences or actual driving. No production tuning changed in this iteration.
+
+### Portable rival decisions and world/driver matrix
+
+Portable C++ run 8 (49642004171) passed 39,302 assertions. The selected
+production headers now cover the rival brain, driver tactics, world drive
+profiles, rectangular checkpoint recovery, pickup/pass/defense target
+policies and race strategy. All 1,728 combinations of 12 worlds, 12 vehicles
+and 12 drivers were exercised for valid tuning, straight launch decisions
+and emergency braking. Further cases check missed-gate recovery on every
+rectangular fixture, overtaking target clearance, defensive line eligibility,
+pickup desirability, final-lap pace, low-health caution and blocked-rear
+recovery. No production tuning changed. These isolated decision checks do
+not prove an entire lap, multi-car overtaking, Unreal collision probes,
+actual combat or completion of a race. A complete closed-loop simulation
+and the real Unreal build/run remain separate acceptance gates.
