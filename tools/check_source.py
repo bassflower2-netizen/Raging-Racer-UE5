@@ -28,3 +28,6 @@ profiles = re.findall(r'\{EEffectKind::[A-Za-z]+,\s*\d+(?:\.\d+)?\}', effects)
 assert len(profiles) == 48, len(profiles)
 assert (root / "Source/RagingRacer/Private/Tests/VehicleEffectCatalogTest.cpp").is_file()
 print("PASS: 48 effect profiles (source only)")
+
+assert (root / 'Source/RagingRacer/Public/VehicleEffectState.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/VehicleEffectStateTest.cpp').is_file()

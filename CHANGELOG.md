@@ -21,3 +21,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.5
 - Source CI 0.0.4 passed (49518026476).
 - Typed effect catalog covers all 48 actions; context validation for movement-dependent abilities and provisional effect durations. Source check and Unreal automation test authored. Actual effect execution and UE compilation pending.
+
+## 0.0.6
+- Source CI 0.0.5 passed (49518579217).
+- Timed self-effect state integrated with action resource component, independent special/defense timers, context validation and one-use guard. UE regression authored; engine build and actual physics/effect consumers pending.

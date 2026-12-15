@@ -18,3 +18,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.4: action input lookup and authority-gated component scaffold; source CI pending, UE compile and runtime integration open.
 
 - [x] 0.0.5: typed effect profiles and contextual prerequisites; runtime execution and UE compile pending.
+
+- [x] 0.0.6: timed effect state and authority component integration; physical effect consumers and UE compile pending.

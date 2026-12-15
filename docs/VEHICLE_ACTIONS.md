@@ -44,3 +44,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.4: central FKey mapping X/B/Y/A, provisional keyboard 1/2/3/4. Actor component adapts independent state to authority-checked activation delegate; no action consumed when effect context is invalid or no consumer bound. Race director must explicitly advance time. No pawn binding, effect consumer, network replication or hardware test yet.
 
 0.0.5: typed C++ effect profiles for all 48 actions, provisional active durations and pure context checks for grounded jump, airborne return, water propulsion and impairment purge. Hazard lifetime and damage remain unspecified; no effect execution, projectiles, movement modifiers or component integration yet. Unreal tests authored but unrun.
+
+0.0.6: timed self-effect state and component integration, context checked before charge consumption, same-slot stacking prevented, single-hit defense consumption, expiry and clear on race disable. Caller still supplies authoritative context and consumer readiness. No physical damage/drive/projectile effects or UE compilation yet.

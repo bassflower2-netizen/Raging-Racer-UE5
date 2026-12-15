@@ -8,24 +8,34 @@ bool UVehicleActionComponent::IsAuthoritativeOwner() const
 
 bool UVehicleActionComponent::InitializeVehicle(const FString& VehicleId)
 {
-    return IsAuthoritativeOwner() && State.Initialize(VehicleId);
+    if (!IsAuthoritativeOwner()) return false;
+    bRaceEnabled = false;
+    const bool bValid = State.Initialize(VehicleId);
+    Effects.Initialize(VehicleId);
+    return bValid;
 }
 
 void UVehicleActionComponent::SetRaceActionEnabled(bool bEnabled)
 {
-    if (IsAuthoritativeOwner()) State.SetActive(bEnabled);
+    if (!IsAuthoritativeOwner()) return;
+    bRaceEnabled = bEnabled;
+    State.SetActive(bEnabled);
+    if (!bEnabled) Effects.Clear();
 }
 
 void UVehicleActionComponent::AdvanceRaceTime(double ActiveRaceSeconds)
 {
-    if (IsAuthoritativeOwner()) State.Advance(ActiveRaceSeconds);
+    if (!IsAuthoritativeOwner() || !bRaceEnabled) return;
+    State.Advance(ActiveRaceSeconds);
+    Effects.Advance(ActiveRaceSeconds);
 }
 
-bool UVehicleActionComponent::RequestAction(RagingRacer::EActionSlot Slot, bool bEffectContextValid)
+bool UVehicleActionComponent::RequestAction(RagingRacer::EActionSlot Slot, const RagingRacer::FEffectContext& Context, bool bConsumerReady)
 {
-    if (!IsAuthoritativeOwner() || !bEffectContextValid || !OnActionActivated.IsBound()) return false;
+    if (!IsAuthoritativeOwner() || !bConsumerReady || !OnActionActivated.IsBound() || !Effects.CanStart(Slot, Context)) return false;
     const TCHAR* Id = State.TryActivate(Slot);
     if (!Id) return false;
+    Effects.Start(Slot, Context);
     OnActionActivated.Broadcast(Slot, FName(Id));
     return true;
 }
@@ -33,4 +43,9 @@ bool UVehicleActionComponent::RequestAction(RagingRacer::EActionSlot Slot, bool 
 int32 UVehicleActionComponent::RefillAction(RagingRacer::EActionSlot Slot, int32 Amount)
 {
     return IsAuthoritativeOwner() ? State.Refill(Slot, Amount) : 0;
+}
+
+bool UVehicleActionComponent::ConsumeSingleHitGuard()
+{
+    return IsAuthoritativeOwner() && bRaceEnabled && Effects.ConsumeSingleHitGuard();
 }
