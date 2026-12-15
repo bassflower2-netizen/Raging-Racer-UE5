@@ -168,3 +168,6 @@ for p in ('Public/TitanCombatRules.h','Private/Tests/TitanCombatRulesTest.cpp'):
 
 for p in ('Public/MyceliaRules.h','Private/Tests/MyceliaRulesTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/SporeCombatRules.h','Private/Tests/SporeCombatRulesTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

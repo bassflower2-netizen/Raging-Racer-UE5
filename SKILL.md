@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.85
+# GameBlamer UE5 Developer Skill v0.1.86
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -175,3 +175,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career fixture now exposes qualified P08 and owned V08 via dealer (400 provisional credits), P08 rivals V06/V07/V08. HUD distinguishes zone gravity from mine status. P09 remains blocked; schema 3 unchanged. Runtime unverified.
 
 - P09 organic floor and spore cloud zones, two side root blockers, bounded spore impairment with chassis exposure and PurgeDrive/life reset. 81 pair profiles. P09/V09 blocked until action consumers and routing. Root collision uses existing generic collision damage, no dedicated obstacle damage yet. UE untested.
+
+- V09 cutting laser direct trace, single-use spore trap, timed cloak hides rival mesh but not collision and blocks guidance/AI target selection; local player mesh stays visible. VineGuard protects typed root obstacle damage; ordinary walls remain collision. P09 launch blocked pending routing. UE untested.

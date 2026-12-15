@@ -102,6 +102,10 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
         Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
     }
     for (const auto& Root : Course.RootObstacles())
-        Ok &= AddPiece(Root.GetCenter(),Root.GetSize(),true);
+    {
+        if (AddPiece(Root.GetCenter(),Root.GetSize(),true))
+            Pieces.Last()->ComponentTags.Add(TEXT("OrganicRoot"));
+        else Ok=false;
+    }
     return Ok;
 }

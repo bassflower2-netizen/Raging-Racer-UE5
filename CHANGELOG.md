@@ -311,3 +311,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.84
 - Source CI 0.0.83 passed (49573267461). Mycelia 95x105 m fixture, organic floor, spore cloud and side root obstacles; lingering nonstacking grip/acceleration impairment, PurgeDrive integration, 81 profiles and regression. V09 actions and routing pending.
+
+## 0.0.85
+- Source CI 0.0.84 passed (49573968726). V09 cutting laser, spore trap, timed cloak and VineGuard; tagged root obstacle damage and AI targeting changes. Regression authored; P09 routing and UE execution pending.

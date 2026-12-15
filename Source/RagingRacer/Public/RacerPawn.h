@@ -12,6 +12,7 @@
 #include "AcidCombatRules.h"
 #include "TitanCombatRules.h"
 #include "MyceliaRules.h"
+#include "SporeCombatRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -38,6 +39,8 @@ public:
     int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
     void ResolveAcidDamage(double Seconds);
     void ApplyEnvironmentalSpores();
+    bool ApplySporeTrap(double Seconds);
+    bool IsCloaked() const;
     bool IsSporeAffected() const { return Spores.IsActive(); }
     void ApplyEnvironmentalCorrosion(double Seconds);
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
