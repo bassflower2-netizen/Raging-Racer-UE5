@@ -1,0 +1,25 @@
+#include "CombatCueState.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatCueStateTest,"RagingRacer.UI.CombatCueState",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FCombatCueStateTest::RunTest(const FString& Parameters)
+{
+    using namespace RagingRacer;
+    FCombatCueState Cue;
+    double Progress=0;
+    TestFalse(TEXT("Initially inactive"),Cue.Sample(0,Progress));
+    TestTrue(TEXT("Hit begins"),Cue.Begin(ECombatCue::Hit,FVector(1,2,3),1));
+    TestFalse(TEXT("Continuous damage does not refresh cue"),Cue.Begin(ECombatCue::Hit,FVector(4,5,6),1.1));
+    TestTrue(TEXT("Original position retained"),Cue.Position.Equals(FVector(1,2,3)));
+    TestTrue(TEXT("Halfway through hit"),Cue.Sample(1.11,Progress)&&FMath::IsNearlyEqual(Progress,.5));
+    TestTrue(TEXT("Destruction supersedes hit"),Cue.Begin(ECombatCue::Destruction,FVector(7,8,9),1.15));
+    TestFalse(TEXT("Damage cannot overwrite destruction"),Cue.Begin(ECombatCue::Hit,FVector::ZeroVector,1.2));
+    TestFalse(TEXT("Expired destruction"),Cue.Sample(2,Progress));
+    TestTrue(TEXT("Respawn at new cue time"),Cue.Begin(ECombatCue::Respawn,FVector(7,8,9),2.15));
+    TestFalse(TEXT("Invalid time rejected"),Cue.Begin(ECombatCue::Hit,FVector::ZeroVector,-1));
+    TestTrue(TEXT("Respawn retained"),Cue.Kind==ECombatCue::Respawn);
+    Cue.Clear();
+    TestFalse(TEXT("Race reset clears presentation"),Cue.Sample(2.2,Progress));
+    return true;
+}
+#endif
