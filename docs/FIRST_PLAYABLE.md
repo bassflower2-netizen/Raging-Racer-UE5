@@ -404,3 +404,21 @@ Pickup placement is controlled in this scenario, not randomized; earlier
 portable layout tests separately cover randomized placement. Collision
 and respawn overlap handling use the approximate test harness. No actual
 Unreal build, actor execution or packaged game is claimed.
+
+### Autonomous armed traffic regression
+
+Portable run 17 (49645212780) passed 401,521 assertions. One V01/D01
+AI independently selected targets and activated its front and rear
+resources in a four-car P01 race. Twelve micro-projectiles and six
+caltrop hazards registered contacts, five destructions and respawns
+occurred, and 100 development credits were recorded. All cars completed
+three laps. The original guided yaw, impact direction, projectile
+parameters and hazard timing/range are shared with the actor consumers
+through PrototypeCombatGeometry.h; weapon balance is unchanged. The
+portable adapter samples road visibility and uses geometric sphere
+contacts, not Unreal sweeps. The 100% hit rate is scenario-specific, not
+a general AI accuracy measurement. No autonomous special/defense action
+was exercised in that run. A subsequent four-armed-car regression adds
+rear-guard activation, mitigated-hit checks, ammunition accounting and
+wall-radius priority; its result must be verified separately. Actual
+Unreal build, actor execution and package remain unverified.
