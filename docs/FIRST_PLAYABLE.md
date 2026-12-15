@@ -787,3 +787,14 @@ the terminal-phase guard ahead of pawn validation: a lost player pawn
 now aborts an active race once, instead of logging the same failure on
 every subsequent tick. Normal restart/menu handling remains before this
 guard. This fix has not been run in Unreal.
+
+### Partial startup recovery
+
+Source review found that an explicit retry after a setup failure before
+Director.Begin could clear the error while bypassing ResetFixture cleanup:
+Director.Abort does not transition an idle director. The coordinator now
+tracks the possessed pawn as soon as possession is validated and permits
+ResetFixture for an idle director only when a latched startup error exists.
+This allows the normal teardown to run for partial starts while preserving
+the existing active-race and career-save guards. Native execution remains
+unverified; no new gameplay features were added.
