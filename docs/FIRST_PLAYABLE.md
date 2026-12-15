@@ -24,6 +24,10 @@ reward may be awarded in this mode.
 ## B. Interactive acceptance
 Record PASS/FAIL/NOT RUN for each item; retain a screenshot or video and log
 for failures. A normal process exit is not evidence that these passed.
+The standalone launcher now requires RAGING_RACER_FIXTURE_READY in the
+session log and rejects RAGING_RACER_FIXTURE_FAILED. Initialization failures
+show the failing stage in the HUD and are logged with world and vehicle IDs.
+Readiness means the fixture initialized, not that driving or finishing works.
 
 - [ ] Window opens, track and HUD visible; one player, three distinct rival actors.
 - [ ] Countdown transitions to a running race; keyboard throttle/steering/brake work.
