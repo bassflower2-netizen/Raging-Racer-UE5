@@ -1,0 +1,51 @@
+#pragma once
+#include "RaceLedger.h"
+
+namespace RagingRacer
+{
+    // Provisional three-world test progression, inherited from Godot 0.0.71.
+    // No implied final order for the remaining nine planets.
+    class FCareerProgress
+    {
+        int64 Credits = 0;
+        int64 Points[3] = {};
+        TSet<FGuid> SettledRaces;
+        static int32 WorldIndex(const FString& World)
+        {
+            if (World == TEXT("P01")) return 0;
+            if (World == TEXT("P02")) return 1;
+            if (World == TEXT("P03")) return 2;
+            return INDEX_NONE;
+        }
+    public:
+        int64 GetCredits() const { return Credits; }
+        int64 GetPoints(const FString& World) const
+        {
+            const int32 Index = WorldIndex(World);
+            return Index == INDEX_NONE ? 0 : Points[Index];
+        }
+        bool IsUnlocked(const FString& World) const
+        {
+            const int32 Index = WorldIndex(World);
+            if (Index == INDEX_NONE) return false;
+            for (int32 I = 0; I < Index; ++I)
+                if (Points[I] < QualificationThreshold) return false;
+            return true;
+        }
+        // Only a trusted, successfully finished career ledger may supply this reward.
+        // Race/world binding and durable atomic settlement belong to the session/save layer.
+        bool Settle(const FGuid& Race, const FString& World, const FRaceReward& Reward)
+        {
+            const int32 Index = WorldIndex(World);
+            const int32 P = Reward.CareerPoints;
+            if (!Race.IsValid() || SettledRaces.Contains(Race) || !IsUnlocked(World)
+                || Reward.Credits < 0 || (P != 0 && P != 8 && P != 9 && P != 10)
+                || Credits > MAX_int64 - Reward.Credits || Points[Index] > MAX_int64 - P)
+                return false;
+            Credits += Reward.Credits;
+            Points[Index] += P;
+            SettledRaces.Add(Race);
+            return true;
+        }
+    };
+}

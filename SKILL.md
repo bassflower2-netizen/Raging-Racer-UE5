@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.11
+# GameBlamer UE5 Developer Skill v0.1.12
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -27,3 +27,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Combat adapter connects validated defense-adjusted damage to life state. Disable actions and effects on destruction before notifications. Respawn world consumer must restore the exact transform before explicit combat re-enable. No actor integration claim without tests; no timer advancement during inactive race.
 
 - Keep career placement points separate from destruction/value-pickup credits. Bind reward ledger to race and recipient IDs, deduplicate confirmed destruction by target/life and pickups by ID. Reject self/environment rewards, closed races and cross-race events. Only career finish produces career reward; persistent atomic settlement and authoritative event integration remain required.
+
+- Career progress tracks nonspendable world points and credits separately. Provisional P01/P02/P03 chain follows Godot reference; no unlock by numeric ID beyond defined test worlds. Reject invalid or repeated settlements before mutation, check overflow and world access. Trusted session binding and persistent atomic save required before public career use.

@@ -41,3 +41,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.10
 - Source CI 0.0.9 passed (49521389518).
 - Isolated race reward ledger with target/life and pickup deduplication, separate rank points and credits, mode separation and single finish. Authored UE regression. No actual kill attribution, pickup actors, persistent settlement or UE build yet.
+
+## 0.0.11
+- Source CI 0.0.10 passed (49521923090).
+- In-memory career progress: separate credits and per-world points, duplicate settlement protection, provisional P01–P03 qualification at 50 points. Authored UE regression for unlocks and invalid rewards. Session binding, vehicle ownership, persistence and Unreal compilation pending.
