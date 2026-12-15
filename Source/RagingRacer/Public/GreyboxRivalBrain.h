@@ -20,6 +20,7 @@ namespace RagingRacer
         double Cruise = 0.7;
         FDriverTactics Tactics;
         double StuckSeconds = 0;
+        bool bBlockedMotion = false;
         double RecoverySeconds = 0;
         double RecoverySteer = 0;
         FRivalPassingState Passing;
@@ -39,6 +40,7 @@ namespace RagingRacer
             NextCorner = 0;
             bCheckpointRoute=bRouteRecovering=false;
             StuckSeconds = RecoverySeconds = RecoverySteer = 0;
+            bBlockedMotion=false;
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
             Cruise = FMath::Clamp(Throttle,0.3,0.85);
         }
@@ -46,6 +48,7 @@ namespace RagingRacer
         {
             Passing.Clear(); Defense.Clear();
             StuckSeconds=RecoverySeconds=RecoverySteer=0;
+            bBlockedMotion=false;
             PickupScanRemaining=0;
             bRouteRecovering=false;
         }
@@ -57,9 +60,17 @@ namespace RagingRacer
             PickupScanRemaining=.10;
             return true;
         }
+        // A near-zero swept movement can be blocked at the side even when
+        // the forward probe reports clear road. Use actual motion feedback.
+        void NotifyMotionResult(double MotionFraction,double Distance,double Seconds)
+        {
+            bBlockedMotion=FMath::IsFinite(MotionFraction)&&FMath::IsFinite(Distance)&&
+                FMath::IsFinite(Seconds)&&Seconds>0&&Seconds<=.05&&MotionFraction>=0&&
+                MotionFraction<.25&&Distance>=0&&Distance<80.0*Seconds;
+        }
         bool NeedsRearProbe(double Speed,double ForwardClearance) const
         {
-            return RecoverySeconds>0 || (Speed<80 && ForwardClearance<250);
+            return RecoverySeconds>0 || bBlockedMotion || (Speed<80 && ForwardClearance<250);
         }
         const FGreyboxCourse& GetCourse() const {return Course;}
         FRivalDefenseState& GetDefenseState(){return Defense;}
@@ -102,7 +113,7 @@ namespace RagingRacer
                 RecoverySeconds = FMath::Max(0.0, RecoverySeconds - Dt);
                 return {-0.25, RecoverySteer, 0};
             }
-            if (ForwardClearance < 250 && Speed < 80) StuckSeconds += Dt;
+            if (bBlockedMotion || (ForwardClearance < 250 && Speed < 80)) StuckSeconds += Dt;
             else StuckSeconds = 0;
             if (StuckSeconds >= 0.8)
             {
