@@ -194,3 +194,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.92: eleven-world career and V11 garage/HUD; P12 urban terrain foundation pending.
 
 - [x] 0.0.93: Aethelgard urban terrain and full 12x12 profile matrix; V12 action consumers pending.
+
+- [x] 0.0.94: Neon-Bastion action consumers; 48/48 authored. P12 career integration pending.

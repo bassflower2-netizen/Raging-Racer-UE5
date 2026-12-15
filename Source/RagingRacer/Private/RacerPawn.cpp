@@ -8,6 +8,7 @@
 #include "RubiconRules.h"
 #include "SeleneRules.h"
 #include "AethelgardRules.h"
+#include "NeonCombatRules.h"
 #include "CanyonCombatRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
@@ -66,7 +67,7 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
     {
-        EffectiveTuning = ApplyAccelerationAbility(EffectiveTuning,ActiveVehicleId == TEXT("V04"));
+        EffectiveTuning = ActiveVehicleId==TEXT("V12") ? ApplyUrbanDash(EffectiveTuning) : ApplyAccelerationAbility(EffectiveTuning,ActiveVehicleId == TEXT("V04"));
     }
     EffectiveTuning = ApplyHydroJet(EffectiveTuning,GetWaterDepth(),Actions->GetEffects().HasEffect(EEffectKind::WaterPropulsion));
     EffectiveTuning.MaxSpeed *= Freeze.GetSpeedMultiplier();
@@ -233,6 +234,8 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
     Adjusted.Amount /= RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Defense);
     if (ActiveVehicleId==TEXT("V09") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Obstacle && Event.Amount>0)
         RequestSelfAction(RagingRacer::EActionSlot::Defense);
+    if (ActiveVehicleId==TEXT("V12") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Collision && Event.Direction==RagingRacer::EHitDirection::Side && Event.Amount>0)
+        RequestSelfAction(RagingRacer::EActionSlot::Defense);
     const auto Result = Combat->ReceiveDamage(Adjusted);
     if (Result == RagingRacer::EHealthChange::Destroyed && IsValid(Source) && Source != this)
         OnConfirmedKill.Broadcast(Source,this,LifeId);
@@ -282,7 +285,7 @@ void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
 bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11"))) return false;
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12"))) return false;
     if (EMP.IsActive()) return false;
     // Do not spend charges on weapons or other chassis effects without a consumer.
     if (Slot != EActionSlot::Special && Slot != EActionSlot::Defense) return false;
@@ -331,6 +334,33 @@ bool ARacerPawn::RequestForwardWeapon()
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || !GetWorld()) return false;
     if (EMP.IsActive() || !Actions->GetState().CanActivate(EActionSlot::Forward)) return false;
+    if (ActiveVehicleId == TEXT("V12"))
+    {
+        if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true)) return false;
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(PulseBattery),false,this);
+        FCollisionObjectQueryParams Objects;
+        Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+        Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+        Objects.AddObjectTypesToQuery(ECC_Pawn);
+        TMap<ARacerPawn*,double> Hits;
+        for (double Offset : {-75.0,0.0,75.0})
+        {
+            const FVector Start=GetActorLocation()+GetActorRightVector()*Offset;
+            const FVector End=Start+GetActorForwardVector()*PulseBatteryRange;
+            FHitResult Hit;
+            const bool Blocked=GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query);
+            DrawDebugLine(GetWorld(),Start,Blocked?Hit.ImpactPoint:End,FColor::Magenta,false,.12f,0,4);
+            auto* Target=Blocked?Cast<ARacerPawn>(Hit.GetActor()):nullptr;
+            if (IsValid(Target) && Target!=this && Target->IsDriveEligible()) Hits.FindOrAdd(Target)+=PulseBatteryDamage;
+        }
+        for (const auto& Pair:Hits)
+        {
+            const double Alignment=FVector::DotProduct(Pair.Key->GetActorForwardVector(),-GetActorForwardVector());
+            const auto Direction=Alignment>.5?EHitDirection::Front:Alignment<-.5?EHitDirection::Rear:EHitDirection::Side;
+            Pair.Key->ReceiveRaceDamage({Pair.Value*GetOffenseMultiplier(),EDamageKind::Energy,Direction},this);
+        }
+        return true;
+    }
     if (ActiveVehicleId == TEXT("V11"))
     {
         FActorSpawnParameters Params;
@@ -539,6 +569,8 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     }
     if (!HasAuthority() || !bDriveEligible || IsFrozen() || Command.Throttle <= 0 ||
         Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
+    if (ActiveVehicleId==TEXT("V12") && Command.Throttle>.5 && FMath::Abs(Command.Steering)<.1 && ForwardClearance>2400)
+        RequestSelfAction(EActionSlot::Special);
     const double Lateral = FMath::Abs(FVector::DotProduct(GetVelocity(),GetActorRightVector()));
     if (ActiveVehicleId == TEXT("V02") && Surface.Grip < 1 && Lateral > 200 && ForwardClearance > 500)
         RequestSelfAction(EActionSlot::Special);
@@ -556,7 +588,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
 void ARacerPawn::UpdatePrototypeAICombat()
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11"))) return;
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12"))) return;
     FVector Endpoint;
     // Use identical resource and effect validation as player actions.
     if (ActiveVehicleId==TEXT("V06") && Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
@@ -592,7 +624,7 @@ void ARacerPawn::UpdatePrototypeAICombat()
 bool ARacerPawn::RequestRearWeapon()
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11")) || !GetWorld() ||
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12")) || !GetWorld() ||
         (EMP.IsActive() || !Actions->GetState().CanActivate(EActionSlot::Rear))) return false;
     if (ActiveVehicleId==TEXT("V06"))
     {
@@ -624,7 +656,7 @@ bool ARacerPawn::RequestRearWeapon()
         Hazard->Destroy();
         return false;
     }
-    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"),ActiveVehicleId == TEXT("V03"),ActiveVehicleId == TEXT("V04"),ActiveVehicleId == TEXT("V05"),ActiveVehicleId == TEXT("V07"),ActiveVehicleId == TEXT("V08"),ActiveVehicleId == TEXT("V09"),ActiveVehicleId == TEXT("V10"),ActiveVehicleId == TEXT("V11"));
+    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"),ActiveVehicleId == TEXT("V03"),ActiveVehicleId == TEXT("V04"),ActiveVehicleId == TEXT("V05"),ActiveVehicleId == TEXT("V07"),ActiveVehicleId == TEXT("V08"),ActiveVehicleId == TEXT("V09"),ActiveVehicleId == TEXT("V10"),ActiveVehicleId == TEXT("V11"),ActiveVehicleId == TEXT("V12"));
     return true;
 }
 

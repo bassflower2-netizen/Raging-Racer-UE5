@@ -98,3 +98,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.88: V10 X two unguided rapid rockets (15 damage each), B drift nails (16 obstacle damage, 2 s grip impairment), Y grounded suspension jump, A brace halves landing/side collision damage for 3 s. Provisional, continuous deck only, runtime untested.
 
 0.0.91: V11 X vacuum plasma 32 energy damage; B magnetic adhesion mine 12 blast damage and 2.5 s speed/acceleration x.6; Y RCS return only airborne, suppresses return landing damage; A MeteorShield halves frontal projectile/energy for 3 s. Low-g launch once per passage above 700 cm/s. Provisional continuous-deck model, UE untested.
+
+0.0.94: V12 X three simultaneous energy traces (11 each, 20 m), B fire oil trap (18 heat damage and 2.5 s oil slip), Y UrbanDash acceleration x2 and top speed x1.25 for 1.5 s, A RamPlates halves side collision damage for 3 s. Provisional values and visuals; UE untested.

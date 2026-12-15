@@ -338,3 +338,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.93
 - Source CI 0.0.92 passed (49579251527). Aethelgard 115x115 m fixture, urban surface zones and narrowed street corridors, complete 144 vehicle-world profiles and authored regressions. V12 action consumers and career integration pending.
+
+## 0.0.94
+- Source CI 0.0.93 passed (49579979549). Neon-Bastion pulse battery, fire oil trap, urban dash and ram plates; AI activation and regression authored. P12 career integration and engine verification pending.
