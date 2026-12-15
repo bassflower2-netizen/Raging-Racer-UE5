@@ -126,3 +126,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.58: owned Cryo-Fang race selection and mixed prototype rivals; second world and runtime verification pending.
 
 - [x] 0.0.59: shared P01/P02 course geometry foundation; career world routing, ice handling and runtime verification pending.
+
+- [x] 0.0.60: P01/P02 career selection and world-bound settlement; ice handling, persistent selection, P03 and engine verification pending.

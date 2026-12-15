@@ -236,3 +236,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.59
 - Source CI 0.0.58 passed (49547631501). Shared rectangular course profile for track geometry, checkpoint positions, rival corners and randomized pickup slots. P01 remains active; provisional P02 Glacies layout defined but not selectable. Authored UE regression; no engine compilation or ice handling yet.
+
+## 0.0.60
+- Source CI 0.0.59 passed (49557623480). Added qualification-gated P01/P02 career travel, active/next world separation, track replacement, per-world settlement and HUD. Authored two-world progression regression. Session-local selection, provisional geometry, no ice handling or UE runtime verification.

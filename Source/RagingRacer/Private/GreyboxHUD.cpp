@@ -32,7 +32,7 @@ void AGreyboxHUD::DrawHUD()
     }
     if (!Pawn) return;
     DrawRect(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
-    Line(FString::Printf(TEXT("RAGING RACER | %s | %s"),Mode->IsCareerFixture() ? TEXT("P01") : TEXT("DEV"),*Pawn->GetVehicleId()));
+    Line(FString::Printf(TEXT("RAGING RACER | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId()));
     Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
         Mode->GetPlayerRank(),Mode->GetParticipantCount(),Mode->GetPlayerLap()));
     Line(FString::Printf(TEXT("Time %.2f s   Speed %.0f km/h"),
@@ -42,8 +42,10 @@ void AGreyboxHUD::DrawHUD()
     if (Mode->IsCareerFixture())
     {
         Line(FString::Printf(TEXT("Saved balance: %lld"),static_cast<long long>(Mode->GetCareerBalance())));
-        Line(FString::Printf(TEXT("P01 points: %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold));
-        Line(Mode->IsNextWorldUnlocked() ? TEXT("P02 qualified (track not yet available)") : TEXT("P02 locked"));
+        Line(FString::Printf(TEXT("%s points: %lld / %d"),*Mode->GetActiveWorld(),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold));
+        Line(Mode->GetActiveWorld()==TEXT("P02") ?
+            (Mode->IsThirdWorldUnlocked() ? TEXT("P03 qualified (track pending)") : TEXT("P03 locked")) :
+            (Mode->IsNextWorldUnlocked() ? TEXT("P02 Glacies unlocked") : TEXT("P02 locked")));
     }
     const EActionSlot Slots[] = {EActionSlot::Forward,EActionSlot::Rear,EActionSlot::Special,EActionSlot::Defense};
     const bool Cryo = Pawn->GetVehicleId() == TEXT("V02");
@@ -71,7 +73,7 @@ void AGreyboxHUD::DrawHUD()
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
         Y = 335;
-        DrawRect(FLinearColor(0,0,0,0.65f),12,327,510,251);
+        DrawRect(FLinearColor(0,0,0,0.65f),12,327,550,275);
         Line(FString::Printf(TEXT("%s GARAGE | PROTOTYPE"),*Mode->GetSelectedVehicle()));
         Line(TEXT("D-pad / arrows: select | A / Enter: buy"));
         for (int32 I=0; I<4; ++I)
@@ -90,6 +92,7 @@ void AGreyboxHUD::DrawHUD()
         Line(FString::Printf(TEXT("%s V02 Cryo-Fang X7: %s"),VehicleSelected ? TEXT(">") : TEXT(" "),*VehicleStatus),
             VehicleSelected ? FLinearColor::Yellow : FLinearColor::White);
         Line(FString::Printf(TEXT("%s Switch next vehicle (selected %s)"),Mode->GetGarageSelection()==5 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedVehicle()),Mode->GetGarageSelection()==5 ? FLinearColor::Yellow : FLinearColor::White);
+        Line(FString::Printf(TEXT("%s Switch world (next %s)"),Mode->GetGarageSelection()==6 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedWorld()),Mode->GetGarageSelection()==6 ? FLinearColor::Yellow : FLinearColor::White);
         Line(Mode->GetGarageFeedback());
     }
     if (!Status.IsEmpty())

@@ -22,7 +22,10 @@ public:
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
-    int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(TEXT("P01")) : 0; }
+    int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
+    const FString& GetActiveWorld() const { return ActiveWorld; }
+    const FString& GetSelectedWorld() const { return SelectedWorld; }
+    bool IsThirdWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P03")); }
     bool IsNextWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P02")); }
     int32 GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const;
     bool HasUpgrade(RagingRacer::EUpgradeCategory Category) const;
@@ -65,6 +68,9 @@ private:
     bool bRestartHeld = false;
     bool UpgradeHeld[4] = {};
     int32 GarageSelection = 0;
+    FString ActiveWorld = TEXT("P01");
+    FString SelectedWorld = TEXT("P01");
+    FString BuiltWorld;
     FString SelectedVehicle = TEXT("V01");
     bool GarageUpHeld = false;
     bool GarageDownHeld = false;

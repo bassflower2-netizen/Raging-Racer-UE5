@@ -18,3 +18,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.55: garage fifth row offers Cryo-Fang X7 after P01 qualification for P02. D-pad/arrows and A/Enter purchase through saved career transaction. Price 100 credits provisional. Ownership persists but does not enable driving or world travel yet. UE verification pending.
 
 0.0.58: after acquiring V02, sixth garage row switches next race vehicle between owned V01/V02. Upgrade rows apply to selected vehicle; next race validates ownership and freezes upgrades. P01 only, selection session-local. Mixed V01/V02 rivals; actual driving and input still require UE testing.
+
+0.0.60: seventh garage row switches next race between P01 and qualified P02 (Glacies). A/Enter confirms, R/Menu starts selected course. V01 remains eligible without purchasing V02. HUD shows completed/current world points and next selected world separately. Verify geometry cleanup, repeated travel, saved P02 points and P03 qualification; no P03 track, ice physics or persistent world selection yet.

@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.60
+# GameBlamer UE5 Developer Skill v0.1.61
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -125,3 +125,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career garage selects only implemented owned V01/V02 chassis for the next P01 race, validates entry again at launch, applies selected chassis upgrade snapshot and displays actual action identities. Selection is session-local, not persisted; development player stays V01, mixed V01/V02 rivals use shared combat APIs. P02 track and engine verification remain pending.
 
 - Use one course geometry profile for physical track dimensions, logical gates, rival corners and pickup slots. P01 square preserved; P02 rectangular fixture is provisional, not accessible until career world routing is integrated. Planet-specific traction and visuals remain separate.
+
+- Gate career fixture world and chassis selection through both implemented course/consumer support and saved progression. Freeze active world independently of next selection; bind gates, pickups, track rebuild and career settlement to that world. Allow owned starter on Glacies without forced purchase. Selection remains session-local; P03 qualification does not imply playable P03.
