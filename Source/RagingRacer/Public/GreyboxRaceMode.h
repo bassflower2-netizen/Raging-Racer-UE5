@@ -34,6 +34,9 @@ public:
         return P && !P->Checkpoints.IsFinished()?P->Checkpoints.GetNextGate():INDEX_NONE;
     }
     const TArray<RagingRacer::FRaceGateGeometry>& GetRaceGates() const { return Gates; }
+    const TArray<FVector>& GetTrackMapNodes() const { return ActiveTrackDefinition.GetNodes(); }
+    const RagingRacer::FTrackRoadPlan& GetTrackMapRoad() const { return ActiveRoadPlan; }
+    bool HasDefinedTrackMap() const { return bDefinedPrototype; }
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
