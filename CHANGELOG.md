@@ -299,3 +299,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.80
 - Source CI 0.0.79 passed (49570562021). Integrated Corrosia and Acid-Runner in eligibility, dealer, garage cycling, HUD and P07 rival grid. Extended career regression. UE compilation and execution pending.
+
+## 0.0.81
+- Source CI 0.0.80 passed (49571214192). Baryon 110x80 m fixture, 2.5g/0.35g strips, shared gravity-dependent traction/acceleration/braking/speed and 64 profiles. Added regression. Actual vertical gravity, V08 actions, routing and UE execution pending.

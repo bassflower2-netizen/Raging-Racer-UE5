@@ -28,3 +28,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.75: Aeolus 100x75 m floating-ring greybox with continuous deck. Two crosswind strips apply deterministic acceleration (500+350*sin(2*t)) cm/s², exposure V01 1, V02 .8, V03 .65, V04 .55, V05 1.15, V06 .25. Shared race clock, fixed-step velocity integration before sweep. No actual height dynamics, gaps or final visuals; P06 blocked.
 
 0.0.78: Corrosia 80x95 m planar greybox. Pool rate 16/s, mist 6/s, exposure V01 1, V02 1.1, V03 .75, V04 .65, V05 .85, V06 .9, V07 .2. Typed post-motion environmental damage, no opponent credits. Shared zone markers, no final visuals or lingering effects. P07 blocked, engine untested.
+
+0.0.81: Baryon 110x80 m greybox, high 2.5g and low .35g strips, neutral elsewhere. Effective gravity interpolates from 1 by chassis exposure (V08 .2). Grip/brake/coast scale by sqrt(g), acceleration inversely, speed by inverse fourth root. Provisional planar arcade approximation, no global gravity change or vertical free fall. P08 blocked.

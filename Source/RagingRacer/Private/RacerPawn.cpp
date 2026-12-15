@@ -4,6 +4,7 @@
 #include "MagmaCombatRules.h"
 #include "AeolusWindRules.h"
 #include "CorrosiaRules.h"
+#include "BaryonGravityRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -53,7 +54,7 @@ void ARacerPawn::ResetDrive()
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
-    const auto LocalSurface=ApplyWaterSurface(Surface,ActiveVehicleId,GetWaterDepth());
+    const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(Surface,ActiveVehicleId,GetWaterDepth()),RaceCourse.GravityAt(GetActorLocation()));
     auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(LocalSurface,Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;

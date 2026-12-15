@@ -6,7 +6,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGreyboxCourseTest,"RagingRacer.Race.Course",EA
 bool FGreyboxCourseTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
-    FGreyboxCourse A,B,C,D,E,F,G;
+    FGreyboxCourse A,B,C,D,E,F,G,H;
     TestTrue(TEXT("P01"),FGreyboxCourse::Resolve(TEXT("P01"),A));
     TestTrue(TEXT("P02"),FGreyboxCourse::Resolve(TEXT("P02"),B));
     TestTrue(TEXT("P03"),FGreyboxCourse::Resolve(TEXT("P03"),C));
@@ -14,7 +14,9 @@ bool FGreyboxCourseTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("P05"),FGreyboxCourse::Resolve(TEXT("P05"),E));
     TestTrue(TEXT("P06"),FGreyboxCourse::Resolve(TEXT("P06"),F));
     TestTrue(TEXT("P07"),FGreyboxCourse::Resolve(TEXT("P07"),G));
-    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P08"),B));
+    TestTrue(TEXT("P08"),FGreyboxCourse::Resolve(TEXT("P08"),H));
+    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P09"),B));
+    TestEqual(TEXT("Two gravity zones"),H.GravityZones().Num(),2);
     TestEqual(TEXT("Two corrosion zones"),G.CorrosionZones().Num(),2);
     TestEqual(TEXT("Two wind zones"),F.WindZones().Num(),2);
     TestEqual(TEXT("Two water zones"),E.WaterZones().Num(),2);

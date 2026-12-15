@@ -12,6 +12,7 @@ namespace RagingRacer
         bool bAquatic = false;
         bool bWindy = false;
         bool bCorrosive = false;
+        bool bGravity = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
@@ -21,6 +22,7 @@ namespace RagingRacer
             if (World == TEXT("P05")) { Out = {9000,6500,false,true}; return true; }
             if (World == TEXT("P06")) { Out = {10000,7500,false,false,true}; return true; }
             if (World == TEXT("P07")) { Out = {8000,9500,false,false,false,true}; return true; }
+            if (World == TEXT("P08")) { Out = {11000,8000,false,false,false,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -65,6 +67,26 @@ namespace RagingRacer
                 FBox(FVector(Width-650,Height*0.18,0),FVector(Width+650,Height*0.55,180)),
                 FBox(FVector(Width*0.25,Height-650,0),FVector(Width*0.70,Height+650,450))
             };
+        }
+        TArray<FBox> GravityZones() const
+        {
+            if (!bGravity) return {};
+            // High-gravity and low-gravity strips, away from grid.
+            return {
+                FBox(FVector(Width*0.35,-650,0),FVector(Width*0.78,650,450)),
+                FBox(FVector(Width*0.20,Height-650,0),FVector(Width*0.70,Height+650,450))
+            };
+        }
+        double GravityAt(const FVector& Position) const
+        {
+            if (Position.ContainsNaN()) return 1;
+            const auto Zones=GravityZones();
+            if (Zones.Num()==2)
+            {
+                if (Zones[0].IsInsideOrOn(Position)) return 2.5;
+                if (Zones[1].IsInsideOrOn(Position)) return 0.35;
+            }
+            return 1;
         }
         TArray<FRaceGateGeometry> Gates() const
         {
