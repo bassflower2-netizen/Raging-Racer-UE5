@@ -89,6 +89,44 @@ void AGreyboxHUD::DrawHUD()
     if(!Mode->IsCareerFixture() && PC &&
         (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
     {
+        // Presentation-only world-projected feedback from confirmed combat events.
+        // No debug-drawing dependency, no gameplay collision and no hidden opponent cues.
+        const auto DrawCombatCue=[&](const ARacerPawn* Racer)
+        {
+            if(!IsValid(Racer))return;
+            const auto& Cue=Racer->GetCombatCue();
+            double Progress=0;
+            if(!Cue.Sample(GetWorld()->GetTimeSeconds(),Progress))return;
+            if(Cue.Kind!=ECombatCue::Destruction && !Racer->IsRaceBodyVisible())return;
+            FVector2D P;
+            if(!PC->ProjectWorldLocationToScreen(Cue.Position+FVector(0,0,45),P,true))return;
+            const float X=static_cast<float>(P.X),Y=static_cast<float>(P.Y);
+            if(X<0||Y<0||X>Canvas->ClipX||Y>Canvas->ClipY)return;
+            const bool Explosion=Cue.Kind==ECombatCue::Destruction;
+            const bool Respawn=Cue.Kind==ECombatCue::Respawn;
+            FLinearColor Color=Respawn?FLinearColor(.25f,.85f,1):Explosion?FLinearColor(1,.48f,.12f):FLinearColor(1,.8f,.3f);
+            Color.A=static_cast<float>(1-Progress);
+            const float Radius=static_cast<float>((Explosion?18+64*Progress:Respawn?10+35*Progress:8+24*Progress)*Scale);
+            const auto Ring=[&](float R,int32 Sides,float Thickness)
+            {
+                for(int32 I=0;I<Sides;++I)
+                {
+                    const double A=2*PI*I/Sides,B=2*PI*(I+1)/Sides;
+                    DrawLine(X+R*FMath::Cos(A),Y+R*FMath::Sin(A),X+R*FMath::Cos(B),Y+R*FMath::Sin(B),Color,Thickness*Scale);
+                }
+            };
+            Ring(Radius,20,Explosion?3:2);
+            if(Explosion||Respawn)Ring(Radius*.65f,16,1.5f);
+            if(Explosion)
+                for(int32 I=0;I<8;++I)
+                {
+                    const double A=2*PI*I/8;
+                    DrawLine(X+Radius*.65f*FMath::Cos(A),Y+Radius*.65f*FMath::Sin(A),
+                        X+Radius*1.35f*FMath::Cos(A),Y+Radius*1.35f*FMath::Sin(A),Color,2*Scale);
+                }
+        };
+        DrawCombatCue(Pawn);
+        for(int32 I=0;I<3;++I)DrawCombatCue(Mode->GetRivalAt(I));
         const auto DrawRacerTag=[&](const ARacerPawn* Racer,const TCHAR* Tag,const FLinearColor& Color)
         {
             if(!IsValid(Racer) || !Racer->IsRaceBodyVisible())return;
