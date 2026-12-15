@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.99
+# GameBlamer UE5 Developer Skill v0.1.100
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -203,3 +203,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Audit pass: pickup generation must use frozen ActiveWorld; V10/V11 respawn resumes descent from exact destruction altitude; pending collision discard includes landing damage; V03 AI defense before brake early return. UE unverified.
 
 - Combat audit: typed projectile/hazard dispatch replaces positional boolean lists; ground-deployed traps use deck altitude and all trap effects require unobstructed line of sight. Projectile final lifetime step is integrated. UE verification pending.
+
+- Geometry audit: all pickup candidates check hull/obstacle clearance, centreline fallback, bounded sampling and explicit twelve-slot validation. Track perimeter and centre walls extend above bounded flight; corner fills scale with course. Authored 384 layout cases, UE unverified.

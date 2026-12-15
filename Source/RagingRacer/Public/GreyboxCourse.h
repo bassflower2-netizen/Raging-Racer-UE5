@@ -183,6 +183,25 @@ namespace RagingRacer
                 FBox(FVector(-650,Height*.25,0),FVector(-430,Height*.40,450)),
                 FBox(FVector(430,Height*.25,0),FVector(650,Height*.40,450))};
         }
+        TArray<FBox> BlockingObstacles() const
+        {
+            auto Result=RootObstacles();
+            Result.Append(CanyonRocks());
+            Result.Append(MeteorObstacles());
+            Result.Append(UrbanBarriers());
+            return Result;
+        }
+        // Keep the entire fixture hull inside the road and away from blockers.
+        bool IsClearRoadPosition(const FVector& P,double Clearance=110) const
+        {
+            if (P.ContainsNaN() || !FMath::IsFinite(Clearance) || Clearance<0 || Clearance>=650) return false;
+            const double Edge=650-Clearance;
+            if (P.X < -Edge || P.X > Width+Edge || P.Y < -Edge || P.Y > Height+Edge) return false;
+            if (P.X>Edge && P.X<Width-Edge && P.Y>Edge && P.Y<Height-Edge) return false;
+            for (const auto& Box:BlockingObstacles())
+                if (Box.ExpandBy(Clearance).IsInsideOrOn(P)) return false;
+            return true;
+        }
         TArray<FRaceGateGeometry> Gates() const
         {
             return {
@@ -197,7 +216,7 @@ namespace RagingRacer
             const FVector Corners[] = {FVector(Width+Lane,-Lane,120),
                 FVector(Width+Lane,Height+Lane,120),FVector(-Lane,Height+Lane,120),
                 FVector(-Lane,-Lane,120)};
-            return Corners[Index%4];
+            return Corners[((Index%4)+4)%4];
         }
     };
 }

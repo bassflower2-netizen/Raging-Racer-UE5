@@ -372,7 +372,9 @@ bool AGreyboxRaceMode::SpawnPickups()
     PickupSeed = static_cast<int32>(FGuid::NewGuid().A);
     FGreyboxCourse Course;
     if (!FGreyboxCourse::Resolve(ActiveWorld,Course)) return false;
-    for (const auto& Slot : MakeGreyboxPickupLayout(PickupSeed,Course))
+    const auto Layout=MakeGreyboxPickupLayout(PickupSeed,Course);
+    if (Layout.Num()!=12) return false;
+    for (const auto& Slot : Layout)
     {
         FActorSpawnParameters Params;
         Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

@@ -14,3 +14,10 @@ Remaining: engine compilation and tests, actual collision geometry and elevated 
 - Contact traps lacked the obstruction check used by proximity mines; all now check blocking geometry.
 - Projectiles discarded the final partial lifetime step; now sweep the remaining lifetime before expiry.
 - Read action state/effect state: charge validation precedes activation, no change to capacities/cooldowns. Runtime integration remains unverified.
+
+## 0.0.99 — geometry and pickup clearance
+- Fixed pickup candidates near side obstacles by checking expanded obstacle boxes and using clear centreline fallback.
+- Sampling now stops safely if candidate list is exhausted; race initialization rejects incomplete layouts.
+- Increased fixture walls from 300 to 600 cm to contain elevated vehicles; final track design remains separate.
+- Corner fill lights previously used fixed 5000 cm coordinates; now scale to course dimensions.
+- Negative corner indices normalized. Authored 12-world, 32-seed regression (384 layouts); not executed in UE.

@@ -204,3 +204,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.97: first movement/lifecycle audit fixes; continue combat dispatch, geometry and persistence audit.
 
 - [x] 0.0.98: typed combat dispatch and trap/projectile audit; geometry and persistence audit next.
+
+- [x] 0.0.99: geometry and pickup clearance audit; persistence, HUD and compilation audit pending.

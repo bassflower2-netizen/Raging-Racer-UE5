@@ -52,6 +52,8 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
     if (!HasAuthority() || !Cube || !Pieces.IsEmpty()) return false;
     const double W = Course.Width, H = Course.Height;
     if (!FMath::IsFinite(W) || !FMath::IsFinite(H) || W < 4000 || H < 4000) return false;
+    // Tall walls remain blocking at the maximum flight centre height (370 cm).
+    constexpr double WallHeight=600;
     bool Ok = true;
     if (Course.bWindy)
     {
@@ -62,11 +64,18 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
         Ok &= AddPiece(FVector(W,H/2,-25),FVector(1500,H-1500,50),true);
     }
     else Ok &= AddPiece(FVector(W/2,H/2,-25), FVector(W+1500,H+1500,50), true);
-    Ok &= AddPiece(FVector(W/2,-700,150), FVector(W+1500,100,300), true);
-    Ok &= AddPiece(FVector(W/2,H+700,150), FVector(W+1500,100,300), true);
-    Ok &= AddPiece(FVector(-700,H/2,150), FVector(100,H+1500,300), true);
-    Ok &= AddPiece(FVector(W+700,H/2,150), FVector(100,H+1500,300), true);
-    Ok &= AddPiece(FVector(W/2,H/2,150), FVector(W-1300,H-1300,300), true);
+    Ok &= AddPiece(FVector(W/2,-700,WallHeight/2), FVector(W+1500,100,WallHeight), true);
+    Ok &= AddPiece(FVector(W/2,H+700,WallHeight/2), FVector(W+1500,100,WallHeight), true);
+    Ok &= AddPiece(FVector(-700,H/2,WallHeight/2), FVector(100,H+1500,WallHeight), true);
+    Ok &= AddPiece(FVector(W+700,H/2,WallHeight/2), FVector(100,H+1500,WallHeight), true);
+    Ok &= AddPiece(FVector(W/2,H/2,WallHeight/2), FVector(W-1300,H-1300,WallHeight), true);
+    TArray<UPointLightComponent*> Fills;
+    GetComponents<UPointLightComponent>(Fills);
+    for (int32 I=0; I<Fills.Num(); ++I)
+    {
+        Fills[I]->SetRelativeLocation(FVector(I<2?0:W,I%2?H:0,900));
+        Fills[I]->SetAttenuationRadius(FMath::Max(W,H)*.8);
+    }
     Ok &= AddPiece(FVector(2000,0,2), FVector(30,1200,4), false);
     Ok &= AddPiece(FVector(W,H*0.4,2), FVector(1200,30,4), false);
     Ok &= AddPiece(FVector(W*0.6,H,2), FVector(30,1200,4), false);

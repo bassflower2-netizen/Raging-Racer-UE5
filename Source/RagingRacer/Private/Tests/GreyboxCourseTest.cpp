@@ -51,6 +51,31 @@ bool FGreyboxCourseTest::RunTest(const FString& Parameters)
             FMath::Min(FMath::Abs(P.Y),FMath::Abs(P.Y-B.Height)));
         TestTrue(TEXT("Within drive corridor"),Edge<=250 && P.X>=-250 && P.X<=B.Width+250 && P.Y>=-250 && P.Y<=B.Height+250);
     }
+    for (int32 W=1; W<=12; ++W)
+    {
+        FGreyboxCourse Course;
+        if (!FGreyboxCourse::Resolve(FString::Printf(TEXT("P%02d"),W),Course)) return false;
+        for (const auto& Gate:Course.Gates())
+        {
+            TestTrue(TEXT("Valid gate"),Gate.IsValid());
+            TestTrue(TEXT("Clear gate centre"),Course.IsClearRoadPosition(Gate.Center));
+        }
+        for (int32 Seed=0; Seed<32; ++Seed)
+        {
+            const auto Layout=MakeGreyboxPickupLayout(Seed,Course);
+            TestEqual(TEXT("Twelve safe slots"),Layout.Num(),12);
+            int32 Counts[3]={};
+            TSet<FVector> Seen;
+            for (const auto& Slot:Layout)
+            {
+                TestTrue(TEXT("Obstacle clearance"),Course.IsClearRoadPosition(Slot.Position,170));
+                TestFalse(TEXT("Unique position"),Seen.Contains(Slot.Position));
+                Seen.Add(Slot.Position);
+                ++Counts[static_cast<uint8>(Slot.Kind)];
+            }
+            for (int32 Count:Counts) TestEqual(TEXT("Four of each pickup"),Count,4);
+        }
+    }
     return true;
 }
 #endif

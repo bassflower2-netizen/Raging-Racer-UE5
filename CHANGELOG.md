@@ -353,3 +353,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.98
 - Source CI 0.0.97 passed (49582591707). Replaced projectile/hazard boolean dispatch with explicit profiles, fixed airborne trap deployment altitude and non-proximity trap wall bypass, preserved final projectile lifetime movement. Added rear dispatch regression. UE untested.
+
+## 0.0.99
+- Source CI 0.0.98 passed (49583276649). Added obstacle-aware pickup placement and bounded sampling, full-layout validation, taller containment walls, scaled corner lighting and safe negative corner indexing. Authored all-world geometry and pickup regression cases. Engine validation pending.
