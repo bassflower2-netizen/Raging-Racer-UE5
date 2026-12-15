@@ -10,6 +10,7 @@ $Version = Get-Content -LiteralPath $VersionFile -Raw | ConvertFrom-Json
 if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 7) { throw "Expected UE 5.7; found $($Version.MajorVersion).$($Version.MinorVersion)" }
 . (Join-Path $PSScriptRoot 'NativeBuildLog.ps1')
 . (Join-Path $PSScriptRoot 'BuildFailureSummary.ps1')
+. (Join-Path $PSScriptRoot 'Assert-EditorBinary.ps1')
 $Run = Join-Path (Split-Path -Parent $Project) ('Saved\EditorBuilds\' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $Run -Force | Out-Null
 $Log = Join-Path $Run 'BuildConsole.log'
@@ -17,6 +18,21 @@ try {
     Invoke-RRLoggedNative -Executable $Build -Arguments @(
         'RagingRacerEditor','Win64','Development',"-Project=$Project",'-WaitMutex'
     ) -LogPath $Log
+    $Binary = Get-RREditorBinaryEvidence -ProjectRoot (Split-Path -Parent $Project)
+    $Evidence = [ordered]@{
+        engineVersion = "$($Version.MajorVersion).$($Version.MinorVersion).$($Version.PatchVersion)"
+        target = 'RagingRacerEditor'
+        platform = 'Win64'
+        configuration = 'Development'
+        nativeBuildSucceeded = $true
+        editorModule = $Binary
+        completedUtc = [DateTime]::UtcNow.ToString('o')
+        automationVerified = $false
+        runtimeVerified = $false
+    }
+    $EvidencePath = Join-Path $Run 'EditorBuildResult.json'
+    $Evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $EvidencePath -Encoding UTF8
+    Write-Host "Native editor build and module check passed. Evidence: $EvidencePath"
 } catch {
     $OriginalError = $_
     $Summary = Join-Path $Run 'BuildFailureSummary.txt'
