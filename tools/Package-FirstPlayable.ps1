@@ -10,7 +10,8 @@ powershell -NoProfile -File tools/Package-FirstPlayable.ps1 -EngineRoot "C:\Prog
 #>
 param(
     [Parameter(Mandatory=$true)][string]$EngineRoot,
-    [switch]$RunTests
+    [switch]$RunTests,
+    [switch]$LaunchAfterPackage
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT' -or
@@ -70,3 +71,21 @@ $Manifest = [ordered]@{
 $Manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Run 'PackageManifest.json') -Encoding UTF8
 Write-Host "Package structure checks passed: $($Launcher.FullName)"
 Write-Host 'Keep the complete packaged directory together. Run the EXE outside the editor and complete docs/FIRST_PLAYABLE.md before marking the demo playable.'
+
+if ($LaunchAfterPackage) {
+    $RuntimeLog = Join-Path $Run 'PackagedGame.log'
+    Write-Host "Launching the newly built EXE. Runtime log: $RuntimeLog"
+    $Game = Start-Process -FilePath $Launcher.FullName -WorkingDirectory $GameRoot -ArgumentList @(
+        '-windowed','-ResX=1280','-ResY=720',('"-abslog=' + $RuntimeLog + '"')
+    ) -Wait -PassThru
+    if ($Game.ExitCode -ne 0) { throw "Packaged game exited $($Game.ExitCode). Inspect: $RuntimeLog" }
+    if (-not (Test-Path -LiteralPath $RuntimeLog -PathType Leaf)) { throw "Missing runtime log: $RuntimeLog" }
+    if (-not (Select-String -LiteralPath $RuntimeLog -Pattern 'RAGING_RACER_FIXTURE_READY World=P01 Defined=1' -SimpleMatch -Quiet) -or
+        (Select-String -LiteralPath $RuntimeLog -Pattern 'RAGING_RACER_FIXTURE_FAILED' -SimpleMatch -Quiet)) {
+        throw "Packaged Desert fixture did not initialize cleanly. Inspect: $RuntimeLog"
+    }
+    $Manifest['fixtureReadyObserved'] = $true
+    $Manifest['runtimeLog'] = $RuntimeLog
+    $Manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Run 'PackageManifest.json') -Encoding UTF8
+    Write-Host 'Packaged Desert fixture reported readiness. Full driving and race acceptance still require manual testing.'
+}
