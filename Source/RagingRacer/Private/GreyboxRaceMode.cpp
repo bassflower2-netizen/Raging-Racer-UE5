@@ -987,7 +987,24 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         Director.Abort();
         CloseFixture();
     };
-    if (!IsValid(PlayerRacer)) { AbortRuntime(TEXT("Player pawn lost")); return; }
+    if (!IsValid(PlayerRacer.Get())) { AbortRuntime(TEXT("Player pawn lost")); return; }
+    // Validate the parallel rival arrays before indexing or activating any
+    // participant. A lost actor during countdown must produce a recoverable
+    // runtime error instead of being dereferenced at green.
+    if(Rivals.Num()!=3 || RivalIds.Num()!=Rivals.Num() ||
+       RivalBrains.Num()!=Rivals.Num() || RivalPickupTargets.Num()!=Rivals.Num())
+    {
+        AbortRuntime(TEXT("Rival roster cardinality"));
+        return;
+    }
+    for(int32 I=0;I<Rivals.Num();++I)
+    {
+        if(!IsValid(Rivals[I].Get()) || !Director.Find(RivalIds[I]))
+        {
+            AbortRuntime(TEXT("Rival pawn or race progress missing"),I);
+            return;
+        }
+    }
     if(Director.GetPhase()==ERacePhase::Countdown)
     {
         const int32 Count=FMath::CeilToInt(Director.GetCountdown());
