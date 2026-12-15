@@ -1,5 +1,5 @@
 #include "GreyboxRaceMode.h"
-#include "DesertPrototype.h"
+#include "DefinedWorldCatalog.h"
 #include "DefinedRouteRecovery.h"
 #include "DefinedTrackTactics.h"
 #include "GreyboxSectorProgress.h"
@@ -32,7 +32,8 @@ void AGreyboxRaceMode::BeginPlay()
     Super::BeginPlay();
     // Explicit opt-in local seven-world career test, never default development mode.
     bCareerFixture = OptionsString.Contains(TEXT("?CareerPrototype=1"),ESearchCase::CaseSensitive);
-    bDesertPrototype=!bCareerFixture&&OptionsString.Contains(TEXT("?DesertPrototype=1"),ESearchCase::CaseSensitive);
+    DefinedWorld=RagingRacer::ResolveDefinedWorldOption(OptionsString,bCareerFixture);
+    bDefinedPrototype=!DefinedWorld.IsEmpty();
     if (bCareerFixture)
     {
         const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("CareerPrototype"));
@@ -73,7 +74,7 @@ bool AGreyboxRaceMode::StartFixture()
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
     if (!PC || bCareerSaveBlocked || bSelectingDriver) return false;
-    if (!bCareerFixture) { SelectedVehicle = TEXT("V01"); SelectedWorld = TEXT("P01"); }
+    if (!bCareerFixture) { SelectedVehicle = TEXT("V01"); SelectedWorld = bDefinedPrototype?DefinedWorld:TEXT("P01"); }
     if (bCareerFixture && (!Career || !Career->IsReady() ||
         !RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),SelectedWorld,SelectedVehicle))) return false;
     // Empty development levels may have no PlayerStart. Explicit fallback
@@ -91,10 +92,11 @@ bool AGreyboxRaceMode::StartFixture()
     // Gates on straight sections, aligned with the visible track markers.
     FGreyboxCourse Course;
     if (!FGreyboxCourse::Resolve(SelectedWorld,Course)) return false;
-    const FTrackDefinition Definition=bDesertPrototype?MakeDesertPrototype():Course.MakeTrackDefinition();
+    FTrackDefinition Definition=Course.MakeTrackDefinition();
+    if(bDefinedPrototype&&!ResolveDefinedWorld(DefinedWorld,Definition))return false;
     TArray<FRaceGateGeometry> Candidate = Definition.Gates();
     if(Candidate.Num()<2)return false;
-    if(bDesertPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return false;
+    if(bDefinedPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return false;
     const FVector Origin(2000,0,120);
     if (IsValid(Track) && BuiltWorld != SelectedWorld)
     {
@@ -106,7 +108,7 @@ bool AGreyboxRaceMode::StartFixture()
     {
         Track = GetWorld()->SpawnActor<AGreyboxTrack>(FVector::ZeroVector, FRotator::ZeroRotator);
         if (!IsValid(Track)) return false;
-        if (!(bDesertPrototype?Track->BuildDefinedRoad(Definition):Track->Build(Course)))
+        if (!(bDefinedPrototype?Track->BuildDefinedRoad(Definition):Track->Build(Course)))
         {
             Track->Destroy();
             Track = nullptr;
@@ -299,7 +301,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
             Objects.AddObjectTypesToQuery(ECC_Pawn);
             const FVector Start = Rival->GetActorLocation();
-            if(bDesertPrototype)
+            if(bDefinedPrototype)
             {
                 FVector Aim=Start;
                 bool Recovering=true;
@@ -311,11 +313,11 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             else RivalBrains[I].SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
             FVector DefinedForward=FVector::ZeroVector;
             double DefinedRemaining=0;
-            const bool bDefinedTactics=bDesertPrototype&&!RivalBrains[I].IsRouteRecovering()&&
+            const bool bDefinedTactics=bDefinedPrototype&&!RivalBrains[I].IsRouteRecovering()&&
                 FVector::DistSquared2D(Start,RivalBrains[I].GetRouteCorner())>1&&
                 DefinedStraightHorizon(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
                     Progress->Checkpoints.GetProgress(),Start,DefinedForward,DefinedRemaining);
-            const bool bRecoveringRoute=RivalBrains[I].IsRouteRecovering()||(bDesertPrototype&&!bDefinedTactics);
+            const bool bRecoveringRoute=RivalBrains[I].IsRouteRecovering()||(bDefinedPrototype&&!bDefinedTactics);
             const auto Probe = [&](double Angle)
             {
                 const FVector Direction = FRotator(0,Rival->GetActorRotation().Yaw+Angle,0).Vector();
@@ -342,7 +344,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
                 const FVector P=Pickup->GetActorLocation();
                 const double Need=PickupNeed(Pickup->GetKind(),HealthFraction,AmmoFraction);
-                const double Score=(bDesertPrototype?DefinedPickupScore(ActiveRoadPlan,Start,DefinedForward,DefinedRemaining,P,Need):
+                const double Score=(bDefinedPrototype?DefinedPickupScore(ActiveRoadPlan,Start,DefinedForward,DefinedRemaining,P,Need):
                     PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,Need))*Strategy.PickupWeight;
                 if(Score<=BestPickupScore||Score<.22) return;
                 FHitResult Hit;
@@ -391,7 +393,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 {
                     if((Side<0?LeftClearance:RightClearance)<550) return false;
                     FVector Target;
-                    if(!(bDesertPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
+                    if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
                     FHitResult Hit;
                     if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
                     PassTarget=Target;
@@ -439,7 +441,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     // Require a genuine lateral approach before starting a move.
                     if((Defense.GetSide()!=0||(Defense.CanStart()&&FMath::Abs(RearOffset)>=100)) &&
                         (Side<0?LeftClearance:RightClearance)>1000 &&
-                        (bDesertPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
+                        (bDefinedPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
                     {
                         FHitResult Hit;
                         if(!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
@@ -453,7 +455,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 ForwardClearance, LeftClearance, RightClearance,
                 RivalBrains[I].NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
                 Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics);
-            if(bDesertPrototype && FVector::DistSquared2D(Start,RivalBrains[I].GetRouteCorner())<1) Command={0,0,1};
+            if(bDefinedPrototype && FVector::DistSquared2D(Start,RivalBrains[I].GetRouteCorner())<1) Command={0,0,1};
             Rival->ConsiderAISpecial(Command,ForwardClearance);
             if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
                 Rival->RequestSelfAction(EActionSlot::Defense);
@@ -572,7 +574,7 @@ bool AGreyboxRaceMode::SpawnPickups()
     PickupSeed = static_cast<int32>(FGuid::NewGuid().A);
     FGreyboxCourse Course;
     if (!FGreyboxCourse::Resolve(ActiveWorld,Course)) return false;
-    const auto Layout=bDesertPrototype?MakeDesertPickups(ActiveTrackDefinition,PickupSeed):MakeGreyboxPickupLayout(PickupSeed,Course);
+    const auto Layout=bDefinedPrototype?MakeDefinedPickupLayout(ActiveTrackDefinition,PickupSeed):MakeGreyboxPickupLayout(PickupSeed,Course);
     if (Layout.Num()!=12) return false;
     for (const auto& Slot : Layout)
     {
@@ -655,7 +657,7 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
             const auto* P=Director.Find(Motion.Racer);
             if(!P||P->Checkpoints.IsFinished()) continue;
             double Fraction=0;
-            if((bDesertPrototype?IsInsideRoad(ActiveRoadPlan,Motion.Current,0):Course.IsClearRoadPosition(Motion.Current,0))&&ActiveTrackDefinition.SectorFraction(P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Motion.Current,Fraction))
+            if((bDefinedPrototype?IsInsideRoad(ActiveRoadPlan,Motion.Current,0):Course.IsClearRoadPosition(Motion.Current,0))&&ActiveTrackDefinition.SectorFraction(P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Motion.Current,Fraction))
                 Director.UpdateSectorFraction(Motion.Racer,Fraction,true,true);
         }
     }

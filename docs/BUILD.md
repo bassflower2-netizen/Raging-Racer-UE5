@@ -92,3 +92,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.122: defined road gate widths use actual mitred boundary intersections, with 50 cm margin; road plans reject nonadjacent centreline crossing and gate samples outside road. Segment width remains nominal; actual geometry may be narrower due to transition rules. UE collision and visual checks pending.
 
 0.0.123: Desert nominal road widths 17 m and 9 m; actual transitions taper. Defined-road pickup layout uses 12 stratified randomized samples, 240 cm boundary clearance, 500 cm separation, 400 cm gate exclusion, protected grid and randomized kind order. Bounded retries fail closed. Authored 256-seed UE regression, not executed. Career unchanged.
+
+0.0.124: development URL ?DefinedWorld=P01 or ?DefinedWorld=P02 selects Desert or Glacies defined road; ?DesertPrototype=1 remains an alias. Conflicting choices fall back to default, career overrides. Glacies uses existing whole-world ice handling; no localized ice patches or final art. UE build and driving verification pending.

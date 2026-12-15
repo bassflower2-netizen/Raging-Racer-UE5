@@ -428,3 +428,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.123
 - Source CI 0.0.122 passed (49599296047). Added variable-width Desert prototype and reusable seeded defined-road pickup layout with lateral variation, four of each kind, gate/grid exclusion and clearance. Authored 256-seed regression. UE untested.
+
+## 0.0.124
+- Source CI 0.0.123 passed (49599953535). Added Glacies planar prototype and reusable defined-world selection, shared AI/road/pickup pipeline, existing P02 surface profiles, and selection/geometry/64-seed regression. Career unchanged, UE untested.

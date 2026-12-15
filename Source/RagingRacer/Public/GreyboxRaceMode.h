@@ -101,7 +101,8 @@ private:
     FGuid RaceId;
     bool StartFixture();
     bool bCareerFixture = false;
-    bool bDesertPrototype = false;
+    bool bDefinedPrototype = false;
+    FString DefinedWorld;
     bool bSelectingDriver = false;
     RagingRacer::FDriverSelection DriverSelection;
     void PollDriverSelection(const APlayerController* PC);

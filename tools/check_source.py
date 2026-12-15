@@ -281,3 +281,6 @@ assert (module / 'Private/Tests/TrackWidthParityTest.cpp').is_file()
 
 assert (module / 'Public/DefinedPickupLayout.h').is_file()
 assert (module / 'Private/Tests/DefinedPickupLayoutTest.cpp').is_file()
+
+assert (module / 'Public/DefinedWorldCatalog.h').is_file()
+assert (module / 'Private/Tests/DefinedWorldCatalogTest.cpp').is_file()
