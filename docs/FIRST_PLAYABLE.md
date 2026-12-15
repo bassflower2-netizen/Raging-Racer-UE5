@@ -274,3 +274,15 @@ Feature expansion for the first playable is now secondary to a real UE 5.7
 Windows x64 editor build, automation, startup smoke and hands-on race. Use
 FirstPlayable.cmd option 3 for the automated gate; option 2 for manual race.
 Source-only CI is not evidence that the game compiles or plays.
+
+### Isolating the first native build
+
+FirstPlayable.cmd option 6 (or tools/FirstPlayable.ps1 -Mode Build) now runs
+only the editor C++ compilation, without map generation or automation. On
+success, run option 3 for map generation, automation and the startup smoke.
+Map generation is bounded to 15 minutes and reports the log on failure;
+inspect any partial map before retrying. The spawn consumer now validates the
+actual player transform instead of requiring a movement return value when the
+pawn already occupies its generated PlayerStart. These are preparation fixes,
+not an executed Unreal build. Attach the current BuildConsole.log if the
+compiler fails, or the relevant PrepareMap/StartupSmoke log if later stages fail.
