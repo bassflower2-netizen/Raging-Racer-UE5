@@ -584,3 +584,19 @@ rival before aborting, checks inactive/hidden/noncolliding state and
 requires collision restored on the next grid; Retire=1 is required in
 the final marker. This directly tests the consumer when run in UE, not
 an actual rival completing three laps. Unreal execution remains open.
+
+### Native destruction and respawn gate
+
+Windows script run 33 (49651794401) passed. The two-cycle native smoke
+now injects a controlled lethal damage event into a real rival pawn
+through ReceiveRaceDamage before the first teardown. It checks hidden
+body, disabled hull, zero health, disabled actions and exactly one
+20-credit destruction reward. A repeated hit must be ignored. It
+advances that pawn's combat clock in 119 fixed 1/120-second steps,
+requires it to remain destroyed, then advances the final step and
+requires restored health, visibility, eligibility, hull collision and
+exact destruction transform, unchanged checkpoint progress and no extra
+credits. The runner requires the dedicated respawn marker and Respawn=1
+in the final smoke result. This is a controlled actor-consumer check,
+not a projectile flight test or a measurement of wall-clock respawn
+latency under normal gameplay. Actual Unreal execution is still required.
