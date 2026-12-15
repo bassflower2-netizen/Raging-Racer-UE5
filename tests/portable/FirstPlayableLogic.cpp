@@ -12,6 +12,7 @@
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
 #include "DefinedRouteRecovery.h"
+#include "DefinedTrackTactics.h"
 #include "RaceMotionBatch.h"
 #include <iostream>
 #include <set>
@@ -503,9 +504,197 @@ void CheckClosedLoop()
     }
 }
 
+// Four independent race observers let the harness follow every finisher.
+// Production deliberately ends each local race as soon as its player finishes.
+void CheckTrafficRace()
+{
+    constexpr double Dt=.02, Radius=110;
+    FTrackDefinition D;
+    FTrackRoadPlan Road;
+    TArray<FVector> Grid;
+    CHECK(ResolveDefinedWorld("P01",D));
+    CHECK(BuildTrackRoadPlan(D,Road));
+    CHECK(BuildDefinedStartGrid(D,Road,Grid));
+    const auto Gates=D.Gates();
+    FGreyboxCourse Course;
+    CHECK(FGreyboxCourse::Resolve("P01",Course));
+    struct FCar
+    {
+        FGuid Id=FGuid::NewGuid();
+        FArcadeDriveState Drive;
+        FGreyboxRivalBrain Brain;
+        FArcadeDriveTuning Tuning;
+        FRaceDirectorState View;
+        FVector P,Next;
+        bool Finished=false;
+        int Blocks=0,PassTicks=0;
+        double Fraction=1;
+    };
+    FCar Cars[4];
+    TArray<FGuid> Ids;
+    for(const auto& C:Cars)Ids.Add(C.Id);
+    const double Cruise[]={.62,.78,.70,.55};
+    for(int I=0;I<4;++I)
+    {
+        auto& C=Cars[I];
+        C.P=Grid[I];
+        C.Brain.Initialize(0,Cruise[I],Course,ResolveDriverTactics("D01"));
+        FWorldDriveProfile Surface;
+        CHECK(ResolveWorldDrive("P01","V01",Surface));
+        C.Tuning=ApplyDriverDrive(ComposeDriveTuning({},Surface,{}),FindDriver("D01"));
+        CHECK(C.View.Begin(Ids,C.Id,Gates.Num(),3,0));
+    }
+    const auto SegmentDistance=[](const FVector& A,const FVector& B,const FVector& P)
+    {
+        const auto V=B-A;
+        const double L=V.SizeSquared2D();
+        const double T=L>0?FMath::Clamp(FVector::DotProduct(P-A,V)/L,0.,1.):0.;
+        return FVector::Dist2D(A+V*T,P);
+    };
+    int Finished=0;
+    for(int Step=0;Step<45000 && Finished<4;++Step)
+    {
+        for(auto& C:Cars)
+        {
+            C.Next=C.P;C.Fraction=0;
+            if(C.Finished)continue;
+            const auto* Progress=C.View.Find(C.Id);
+            const double Speed=C.Drive.GetVelocity().Size2D();
+            FVector Aim=C.P;bool Recovering=true;
+            const bool Found=ResolveDefinedRoute(D,Road,Progress->Checkpoints.GetNextGate(),
+                Progress->Checkpoints.GetProgress(),C.P,Speed,C.Brain.IsRouteRecovering(),Aim,Recovering);
+            C.Brain.SetDefinedRouteTarget(Aim,Recovering);
+            const auto Probe=[&](double Angle)
+            {
+                const auto F=FRotator(0,C.Drive.GetYaw()+Angle,0).Vector();
+                double Limit=3000;
+                for(double Dist=50;Dist<=Limit;Dist+=50)
+                    if(!IsInsideRoad(Road,C.P+F*Dist,160)){Limit=Dist-50;break;}
+                for(const auto& Other:Cars)
+                {
+                    if(&Other==&C||Other.Finished)continue;
+                    const auto Delta=Other.P-C.P;
+                    const double Along=FVector::DotProduct(Delta,F);
+                    const double SideSq=FMath::Max(0.,Delta.SizeSquared2D()-Along*Along);
+                    constexpr double R=Radius+100;
+                    if(Along>=0&&SideSq<R*R)
+                        Limit=FMath::Min(Limit,FMath::Max(0.,Along-FMath::Sqrt(R*R-SideSq)));
+                }
+                return Limit;
+            };
+            const double Front=Probe(0),Left=Probe(-35),Right=Probe(35);
+            const auto Strategy=ResolveRaceStrategy(C.View.GetRank(C.Id),4,Progress->Checkpoints.GetCompletedLaps(),3,1);
+            FVector Along,PassTarget;
+            double Remaining=0;
+            const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
+                Progress->Checkpoints.GetProgress(),C.P,Along,Remaining);
+            auto& Passing=C.Brain.GetPassingState();
+            Passing.Advance(Dt);
+            bool Pass=false;
+            const FCar* Lead=nullptr;
+            double Gap=1401;
+            if(Tactics&&Remaining>1800)
+            {
+                const auto Across=FVector::CrossProduct(FVector::UpVector,Along);
+                for(const auto& Other:Cars)
+                {
+                    if(&Other==&C||Other.Finished)continue;
+                    const auto Offset=Other.P-C.P;
+                    const double G=FVector::DotProduct(Offset,Along);
+                    if(G>0&&G<Gap&&FMath::Abs(FVector::DotProduct(Offset,Across))<270){Lead=&Other;Gap=G;}
+                }
+                const auto TrySide=[&](int Side)
+                {
+                    if((Side<0?Left:Right)<550||!Lead||
+                        !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget))return false;
+                    for(const auto& Other:Cars)
+                        if(&Other!=&C&&!Other.Finished&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
+                    return true;
+                };
+                if(Lead)
+                {
+                    if(Passing.GetSide()!=0)Pass=TrySide(Passing.GetSide());
+                    else if(Passing.CanStart()&&CanBeginPass(Gap,
+                        FVector::DotProduct(C.Drive.GetVelocity()-Lead->Drive.GetVelocity(),Along),Remaining))
+                    {
+                        const int Side=Left>=Right?-1:1;
+                        if(TrySide(Side)){Passing.Start(Side);Pass=true;}
+                        else if(TrySide(-Side)){Passing.Start(-Side);Pass=true;}
+                    }
+                }
+            }
+            if(!Pass)Passing.Stop();else ++C.PassTicks;
+            const double Lateral=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw()+90,0).Vector());
+            auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
+                C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
+                C.Tuning,Lateral,nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics);
+            if(!Found||FVector::DistSquared2D(C.P,Aim)<1)Input={0,0,1};
+            CHECK(C.Drive.Step(Input,C.Tuning,Dt));
+            C.Next=C.P+C.Drive.GetVelocity()*Dt;C.Fraction=1;
+            if(!IsInsideRoad(Road,C.Next,160)){C.Next=C.P;C.Fraction=0;}
+        }
+        // Reject colliding relative swept segments, never relocate a car.
+        // Repeat because a stopped car can invalidate another proposed segment.
+        for(int Iter=0;Iter<4;++Iter)
+        {
+            bool Changed=false;
+            for(int I=0;I<4;++I)for(int J=I+1;J<4;++J)
+            {
+                auto& A=Cars[I];auto& B=Cars[J];
+                if(A.Finished||B.Finished)continue;
+                if(SegmentDistance(A.P-B.P,A.Next-B.Next,FVector::ZeroVector)<2*Radius)
+                {
+                    if(A.Fraction||B.Fraction)Changed=true;
+                    A.Next=A.P;B.Next=B.P;A.Fraction=B.Fraction=0;
+                }
+            }
+            if(!Changed)break;
+        }
+        TArray<FRacerMotion> Motions;
+        for(auto& C:Cars)
+        {
+            if(C.Finished)continue;
+            if(!C.Fraction){++C.Blocks;C.Drive.ResolveWall(C.Drive.GetVelocity().GetSafeNormal()*-1);}
+            Motions.Add({C.Id,C.P,C.Next,true,true,C.Fraction});
+        }
+        for(auto& C:Cars)if(!C.Finished)CHECK(FRaceMotionBatch::Advance(C.View,Gates,Motions,Dt));
+        for(auto& C:Cars)
+        {
+            if(C.Finished)continue;
+            C.P=C.Next;
+            if(C.View.GetPhase()==ERacePhase::Finished){C.Finished=true;++Finished;}
+        }
+        for(auto& Observer:Cars)
+        {
+            if(Observer.Finished)continue;
+            for(const auto& C:Cars)
+            {
+                const auto* Progress=Observer.View.Find(C.Id);
+                double F=0;
+                if(D.SectorFraction(Progress->Checkpoints.GetProgress(),Progress->Checkpoints.GetNextGate(),C.P,F))
+                    Observer.View.UpdateSectorFraction(C.Id,F,true,true);
+            }
+        }
+        for(int I=0;I<4;++I)for(int J=I+1;J<4;++J)
+            if(!Cars[I].Finished&&!Cars[J].Finished)CHECK(FVector::Dist2D(Cars[I].P,Cars[J].P)>=2*Radius-1.e-6);
+    }
+    std::set<int32> Ranks;
+    for(int I=0;I<4;++I)
+    {
+        const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
+        std::cout << "Traffic P01 car=" << I+1 << " rank=" << Result->FinishRank
+            << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
+            << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
+        if(C.Finished)Ranks.insert(Result->FinishRank);
+    }
+    CHECK(Finished==4);
+    CHECK(Ranks==std::set<int32>({1,2,3,4}));
+    for(const auto& C:Cars)CHECK(C.View.Find(C.Id)->LapTimes.Num()==3);
+}
+
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
