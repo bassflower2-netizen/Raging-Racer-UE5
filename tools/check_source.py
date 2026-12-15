@@ -34,3 +34,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/VehicleEffectStateTest.cpp').is
 
 assert (root / 'Source/RagingRacer/Public/VehicleDamageRules.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/VehicleDamageRulesTest.cpp').is_file()
+
+assert (root / 'Source/RagingRacer/Public/VehicleLifeState.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/VehicleLifeStateTest.cpp').is_file()

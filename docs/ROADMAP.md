@@ -22,3 +22,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.6: timed effect state and authority component integration; physical effect consumers and UE compile pending.
 
 - [x] 0.0.7: typed defense damage resolver and authority adapter; actual damage events, health and targeting integration pending.
+
+- [x] 0.0.8: isolated vehicle health/destruction/respawn lifecycle; integration into race simulation and UE compilation pending.

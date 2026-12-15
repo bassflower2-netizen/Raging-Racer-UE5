@@ -29,3 +29,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.7
 - Source CI 0.0.6 passed (49519744226).
 - Implemented isolated typed active-defense damage rules and authoritative adapter; authored regression for every chassis, expiry, direction, one-use guard and non-immunity of targeting defense. Damage/health integration, targeting consumer and UE compilation pending.
+
+## 0.0.8
+- Source CI 0.0.7 passed (49520325407).
+- Isolated vehicle health, capped repair, destruction, life ID and one-second respawn state preserving exact transform. Authored lifecycle regression. Provisional full-health respawn; player policy, actor movement, action gating, reward attribution, collision handling and UE build remain open.
