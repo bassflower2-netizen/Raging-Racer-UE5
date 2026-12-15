@@ -617,3 +617,19 @@ This deliberately places fixtures after the motion step but before
 contact settlement, and does not establish random-layout gameplay,
 actual controller input, or a full completed race in Unreal. The new
 native test is authored, not executed. No normal race balance changed.
+
+### Native weapon contact gate
+
+The first native smoke cycle now also places the existing player and one
+respawned rival on a controlled straight section of P01, retires the other
+rivals, clears prior projectile/hazard actors and advances the player's
+existing cooldowns. It calls the normal forward request and steps the
+spawned rocket actor through actual UE sweep queries, requiring exact
+shared-profile damage and no damage to its owner. It then places the rival
+at the normal rear deployment position, calls the rear request and checks
+that the caltrop cannot damage before arming, then triggers once with the
+expected damage and no extra kill credit. The runner requires the dedicated
+weapon-contact marker and WeaponContacts=2 in the final result. This is a
+controlled, stationary-target fixture; it does not demonstrate autonomous
+weapon accuracy, a complete live race or all chassis-specific weapons.
+No weapon balance changed. Unreal compilation and execution remain pending.
