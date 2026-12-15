@@ -26,6 +26,14 @@ public:
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
     const FString& GetFixtureStartError() const { return FixtureStartError; }
     const ARacerPawn* GetRivalAt(int32 Index) const;
+    const AGreyboxPickup* GetPickupAt(int32 Index) const;
+    int32 GetPickupSlotCount() const { return RacePickups.Num(); }
+    int32 GetNextPlayerGate() const
+    {
+        const auto* P=Director.Find(PlayerId);
+        return P && !P->Checkpoints.IsFinished()?P->Checkpoints.GetNextGate():INDEX_NONE;
+    }
+    const TArray<RagingRacer::FRaceGateGeometry>& GetRaceGates() const { return Gates; }
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
