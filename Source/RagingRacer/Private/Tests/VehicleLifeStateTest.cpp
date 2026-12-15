@@ -25,6 +25,15 @@ bool FVehicleLifeStateTest::RunTest(const FString& Parameters)
     Life.ApplyDamage(100, DestroyedAt);
     Life.EndRace();
     TestFalse(TEXT("No respawn after finish"), Life.Advance(5, Spawn));
+    for(int32 Steps : {10,30,60,120})
+    {
+        TestTrue(TEXT("Initialize fixed-step life"),Life.Initialize(100));
+        TestTrue(TEXT("Destroy"),Life.ApplyDamage(100,DestroyedAt)==EHealthChange::Destroyed);
+        for(int32 Step=1;Step<Steps;++Step)
+            TestFalse(TEXT("No early respawn"),Life.Advance(1.0/Steps,Spawn));
+        TestTrue(TEXT("Respawn on one-second boundary"),Life.Advance(1.0/Steps,Spawn));
+        TestTrue(TEXT("Stored transform retained"),Spawn.Equals(DestroyedAt,0.0));
+    }
     return true;
 }
 #endif
