@@ -15,11 +15,17 @@ $Run = Join-Path (Split-Path -Parent $Project) ('Saved\EditorBuilds\' + [Guid]::
 New-Item -ItemType Directory -Path $Run -Force | Out-Null
 $Log = Join-Path $Run 'BuildConsole.log'
 try {
+    . (Join-Path $PSScriptRoot 'SourceFingerprint.ps1')
+    $SourceBefore = Get-RRSourceFingerprint -ProjectRoot (Split-Path -Parent $Project)
+    $SourceBefore | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Run 'SourceFingerprint.json') -Encoding UTF8
     Invoke-RRLoggedNative -Executable $Build -Arguments @(
         'RagingRacerEditor','Win64','Development',"-Project=$Project",'-WaitMutex'
     ) -LogPath $Log
     $Binary = Get-RREditorBinaryEvidence -ProjectRoot (Split-Path -Parent $Project)
+    $SourceAfter = Get-RRSourceFingerprint -ProjectRoot (Split-Path -Parent $Project)
+    if ($SourceBefore.sha256 -ne $SourceAfter.sha256) { throw 'Native build inputs changed during compilation; repeat the build.' }
     $Evidence = [ordered]@{
+        sourceFingerprint = $SourceAfter
         engineVersion = "$($Version.MajorVersion).$($Version.MinorVersion).$($Version.PatchVersion)"
         target = 'RagingRacerEditor'
         platform = 'Win64'
