@@ -820,3 +820,15 @@ inconsistent roster state use the existing runtime failure/teardown
 path instead of unchecked dereferences or array accesses. The expected
 three-rival fixture size is unchanged. Native UE verification remains
 pending.
+
+### Build failure handoff
+
+The compiler summary now treats the native exit status separately from
+recognized diagnostics. An exit-only failure includes the final 40 log
+lines as unclassified context rather than hiding the underlying message.
+When more than 100 diagnostics occur, the summary indicates truncation
+and still preserves the final exit code. The complete original log is
+retained unchanged. Share the local summary after reviewing paths and
+private information; no automatic upload is performed. Mock regression
+cases cover exit-only failures and diagnostic truncation. Native UE
+build remains pending.
