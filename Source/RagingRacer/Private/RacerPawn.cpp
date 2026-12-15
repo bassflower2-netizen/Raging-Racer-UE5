@@ -13,6 +13,12 @@
 #include "NeonCombatRules.h"
 #include "CanyonCombatRules.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -87,6 +93,72 @@ void ARacerPawn::TogglePrototypeCamera()
     // World-aligned overhead remains the original default. In the alternate
     // mode the view rotates with the chassis, while remaining overhead.
     Camera->SetRelativeRotation(FRotator(-90,0,0));
+}
+
+bool ARacerPawn::CanPlayRaceAudio() const
+{
+    return IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
+        GetNetMode()!=NM_DedicatedServer &&
+        !FParse::Param(FCommandLine::Get(),TEXT("nosound")) &&
+        !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"));
+}
+
+void ARacerPawn::PlayLocalRaceSound(RagingRacer::ERaceSound Sound)
+{
+    using namespace RagingRacer;
+    if(!CanPlayRaceAudio())return;
+    TArray<int16> PCM;
+    if(!MakeRaceSound(Sound,PCM))return;
+    auto* Wave=NewObject<USoundWaveProcedural>(this);
+    Wave->SetSampleRate(RaceAudioSampleRate);
+    Wave->NumChannels=1;
+    Wave->Duration=static_cast<float>(PCM.Num())/RaceAudioSampleRate;
+    Wave->bLooping=false;
+    Wave->QueueAudio(reinterpret_cast<const uint8*>(PCM.GetData()),PCM.Num()*sizeof(int16));
+    // Explicit cleanup even if a procedural wave does not signal natural completion.
+    auto* Audio=UGameplayStatics::SpawnSound2D(this,Wave,.45f,1.f,0.f,nullptr,false,false);
+    if(!IsValid(Audio))return;
+    FTimerHandle Handle;
+    GetWorld()->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Audio,[Audio]()
+    {
+        Audio->Stop();Audio->DestroyComponent();
+    }),Wave->Duration+.1f,false);
+}
+
+void ARacerPawn::StopEngineAudio()
+{
+    if(IsValid(EngineAudio.Get()))
+    {
+        EngineAudio->Stop();
+        EngineAudio->DestroyComponent();
+    }
+    EngineAudio=nullptr;EngineWave=nullptr;
+}
+
+void ARacerPawn::UpdateEngineAudio()
+{
+    using namespace RagingRacer;
+    if(!bDriveEligible||!CanPlayRaceAudio()){StopEngineAudio();return;}
+    if(!IsValid(EngineAudio.Get())||!IsValid(EngineWave.Get()))
+    {
+        StopEngineAudio();
+        if(EnginePCM.IsEmpty()&&!MakeRaceSound(ERaceSound::Engine,EnginePCM))return;
+        EngineWave=NewObject<USoundWaveProcedural>(this);
+        EngineWave->SetSampleRate(RaceAudioSampleRate);
+        EngineWave->NumChannels=1;
+        EngineWave->Duration=INDEFINITELY_LOOPING_DURATION;
+        EngineWave->bLooping=false;
+        for(int32 I=0;I<3;++I)
+            EngineWave->QueueAudio(reinterpret_cast<const uint8*>(EnginePCM.GetData()),EnginePCM.Num()*sizeof(int16));
+        EngineAudio=UGameplayStatics::SpawnSound2D(this,EngineWave,.12f,1.f,0.f,nullptr,false,false);
+        if(!IsValid(EngineAudio.Get())){StopEngineAudio();return;}
+    }
+    const int32 Bytes=EnginePCM.Num()*sizeof(int16);
+    if(EngineWave->GetAvailableAudioByteCount()<Bytes*2)
+        EngineWave->QueueAudio(reinterpret_cast<const uint8*>(EnginePCM.GetData()),Bytes);
+    const double Speed=FMath::Clamp(GetVelocity().Size2D()/3000.0,0.0,1.0);
+    EngineAudio->SetPitchMultiplier(static_cast<float>(.8+1.6*Speed));
+    EngineAudio->SetVolumeMultiplier(static_cast<float>(.07+.10*Speed));
 }
 
 void ARacerPawn::ResetDrive()
@@ -213,6 +285,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     AcidSource.Reset();
     DiscardPendingCollisionDamage();
     CollisionCooldown = 0;
+    StopEngineAudio();
     CombatCue.Clear();
     BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
@@ -242,6 +315,7 @@ bool ARacerPawn::ActivateCombat()
 
 void ARacerPawn::EndCombat()
 {
+    StopEngineAudio();
     CombatCue.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
@@ -268,6 +342,7 @@ void ARacerPawn::AdvanceCombat(double Seconds)
 {
     if (bDriveEligible) { Freeze.Advance(Seconds); OilSlip.Advance(Seconds); EMP.Advance(Seconds); GravityImpairment.Advance(Seconds); Spores.Advance(Seconds); Adhesion.Advance(Seconds); CollisionCooldown = FMath::Max(0.0,CollisionCooldown-Seconds); }
     Combat->AdvanceRaceTime(Seconds);
+    if(IsPlayerControlled())UpdateEngineAudio();
     if (bDriveEligible) Body->SetVisibility(!IsCloaked() || IsPlayerControlled(),true);
     if (bDriveEligible && GaleBurst.Advance(Seconds)) SpawnGaleFollowup();
 }
@@ -282,8 +357,9 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
     if (ActiveVehicleId==TEXT("V12") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Collision && Event.Direction==RagingRacer::EHitDirection::Side && Event.Amount>0)
         RequestSelfAction(RagingRacer::EActionSlot::Defense);
     const auto Result = Combat->ReceiveDamage(Adjusted);
-    if(Result==RagingRacer::EHealthChange::Damaged && GetWorld() && IsRaceBodyVisible())
-        CombatCue.Begin(RagingRacer::ECombatCue::Hit,GetActorLocation(),GetWorld()->GetTimeSeconds());
+    if(Result==RagingRacer::EHealthChange::Damaged && GetWorld() && IsRaceBodyVisible() &&
+        CombatCue.Begin(RagingRacer::ECombatCue::Hit,GetActorLocation(),GetWorld()->GetTimeSeconds()))
+        PlayLocalRaceSound(RagingRacer::ERaceSound::Hit);
     if (Result == RagingRacer::EHealthChange::Destroyed && IsValid(Source) && Source != this)
         OnConfirmedKill.Broadcast(Source,this,LifeId);
     return Result;
@@ -291,6 +367,8 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
 
 void ARacerPawn::HandleDestroyed(uint64 LifeId)
 {
+    StopEngineAudio();
+    PlayLocalRaceSound(RagingRacer::ERaceSound::Explosion);
     if(GetWorld() && IsRaceBodyVisible())
         CombatCue.Begin(RagingRacer::ECombatCue::Destruction,GetActorLocation(),GetWorld()->GetTimeSeconds());
     else CombatCue.Clear();
@@ -327,13 +405,24 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
     UpdateRespawnCollision();
     bDriveEligible = Combat->EnableCombat();
     if(bDriveEligible && GetWorld())
+    {
         CombatCue.Begin(RagingRacer::ECombatCue::Respawn,GetActorLocation(),GetWorld()->GetTimeSeconds());
+        PlayLocalRaceSound(RagingRacer::ERaceSound::Respawn);
+    }
 }
 
 void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
 {
     // Supported self-effects are consumed directly by drive and damage resolution.
     UE_LOG(LogTemp, Verbose, TEXT("Racer action %s"), *ActionId.ToString());
+    using namespace RagingRacer;
+    switch(Slot)
+    {
+        case EActionSlot::Forward: PlayLocalRaceSound(ERaceSound::Forward);break;
+        case EActionSlot::Rear: PlayLocalRaceSound(ERaceSound::Rear);break;
+        case EActionSlot::Special: PlayLocalRaceSound(ERaceSound::Special);break;
+        case EActionSlot::Defense: PlayLocalRaceSound(ERaceSound::Defense);break;
+    }
 }
 
 bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
