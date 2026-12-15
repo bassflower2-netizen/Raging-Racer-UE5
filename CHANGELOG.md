@@ -305,3 +305,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.82
 - Source CI 0.0.81 passed (49571902239). V08 heavy guided rocket, gravity mine, GravityAnchor and ReactiveTiles consumers; AI requests and regression authored. P08 routing and UE execution pending.
+
+## 0.0.83
+- Source CI 0.0.82 passed (49572564271). Integrated Baryon and Gravity-Titan in eligibility, dealer, garage cycling, HUD and P08 rival grid. Extended career regression. UE compilation and execution pending.

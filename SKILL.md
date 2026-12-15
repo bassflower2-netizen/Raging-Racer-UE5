@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.83
+# GameBlamer UE5 Developer Skill v0.1.84
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -171,3 +171,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Baryon P08 shared high/low gravity zones, per-chassis exposure and pure gravity surface composition before upgrades, 64 pair profiles. Neutral gravity preserves existing worlds. GravityAnchor neutralization helper exists but action not yet connected. No global physics gravity change or free flight. P08/V08 career blocked.
 
 - V08 heavy guided rocket uses typed blast; rear gravity mine applies bounded nonstacking gravity impairment. Anchor neutralizes zone and mine gravity modifiers without changing global physics; PurgeDrive clears mine impairment. ReactiveTiles halves blast damage only. P08 career blocked pending routing; UE untested.
+
+- Career fixture now exposes qualified P08 and owned V08 via dealer (400 provisional credits), P08 rivals V06/V07/V08. HUD distinguishes zone gravity from mine status. P09 remains blocked; schema 3 unchanged. Runtime unverified.

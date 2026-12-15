@@ -34,3 +34,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.77: eleventh garage row purchases Gale-Phantom after P06 qualification (300 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test wind, swept lift, gates, burst and P06 settlement in UE; no engine run yet.
 
 0.0.80: twelfth garage row purchases Acid-Runner after P07 qualification (350 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test pool/mist, corrosion warning, purge and P07 settlement in UE; no engine run yet.
+
+0.0.83: thirteenth garage row purchases Gravity-Titan after P08 qualification (400 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test gravity zones, mine status, anchor and P08 settlement in UE; no engine run yet.
