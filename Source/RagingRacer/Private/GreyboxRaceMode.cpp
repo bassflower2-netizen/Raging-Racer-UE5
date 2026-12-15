@@ -401,6 +401,8 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         return Fail(TEXT("Missing participants"));
     const auto* PlayerProgress=Director.Find(PlayerId);
     if(!PlayerProgress || RivalIds.Num()!=3)return Fail(TEXT("Missing race progress"));
+    if(SmokeCompletedCycles>0 && (RaceId==SmokePreviousRaceId || PlayerId==SmokePreviousPlayerId))
+        return Fail(TEXT("Restart reused race or player identity"));
     int32 Moved=0,Advanced=0;
     for(int32 I=0;I<Rivals.Num();++I)
     {
@@ -453,8 +455,27 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
        Pawn->GetActionCharges(EActionSlot::Special)!=Pawn->GetActionCapacity(EActionSlot::Special)-1||
        Pawn->GetActionCharges(EActionSlot::Defense)!=Pawn->GetActionCapacity(EActionSlot::Defense)-1)
         return Fail(TEXT("Recharge resource accounting"));
+    ++SmokeCompletedCycles;
+    if(SmokeCompletedCycles==1)
+    {
+        SmokePreviousRaceId=RaceId;
+        SmokePreviousPlayerId=PlayerId;
+        Director.Abort();
+        ResetFixture();
+        if(Director.GetPhase()!=ERacePhase::Idle || !Rivals.IsEmpty() || !RivalIds.IsEmpty() ||
+           !RivalBrains.IsEmpty() || !RacePickups.IsEmpty() || !RivalPickupTargets.IsEmpty() ||
+           RaceId.IsValid() || PlayerId.IsValid())
+            return Fail(TEXT("Restart cleanup incomplete"));
+        for(TActorIterator<AGreyboxProjectile> It(GetWorld());It;++It)
+            if(IsValid(*It) && !It->IsActorBeingDestroyed())return Fail(TEXT("Projectile survived restart"));
+        for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
+            if(IsValid(*It) && !It->IsActorBeingDestroyed())return Fail(TEXT("Hazard survived restart"));
+        UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_RESTART_READY"));
+        // Next tick builds another fixture through the normal idle path.
+        return true;
+    }
     bStartupSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1"),Moved,Advanced,Elapsed);
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1"),Moved,Advanced,Elapsed);
     FPlatformMisc::RequestExit(false);
     return true;
 }
