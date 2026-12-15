@@ -7,7 +7,7 @@ and a completed local race have been observed. Preserve all career canon.
 
 ## Quick start on the Windows development host
 
-Extract or clone the trusted repository, install UE 5.7 and the compatible
+Extract or clone the trusted repository, install UE 5.9 and the compatible
 Visual Studio C++ toolchain, then double-click FirstPlayable.cmd. The menu
 checks the environment (1), starts a standalone race (2), runs regressions (3),
 packages Windows (4), or packages and launches the exact new EXE (5).
@@ -20,11 +20,11 @@ Each assistant run records a transcript in Saved/FirstPlayableAssistant.
 Option 5 requires a clean Desert fixture readiness marker in PackagedGame.log;
 manual acceptance remains mandatory even if the marker is present.
 
-## A. Local build and setup (Windows x64, UE 5.7)
+## A. Local build and setup (Windows x64, UE 5.9)
 - [ ] Install the matching Unreal Engine and compatible VS C++ toolchain.
 - [ ] Clone trusted main; record the exact commit via git rev-parse HEAD.
 - [ ] Close any open Unreal Editor instance for this checkout.
-- [ ] Run: powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
+- [ ] Run: powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9" -RunTests
 - [ ] Preserve automation report and Saved/DemoRuns/<run>/PrepareMap.log and FirstPlayable.log.
 
 The launcher builds first, then uses editor-only Python to create or load
@@ -68,7 +68,7 @@ Readiness means the fixture initialized, not that driving or finishing works.
 ### Packaging command
 
 ```powershell
-powershell -NoProfile -File tools/Package-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
+powershell -NoProfile -File tools/Package-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9" -RunTests
 ```
 
 The package script builds the editor, prepares the generated map, optionally
@@ -270,7 +270,7 @@ audio and persistence behavior still require the installed UE host.
 
 ## Next acceptance gate
 
-Feature expansion for the first playable is now secondary to a real UE 5.7
+Feature expansion for the first playable is now secondary to a real UE 5.9
 Windows x64 editor build, automation, startup smoke and hands-on race. Use
 FirstPlayable.cmd option 3 for the automated gate; option 2 for manual race.
 Source-only CI is not evidence that the game compiles or plays.
@@ -480,7 +480,7 @@ script regression now exercises the default report validator with
 synthetic results generated from source names, to detect stale paths.
 
 Do not treat additional portable assertion counts as progress toward
-native engine compatibility. The next acceptance gate is a real UE 5.7
+native engine compatibility. The next acceptance gate is a real UE 5.9
 C++ build on the owner's Windows x64 machine: FirstPlayable.cmd, option
 6. If it succeeds, option 3 runs actual automation and startup smoke,
 then option 2 opens the first playable race. If compilation fails, use
@@ -651,7 +651,7 @@ fails after 900 active simulated seconds or a runner wall-clock timeout.
 Run after native build and map preparation with:
 
 ```powershell
-powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -PrepareOnly -RunTests -RunFullRace
+powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9" -PrepareOnly -RunTests -RunFullRace
 ```
 
 This mode is authored but has not been compiled or run in Unreal. It is
@@ -760,7 +760,7 @@ Portable C++ run 31 (49658029387) passed 892,803 assertions (+8,601
 input checks); source run 380 (49658029353) passed. This verifies the
 portable logic, not the UE integration. Hold new feature additions at
 this candidate until the first native compile and race can be attempted.
-On the trusted Windows x64 development machine with UE 5.7 and the
+On the trusted Windows x64 development machine with UE 5.9 and the
 compatible C++ toolchain, download or update main and launch
 FirstPlayable.cmd. Option 7 builds, prepares the map, runs automation
 and the short smoke, and launches the interactive race. Option 8 adds
@@ -845,3 +845,13 @@ excluded. This is a scoped source identity, not proof of a clean build,
 engine identity, generated map identity or identical asset contents.
 Regression tests cover relocation, edits, renames and ignored output.
 Native build and packaging remain unverified.
+
+### UE 5.9 migration and Windows script policy
+
+Use a freshly extracted trusted project archive. If PowerShell blocks the CMD launcher, open cmd.exe in the project directory and run:
+
+```cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tools\FirstPlayable.ps1"
+```
+
+This policy applies only to the launched process; the normal launcher does not change policy. Select 7 to build, test and open the race. UE 5.9 is the current required engine baseline. The previous UE 5.7 portable/script results are historical; the first real native build is still required.
