@@ -1,4 +1,6 @@
 #include "GreyboxTrack.h"
+#include "TrackRoadGeometry.h"
+#include "ProceduralMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -29,7 +31,7 @@ AGreyboxTrack::AGreyboxTrack()
     if (Shape.Succeeded()) Cube = Shape.Object;
 }
 
-bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bBlocking)
+bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bBlocking,double Yaw)
 {
     if (!Cube) return false;
     auto* Piece = NewObject<UStaticMeshComponent>(this);
@@ -39,6 +41,7 @@ bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bB
     Piece->SetMobility(EComponentMobility::Movable);
     Piece->SetStaticMesh(Cube);
     Piece->SetRelativeLocation(Center);
+    Piece->SetRelativeRotation(FRotator(0,Yaw,0));
     Piece->SetRelativeScale3D(Size / 100.0);
     Piece->SetCollisionProfileName(bBlocking ? TEXT("BlockAll") : TEXT("NoCollision"));
     Piece->SetGenerateOverlapEvents(false);
@@ -47,9 +50,45 @@ bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bB
     return Piece->IsRegistered();
 }
 
+bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition)
+{
+    using namespace RagingRacer;
+    if(!HasAuthority()||!Cube||DefinedRoad||!Pieces.IsEmpty())return false;
+    FTrackRoadPlan Plan;
+    if(!BuildTrackRoadPlan(Definition,Plan))return false;
+    DefinedRoad=NewObject<UProceduralMeshComponent>(this);
+    if(!DefinedRoad)return false;
+    AddInstanceComponent(DefinedRoad);
+    DefinedRoad->SetupAttachment(GetRootComponent());
+    DefinedRoad->SetCollisionProfileName(TEXT("BlockAll"));
+    DefinedRoad->bUseComplexAsSimpleCollision=true;
+    DefinedRoad->RegisterComponent();
+    TArray<FVector> Normals;Normals.Init(FVector::UpVector,Plan.Vertices.Num());
+    TArray<FVector2D> UV;
+    for(const auto& P:Plan.Vertices)UV.Add(FVector2D(P.X/100,P.Y/100));
+    DefinedRoad->CreateMeshSection_LinearColor(0,Plan.Vertices,Plan.Triangles,Normals,UV,
+        TArray<FLinearColor>{},TArray<FProcMeshTangent>{},true);
+    bool Ok=DefinedRoad->IsRegistered();
+    for(const auto* Edge:{&Plan.LeftEdge,&Plan.RightEdge})
+        for(int32 I=0;I<Edge->Num();++I)
+        {
+            const FVector A=(*Edge)[I],B=(*Edge)[(I+1)%Edge->Num()],D=B-A;
+            Ok &= AddPiece((A+B)*.5+FVector(0,0,300),FVector(D.Size2D()+100,100,600),true,D.Rotation().Yaw);
+        }
+    for(const auto& Gate:Definition.Gates())
+        Ok &= AddPiece(Gate.Center-FVector(0,0,118),FVector(30,2*Gate.HalfWidth,4),false,Gate.Forward.Rotation().Yaw);
+    if(!Ok)
+    {
+        DefinedRoad->DestroyComponent();DefinedRoad=nullptr;
+        for(auto& Piece:Pieces)if(IsValid(Piece.Get()))Piece->DestroyComponent();
+        Pieces.Reset();
+    }
+    return Ok;
+}
+
 bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
 {
-    if (!HasAuthority() || !Cube || !Pieces.IsEmpty()) return false;
+    if (!HasAuthority() || !Cube || DefinedRoad || !Pieces.IsEmpty()) return false;
     const double W = Course.Width, H = Course.Height;
     if (!FMath::IsFinite(W) || !FMath::IsFinite(H) || W < 4000 || H < 4000) return false;
     // Tall walls remain blocking at the maximum flight centre height (370 cm).

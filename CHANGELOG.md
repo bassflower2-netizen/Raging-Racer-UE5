@@ -410,3 +410,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.117
 - Source CI 0.0.116 passed (49595267624). Added shared planar track definition, derived gates and cached sector projection, migrated all twelve fixtures, authored rectangular parity and diagonal prototype regression. Nonrectangular road mesh/collision and navigation not integrated; UE untested.
+
+## 0.0.118
+- Source CI 0.0.117 passed (49595989336). Added road geometry plan, boundary checks, procedural mesh builder with collision and wall/marker components, engine plugin dependency, authored twelve-rectangle and diagonal regression. Legacy race fixture unchanged; UE execution pending.

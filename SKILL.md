@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.118
+# GameBlamer UE5 Developer Skill v0.1.119
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -241,3 +241,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Planar polyline lookahead primitive and bounded corner aiming added; sampled road clearance protects corner transitions. Missed-gate recovery remains latched until at least 400 cm behind the required gate. Existing rectangular tracks unchanged; arbitrary track integration and UE tests pending.
 
 - Shared planar closed-polyline track definition validates bounded nodes, segment widths and ordered gate distances, derives gate geometry and sector fractions. All twelve rectangular fixtures adapted without changing gate positions; active ranking caches definition. Nonrectangular geometry, self-intersection validation and AI integration remain pending. UE unverified.
+
+- Defined-road builder generates continuous triangulated planar road, shared mitred edges, blocking wall segments and gate markers from a track definition. Rejects extreme mitres and boundary intersections. ProceduralMeshComponent engine plugin enabled. Existing runtime fixtures still use legacy geometry; new builder not executed or wired to career. Width transitions taper at nodes; gate/road parity at transitions needs integration audit. UE unverified.

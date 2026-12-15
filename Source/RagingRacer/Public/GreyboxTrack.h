@@ -5,6 +5,7 @@
 #include "GreyboxTrack.generated.h"
 
 class UStaticMesh;
+class UProceduralMeshComponent;
 class UStaticMeshComponent;
 
 UCLASS()
@@ -13,9 +14,11 @@ class RAGINGRACER_API AGreyboxTrack : public AActor
     GENERATED_BODY()
 public:
     AGreyboxTrack();
+    bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition);
     bool Build(const RagingRacer::FGreyboxCourse& Course = {});
 private:
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> DefinedRoad;
     UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Pieces;
-    bool AddPiece(const FVector& Center, const FVector& Size, bool bBlocking);
+    bool AddPiece(const FVector& Center, const FVector& Size, bool bBlocking,double Yaw=0);
 };

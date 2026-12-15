@@ -80,3 +80,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.116: corner lookahead 400–750 cm, sampled road clearance; missed-gate recovery stays active until 400 cm behind gate. Generic polyline helper is a foundation, not a complete custom track system. Actual driving tests pending.
 
 0.0.117: shared track definition supports closed planar polylines, per-segment half-widths and ordered gate distances. Existing rectangular fixtures derive original gate positions and rank fractions from it. Nonrectangular mesh, collision, self-intersection checks and AI routing are not integrated yet; actual UE execution pending.
+
+0.0.118: ProceduralMeshComponent engine plugin enabled. AGreyboxTrack::BuildDefinedRoad generates a triangulated road section with complex collision, mitred boundaries, wall boxes and gate markers. Not yet called by career or development fixture. Width changes taper to narrower adjacent width at vertices; gate/road alignment must be audited before activation. UE compilation and collision validation pending.
