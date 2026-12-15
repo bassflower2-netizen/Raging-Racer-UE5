@@ -48,12 +48,18 @@ $PrepareArgs = @(
     ('"-ExecutePythonScript=' + $MapScript + '"'),
     ('"-abslog=' + $MapLog + '"')
 )
-$Prepare = Start-Process -FilePath $EditorCmd -ArgumentList $PrepareArgs -WorkingDirectory $Root -Wait -PassThru
-if ($Prepare.ExitCode -ne 0 -or
-    -not (Test-Path -LiteralPath $MapLog -PathType Leaf) -or
-    -not (Test-Path -LiteralPath $Map -PathType Leaf)) {
-    throw "Map preparation failed (exit $($Prepare.ExitCode)). Inspect: $MapLog"
-}
+$Prepare = Start-Process -FilePath $EditorCmd -ArgumentList $PrepareArgs -WorkingDirectory $Root -PassThru
+try {
+    if (-not $Prepare.WaitForExit(900000)) {
+        Stop-Process -InputObject $Prepare -Force -ErrorAction SilentlyContinue
+        throw "Map preparation timed out after 15 minutes. Inspect: $MapLog. If a partial map exists, inspect it before retrying."
+    }
+    if ($Prepare.ExitCode -ne 0 -or
+        -not (Test-Path -LiteralPath $MapLog -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $Map -PathType Leaf)) {
+        throw "Map preparation failed (exit $($Prepare.ExitCode)). Inspect: $MapLog"
+    }
+} finally { $Prepare.Dispose() }
 if (-not (Select-String -LiteralPath $MapLog -Pattern 'LogPython: RAGING_RACER_FIRST_PLAYABLE_MAP_READY' -SimpleMatch -Quiet)) {
     throw "Map bootstrap did not report success. Inspect: $MapLog"
 }
@@ -68,7 +74,7 @@ if ($PrepareOnly) {
 $Log = Join-Path $Run 'FirstPlayable.log'
 $MapUrl = '/Game/Maps/FirstPlayableGenerated?DefinedWorld=P01?game=/Script/RagingRacer.GreyboxRaceMode'
 Write-Host "Launching Desert development race. No career progression. Log: $Log"
-Write-Host 'Controls: WASD / triggers + left stick; Space brake; 1/2/3/4 or X/B/Y/A; R/Menu restart after finish.'
+Write-Host 'Controls: WASD / triggers + left stick; Space/RB brake; 1/2/3/4 or X/B/Y/A; Esc/View pause; R/Menu restart after finish.'
 $Arguments = @(
     ('"' + $Project + '"'),
     $MapUrl,
