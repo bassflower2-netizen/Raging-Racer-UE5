@@ -179,7 +179,27 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Rubicon start"),Rubicon.Begin(Career,TEXT("P10"),TEXT("V10"),Player));
     TestTrue(TEXT("Rubicon finish"),Rubicon.Finish(Career,Rubicon.GetRaceId(),3));
     TestEqual(TEXT("Rubicon points"),Career.GetPoints(TEXT("P10")),int64(8));
-    TestFalse(TEXT("P11 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P11"),TEXT("V10")));
+    TestFalse(TEXT("P11 initially locked"),CanEnterGreyboxCareer(Career,TEXT("P11"),TEXT("V10")));
+    for (int32 I=0; I<5; ++I)
+    {
+        FCareerRaceSession Race;
+        if (!TestTrue(TEXT("Rubicon start"),Race.Begin(Career,TEXT("P10"),TEXT("V10"),Player))) return false;
+        for (int32 J=0; J<8; ++J)
+            TestTrue(TEXT("Value pickup"),Race.RecordValuePickup(Race.GetRaceId(),Player,FGuid::NewGuid(),15));
+        TestTrue(TEXT("Rubicon win"),Race.Finish(Career,Race.GetRaceId(),1));
+    }
+    TestTrue(TEXT("Selene starter eligible"),CanEnterGreyboxCareer(Career,TEXT("P11"),TEXT("V01")));
+    TestFalse(TEXT("Unowned Striker"),CanEnterGreyboxCareer(Career,TEXT("P11"),TEXT("V11")));
+    TestEqual(TEXT("Rubicon to Selene"),NextGreyboxSelection(Career,TEXT("P10"),TEXT("V01"),true),FString(TEXT("P11")));
+    TestEqual(TEXT("Selene to starter"),NextGreyboxSelection(Career,TEXT("P11"),TEXT("V01"),true),FString(TEXT("P01")));
+    TestTrue(TEXT("Buy Striker"),Career.PurchaseVehicle(TEXT("P11"),TEXT("V11")));
+    TestTrue(TEXT("Striker eligible"),CanEnterGreyboxCareer(Career,TEXT("P11"),TEXT("V11")));
+    TestEqual(TEXT("Canyon to Striker"),NextGreyboxSelection(Career,TEXT("P11"),TEXT("V10"),false),FString(TEXT("V11")));
+    FCareerRaceSession Selene;
+    TestTrue(TEXT("Selene start"),Selene.Begin(Career,TEXT("P11"),TEXT("V11"),Player));
+    TestTrue(TEXT("Selene finish"),Selene.Finish(Career,Selene.GetRaceId(),2));
+    TestEqual(TEXT("Selene points"),Career.GetPoints(TEXT("P11")),int64(9));
+    TestFalse(TEXT("P12 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P12"),TEXT("V11")));
     return true;
 }
 #endif

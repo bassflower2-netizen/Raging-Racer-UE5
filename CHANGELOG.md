@@ -332,3 +332,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.91
 - Source CI 0.0.90 passed (49578196279). Zero-G Striker vacuum plasma, magnetic adhesion mine, automatic low-g lift, RCS return and MeteorShield. Regression authored; P11 routing and engine verification pending.
+
+## 0.0.92
+- Source CI 0.0.91 passed (49578671130). Integrated Selene-V and Zero-G Striker into eligibility, dealer, garage cycling, HUD and P11 rival grid. Extended career regression. UE compilation and execution pending.

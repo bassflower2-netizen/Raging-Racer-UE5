@@ -53,7 +53,8 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Titan offer"),Career.GetOfferPrice(TEXT("P08"),TEXT("V08")),int64(400));
     TestEqual(TEXT("Spore offer"),Career.GetOfferPrice(TEXT("P09"),TEXT("V09")),int64(450));
     TestEqual(TEXT("Canyon offer"),Career.GetOfferPrice(TEXT("P10"),TEXT("V10")),int64(500));
-    TestEqual(TEXT("Unimplemented dealer remains closed"),Career.GetOfferPrice(TEXT("P11"),TEXT("V11")),int64(0));
+    TestEqual(TEXT("Lunar offer"),Career.GetOfferPrice(TEXT("P11"),TEXT("V11")),int64(550));
+    TestEqual(TEXT("Unimplemented dealer remains closed"),Career.GetOfferPrice(TEXT("P12"),TEXT("V12")),int64(0));
     return true;
 }
 #endif

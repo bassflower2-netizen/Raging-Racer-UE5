@@ -75,6 +75,7 @@ public:
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
     bool ApplyGravityImpairment(double Seconds);
+    double GetLunarGravity() const { return RaceCourse.LunarGravityAt(GetActorLocation()); }
     double GetLocalGravity() const { return RaceCourse.GravityAt(GetActorLocation()); }
     bool IsGravityImpaired() const { return GravityImpairment.IsActive(); }
     bool ApplyAcid(double Seconds,double Rate,ARacerPawn* Source);

@@ -40,3 +40,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.86: fourteenth garage row purchases Spore-Stalker after P09 qualification (450 provisional credits). Test spore hazard, cloak, root protection and P09 settlement in UE; no engine run yet. Garage layout still provisional and needs viewport testing.
 
 0.0.89: fifteenth garage row purchases Canyon-Wraith after P10 qualification (500 provisional credits). Test jump, landing, drift nails and P10 settlement in UE; no engine run yet. Garage viewport layout pending.
+
+0.0.92: sixteenth garage row purchases Zero-G Striker after P11 qualification (550 provisional credits). Test lunar flight, return, adhesion and P11 settlement in UE; no engine run yet. Garage viewport layout pending.
