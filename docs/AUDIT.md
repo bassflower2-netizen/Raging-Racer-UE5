@@ -33,3 +33,9 @@ Remaining: engine compilation and tests, actual collision geometry and elevated 
 - Fixed pixel coordinates previously placed the lower garage rows and finish message beyond 720p. Scaled logical viewport and a selection-following window now keep selected row visible.
 - Shared garage row count avoids navigation/display drift; health display reads actual capacity.
 - Authored seven-resolution by seventeen-selection layout checks. Text rendering and controller behavior still require UE visual tests.
+
+## 0.0.102 — compile-readiness pass
+- HUD row budget was 28 logical pixels too generous for the existing panel bound assertion; reserve corrected to 483.
+- Explicit double-precision longitudinal approach avoids narrowing via interpolation APIs; behavior remains bounded.
+- Component collection uses type deduction; V06 rear kinetic projectile catalog classification now matches dispatch.
+- Source CI validates local quoted includes and generated-header ordering; no claim of C++ or UHT compilation.

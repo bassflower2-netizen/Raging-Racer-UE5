@@ -53,11 +53,11 @@ namespace RagingRacer
             double Lateral = FVector::DotProduct(Velocity,Right);
             const double Target = Throttle >= 0 ? Throttle*T.MaxSpeed : Throttle*T.ReverseSpeed;
             const bool Opposite = Long * Target < 0;
-            if (Brake > 0)
-                Long = FMath::FInterpConstantTo(Long,0.0,Dt,T.Brake*Brake);
-            else
-                Long = FMath::FInterpConstantTo(Long,Opposite ? 0.0 : Target,Dt,
-                    Opposite ? T.Brake : (Throttle == 0 ? T.Coast : T.Acceleration));
+            // Explicit double-precision approach: avoid float-only interpolation overloads.
+            const double Goal=Brake>0 || Opposite ? 0.0 : Target;
+            const double Rate=Brake>0 ? T.Brake*Brake : Opposite ? T.Brake : Throttle==0 ? T.Coast : T.Acceleration;
+            const double Step=Rate*Dt;
+            Long+=FMath::Clamp(Goal-Long,-Step,Step);
             Long = FMath::Clamp(Long,-T.ReverseSpeed,T.MaxSpeed);
             Lateral *= FMath::Exp(-T.Grip*Dt);
             const FVector Wind(ExternalAcceleration.X,ExternalAcceleration.Y,0);

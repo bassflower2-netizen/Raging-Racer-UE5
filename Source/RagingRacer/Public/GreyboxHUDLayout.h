@@ -18,7 +18,7 @@ namespace RagingRacer
             L.Width=PixelWidth/L.Scale;
             L.Height=PixelHeight/L.Scale;
             // Garage starts at 335; reserve headers, footer and finish message.
-            L.VisibleRows=FMath::Clamp(FMath::FloorToInt((L.Height-455)/24),1,GarageRowCount);
+            L.VisibleRows=FMath::Clamp(FMath::FloorToInt((L.Height-483)/24),1,GarageRowCount);
             Selection=FMath::Clamp(Selection,0,GarageRowCount-1);
             L.FirstRow=FMath::Clamp(Selection-L.VisibleRows/2,0,GarageRowCount-L.VisibleRows);
             return L;

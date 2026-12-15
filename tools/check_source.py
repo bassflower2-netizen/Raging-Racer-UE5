@@ -199,3 +199,21 @@ assert (root / 'Source/RagingRacer/Private/Tests/CareerBackupJournalTest.cpp').i
 
 for p in ('Public/GreyboxHUDLayout.h','Private/Tests/GreyboxHUDLayoutTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+# Structural guardrails, not a C++ compiler or Unreal Header Tool.
+module = root / "Source/RagingRacer"
+headers = {p.name for p in module.rglob("*.h")}
+for p in module.rglob("*.h"):
+    includes = re.findall(r'^\s*#include\s+"([^"]+)"', p.read_text(), re.M)
+    generated = [x for x in includes if x.endswith(".generated.h")]
+    if generated:
+        assert generated == [p.stem + ".generated.h"], (p, generated)
+        assert includes[-1] == generated[0], (p, "generated header must be last")
+for p in list(module.rglob("*.cpp")) + list(module.rglob("*.h")):
+    for name in re.findall(r'^\s*#include\s+"([^"]+)"', p.read_text(), re.M):
+        if name.endswith(".generated.h") or "/" in name:
+            continue
+        # CoreMinimal and engine headers are supplied by the installed engine.
+        if name.startswith(("Greybox","Career","PendingRace","Vehicle","Race","RacerPawn","CombatDispatch","ArcadeDrive","WorldDrive")):
+            assert name in headers, (p, name)
+print("PASS: local include identities and generated-header ordering (source only)")

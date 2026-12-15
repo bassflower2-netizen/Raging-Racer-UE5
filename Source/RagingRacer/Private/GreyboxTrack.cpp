@@ -70,7 +70,7 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
     Ok &= AddPiece(FVector(W+700,H/2,WallHeight/2), FVector(100,H+1500,WallHeight), true);
     Ok &= AddPiece(FVector(W/2,H/2,WallHeight/2), FVector(W-1300,H-1300,WallHeight), true);
     TArray<UPointLightComponent*> Fills;
-    GetComponents<UPointLightComponent>(Fills);
+    GetComponents(Fills);
     for (int32 I=0; I<Fills.Num(); ++I)
     {
         Fills[I]->SetRelativeLocation(FVector(I<2?0:W,I%2?H:0,900));

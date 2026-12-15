@@ -362,3 +362,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.101
 - Source CI 0.0.100 passed (49584661488). Adaptive Canvas HUD, selection-following garage scroll window, shared row count and health capacity display. Added 119 viewport/selection layout checks; engine verification pending.
+
+## 0.0.102
+- Source CI 0.0.101 passed (49585352366). Corrected HUD footer overlap arithmetic, removed reliance on float interpolation overload, simplified component collection call, corrected V06 rear effect family. Added source include/UHT ordering checks. Actual engine build pending.
