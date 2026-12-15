@@ -377,3 +377,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.106
 - Source CI 0.0.105 passed (49588105289). Persistent driver selection with schema 4, backwards reads 1–3, unchanged journal format, atomic selection and stale writer regression. UE tests not executed.
+
+## 0.0.107
+- Source CI 0.0.106 passed (49588720516). Pre-race driver selection, canonical descriptions and attributes, input edge gating and atomic confirmation before race launch. Added selection regression. UE execution pending.

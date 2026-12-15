@@ -58,3 +58,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.105: garage row 18 cycles driver for next race, D01 default in career, development player neutral. Choice is session-local only; no save schema change. Forward/rear cooldowns divide by offense multiplier; rounded health capacity uses defense once, upgrades retain their independent damage reduction. Test all six modifiers and respawn in UE.
 
 0.0.106: schema 4 adds driver slot; schemas 1–3 load with D01 and migrate on next successful write. Older builds cannot read schema 4. Journal stays schema 3. Garage driver choice is saved atomically, no fee. Initial selection screen pending; UE tests unrun.
+
+0.0.107: career entry now previews the saved driver (or D01 for new/legacy profile). Left/right or D-pad cycles, A/Enter confirms and saves before first race; release held input first. Restart within session retains confirmed driver. Default development fixture unchanged. Portraits and actual visual/input verification pending.

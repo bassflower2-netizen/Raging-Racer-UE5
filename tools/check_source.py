@@ -232,3 +232,6 @@ for row, expected in zip(rows, canonical):
 print("PASS: all 72 canonical driver percentages and identities (source only)")
 
 assert (module / 'Private/Tests/DriverCombatTest.cpp').is_file()
+
+assert (module / 'Public/DriverSelection.h').is_file()
+assert (module / 'Private/Tests/DriverSelectionTest.cpp').is_file()

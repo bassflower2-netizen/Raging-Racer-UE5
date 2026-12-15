@@ -36,15 +36,38 @@ void AGreyboxRaceMode::BeginPlay()
         auto Status = Career->Load();
         if (Status == RagingRacer::ESaveStatus::Missing) Status = Career->CreateNew();
         bCareerSaveBlocked = Status != RagingRacer::ESaveStatus::Valid || !Career->IsReady();
-        if(!bCareerSaveBlocked) SelectedDriver=Career->GetProgress().GetDriverId();
+        if(!bCareerSaveBlocked)
+        {
+            SelectedDriver=Career->GetProgress().GetDriverId();
+            DriverSelection.Initialize(SelectedDriver);
+            bSelectingDriver=true;
+        }
     }
+}
+
+void AGreyboxRaceMode::PollDriverSelection(const APlayerController* PC)
+{
+    if(!PC || !PC->IsLocalController() || bCareerSaveBlocked || !Career || !Career->IsReady()) return;
+    const bool Previous=PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Left);
+    const bool Next=PC->IsInputKeyDown(EKeys::Right)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Right);
+    const bool Confirm=PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
+    if(!DriverSelection.Update(Previous,Next,Confirm)) return;
+    const auto Status=Career->SelectDriver(DriverSelection.GetProfile().Id);
+    if(Status!=RagingRacer::ESaveStatus::Valid)
+    {
+        bCareerSaveBlocked=true;
+        return;
+    }
+    SelectedDriver=Career->GetProgress().GetDriverId();
+    bSelectingDriver=false;
+    GarageConfirmHeld=Confirm;
 }
 
 bool AGreyboxRaceMode::StartFixture()
 {
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
-    if (!PC || bCareerSaveBlocked) return false;
+    if (!PC || bCareerSaveBlocked || bSelectingDriver) return false;
     if (!bCareerFixture) { SelectedVehicle = TEXT("V01"); SelectedWorld = TEXT("P01"); }
     if (bCareerFixture && (!Career || !Career->IsReady() ||
         !RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),SelectedWorld,SelectedVehicle))) return false;
@@ -188,6 +211,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     using namespace RagingRacer;
     const auto* PC = GetWorld()->GetFirstPlayerController();
+    if(bSelectingDriver) { PollDriverSelection(PC); return; }
     PollGarage(PC);
     const bool bRestart = PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::R) || PC->IsInputKeyDown(EKeys::Gamepad_Special_Right));

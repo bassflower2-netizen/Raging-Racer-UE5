@@ -5,6 +5,7 @@
 #include "RaceLedger.h"
 #include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
+#include "DriverSelection.h"
 #include "GreyboxRaceMode.generated.h"
 
 class ARacerPawn;
@@ -62,6 +63,8 @@ public:
     int64 GetThirdVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P03"),TEXT("V03")) : 0; }
     bool OwnsNextVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V02")); }
     int64 GetNextVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P02"),TEXT("V02")) : 0; }
+    bool IsSelectingDriver() const { return bSelectingDriver; }
+    const RagingRacer::FDriverSelection& GetDriverSelection() const { return DriverSelection; }
     const FString& GetSelectedDriver() const { return SelectedDriver; }
     const FString& GetSelectedVehicle() const { return SelectedVehicle; }
     int32 GetGarageSelection() const { return GarageSelection; }
@@ -91,6 +94,9 @@ private:
     FGuid RaceId;
     bool StartFixture();
     bool bCareerFixture = false;
+    bool bSelectingDriver = false;
+    RagingRacer::FDriverSelection DriverSelection;
+    void PollDriverSelection(const APlayerController* PC);
     bool bCareerSaveBlocked = false;
     bool bFixtureClosed = false;
     TUniquePtr<RagingRacer::FCareerTransactions> Career;

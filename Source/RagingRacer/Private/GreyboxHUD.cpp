@@ -42,6 +42,38 @@ void AGreyboxHUD::DrawHUD()
         Line(TEXT("Check save files before restarting the level."));
         return;
     }
+    if (Mode->IsSelectingDriver())
+    {
+        const auto& Selection=Mode->GetDriverSelection();
+        const auto& P=Selection.GetProfile();
+        const auto& D=Selection.GetDisplay();
+        Panel(FLinearColor(0,0,0,.9f),12,12,1248,680);
+        Line(TEXT("CHOOSE YOUR DRIVER"),FLinearColor::Yellow);
+        Line(FString::Printf(TEXT("%02d / 12 | %s | %s"),Selection.GetIndex()+1,P.Id,D.Name));
+        Line(FString::Printf(TEXT("Signature vehicle: %s | Home world: %s"),P.SignatureVehicle,P.HomeWorld));
+        const int32 Values[]={P.Acceleration,P.TopSpeed,P.Handling,P.Offense,P.WeaponStrength,P.Defense};
+        const TCHAR* Names[]={TEXT("Acceleration"),TEXT("Top speed"),TEXT("Handling"),TEXT("Offense"),TEXT("Weapon strength"),TEXT("Defense")};
+        for(int32 I=0;I<6;++I)
+            Line(FString::Printf(TEXT("%s: %+d%%"),Names[I],Values[I]),Values[I]<0?FLinearColor::Red:Values[I]>0?FLinearColor::Green:FLinearColor::White);
+        const auto Wrap=[&](const FString& Text)
+        {
+            FString Current;
+            TArray<FString> Words;
+            Text.ParseIntoArrayWS(Words);
+            for(const auto& Word:Words)
+            {
+                if(Current.Len()+Word.Len()+1>85 && !Current.IsEmpty()) { Line(Current); Current.Reset(); }
+                if(!Current.IsEmpty()) Current+=TEXT(" ");
+                Current+=Word;
+            }
+            if(!Current.IsEmpty()) Line(Current);
+        };
+        Line(TEXT("Staerken"),FLinearColor::Green); Wrap(D.Strength);
+        Line(TEXT("Schwaechen"),FLinearColor::Yellow); Wrap(D.Weakness);
+        Line(TEXT("Left / Right or D-pad: choose | A / Enter: confirm and race"),FLinearColor::Yellow);
+        Line(TEXT("Driver selection is independent of unlocked vehicles and worlds."));
+        return;
+    }
     if (!Pawn) return;
     Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
     Line(FString::Printf(TEXT("RAGING RACER | %s | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId(),*Pawn->GetDriverId()));

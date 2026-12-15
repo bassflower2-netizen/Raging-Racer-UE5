@@ -220,3 +220,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.105: all six driver attribute consumers and session-local driver cycling; persistent selection and pre-race choice next.
 
 - [x] 0.0.106: persistent driver selection and save migration; pre-race selection next.
+
+- [x] 0.0.107: pre-race driver selection and explicit confirmation; rival AI refinement next.
