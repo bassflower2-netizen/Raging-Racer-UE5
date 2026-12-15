@@ -74,6 +74,14 @@ void AGreyboxHUD::DrawHUD()
         Line(TEXT("Driver selection is independent of unlocked vehicles and worlds."));
         return;
     }
+    if (!Mode->GetFixtureStartError().IsEmpty())
+    {
+        Panel(FLinearColor(0,0,0,.9f),12,12,900,110);
+        Line(TEXT("RACE INITIALIZATION FAILED"),FLinearColor::Red);
+        Line(Mode->GetFixtureStartError(),FLinearColor::Yellow);
+        Line(TEXT("See RAGING_RACER_FIXTURE_FAILED in the session log."));
+        return;
+    }
     if (!Pawn) return;
     Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
     Line(FString::Printf(TEXT("RAGING RACER | %s | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId(),*Pawn->GetDriverId()));
