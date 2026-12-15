@@ -349,3 +349,18 @@ recovery. No production tuning changed. These isolated decision checks do
 not prove an entire lap, multi-car overtaking, Unreal collision probes,
 actual combat or completion of a race. A complete closed-loop simulation
 and the real Unreal build/run remain separate acceptance gates.
+
+### Closed-loop three-lap driving regression
+
+Portable run 10 (49642559213) passed 39,332 assertions including three
+complete single-car trials with production ResolveDefinedRoute,
+FGreyboxRivalBrain, FArcadeDriveState, FRaceMotionBatch and FRaceDirectorState.
+Each trial used V01/D01, the first grid position, world-specific baseline
+drive tuning, a 0.02-second step, and sampled planar road-clearance probes.
+Results (simulated active race seconds): P01 136.209, P02 280.916,
+P03 247.557. All completed three laps, with zero rejected movement steps
+and zero route-recovery ticks. The test stops after at most 900 simulated
+seconds per course. This is a closed-loop integration of pure C++ rules,
+not an Unreal race: no other cars, combat, pickup contacts, local surface
+zones, actor collision sweeps or rendering. No production tuning changed.
+Next gate: multi-car traffic/finish ordering and the actual UE editor build.
