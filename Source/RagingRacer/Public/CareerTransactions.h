@@ -17,6 +17,7 @@ namespace RagingRacer
         FGuid PendingRace;
         FGuid PendingProfile;
         int32 PendingRank = 0;
+        FCareerRaceSession PendingSession;
         ESaveStatus Commit(FCareerProgress& Candidate);
     public:
         explicit FCareerTransactions(const FString& Path) : Store(Path) {}

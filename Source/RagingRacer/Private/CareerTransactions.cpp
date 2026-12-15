@@ -84,6 +84,7 @@ namespace RagingRacer
             PendingProfile = Progress.GetProfileId();
             PendingRank = Rank;
             Session.SealPendingFinish();
+            PendingSession = Session;
         }
         return Status;
     }
@@ -122,16 +123,32 @@ namespace RagingRacer
         {
             // Previous write reached disk despite an ambiguous return status.
             Session.Abort();
+            PendingSession = FCareerRaceSession();
             PendingRace.Invalidate();
             PendingProfile.Invalidate();
             PendingRank = 0;
             return ESaveStatus::Valid;
         }
-        const FGuid Race = PendingRace;
-        const int32 Rank = PendingRank;
+        // Retry using the sealed internal copy, not mutable caller state.
+        auto Candidate = Progress;
+        auto CandidateSession = PendingSession;
+        if (!CandidateSession.Finish(Candidate, PendingRace, PendingRank))
+            return ESaveStatus::Conflict;
+        TArray<uint8> Bytes;
+        const auto WriteStatus = Store.Save(Candidate, Revision, Bytes);
+        if (WriteStatus != ESaveStatus::Valid)
+        {
+            bBlocked = true;
+            return WriteStatus;
+        }
+        Progress = MoveTemp(Candidate);
+        Revision = MoveTemp(Bytes);
+        Session = MoveTemp(CandidateSession);
+        PendingSession = FCareerRaceSession();
         PendingRace.Invalidate();
         PendingProfile.Invalidate();
         PendingRank = 0;
-        return FinishRace(Session, Race, Rank);
+        bBlocked = false;
+        return ESaveStatus::Valid;
     }
 }

@@ -34,7 +34,9 @@ bool FCareerTransactionsTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Pending result retained"), Stale.HasPendingFinish());
     TestFalse(TEXT("Reload alone cannot unblock pending result"), Stale.IsReady());
     TestFalse(TEXT("Late event blocked"), StaleRace.RecordValuePickup(StaleRace.GetRaceId(), Player, FGuid::NewGuid(), 15));
-    TestTrue(TEXT("Explicit retry"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Valid);
+    // Caller-side abort must not erase the internally retained confirmed finish.
+    StaleRace.Abort();
+    TestTrue(TEXT("Explicit retry from sealed copy"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Valid);
     TestTrue(TEXT("Ready after retry"), Stale.IsReady());
     TestEqual(TEXT("Retry adds points once"), Stale.GetProgress().GetPoints(TEXT("P01")), int64(20));
     TestTrue(TEXT("Repeat retry blocked"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Conflict);
