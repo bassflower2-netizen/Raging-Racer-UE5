@@ -217,3 +217,16 @@ try {
 } finally {
     if (Test-Path -LiteralPath $BinaryTemp) { Remove-Item -LiteralPath $BinaryTemp -Recurse -Force }
 }
+
+
+if ($AssistantSource -notmatch '''8''\s*\{\s*\$Mode\s*=\s*''FullRace''\s*\}') {
+    throw 'Full race menu mapping missing'
+}
+if ($AssistantSource -notmatch '''FullRace''\s*\{[^\r\n]*Start-FirstPlayable\.ps1[^\r\n]*-PrepareOnly -RunTests -RunFullRace\s*\}') {
+    throw 'Full race mode must build, validate and run the complete race'
+}
+$LauncherSource = Get-Content -LiteralPath (Join-Path $Tools 'Start-FirstPlayable.ps1') -Raw
+if ($LauncherSource -notmatch 'if\s*\(\$RunFullRace\)\s*\{\s*&\s*\(Join-Path \$PSScriptRoot ''Test-FullRaceSmoke\.ps1''\)\s+-EngineRoot \$EngineRoot\s*\}') {
+    throw 'Full race runner not wired to launcher'
+}
+Write-Host 'PASS: full race assistant mode invokes the optional native three-lap runner (source check only)'
