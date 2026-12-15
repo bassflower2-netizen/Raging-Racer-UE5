@@ -1,5 +1,8 @@
 #include "GreyboxHazard.h"
 #include "RacerPawn.h"
+#include "MagmaCombatRules.h"
+#include "Engine/World.h"
+#include "CollisionQueryParams.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -14,15 +17,17 @@ AGreyboxHazard::AGreyboxHazard()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch)
+void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch, bool bProximity)
 {
     OwnerRacer = Source;
     Age = 0;
+    bMagnetic = bProximity;
     bOil = bOilPatch;
+    if (bMagnetic) Marker->SetRelativeScale3D(FVector(1.0,1.0,0.5));
     bFreezing = bFreezeMine && !bOil;
     if (bOil) Marker->SetRelativeScale3D(FVector(2.2,2.2,0.06));
     if (bFreezing) Marker->SetRelativeScale3D(FVector(0.9,0.9,0.6));
-    Damage = ((bFreezing || bOil) ? 0.0 : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = ((bFreezing || bOil) ? 0.0 : bMagnetic ? RagingRacer::MagmaMineDamage : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -36,11 +41,22 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
     {
         if (!IsValid(Racer) || Racer == OwnerRacer.Get() || !Racer->IsDriveEligible()) continue;
         const FVector Delta = GetActorLocation() - Racer->GetActorLocation();
-        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bOil ? 220.0 : 170.0)) continue;
+        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bMagnetic ? MagmaMineRadius : bOil ? 220.0 : 170.0)) continue;
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-        if (bOil) Racer->ApplyOilSlip(2.5);
+        if (bMagnetic)
+        {
+            // Proximity detection must not reach through blocking track geometry.
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(MagneticMine),false,this);
+            FCollisionObjectQueryParams Objects;
+            Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+            Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+            FHitResult Hit;
+            if (!GetWorld() || GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),Racer->GetActorLocation(),Objects,Query)) continue;
+            Racer->ReceiveRaceDamage({Damage,EDamageKind::Blast,Direction},OwnerRacer.Get());
+        }
+        else if (bOil) Racer->ApplyOilSlip(2.5);
         else if (bFreezing) Racer->ApplyFreeze(2.0);
         else Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
         Destroy();

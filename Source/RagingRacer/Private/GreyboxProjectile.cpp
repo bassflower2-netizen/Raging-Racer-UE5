@@ -1,6 +1,7 @@
 #include "GreyboxProjectile.h"
 #include "RacerPawn.h"
 #include "MireCombatRules.h"
+#include "MagmaCombatRules.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
@@ -17,14 +18,15 @@ AGreyboxProjectile::AGreyboxProjectile()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma)
+void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma, bool bSalvo)
 {
     SourceRacer = Source;
     bPlasmaShot = bPlasma;
-    TargetRacer = bPlasma ? nullptr : Target;
+    bSalvoShot = bSalvo;
+    TargetRacer = (bPlasma || bSalvo) ? nullptr : Target;
     Marker->SetRelativeScale3D(FVector(bPlasma ? 0.7 : 0.35));
     Age = 0;
-    Damage = (bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : 35.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = (bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : 35.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxProjectile::Step(double Seconds)

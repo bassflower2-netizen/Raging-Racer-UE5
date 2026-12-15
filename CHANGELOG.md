@@ -263,3 +263,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.68
 - Source CI 0.0.67 passed (49562881354). Added P04 85x55 m geometry, four-world/chassis surface profiles, two shared heat zones and post-motion environmental damage. Authored heat/defense regression. P04 access explicitly blocked; no lava visuals, V04 action activation or UE execution yet.
+
+## 0.0.69
+- Source CI 0.0.68 passed (49563479457). V04 three-shot unguided salvo, magnetic proximity mine, distinct acceleration ability and ceramic heat/energy defense integrated in shared pawn requests. Added regression cases. Career routing and UE execution pending.
