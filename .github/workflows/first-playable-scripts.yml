@@ -27,3 +27,6 @@ jobs:
       - name: Compile Python bootstrap syntax without importing Unreal
         shell: powershell
         run: python -m py_compile tools/Prepare-FirstPlayableMap.py
+      - name: Test map bootstrap control flow with simulated Unreal
+        shell: powershell
+        run: python -m unittest discover -s tools -p test_first_playable_map.py -v
