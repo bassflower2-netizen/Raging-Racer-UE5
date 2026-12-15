@@ -357,6 +357,9 @@ void ARacerPawn::PollLocalActions()
     using namespace RagingRacer;
     const auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->IsLocalController()) return;
+    const bool bCameraDown=PC->IsInputKeyDown(EKeys::C)||PC->IsInputKeyDown(EKeys::Gamepad_RightThumbstick);
+    if(bCameraDown&&!bCameraButtonHeld)TogglePrototypeCamera();
+    bCameraButtonHeld=bCameraDown;
     const FKey Keyboard[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
     const FKey Controller[] = {EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
         EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Bottom};
