@@ -105,3 +105,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.26
 - Source CI 0.0.25 passed (49529922969).
 - Added ordered directed checkpoint and lap state, monotonic gate progress and finish freeze; authored three-lap regression. Direction and eligibility are trusted inputs, not physical gate detection. Race director, actual track geometry and UE execution pending.
+
+## 0.0.27
+- Source CI 0.0.26 passed (49530471090).
+- Race director state with countdown, clock, independent racer progress, finish ordering, provisional live rank, restart/abort and player-finish freeze. Authored UE regression. Physical event producers and engine verification remain pending.

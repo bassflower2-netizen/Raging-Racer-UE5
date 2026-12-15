@@ -1,0 +1,106 @@
+#pragma once
+#include "RaceCheckpointState.h"
+
+namespace RagingRacer
+{
+    enum class ERacePhase : uint8 { Idle, Countdown, Running, Finished, Aborted };
+    struct FRacerProgress
+    {
+        FRaceCheckpointState Checkpoints;
+        int32 FinishRank = 0;
+        double FinishTime = 0;
+    };
+
+    // Trusted simulation supplies gate events in chronological order.
+    class FRaceDirectorState
+    {
+        ERacePhase Phase = ERacePhase::Idle;
+        TMap<FGuid, FRacerProgress> Racers;
+        TArray<FGuid> Grid;
+        FGuid Player;
+        double Countdown = 0;
+        double Elapsed = 0;
+        int32 FinishCount = 0;
+    public:
+        bool Begin(const TArray<FGuid>& InGrid, const FGuid& InPlayer,
+                   int32 Gates, int32 Laps, double CountdownSeconds)
+        {
+            if (Phase == ERacePhase::Running || Phase == ERacePhase::Countdown ||
+                InGrid.IsEmpty() || InGrid.Num() > 64 || !InPlayer.IsValid() ||
+                !FMath::IsFinite(CountdownSeconds) || CountdownSeconds < 0 ||
+                !InGrid.Contains(InPlayer)) return false;
+            TMap<FGuid, FRacerProgress> Candidate;
+            for (const FGuid& Id : InGrid)
+            {
+                if (!Id.IsValid() || Candidate.Contains(Id)) return false;
+                FRacerProgress Entry;
+                if (!Entry.Checkpoints.Initialize(Gates, Laps)) return false;
+                Candidate.Add(Id, Entry);
+            }
+            Racers = MoveTemp(Candidate);
+            Grid = InGrid;
+            Player = InPlayer;
+            Countdown = CountdownSeconds;
+            Elapsed = 0;
+            FinishCount = 0;
+            Phase = Countdown > 0 ? ERacePhase::Countdown : ERacePhase::Running;
+            return true;
+        }
+
+        ERacePhase GetPhase() const { return Phase; }
+        double GetElapsed() const { return Elapsed; }
+        double GetCountdown() const { return Countdown; }
+        void Advance(double Seconds)
+        {
+            if (!FMath::IsFinite(Seconds) || Seconds <= 0) return;
+            if (Phase == ERacePhase::Countdown)
+            {
+                const double Used = FMath::Min(Countdown, Seconds);
+                Countdown -= Used;
+                Seconds -= Used;
+                if (Countdown <= 0) Phase = ERacePhase::Running;
+            }
+            if (Phase == ERacePhase::Running && FMath::IsFinite(Elapsed + Seconds))
+                Elapsed += Seconds;
+        }
+
+        bool Cross(const FGuid& Racer, int32 Gate, bool bForward, bool bEligible)
+        {
+            if (Phase != ERacePhase::Running) return false;
+            auto* Entry = Racers.Find(Racer);
+            if (!Entry || !Entry->Checkpoints.Cross(Gate, bForward, bEligible)) return false;
+            if (Entry->Checkpoints.IsFinished())
+            {
+                Entry->FinishRank = ++FinishCount;
+                Entry->FinishTime = Elapsed;
+                if (Racer == Player) Phase = ERacePhase::Finished;
+            }
+            return true;
+        }
+
+        const FRacerProgress* Find(const FGuid& Racer) const { return Racers.Find(Racer); }
+        int32 GetRank(const FGuid& Racer) const
+        {
+            const auto* Entry = Find(Racer);
+            if (!Entry) return 0;
+            if (Entry->FinishRank > 0) return Entry->FinishRank;
+            int32 Rank = 1;
+            const int32 GridIndex = Grid.IndexOfByKey(Racer);
+            for (int32 I=0; I<Grid.Num(); ++I)
+            {
+                if (I == GridIndex) continue;
+                const auto& Other = Racers.FindChecked(Grid[I]);
+                if (Other.FinishRank > 0 ||
+                    Other.Checkpoints.GetProgress() > Entry->Checkpoints.GetProgress() ||
+                    (Other.Checkpoints.GetProgress() == Entry->Checkpoints.GetProgress() && I < GridIndex))
+                    ++Rank;
+            }
+            return Rank;
+        }
+        void Abort()
+        {
+            if (Phase == ERacePhase::Running || Phase == ERacePhase::Countdown)
+                Phase = ERacePhase::Aborted;
+        }
+    };
+}

@@ -81,3 +81,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/CareerJournalReplayTest.cpp').i
 
 assert (root / 'Source/RagingRacer/Public/RaceCheckpointState.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/RaceCheckpointStateTest.cpp').is_file()
+
+assert (root / 'Source/RagingRacer/Public/RaceDirectorState.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/RaceDirectorStateTest.cpp').is_file()

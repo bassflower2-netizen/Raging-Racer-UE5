@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.27
+# GameBlamer UE5 Developer Skill v0.1.28
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -59,3 +59,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Stage confirmed race result before primary save, replay matching journal on load and after backup recovery, clear only after verified settled ID. Foreign/corrupt journal blocks purchases. Journal staging failures retain in-memory result; power-loss guarantees and UE execution remain unverified.
 
 - Race progress accepts only the expected directed checkpoint for an eligible active racer. Initial start crossing does not count as a lap; finish only after configured full circuits. Destroyed/respawning racers cannot advance via teleport; physical gate crossing verification and director integration required. Three laps and four gates are test fixtures, not final track geometry.
+
+- Race director owns countdown, active race clock, independent participant checkpoint state and immutable finish order. Gate events require running phase and trusted chronological ordering. Live rank uses completed gate progress, grid order breaks ties provisionally. Player finish freezes the test race. Physical crossing, continuous sector ranking and actor integration remain required.

@@ -60,3 +60,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.25: journal-backed settlement and startup replay; engine verification and playable race integration pending.
 
 - [x] 0.0.26: ordered checkpoint/lap state; physical gate detection, race director and UE compilation pending.
+
+- [x] 0.0.27: race director state, countdown, clock and ranking; physical gate sweep and actor integration pending.
