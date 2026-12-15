@@ -165,3 +165,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.41
 - Source CI 0.0.40 passed (49537719257).
 - Added V01 B/2 rear hazard proxy with placement guard, visible marker, active-time arming and expiry, single contact damage and owner exclusion. AI uses the same request when rear target detected. Discrete contact, no final visuals or Unreal execution yet.
+
+## 0.0.42
+- Source CI 0.0.41 passed (49538264400).
+- Replaced instantaneous V01 forward damage proxy with visible moving projectile, initial line-trace target lock, planar guided steering, swept collision and expiry. Shared player/AI resource validation. Runtime, attribution and balance pending.

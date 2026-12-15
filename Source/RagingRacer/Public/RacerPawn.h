@@ -38,7 +38,6 @@ private:
     bool bDriveEligible = false;
     bool PreviousButtons[4] = {};
     FString ActiveVehicleId;
-    void FirePrototypeForward();
     ARacerPawn* FindPrototypeTarget(bool bRear, FVector& OutEndpoint) const;
     void HandleAction(RagingRacer::EActionSlot Slot, FName ActionId);
 public:

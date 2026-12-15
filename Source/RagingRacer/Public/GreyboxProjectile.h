@@ -1,0 +1,21 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GreyboxProjectile.generated.h"
+class ARacerPawn;
+class UStaticMeshComponent;
+
+UCLASS()
+class RAGINGRACER_API AGreyboxProjectile : public AActor
+{
+    GENERATED_BODY()
+public:
+    AGreyboxProjectile();
+    void Initialize(ARacerPawn* Source, ARacerPawn* Target);
+    void Step(double Seconds);
+private:
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
+    TWeakObjectPtr<ARacerPawn> SourceRacer;
+    TWeakObjectPtr<ARacerPawn> TargetRacer;
+    double Age = 0;
+};

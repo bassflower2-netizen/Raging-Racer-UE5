@@ -62,3 +62,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.40: rivals use same forward proxy and rear guard action requests as player, after motion processing at 0.2 s cadence. Check existing resource availability and first obstructing object; no actions for finished or offline rivals. Rear query is defensive awareness, not rear weapon. Sequential decisions and all tuning provisional. Engine tests pending.
 
 0.0.41: V01 B/2 deploys temporary visible rear hazard marker, placement checked before charge consumption, 0.25 s arming, 12 s expiry, 25 obstacle damage on first eligible non-owner contact. AI uses same request. Active race step only, cleanup at normal finish. Discrete overlap approximation and all balance values provisional; no final spike visual, attribution or Unreal execution.
+
+0.0.42: moving V01 projectile replaces instantaneous trace damage. Initial visible straight-ahead target, limited planar homing, swept collision and active-time expiry; player and AI share request. Provisional single projectile, no retargeting or final micro-rocket visuals. UE execution and kill attribution pending.

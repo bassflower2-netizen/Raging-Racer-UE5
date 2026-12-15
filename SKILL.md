@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.42
+# GameBlamer UE5 Developer Skill v0.1.43
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -89,3 +89,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Prototype AI combat decisions use shared obstruction-aware target queries and the same validated action API as player. Evaluate after motion batch, skip finished/destroyed rivals. Provisional 0.2 s cadence and sequential decisions; actual projectile and hazard implementation pending.
 
 - Prototype rear hazard spawns only when world placement and resource validation succeed, uses active race time, excludes its owner, expires or disappears after one contact, and uses typed damage. Discrete contact checks and provisional tuning require runtime verification. Canonical V01 spike/nail identity unchanged.
+
+- V01 forward proxy replaced by visible simulated guided projectile. Spawn before charge commit, use fixed race-time steps and swept collision, limited yaw steering toward initial valid target, expire on contact or lifetime. No final balance, target cone acquisition, multi-rocket salvo or engine verification yet.

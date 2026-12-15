@@ -11,6 +11,7 @@
 #include "CollisionQueryParams.h"
 #include "DrawDebugHelpers.h"
 #include "GreyboxHazard.h"
+#include "GreyboxProjectile.h"
 #include "VehicleCombatComponent.h"
 
 ARacerPawn::ARacerPawn()
@@ -138,7 +139,6 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
 
 void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
 {
-    if (Slot == RagingRacer::EActionSlot::Forward) FirePrototypeForward();
     // Supported self-effects are consumed directly by drive and damage resolution.
     UE_LOG(LogTemp, Verbose, TEXT("Racer action %s"), *ActionId.ToString());
 }
@@ -179,7 +179,21 @@ bool ARacerPawn::RequestForwardWeapon()
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || ActiveVehicleId != TEXT("V01") || !GetWorld()) return false;
-    return Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true);
+    if (!Actions->GetState().CanActivate(EActionSlot::Forward)) return false;
+    FVector Endpoint;
+    auto* Target = FindPrototypeTarget(false,Endpoint);
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Shot = GetWorld()->SpawnActor<AGreyboxProjectile>(GetActorLocation(),
+        GetActorRotation(),Params);
+    if (!IsValid(Shot)) return false;
+    if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true))
+    {
+        Shot->Destroy();
+        return false;
+    }
+    Shot->Initialize(this,Target);
+    return true;
 }
 
 ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) const
@@ -198,22 +212,6 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
     OutEndpoint = bHit ? Hit.ImpactPoint : End;
     auto* Target = bHit ? Cast<ARacerPawn>(Hit.GetActor()) : nullptr;
     return IsValid(Target) && Target != this && Target->IsDriveEligible() ? Target : nullptr;
-}
-
-void ARacerPawn::FirePrototypeForward()
-{
-    using namespace RagingRacer;
-    FVector Endpoint = GetActorLocation();
-    auto* Target = FindPrototypeTarget(false,Endpoint);
-    if (!GetWorld() || !bDriveEligible) return;
-    const FVector Start = GetActorLocation();
-    DrawDebugLine(GetWorld(),Start,Endpoint,FColor::Orange,false,0.12f,0,4);
-    if (!Target) return;
-    const FVector TowardSource = (Start-Target->GetActorLocation()).GetSafeNormal();
-    const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),TowardSource);
-    const auto Direction = TowardSource.IsNearlyZero() ? EHitDirection::Unknown :
-        Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-    Target->ReceiveRaceDamage({35,EDamageKind::Projectile,Direction});
 }
 
 void ARacerPawn::UpdatePrototypeAICombat()
