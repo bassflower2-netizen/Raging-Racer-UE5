@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
+#include "CombatCueState.h"
 #include "DriverCatalog.h"
 #include "WorldDriveTuning.h"
 #include "GreyboxCourse.h"
@@ -41,6 +42,7 @@ public:
     void TogglePrototypeCamera();
     bool IsHeadingCamera() const { return bHeadingCamera; }
     bool IsRaceBodyVisible() const;
+    const RagingRacer::FCombatCueState& GetCombatCue() const { return CombatCue; }
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     void SetDefinedIce(bool bIce){bDefinedIce=bIce;}
     void SetDefinedMud(bool bMud){bDefinedMud=bMud;}
@@ -101,6 +103,7 @@ public:
 private:
     void HandleDestroyed(uint64 LifeId);
     void HandleRespawn(const FTransform& Transform);
+    RagingRacer::FCombatCueState CombatCue;
     bool bDriveEligible = false;
     bool bHeadingCamera = false;
     bool bCameraButtonHeld = false;
