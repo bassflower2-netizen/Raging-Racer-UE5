@@ -6,3 +6,5 @@ Initial grid before gate 0. Only expected gate, forward direction and eligible r
 0.0.28: rectangular vertical gate with planar unit normal, width and height in UE centimetres. Center motion segment must cross from negative to nonnegative side within bounds. Returns fractional crossing time for later sorting. Caller must mark teleports/respawns discontinuous and supply actual collision-resolved movement. No world actor or engine execution yet.
 
 0.0.29: motion batch validates participant IDs, geometry and unique segments, sorts crossing fractions across racers and advances race clock to each event. Exact ties use input order provisionally. Countdown movement ignored; caller splits at green, collisions and eligibility changes. No real actor motion or engine execution yet.
+
+0.0.49: motion batch merges validated timed pickup callbacks and gate crossings, gate priority on exact ties, stops at player finish. Finished rival combat disabled before subsequent hazards/projectiles. Combat remains post-motion, no full continuous event simulation. UE regression authored but not executed.

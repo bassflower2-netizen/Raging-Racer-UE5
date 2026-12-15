@@ -201,7 +201,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             RM.bEligible = true;
             Motions.Add(RM);
         }
-        if (bFailed || !FRaceMotionBatch::Advance(Director,Gates,Motions,RunningTime))
+        if (bFailed || !AdvanceWithPickups(Motions,RunningTime))
         {
             Director.Abort();
             CloseFixture();
@@ -210,7 +210,13 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         // Combat decisions after all motion events are settled, never during a sweep.
         if (Director.GetPhase() == ERacePhase::Running)
         {
-            ProcessPickups(Motions);
+            // Disable finished rivals before post-motion combat effects.
+            for (int32 I=0; I<Rivals.Num(); ++I)
+            {
+                const auto* Progress = Director.Find(RivalIds[I]);
+                if (IsValid(Rivals[I].Get()) && Progress && Progress->Checkpoints.IsFinished())
+                    Rivals[I]->EndCombat();
+            }
             TArray<ARacerPawn*> Participants = {PlayerRacer.Get()};
             for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Participants.Add(Rival.Get());
             for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
@@ -285,7 +291,7 @@ bool AGreyboxRaceMode::SpawnPickups()
     return true;
 }
 
-void AGreyboxRaceMode::ProcessPickups(const TArray<RagingRacer::FRacerMotion>& Motions)
+bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion>& Motions, double Seconds)
 {
     using namespace RagingRacer;
     struct FContact
@@ -316,12 +322,15 @@ void AGreyboxRaceMode::ProcessPickups(const TArray<RagingRacer::FRacerMotion>& M
         if (A.InputOrder != B.InputOrder) return A.InputOrder < B.InputOrder;
         return A.PickupOrder < B.PickupOrder;
     });
-    for (const auto& Contact : Contacts)
+    TArray<FTimedRaceContact> Timed;
+    for (int32 I=0; I<Contacts.Num(); ++I) Timed.Add({Contacts[I].Time,I});
+    return FRaceMotionBatch::Advance(Director,Gates,Motions,Seconds,Timed,[&](int32 Index)
     {
+        const auto& Contact = Contacts[Index];
         auto* Pickup = Contact.Pickup.Get();
-        if (!IsValid(Pickup) || !Pickup->IsAvailable()) continue;
+        if (!IsValid(Pickup) || !Pickup->IsAvailable()) return;
         const auto* Progress = Director.Find(Contact.Racer);
-        if (!Progress || Progress->Checkpoints.IsFinished()) continue;
+        if (!Progress || Progress->Checkpoints.IsFinished()) return;
         ARacerPawn* Racer = nullptr;
         if (Contact.Racer == PlayerId) Racer = PlayerRacer.Get();
         else
@@ -329,7 +338,7 @@ void AGreyboxRaceMode::ProcessPickups(const TArray<RagingRacer::FRacerMotion>& M
             const int32 Index = RivalIds.IndexOfByKey(Contact.Racer);
             if (Rivals.IsValidIndex(Index)) Racer = Rivals[Index].Get();
         }
-        if (!IsValid(Racer) || !Racer->IsDriveEligible()) continue;
+        if (!IsValid(Racer) || !Racer->IsDriveEligible()) return;
         bool bConsume = false;
         switch (Pickup->GetKind())
         {
@@ -341,5 +350,5 @@ void AGreyboxRaceMode::ProcessPickups(const TArray<RagingRacer::FRacerMotion>& M
             case EPickupKind::Recharge: bConsume = Racer->ApplyRechargePickup(); break;
         }
         if (bConsume) Pickup->Consume();
-    }
+    });
 }

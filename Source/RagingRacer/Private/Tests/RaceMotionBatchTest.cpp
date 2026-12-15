@@ -34,6 +34,17 @@ bool FRaceMotionBatchTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Collision-truncated motion"), FRaceMotionBatch::Advance(C,Gates,
         {{P,FVector(-100,0,0),FVector(100,0,0),true,true,0.5}},1));
     TestEqual(TEXT("Finish before blocking impact"), C.GetElapsed(),2.25);
+    FRaceDirectorState E;
+    E.Begin({P},P,2,1,0);
+    E.Cross(P,0,true,true);
+    E.Cross(P,1,true,true);
+    TArray<int32> Applied;
+    TestTrue(TEXT("Merge pickups and finish"),FRaceMotionBatch::Advance(E,Gates,
+        {{P,FVector(-100,0,0),FVector(100,0,0),true,true}},1,
+        {{0.25,0},{0.5,1},{0.75,2}},[&](int32 Index){ Applied.Add(Index); }));
+    TestEqual(TEXT("Only pre-finish contact applied"),Applied.Num(),1);
+    if (Applied.Num()==1) TestEqual(TEXT("Correct contact"),Applied[0],0);
+    TestEqual(TEXT("Finish clock unchanged"),E.GetElapsed(),0.5);
     return true;
 }
 #endif

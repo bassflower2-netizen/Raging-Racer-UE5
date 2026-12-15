@@ -193,3 +193,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.48
 - Source CI 0.0.47 passed (49541500613).
 - Replaced player-first pickup arbitration with chronological swept entry across pickup contacts; deterministic exact-tie fallback and one-time consumption. Added geometry regression cases. Gate/finish processing still precedes pickups, engine tests unrun.
+
+## 0.0.49
+- Source CI 0.0.48 passed (49542030293).
+- Merged pickup and checkpoint events in the race motion timeline; pre-finish pickups count, simultaneous or later player-finish contacts do not. Disable finished rivals before post-motion combat. Regression authored, engine execution pending.

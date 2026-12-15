@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.49
+# GameBlamer UE5 Developer Skill v0.1.50
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -103,3 +103,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Exact-position respawn never relocates for occupied spawn. Temporarily ignore pawn blocking while overlapping other pawn hulls, retain world collision, and restore blocking after clearance. No extra damage immunity or fixed grace time. Object-query behavior and overlap release must be tested in engine.
 
 - Pickup contention uses earliest swept sphere entry scaled by actual motion fraction, sorted across all contacts before consumption; exact ties retain input order. Revalidate eligibility and availability at application, leave full-resource pickups for later eligible contacts. Gate/finish events still precede pickup processing; no claim of fully unified event chronology or runtime verification.
+
+- Merge pickup and checkpoint events on the same normalized race-time timeline. Gate events win exact ties; stop processing at player finish. Revalidate pickup eligibility after each gate. Disable finished rivals before post-motion combat. Projectile/hazard timing still separate; runtime unverified.
