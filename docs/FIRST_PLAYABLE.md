@@ -223,3 +223,16 @@ career data, persist settings, or appear in career or other development maps.
 package launch requires selecting Start Race before checking fixture readiness.
 Verify menu rendering, actual controller input, audio mute, return/restart,
 and quit on the installed Unreal host; pure menu-state tests are authored.
+
+## Race results
+
+Completed development races show actual finish rank and time, three recorded
+lap times (best highlighted), confirmed enemy destructions and collected value
+items with separate credit totals. Timing starts at each accepted start/finish
+crossing; total race time also includes the approach from the grid after GO.
+The reward ledger counts only accepted, deduplicated events, so the results
+do not award new credits or persist development rewards. Aborted races do
+not show completed results. The career garage and settlement are unchanged.
+R/Menu restarts; Esc/View returns to the main menu where available. Regression
+cases cover timing, duplicate events, late events and reset. Actual engine
+compilation, race completion and screen rendering remain pending.
