@@ -68,6 +68,22 @@ namespace RagingRacer
             }
             return Result;
         }
+        bool ProjectNearest(const FVector& Position,double& Distance,double& Offset) const
+        {
+            if(Length<=0||Position.ContainsNaN())return false;
+            double Best=MAX_dbl;
+            for(int32 I=0;I<Nodes.Num();++I)
+            {
+                const FVector D=Nodes[(I+1)%Nodes.Num()]-Nodes[I];
+                const double L=D.Size2D();
+                const double T=FMath::Clamp(FVector::DotProduct(Position-Nodes[I],D)/(L*L),0.0,1.0);
+                const double Dist=FVector::DistSquared2D(Position,Nodes[I]+D*T);
+                if(Dist<Best){Best=Dist;Distance=Prefix[I]+T*L;}
+            }
+            Offset=FMath::Sqrt(Best);
+            if(Distance>=Length)Distance=0;
+            return true;
+        }
         bool SectorFraction(int64 Progress,int32 NextGate,const FVector& Position,double& Out) const
         {
             if(Length<=0||Position.ContainsNaN()||Progress<0||!GateDistances.IsValidIndex(NextGate)) return false;

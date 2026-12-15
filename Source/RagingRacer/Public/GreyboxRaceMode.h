@@ -5,6 +5,7 @@
 #include "RaceLedger.h"
 #include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
+#include "TrackRoadGeometry.h"
 #include "DriverSelection.h"
 #include "GreyboxRaceMode.generated.h"
 
@@ -90,6 +91,7 @@ private:
     TArray<TWeakObjectPtr<AGreyboxPickup>> RivalPickupTargets;
     RagingRacer::FGreyboxCourse ActiveCourse;
     RagingRacer::FTrackDefinition ActiveTrackDefinition;
+    RagingRacer::FTrackRoadPlan ActiveRoadPlan;
     RagingRacer::FRaceDirectorState Director;
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;

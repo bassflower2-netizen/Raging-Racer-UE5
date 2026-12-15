@@ -72,9 +72,10 @@ namespace RagingRacer
             RouteTarget=Route.Point;
             if(bRouteRecovering){Passing.Stop();Defense.Stop();}
         }
-        void SetDefinedRouteTarget(const FVector& Target)
+        void SetDefinedRouteTarget(const FVector& Target,bool Recovering=false)
         {
-            bCheckpointRoute=true;bRouteRecovering=false;RouteTarget=Target;
+            bCheckpointRoute=true;bRouteRecovering=Recovering;RouteTarget=Target;
+            if(Recovering){Passing.Stop();Defense.Stop();}
         }
         bool IsRouteRecovering() const{return bRouteRecovering;}
         FVector GetRouteCorner() const { return bCheckpointRoute?RouteTarget:Course.Corner(NextCorner,Lane); }

@@ -19,6 +19,32 @@ namespace RagingRacer
             FMath::Max(A.Y,B.Y)<FMath::Min(C.Y,D.Y)||FMath::Max(C.Y,D.Y)<FMath::Min(A.Y,B.Y))return false;
         return ((X<=0&&Y>=0)||(X>=0&&Y<=0))&&((U<=0&&V>=0)||(U>=0&&V<=0));
     }
+    inline bool IsInsideRoad(const FTrackRoadPlan& Plan,const FVector& P,double Clearance)
+    {
+        if(P.ContainsNaN()||!FMath::IsFinite(Clearance)||Clearance<0||Plan.LeftEdge.Num()<3||
+            Plan.LeftEdge.Num()!=Plan.RightEdge.Num())return false;
+        bool Inside=false;
+        for(int32 I=0;I+3<Plan.Vertices.Num();I+=4)
+        {
+            const FVector A=Plan.Vertices[I],B=Plan.Vertices[I+1],C=Plan.Vertices[I+2],D=Plan.Vertices[I+3];
+            const auto InTriangle=[&](const FVector& X,const FVector& Y,const FVector& Z)
+            {
+                return CrossXY(Y-X,P-X)<=.01&&CrossXY(Z-Y,P-Y)<=.01&&CrossXY(X-Z,P-Z)<=.01;
+            };
+            if(InTriangle(A,B,C)||InTriangle(B,D,C)){Inside=true;break;}
+        }
+        if(!Inside)return false;
+        for(const auto* Edge:{&Plan.LeftEdge,&Plan.RightEdge})
+            for(int32 I=0;I<Edge->Num();++I)
+            {
+                const FVector A=(*Edge)[I],D=(*Edge)[(I+1)%Edge->Num()]-A;
+                const double L=D.SizeSquared2D();
+                if(L<=0)return false;
+                const double T=FMath::Clamp(FVector::DotProduct(P-A,D)/L,0.0,1.0);
+                if(FVector::DistSquared2D(P,A+D*T)<FMath::Square(Clearance))return false;
+            }
+        return true;
+    }
     inline bool BuildTrackRoadPlan(const FTrackDefinition& Definition,FTrackRoadPlan& Out)
     {
         const auto& N=Definition.GetNodes();

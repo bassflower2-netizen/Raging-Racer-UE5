@@ -1,5 +1,6 @@
 #include "GreyboxRaceMode.h"
 #include "DesertPrototype.h"
+#include "DefinedRouteRecovery.h"
 #include "GreyboxSectorProgress.h"
 #include "GreyboxHUDLayout.h"
 #include "GreyboxHUD.h"
@@ -92,6 +93,7 @@ bool AGreyboxRaceMode::StartFixture()
     const FTrackDefinition Definition=bDesertPrototype?MakeDesertPrototype():Course.MakeTrackDefinition();
     TArray<FRaceGateGeometry> Candidate = Definition.Gates();
     if(Candidate.Num()<2)return false;
+    if(bDesertPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return false;
     const FVector Origin(2000,0,120);
     if (IsValid(Track) && BuiltWorld != SelectedWorld)
     {
@@ -298,13 +300,12 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const FVector Start = Rival->GetActorLocation();
             if(bDesertPrototype)
             {
-                FVector Aim;
-                if(!DesertRouteAim(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),Progress->Checkpoints.GetProgress(),Start,Rival->GetVelocity().Size2D(),Aim))
-                {
-                    // No arbitrary-track recovery yet: hold position instead of navigating through walls.
+                FVector Aim=Start;
+                bool Recovering=true;
+                if(!ResolveDefinedRoute(ActiveTrackDefinition,ActiveRoadPlan,Progress->Checkpoints.GetNextGate(),
+                    Progress->Checkpoints.GetProgress(),Start,Rival->GetVelocity().Size2D(),RivalBrains[I].IsRouteRecovering(),Aim,Recovering))
                     Aim=Start;
-                }
-                RivalBrains[I].SetDefinedRouteTarget(Aim);
+                RivalBrains[I].SetDefinedRouteTarget(Aim,Recovering);
             }
             else RivalBrains[I].SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
             const bool bRecoveringRoute=bDesertPrototype||RivalBrains[I].IsRouteRecovering();
@@ -646,7 +647,7 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
             const auto* P=Director.Find(Motion.Racer);
             if(!P||P->Checkpoints.IsFinished()) continue;
             double Fraction=0;
-            if((bDesertPrototype||Course.IsClearRoadPosition(Motion.Current,0))&&ActiveTrackDefinition.SectorFraction(P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Motion.Current,Fraction))
+            if((bDesertPrototype?IsInsideRoad(ActiveRoadPlan,Motion.Current,0):Course.IsClearRoadPosition(Motion.Current,0))&&ActiveTrackDefinition.SectorFraction(P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Motion.Current,Fraction))
                 Director.UpdateSectorFraction(Motion.Racer,Fraction,true,true);
         }
     }
