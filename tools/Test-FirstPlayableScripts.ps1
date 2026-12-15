@@ -174,3 +174,15 @@ try {
 }
 if (-not $Rejected) { throw 'Full gate accepted duplicate results' }
 Write-Host "PASS: full $($Declared.Count)-test report gate rejects omitted and duplicate entries (synthetic reports only)"
+
+
+# Verify the combined mode maps to the launcher with tests enabled,
+# without launching Unreal or executing the assistant.
+$AssistantSource = Get-Content -LiteralPath (Join-Path $Tools 'FirstPlayable.ps1') -Raw
+if ($AssistantSource -notmatch '''7''\s*\{\s*\$Mode\s*=\s*''ValidateAndPlay''\s*\}') {
+    throw 'Combined launch menu mapping missing'
+}
+if ($AssistantSource -notmatch '''ValidateAndPlay''\s*\{[^\r\n]*Start-FirstPlayable\.ps1[^\r\n]*-RunTests\s*\}') {
+    throw 'Combined launch must run native tests before opening the race'
+}
+Write-Host 'PASS: combined build/test/play mode is wired to native validation (source check only)'
