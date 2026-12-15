@@ -39,6 +39,7 @@ class RAGINGRACER_API ARacerPawn : public APawn
     GENERATED_BODY()
 public:
     ARacerPawn();
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
