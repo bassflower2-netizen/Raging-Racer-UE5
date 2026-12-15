@@ -124,20 +124,27 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             Ground->SetCanEverAffectNavigation(false);
             TintPrototypeMesh(Ground,0,FLinearColor(.57,.34,.15));
         }
-        auto* Markings=NewObject<UInstancedStaticMeshComponent>(this);
+        const auto MakeMarkings=[&](const FLinearColor& Color)->UInstancedStaticMeshComponent*
+        {
+            auto* Mesh=NewObject<UInstancedStaticMeshComponent>(this);
+            if(!IsValid(Mesh))return nullptr;
+            AddInstanceComponent(Mesh);
+            Mesh->SetupAttachment(GetRootComponent());
+            Mesh->SetMobility(EComponentMobility::Movable);
+            Mesh->SetStaticMesh(Cube.Get());
+            Mesh->SetCollisionProfileName(TEXT("NoCollision"));
+            Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Mesh->SetGenerateOverlapEvents(false);
+            Mesh->SetCanEverAffectNavigation(false);
+            Mesh->SetCastShadow(false);
+            Mesh->RegisterComponent();
+            if(!Mesh->IsRegistered()){Mesh->DestroyComponent();return nullptr;}
+            TintPrototypeMesh(Mesh,0,Color);
+            return Mesh;
+        };
+        auto* Markings=MakeMarkings(FLinearColor(.91,.73,.36));
         if(IsValid(Markings))
         {
-            AddInstanceComponent(Markings);
-            Markings->SetupAttachment(GetRootComponent());
-            Markings->SetMobility(EComponentMobility::Movable);
-            Markings->SetStaticMesh(Cube.Get());
-            Markings->SetCollisionProfileName(TEXT("NoCollision"));
-            Markings->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Markings->SetGenerateOverlapEvents(false);
-            Markings->SetCanEverAffectNavigation(false);
-            Markings->SetCastShadow(false);
-            Markings->RegisterComponent();
-            TintPrototypeMesh(Markings,0,FLinearColor(.91,.73,.36));
             const double Length=Definition.GetLength();
             const double Spacing=FMath::Max(650.0,Length/256.0);
             for(double S=Spacing*.5; S<Length; S+=Spacing)
@@ -153,6 +160,61 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                 // Keep the entire dash on the road, including at a bend.
                 if(!IsInsideRoad(Plan,P-F*120,40)||!IsInsideRoad(Plan,P+F*120,40))continue;
                 Markings->AddInstance(FTransform(F.Rotation(),P-FVector(0,0,117),FVector(2.4,.16,.025)));
+            }
+        }
+
+        // Two-row checkerboard above the original start marker. Use the
+        // physical gate width rather than nominal segment width.
+        const auto Gates=Definition.Gates();
+        if(!Gates.IsEmpty())
+        {
+            const auto& Start=Gates[0];
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,Start.Forward);
+            auto* White=MakeMarkings(FLinearColor(.95,.95,.95));
+            auto* Dark=MakeMarkings(FLinearColor(.025,.025,.025));
+            if(IsValid(White)&&IsValid(Dark))
+            {
+                const int32 Columns=FMath::Clamp(FMath::CeilToInt(Start.HalfWidth*2/85.0),4,64);
+                const double CellWidth=Start.HalfWidth*2/Columns;
+                for(int32 Row=0;Row<2;++Row)
+                    for(int32 Col=0;Col<Columns;++Col)
+                    {
+                        const FVector P=Start.Center+Side*(-Start.HalfWidth+(Col+.5)*CellWidth)
+                            +Start.Forward*((Row-.5)*60.0)-FVector(0,0,114);
+                        if(!IsInsideRoad(Plan,P,25))continue;
+                        auto* Mesh=(Row+Col)%2?Dark:White;
+                        Mesh->AddInstance(FTransform(Start.Forward.Rotation(),P,FVector(.60,CellWidth/100.0,.02)));
+                    }
+            }
+        }
+        // Forward-facing chevrons before each non-start checkpoint, offset
+        // from the center dashes. Validate all four corners of each arm.
+        auto* Arrows=MakeMarkings(FLinearColor(.95,.83,.47));
+        if(IsValid(Arrows))
+        {
+            const auto& Distances=Definition.GetGateDistances();
+            for(int32 G=1;G<Distances.Num();++G)
+            {
+                FVector P,F;double Width;
+                if(!Definition.Sample(Distances[G]-550.0,P,F,Width))continue;
+                const FVector R=FVector::CrossProduct(FVector::UpVector,F);
+                for(double Lane:{-1.0,1.0})
+                {
+                    const FVector Tip=P+R*(Lane*FMath::Min(Width*.45,280.0));
+                    for(double Side:{-1.0,1.0})
+                    {
+                        const FVector Tail=Tip-F*140+R*(Side*100);
+                        const FVector Along=(Tip-Tail).GetSafeNormal2D();
+                        const FVector Across=FVector::CrossProduct(FVector::UpVector,Along);
+                        bool Fits=true;
+                        for(const auto& End:{Tip,Tail})
+                            for(double Edge:{-1.0,1.0})
+                                Fits &= IsInsideRoad(Plan,End+Across*(Edge*12),50);
+                        if(Fits)
+                            Arrows->AddInstance(FTransform(Along.Rotation(),(Tip+Tail)*.5-FVector(0,0,115),
+                                FVector(FVector::Dist2D(Tip,Tail)/100.0,.24,.02)));
+                    }
+                }
             }
         }
     }
