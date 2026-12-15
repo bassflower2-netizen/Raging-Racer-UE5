@@ -25,6 +25,7 @@ public:
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
     const FString& GetFixtureStartError() const { return FixtureStartError; }
+    const ARacerPawn* GetRivalAt(int32 Index) const;
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
