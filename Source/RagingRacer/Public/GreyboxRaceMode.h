@@ -123,6 +123,14 @@ private:
     FGuid RaceId;
     bool StartFixture();
     bool CheckStartupSmoke();
+    bool CheckFullRaceSmoke();
+    RagingRacer::FArcadeDriveInput BuildAICommand(ARacerPawn* Rival,const FGuid& RacerId,
+        const RagingRacer::FRacerProgress* Progress,RagingRacer::FGreyboxRivalBrain& Brain,
+        TWeakObjectPtr<AGreyboxPickup>& CachedPickup,double RunningTime);
+    bool bFullRaceSmoke=false;
+    bool bFullRaceSmokeDone=false;
+    RagingRacer::FGreyboxRivalBrain SmokePlayerBrain;
+    TWeakObjectPtr<AGreyboxPickup> SmokePlayerPickup;
     int32 LastAudibleCountdown=INDEX_NONE;
     RagingRacer::FDemoMenuState DemoMenu;
     bool bUseDemoMenu=false;
