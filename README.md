@@ -6,3 +6,5 @@ Godot reference: https://github.com/bassflower2-netizen/Raging-Racer/tree/5e8176
 UE version 0.0.127: source scaffold, Bog-Prime defined course and mud zones, not compiled or playable yet. Provisional UE 5.7 baseline; verify installed engine before build. Engine binaries and third-party marketplace assets are not included.
 
 Development: GitHub-first, C++ gameplay, data-driven catalog, automated tests. See AGENTS.md, SKILL.md, docs/ROADMAP.md and docs/BUILD.md. No public game release or project license implied.
+
+**Current milestone: First Playable v0.1.0 (not yet verified).** See [acceptance gates](docs/FIRST_PLAYABLE.md) and [local launcher](tools/Start-FirstPlayable.ps1). New planet geometry is deferred until the initial real Unreal build and completed Desert race. Existing gameplay source baseline remains 0.0.127.
