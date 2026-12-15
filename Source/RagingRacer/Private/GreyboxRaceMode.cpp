@@ -22,6 +22,9 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "InputCoreTypes.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "Engine/Engine.h"
+#include "GameFramework/GameUserSettings.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/CommandLine.h"
@@ -56,7 +59,11 @@ void AGreyboxRaceMode::BeginPlay()
         GetWorld()->GetOutermost()->GetName()==TEXT("/Game/Maps/FirstPlayableGenerated") &&
         !FParse::Param(FCommandLine::Get(),TEXT("RRDirectRace"));
     bDemoMenuOpen=bUseDemoMenu;
-    if(bDemoMenuOpen)DemoMenu.Open();
+    if(bDemoMenuOpen)
+    {
+        LoadDemoSettings();
+        DemoMenu.Open();
+    }
     if (bCareerFixture)
     {
         const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("CareerPrototype"));
@@ -74,23 +81,86 @@ void AGreyboxRaceMode::BeginPlay()
     }
 }
 
+namespace
+{
+    FString DemoSettingsPath()
+    {
+        return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("FirstPlayableSettings.txt"));
+    }
+}
+
+void AGreyboxRaceMode::LoadDemoSettings()
+{
+    FString Data;
+    if(!FFileHelper::LoadFileToString(Data,*DemoSettingsPath()))return;
+    if(!DemoMenu.DecodeSettings(Data.TrimStartAndEnd()))
+    {
+        UE_LOG(LogTemp,Warning,TEXT("Invalid demo settings; using safe defaults"));
+        return;
+    }
+    ApplyDemoDisplaySettings();
+}
+
+void AGreyboxRaceMode::SaveDemoSettings() const
+{
+    const FString Path=DemoSettingsPath();
+    const FString Temp=Path+TEXT(".tmp");
+    if(!FFileHelper::SaveStringToFile(DemoMenu.EncodeSettings(),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ||
+        !IFileManager::Get().Move(*Path,*Temp,true,true))
+        UE_LOG(LogTemp,Warning,TEXT("Unable to save demo settings: %s"),*Path);
+}
+
+void AGreyboxRaceMode::ApplyDemoDisplaySettings() const
+{
+    // Do not resize the editor or alter shared engine settings on disk.
+    if(!GetWorld()||GetWorld()->WorldType!=EWorldType::Game||!GEngine)return;
+    auto* Settings=GEngine->GetGameUserSettings();
+    if(!Settings)return;
+    FIntPoint Size=DemoMenu.ResolutionSize(DemoMenu.Resolution);
+    const FIntPoint Desktop=Settings->GetDesktopResolution();
+    if(Desktop.X>0 && Desktop.Y>0)
+    {
+        if(DemoMenu.bBorderless)Size=Desktop;
+        else Size=FIntPoint(FMath::Min(Size.X,Desktop.X),FMath::Min(Size.Y,Desktop.Y));
+    }
+    Settings->SetScreenResolution(Size);
+    Settings->SetFullscreenMode(DemoMenu.bBorderless?EWindowMode::WindowedFullscreen:EWindowMode::Windowed);
+    Settings->ApplyResolutionSettings(false);
+}
+
+void AGreyboxRaceMode::ApplyDemoPawnSettings(ARacerPawn* Pawn) const
+{
+    if(!IsValid(Pawn))return;
+    Pawn->SetRaceAudioVolume(DemoMenu.Volume/100.f);
+    if(bUseDemoMenu)ApplyDemoPawnSettings(Pawn);
+    Pawn->SetPrototypeCamera(DemoMenu.bHeading);
+}
+
 void AGreyboxRaceMode::PollDemoMenu(const APlayerController* PC)
 {
     if(!PC || !PC->IsLocalController())return;
     using namespace RagingRacer;
+    const FString Before=DemoMenu.EncodeSettings();
+    const int32 OldResolution=DemoMenu.Resolution;
+    const bool OldBorderless=DemoMenu.bBorderless;
     const auto Command=DemoMenu.Update(
         PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up),
         PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down),
         PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom),
         PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right)||
         (DemoMenu.bPause && PC->IsInputKeyDown(EKeys::Gamepad_Special_Left)));
+    if(Before!=DemoMenu.EncodeSettings())
+    {
+        SaveDemoSettings();
+        if(OldResolution!=DemoMenu.Resolution||OldBorderless!=DemoMenu.bBorderless)ApplyDemoDisplaySettings();
+    }
     if(Command==EDemoMenuCommand::Resume)
     {
         bDemoMenuOpen=false;DemoMenu.bPause=false;
         bDemoReturnHeld=PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left);
         if(IsValid(PlayerRacer.Get()))
         {
-            PlayerRacer->SetRaceAudioEnabled(DemoMenu.bAudio);
+            ApplyDemoPawnSettings(PlayerRacer.Get());
             PlayerRacer->SynchronizeLocalActionButtons();
         }
     }
