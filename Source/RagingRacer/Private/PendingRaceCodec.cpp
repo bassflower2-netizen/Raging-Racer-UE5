@@ -13,9 +13,10 @@ namespace RagingRacer
         bool Transfer(FArchive& Ar, FPendingRaceRecord& R)
         {
             uint32 Header = Magic;
-            uint32 Schema = CareerSchemaVersion;
+            // Journal format unchanged; driver choice does not affect settled rewards.
+            uint32 Schema = 3;
             Ar << Header << Schema;
-            if (Ar.IsError() || Header != Magic || CareerSlotsForSchema(Schema)==0) return false;
+            if (Ar.IsError() || Header != Magic || (Schema>3 || CareerSlotsForSchema(Schema)==0)) return false;
             Ar << R.Race << R.Profile << R.Rank << R.Credits;
             uint8 World = 0, Vehicle = 0;
             uint16 Reserved = 0;

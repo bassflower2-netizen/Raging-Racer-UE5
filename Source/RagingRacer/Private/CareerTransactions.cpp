@@ -57,6 +57,15 @@ namespace RagingRacer
         return ESaveStatus::Valid;
     }
 
+    ESaveStatus FCareerTransactions::SelectDriver(const FString& Driver)
+    {
+        if(!IsReady()) return ESaveStatus::Conflict;
+        if(Progress.GetDriverId()==Driver) return ESaveStatus::Valid;
+        auto Candidate=Progress;
+        if(!Candidate.SelectDriver(Driver)) return ESaveStatus::Invalid;
+        return Commit(Candidate);
+    }
+
     ESaveStatus FCareerTransactions::PurchaseVehicle(const FString& World, const FString& Vehicle)
     {
         if (!IsReady()) return ESaveStatus::Conflict;

@@ -63,6 +63,13 @@ namespace RagingRacer
                     if (bAny) S.InstalledUpgrades.Add(Id, U);
                 }
             }
+            if(S.SchemaVersion>=4)
+            {
+                uint8 Driver=Ar.IsSaving()?static_cast<uint8>(CanonicalCareerIndex(S.DriverId,TEXT('D'))+1):0;
+                Ar << Driver;
+                if(Ar.IsError() || Driver<1 || Driver>12) return false;
+                if(Ar.IsLoading()) S.DriverId=FString::Printf(TEXT("D%02d"),int32(Driver));
+            }
             return !Ar.IsError();
         }
     }

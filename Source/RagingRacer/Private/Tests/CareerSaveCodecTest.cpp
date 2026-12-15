@@ -95,11 +95,29 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("V2 ownership retained"),Loaded.OwnsVehicle(TEXT("V04")));
     for (int32 Slot=4; Slot<=12; ++Slot)
         for (int32 I=0; I<5; ++I) Loaded.Settle(FGuid::NewGuid(),FString::Printf(TEXT("P%02d"),Slot),{0,10});
-    TestTrue(TEXT("V3 encode twelve"),FCareerSaveCodec::Encode(Loaded,Bytes));
-    TestTrue(TEXT("V3 decode twelve"),FCareerSaveCodec::Decode(Bytes,Migrated));
+    TestTrue(TEXT("V4 encode twelve"),FCareerSaveCodec::Encode(Loaded,Bytes));
+    TestTrue(TEXT("V4 decode twelve"),FCareerSaveCodec::Decode(Bytes,Migrated));
     TestEqual(TEXT("P12 retained"),Migrated.GetPoints(TEXT("P12")),int64(50));
     TestTrue(TEXT("Champion survives reload"),Migrated.IsCareerComplete());
     TestEqual(TEXT("All worlds qualified after reload"),Migrated.GetQualifiedWorldCount(),12);
+    TestTrue(TEXT("Select Kira"),Migrated.SelectDriver(TEXT("D12")));
+    TestTrue(TEXT("Encode driver"),FCareerSaveCodec::Encode(Migrated,Bytes));
+    TestTrue(TEXT("Decode driver"),FCareerSaveCodec::Decode(Bytes,Loaded));
+    TestEqual(TEXT("Driver retained"),Loaded.GetDriverId(),FString(TEXT("D12")));
+    // Remove the v4 driver byte, independently rebuild historical v3 CRC.
+    auto Legacy3=Bytes;
+    Legacy3.RemoveAt(Legacy3.Num()-5,1);
+    Legacy3[4]=3;
+    const uint32 CRC3=FCrc::MemCrc32(Legacy3.GetData(),Legacy3.Num()-4);
+    for(int32 I=0;I<4;++I) Legacy3[Legacy3.Num()-4+I]=uint8(CRC3>>(8*I));
+    TestTrue(TEXT("V3 migration"),FCareerSaveCodec::Decode(Legacy3,Loaded));
+    TestEqual(TEXT("Legacy default"),Loaded.GetDriverId(),FString(TEXT("D01")));
+    TestTrue(TEXT("Legacy champion preserved"),Loaded.IsCareerComplete());
+    auto Invalid=Bytes;
+    Invalid[Invalid.Num()-5]=13;
+    const uint32 CRC4=FCrc::MemCrc32(Invalid.GetData(),Invalid.Num()-4);
+    for(int32 I=0;I<4;++I) Invalid[Invalid.Num()-4+I]=uint8(CRC4>>(8*I));
+    TestFalse(TEXT("Invalid driver with correct CRC"),FCareerSaveCodec::Decode(Invalid,Loaded));
     return true;
 }
 #endif

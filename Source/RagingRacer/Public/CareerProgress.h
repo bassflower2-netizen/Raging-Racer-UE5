@@ -9,6 +9,7 @@ namespace RagingRacer
     {
         FGuid ProfileId = FGuid::NewGuid();
         int64 Credits = 0;
+        FString DriverId = TEXT("D01");
         int64 Points[CareerWorldCount] = {};
         TSet<FGuid> SettledRaces;
         TSet<FString> OwnedVehicles = { TEXT("V01") };
@@ -18,6 +19,13 @@ namespace RagingRacer
             return CanonicalCareerIndex(World,TEXT('P'));
         }
     public:
+        const FString& GetDriverId() const { return DriverId; }
+        bool SelectDriver(const FString& Id)
+        {
+            if(CanonicalCareerIndex(Id,TEXT('D'))==INDEX_NONE) return false;
+            DriverId=Id;
+            return true;
+        }
         FGuid GetProfileId() const { return ProfileId; }
         bool HasSettledRace(const FGuid& Race) const { return SettledRaces.Contains(Race); }
         int64 GetCredits() const { return Credits; }
@@ -91,6 +99,7 @@ namespace RagingRacer
             FCareerSnapshot S;
             S.ProfileId = ProfileId;
             S.Credits = Credits;
+            S.DriverId = DriverId;
             for (int32 I=0; I<CareerWorldCount; ++I) S.Points[I] = Points[I];
             S.SettledRaces = SettledRaces;
             S.OwnedVehicles = OwnedVehicles;
@@ -100,7 +109,8 @@ namespace RagingRacer
         bool ImportSnapshot(const FCareerSnapshot& S)
         {
             if (CareerSlotsForSchema(S.SchemaVersion)==0 || !S.ProfileId.IsValid() || S.Credits < 0 ||
-                !S.OwnedVehicles.Contains(TEXT("V01"))) return false;
+                !S.OwnedVehicles.Contains(TEXT("V01")) || CanonicalCareerIndex(S.DriverId,TEXT('D'))==INDEX_NONE ||
+                (S.SchemaVersion<4 && S.DriverId!=TEXT("D01"))) return false;
             const int32 Slots=CareerSlotsForSchema(S.SchemaVersion);
             for (int32 I=0; I<CareerWorldCount; ++I)
             {
@@ -123,6 +133,7 @@ namespace RagingRacer
             }
             ProfileId = S.ProfileId;
             Credits = S.Credits;
+            DriverId = S.DriverId;
             for (int32 I=0; I<CareerWorldCount; ++I) Points[I] = S.Points[I];
             SettledRaces = S.SettledRaces;
             OwnedVehicles = S.OwnedVehicles;

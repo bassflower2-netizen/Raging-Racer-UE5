@@ -12,6 +12,7 @@ namespace RagingRacer
         FGuid ProfileId;
         FString World;
         FString Vehicle;
+        FString Driver;
         FVehicleUpgrades Upgrades;
         bool bActive = false;
         bool bPendingFinish = false;
@@ -27,6 +28,7 @@ namespace RagingRacer
             ProfileId = Career.GetProfileId();
             World = InWorld;
             Vehicle = InVehicle;
+            Driver = Career.GetDriverId();
             Upgrades = Career.GetUpgrades(Vehicle);
             bActive = true;
             return true;
@@ -34,6 +36,7 @@ namespace RagingRacer
         FGuid GetRaceId() const { return RaceId; }
         const FString& GetWorld() const { return World; }
         const FString& GetVehicle() const { return Vehicle; }
+        const FString& GetDriver() const { return Driver; }
         FVehicleUpgrades GetUpgrades() const { return Upgrades; }
         int64 GetCredits() const { return Ledger.GetCredits(); }
         bool RecordDestruction(const FGuid& EventRace, const FGuid& Source,

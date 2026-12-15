@@ -28,6 +28,7 @@ namespace RagingRacer
         ESaveStatus CreateNew();
         ESaveStatus InspectBackup(FCareerProgress& Out);
         ESaveStatus RecoverInspectedBackup();
+        ESaveStatus SelectDriver(const FString& Driver);
         ESaveStatus PurchaseVehicle(const FString& World, const FString& Vehicle);
         ESaveStatus PurchaseUpgrade(const FString& World, const FString& Vehicle, EUpgradeCategory Category);
         ESaveStatus FinishRace(FCareerRaceSession& Session, const FGuid& Race, int32 Rank);

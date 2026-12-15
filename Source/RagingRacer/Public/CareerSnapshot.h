@@ -4,13 +4,13 @@
 namespace RagingRacer
 {
     inline constexpr int32 CareerWorldCount = 12;
-    inline constexpr int32 CareerSchemaVersion = 3;
+    inline constexpr int32 CareerSchemaVersion = 4;
     inline constexpr int32 LegacyCareerWorldCount = 3;
     inline constexpr int32 SecondCareerWorldCount = 4;
     inline int32 CareerSlotsForSchema(int32 Schema)
     {
         return Schema == 1 ? LegacyCareerWorldCount : Schema == 2 ? SecondCareerWorldCount :
-            Schema == CareerSchemaVersion ? CareerWorldCount : 0;
+            (Schema == 3 || Schema == CareerSchemaVersion) ? CareerWorldCount : 0;
     }
     inline int32 CanonicalCareerIndex(const FString& Id,TCHAR Prefix)
     {
@@ -24,6 +24,7 @@ namespace RagingRacer
         int32 SchemaVersion = CareerSchemaVersion;
         FGuid ProfileId;
         int64 Credits = 0;
+        FString DriverId = TEXT("D01");
         int64 Points[CareerWorldCount] = {};
         TSet<FGuid> SettledRaces;
         TSet<FString> OwnedVehicles;

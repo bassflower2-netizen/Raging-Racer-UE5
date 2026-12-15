@@ -36,6 +36,7 @@ void AGreyboxRaceMode::BeginPlay()
         auto Status = Career->Load();
         if (Status == RagingRacer::ESaveStatus::Missing) Status = Career->CreateNew();
         bCareerSaveBlocked = Status != RagingRacer::ESaveStatus::Valid || !Career->IsReady();
+        if(!bCareerSaveBlocked) SelectedDriver=Career->GetProgress().GetDriverId();
     }
 }
 
@@ -556,8 +557,17 @@ void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
         !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
     if (Index == 17)
     {
-        SelectedDriver=NextDriverId(SelectedDriver);
-        GarageFeedback=TEXT("Driver selected for next race (session only)");
+        const auto Status=Career->SelectDriver(NextDriverId(SelectedDriver));
+        if(Status==ESaveStatus::Valid)
+        {
+            SelectedDriver=Career->GetProgress().GetDriverId();
+            GarageFeedback=TEXT("Driver selected and saved");
+        }
+        else
+        {
+            bCareerSaveBlocked=!Career->IsReady();
+            GarageFeedback=TEXT("Driver selection save failed");
+        }
         return;
     }
     if (Index == 6)

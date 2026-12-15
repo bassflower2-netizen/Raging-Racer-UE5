@@ -374,3 +374,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.105
 - Source CI 0.0.104 passed (49587346878). Added shared weapon cooldown multiplier, capacity-based driver defense, independent session-local garage driver selection and rival exclusion, authored regressions. All six numeric attributes now wired. Persistent selection and initial choice pending; UE not executed.
+
+## 0.0.106
+- Source CI 0.0.105 passed (49588105289). Persistent driver selection with schema 4, backwards reads 1–3, unchanged journal format, atomic selection and stale writer regression. UE tests not executed.
