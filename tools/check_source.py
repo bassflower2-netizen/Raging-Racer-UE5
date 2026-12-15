@@ -180,3 +180,6 @@ for p in ('Public/CanyonCombatRules.h','Private/Tests/CanyonCombatRulesTest.cpp'
 
 for p in ('Public/SeleneRules.h','Private/Tests/SeleneRulesTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/ZeroGCombatRules.h','Private/Tests/ZeroGCombatRulesTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

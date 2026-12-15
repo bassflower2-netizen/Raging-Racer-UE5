@@ -188,3 +188,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.89: ten-world career and V10 garage/HUD; P11 low-gravity foundation pending.
 
 - [x] 0.0.90: Selene-V lunar terrain and bounded flight/return foundation; V11 action consumers pending.
+
+- [x] 0.0.91: Zero-G Striker four prototype actions and lunar flight initiation; P11 career routing pending.

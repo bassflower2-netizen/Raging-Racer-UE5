@@ -96,3 +96,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.85: V09 X cutting laser 26 energy damage, 24 m range; B single-use spore trap, 2.5 s movement impairment; Y SporeCloak 3 s suppresses rival mesh visibility and guided lock/AI attack selection, not direct hit or collision; A VineGuard 3 s halves obstacle damage, including tagged roots. Local player's body stays visible. Values provisional; UE untested.
 
 0.0.88: V10 X two unguided rapid rockets (15 damage each), B drift nails (16 obstacle damage, 2 s grip impairment), Y grounded suspension jump, A brace halves landing/side collision damage for 3 s. Provisional, continuous deck only, runtime untested.
+
+0.0.91: V11 X vacuum plasma 32 energy damage; B magnetic adhesion mine 12 blast damage and 2.5 s speed/acceleration x.6; Y RCS return only airborne, suppresses return landing damage; A MeteorShield halves frontal projectile/energy for 3 s. Low-g launch once per passage above 700 cm/s. Provisional continuous-deck model, UE untested.

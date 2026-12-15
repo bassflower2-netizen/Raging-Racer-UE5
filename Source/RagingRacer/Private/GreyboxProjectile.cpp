@@ -6,6 +6,7 @@
 #include "AcidCombatRules.h"
 #include "TitanCombatRules.h"
 #include "CanyonCombatRules.h"
+#include "ZeroGCombatRules.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
@@ -22,7 +23,7 @@ AGreyboxProjectile::AGreyboxProjectile()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma, bool bSalvo, bool bRotary, bool bRearNail, bool bAcid, bool bHeavy, bool bRapid)
+void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma, bool bSalvo, bool bRotary, bool bRearNail, bool bAcid, bool bHeavy, bool bRapid, bool bVacuum)
 {
     SourceRacer = Source;
     bPlasmaShot = bPlasma;
@@ -32,11 +33,12 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, bool
     bAcidShot = bAcid;
     bHeavyShot = bHeavy;
     bRapidShot = bRapid;
+    bVacuumShot = bVacuum;
     AcidRate = RagingRacer::AcidProjectileRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
-    TargetRacer = (bPlasma || bSalvo || bRotary || bRearNail || bAcid || bRapid) ? nullptr : Target;
+    TargetRacer = (bPlasma || bSalvo || bRotary || bRearNail || bAcid || bRapid || bVacuum) ? nullptr : Target;
     Marker->SetRelativeScale3D(FVector(bHeavy ? 0.6 : bRotary || bRearNail ? 0.24 : bPlasma ? 0.7 : 0.35));
     Age = 0;
-    Damage = (bRapid ? RagingRacer::RapidRocketDamage : bHeavy ? RagingRacer::TitanRocketDamage : bAcid ? RagingRacer::AcidImpactDamage : bRotary ? RagingRacer::GalePlasmaDamage : bRearNail ? RagingRacer::GaleNailDamage : bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : 35.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = (bVacuum ? RagingRacer::VacuumPlasmaDamage : bRapid ? RagingRacer::RapidRocketDamage : bHeavy ? RagingRacer::TitanRocketDamage : bAcid ? RagingRacer::AcidImpactDamage : bRotary ? RagingRacer::GalePlasmaDamage : bRearNail ? RagingRacer::GaleNailDamage : bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : 35.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxProjectile::Step(double Seconds)
@@ -55,7 +57,7 @@ void AGreyboxProjectile::Step(double Seconds)
         SetActorRotation(FRotator(0,Yaw+FMath::Clamp(Error,-180.0*Seconds,180.0*Seconds),0));
     }
     else TargetRacer.Reset();
-    const FVector End = Start+GetActorForwardVector()*(bRapidShot ? RapidRocketSpeed : bHeavyShot ? TitanRocketSpeed : bAcidShot ? 3200.0 : bRotaryShot ? GalePlasmaSpeed : bNailShot ? GaleNailSpeed : bPlasmaShot ? FMirePlasmaProfile::Speed : 4000.0)*Seconds;
+    const FVector End = Start+GetActorForwardVector()*(bVacuumShot ? VacuumPlasmaSpeed : bRapidShot ? RapidRocketSpeed : bHeavyShot ? TitanRocketSpeed : bAcidShot ? 3200.0 : bRotaryShot ? GalePlasmaSpeed : bNailShot ? GaleNailSpeed : bPlasmaShot ? FMirePlasmaProfile::Speed : 4000.0)*Seconds;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(GreyboxProjectile),false,this);
     if (auto* Source = SourceRacer.Get()) Query.AddIgnoredActor(Source);
     FCollisionObjectQueryParams Objects;
@@ -71,7 +73,7 @@ void AGreyboxProjectile::Step(double Seconds)
             const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
             const auto Direction = Alignment > 0.5 ? EHitDirection::Front :
                 Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-            Target->ReceiveRaceDamage({Damage,bHeavyShot ? EDamageKind::Blast : bAcidShot ? EDamageKind::Corrosion : (bPlasmaShot || bRotaryShot) ? EDamageKind::Energy : EDamageKind::Projectile,Direction},SourceRacer.Get());
+            Target->ReceiveRaceDamage({Damage,bHeavyShot ? EDamageKind::Blast : bAcidShot ? EDamageKind::Corrosion : (bPlasmaShot || bRotaryShot || bVacuumShot) ? EDamageKind::Energy : EDamageKind::Projectile,Direction},SourceRacer.Get());
             if (bAcidShot && Target->IsDriveEligible()) Target->ApplyAcid(AcidDuration,AcidRate,SourceRacer.Get());
         }
         Destroy();

@@ -14,6 +14,7 @@
 #include "MyceliaRules.h"
 #include "SporeCombatRules.h"
 #include "RubiconRules.h"
+#include "ZeroGCombatRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -42,6 +43,9 @@ public:
     void ApplyEnvironmentalSpores();
     bool ApplySporeTrap(double Seconds);
     bool IsCloaked() const;
+    bool ApplyMagneticAdhesion(double Seconds);
+    bool IsMagneticallySlowed() const { return Adhesion.IsActive(); }
+    bool IsReturningToDeck() const { return bRCSReturn && Jump.IsAirborne(); }
     bool IsJumping() const { return Jump.IsAirborne(); }
     bool IsSporeAffected() const { return Spores.IsActive(); }
     void ApplyEnvironmentalCorrosion(double Seconds);
@@ -114,6 +118,9 @@ private:
     RagingRacer::FDamageEvent PendingCollision;
     double CollisionCooldown = 0;
     RagingRacer::FArcadeJump Jump;
+    RagingRacer::FAdhesionStatus Adhesion;
+    bool bRCSReturn=false;
+    bool bLunarLaunchUsed=false;
     double PendingLandingDamage=0;
     double EnvironmentTime = 0;
     RagingRacer::FGaleBurst GaleBurst;
