@@ -12,6 +12,9 @@ namespace RagingRacer
     public:
         explicit FCareerSaveStore(const FString& InPath) : Path(InPath) {}
         ESaveStatus Load(FCareerProgress& Out, TArray<uint8>& Revision) const;
+        ESaveStatus LoadBackup(FCareerProgress& Out, TArray<uint8>& Revision) const;
+        // Explicit recovery only; expected backup revision must match the inspected copy.
+        ESaveStatus RecoverBackup(const TArray<uint8>& ExpectedBackup, FCareerProgress& Out, TArray<uint8>& Revision) const;
         ESaveStatus Save(const FCareerProgress& Career, const TArray<uint8>& ExpectedRevision,
                          TArray<uint8>& NewRevision) const;
     };

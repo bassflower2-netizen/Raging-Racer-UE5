@@ -63,3 +63,5 @@ for p in ('Public/CareerSaveCodec.h','Private/CareerSaveCodec.cpp','Private/Test
 
 for p in ('Public/CareerSaveStore.h','Private/CareerSaveStore.cpp','Private/Tests/CareerSaveStoreTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+assert (root / 'Source/RagingRacer/Private/Tests/CareerSaveRecoveryTest.cpp').is_file()

@@ -42,3 +42,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.16: bounded binary save codec; disk transaction, recovery and engine verification pending.
 
 - [x] 0.0.17: local save store and backup creation; explicit recovery and durable transaction integration pending.
+
+- [x] 0.0.18: explicit backup inspection and recovery; persistent career transaction and UI integration pending.

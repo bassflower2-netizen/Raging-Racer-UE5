@@ -14,3 +14,5 @@
 0.0.16: binary codec with magic, schema 1, exact integer balances, fixed three test-car slots, maximum 200000 settled races and 8 MiB payload, CRC32 corruption detection (not tamper resistance). Reject malformed data and preserve live progress. Disk operations and migration remain open; UE tests authored only.
 
 0.0.17: local file store stages and verifies saves, preserves previous primary as backup and detects stale writes using exact loaded bytes. Existing corrupt primary and missing primary with backup are not silently replaced. Single-process serialized calls assumed; platform move crash atomicity and multi-process locking not guaranteed. Recovery and autosave remain open; UE tests unrun.
+
+0.0.18: explicit backup recovery requires matching inspected bytes, rejects valid primary, archives corrupt original and preserves backup. Restored data is published only after validation. Single-process access assumed; external concurrent edits and power-loss atomicity not guaranteed. Autosave/transaction integration and UE tests remain open.

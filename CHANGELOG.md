@@ -69,3 +69,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.17
 - Source CI 0.0.16 passed (49525123110).
 - Local file save/load adapter with validated temporary writes, previous-save backup, exact revision conflict checks and corrupt-primary protection. File automation regression authored; engine execution, crash guarantees, multi-process locking, recovery and autosave integration pending.
+
+## 0.0.18
+- Source CI 0.0.17 passed (49525689327).
+- Explicit backup inspection/recovery for corrupt or missing primary; valid primary protected, corrupt bytes archived, backup preserved and revision checked. Authored UE file regression; autosave and UI integration, engine execution and platform crash guarantees remain pending.
