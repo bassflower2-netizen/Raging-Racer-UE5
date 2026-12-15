@@ -33,6 +33,16 @@ bool FGreyboxRivalBrainTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Clear rear allows recovery"), Input.Throttle < 0);
     Input = B.Update(FVector(1000,0,120),0,100,0.01,100,1200,100,100);
     TestTrue(TEXT("Rear obstruction cancels recovery"), Input.Throttle == 0 && Input.Brake == 1);
+    B.Initialize(0,0.7);
+    for(int32 I=0;I<90;++I)
+    {
+        B.NotifyMotionResult(0,0,.01);
+        TestTrue(TEXT("Side blockage requests rear probe"),B.NeedsRearProbe(0,2000));
+        Input=B.Update(FVector(1000,0,120),0,0,.01,2000,1200,100,1000);
+    }
+    TestTrue(TEXT("Blocked motion recovers even with clear forward probe"),Input.Throttle<0);
+    B.ResetTransientManeuvers();
+    TestFalse(TEXT("Reset clears blocked motion"),B.NeedsRearProbe(0,2000));
     FWorldDriveProfile Ice, Cryo;
     ResolveWorldDrive(TEXT("P02"),TEXT("V01"),Ice);
     ResolveWorldDrive(TEXT("P02"),TEXT("V02"),Cryo);
