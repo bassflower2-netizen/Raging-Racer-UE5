@@ -514,3 +514,15 @@ Boost=1 Recharge=1. These checks are authored for actual engine execution,
 not yet executed in UE. They verify activation and refill consumers, not
 projectile impact, defense effectiveness, physical pickup contact, manual
 controller input or a complete race. No vehicle balance changed.
+
+### Combined native validation and play
+
+FirstPlayable.cmd option 7 (or `FirstPlayable.cmd -Mode ValidateAndPlay`)
+now runs the editor build, map generation, full declared Unreal automation
+suite, extended startup smoke and interactive race in one invocation.
+It stops at the first failed gate. Startup smoke suppresses autonomous
+rival weapon requests so hostile fire does not confound the deterministic
+player movement and resource checks; normal races retain their combat
+schedule. Each smoke action logs its slot, charges, capacity and cooldown.
+This is a convenience and diagnostic improvement, not a passed native
+build or a packaged executable.
