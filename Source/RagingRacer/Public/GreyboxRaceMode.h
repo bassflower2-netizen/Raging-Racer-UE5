@@ -24,6 +24,7 @@ public:
     AGreyboxRaceMode();
     virtual void Tick(float DeltaSeconds) override;
     bool IsDemoMenuOpen() const { return bDemoMenuOpen; }
+    bool HasDemoMenu() const { return bUseDemoMenu; }
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     const RagingRacer::FRacerProgress* GetPlayerRaceProgress() const { return Director.Find(PlayerId); }
