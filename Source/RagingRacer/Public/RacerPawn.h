@@ -38,6 +38,9 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    void TogglePrototypeCamera();
+    bool IsHeadingCamera() const { return bHeadingCamera; }
+    bool IsRaceBodyVisible() const;
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     void SetDefinedIce(bool bIce){bDefinedIce=bIce;}
     void SetDefinedMud(bool bMud){bDefinedMud=bMud;}
@@ -97,6 +100,7 @@ private:
     void HandleDestroyed(uint64 LifeId);
     void HandleRespawn(const FTransform& Transform);
     bool bDriveEligible = false;
+    bool bHeadingCamera = false;
     bool bPawnCollisionDeferred = false;
     void UpdateRespawnCollision();
     bool PreviousButtons[4] = {};
