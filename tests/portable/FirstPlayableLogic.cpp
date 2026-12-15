@@ -7,6 +7,9 @@
 #include "RaceLedger.h"
 #include "VehicleLifeState.h"
 #include "VehicleDamageRules.h"
+#include "ArcadeDriveState.h"
+#include "DefinedWorldCatalog.h"
+#include "DefinedStartGrid.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -257,9 +260,103 @@ void CheckRaceAndLedger()
     CHECK(IsQualified(50));
 }
 
+void CheckDrive()
+{
+    const FArcadeDriveTuning T;
+    for(double Dt:{.01,.02,.025,.05})
+    {
+        FArcadeDriveState D;
+        const int N=static_cast<int>(2/Dt+.5);
+        for(int I=0;I<N;++I)
+        {
+            CHECK(D.Step({1,0,0},T,Dt));
+            CHECK(D.GetVelocity().Size()<=T.MaxSpeed+1.e-6);
+        }
+        CHECK(FMath::IsNearlyEqual(D.GetVelocity().X,T.MaxSpeed,1.e-6));
+        double Distance=0;
+        for(int I=0;I<N;++I)
+        {
+            CHECK(D.Step({0,0,1},T,Dt));
+            Distance+=D.GetVelocity().Size()*Dt;
+        }
+        CHECK(D.GetVelocity().IsNearlyZero());
+        CHECK(Distance>1200&&Distance<1450);
+        for(int I=0;I<N;++I)CHECK(D.Step({-1,0,0},T,Dt));
+        CHECK(FMath::IsNearlyEqual(D.GetVelocity().X,-T.ReverseSpeed));
+        CHECK(D.Step({-1,1,0},T,Dt));
+        CHECK(D.GetYaw()<0);
+        D.Reset();
+        for(int I=0;I<N;++I)CHECK(D.Step({1,.5,0},T,Dt));
+        CHECK(D.GetYaw()>0);
+        CHECK(D.GetVelocity().Z==0);
+        const auto Before=D.GetVelocity();
+        CHECK(!D.Step({1,0,0},T,.051));
+        CHECK(D.GetVelocity().Equals(Before));
+        D.Reset();
+        CHECK(D.Step({1,0,0},T,Dt));
+        D.ResolveWall(FVector(-1,0,0));
+        CHECK(D.GetVelocity().IsNearlyZero());
+    }
+}
+void CheckTracks()
+{
+    for(const char* World:{"P01","P02","P03"})
+    {
+        std::cout << "Track: " << World << std::endl;
+        FTrackDefinition D;
+        CHECK(ResolveDefinedWorld(World,D));
+        FTrackRoadPlan Road;
+        CHECK(BuildTrackRoadPlan(D,Road));
+        CHECK(Road.Vertices.Num()==4*D.GetNodes().Num());
+        CHECK(Road.Triangles.Num()==6*D.GetNodes().Num());
+        TArray<FVector> Grid;
+        CHECK(BuildDefinedStartGrid(D,Road,Grid));
+        CHECK(Grid.Num()==4);
+        for(int32 I=0;I<Grid.Num();++I)
+        {
+            CHECK(IsInsideRoad(Road,Grid[I],200));
+            for(int32 J=0;J<I;++J)CHECK(FVector::Dist2D(Grid[I],Grid[J])>=260);
+        }
+        const auto Gates=D.Gates();
+        CHECK(Gates.Num()==D.GetGateCount());
+        for(const auto& G:Gates)
+        {
+            double Alpha=0;
+            CHECK(G.Sweep(G.Center-G.Forward*100,G.Center+G.Forward*100,true,Alpha));
+            CHECK(FMath::IsNearlyEqual(Alpha,.5));
+            CHECK(!G.Sweep(G.Center+G.Forward*100,G.Center-G.Forward*100,true,Alpha));
+            CHECK(!G.Sweep(G.Center-G.Forward*100,G.Center+G.Forward*100,false,Alpha));
+            CHECK(!G.Sweep(G.Center-G.Forward*100+FVector(0,0,400),G.Center+G.Forward*100+FVector(0,0,400),true,Alpha));
+        }
+        for(int32 I=0;I<128;++I)
+        {
+            FVector P,F;double W=0,Distance=0,Offset=0;
+            const double S=(I+.5)*D.GetLength()/128;
+            CHECK(D.Sample(S,P,F,W));
+            CHECK(IsInsideRoad(Road,P,0));
+            CHECK(D.ProjectNearest(P,Distance,Offset));
+            CHECK(Offset<1.e-6);
+            CHECK(FMath::Abs(Distance-S)<1.e-6);
+        }
+        for(int32 Seed=0;Seed<64;++Seed)
+        {
+            const auto Slots=MakeDefinedPickupLayout(D,Seed);
+            CHECK(Slots.Num()==12);
+            int32 Counts[3]={};
+            for(int32 I=0;I<Slots.Num();++I)
+            {
+                ++Counts[static_cast<int32>(Slots[I].Kind)];
+                CHECK(IsInsideRoad(Road,Slots[I].Position,240));
+                for(int32 J=0;J<I;++J)CHECK(FVector::Dist2D(Slots[I].Position,Slots[J].Position)>=500);
+            }
+            for(int32 Count:Counts)CHECK(Count==4);
+        }
+    }
+}
+
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
