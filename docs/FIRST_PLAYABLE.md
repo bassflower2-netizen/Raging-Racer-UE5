@@ -753,3 +753,19 @@ Source review also confirmed that held action buttons are synchronized
 at fixture startup and pause resume; no change to these rules was needed.
 This is provisional control calibration, not a change to vehicle balance.
 Actual Xbox input and native engine compilation remain unverified.
+
+### Native build handoff — 2026-12-15
+
+Portable C++ run 31 (49658029387) passed 892,803 assertions (+8,601
+input checks); source run 380 (49658029353) passed. This verifies the
+portable logic, not the UE integration. Hold new feature additions at
+this candidate until the first native compile and race can be attempted.
+On the trusted Windows x64 development machine with UE 5.7 and the
+compatible C++ toolchain, download or update main and launch
+FirstPlayable.cmd. Option 7 builds, prepares the map, runs automation
+and the short smoke, and launches the interactive race. Option 8 adds
+the optional full-race regression instead of the interactive session.
+If the build fails, retain BuildFailureSummary.txt and BuildConsole.log
+under Saved/EditorBuilds/<run>. If a native test fails, retain its log
+and report. No native build or executable has been verified as of this
+handoff. Further portable test counts are not a substitute for this gate.
