@@ -22,6 +22,17 @@ bool FGreyboxRivalBrainTest::RunTest(const FString& Parameters)
     B.Initialize(0,0.7);
     Input = B.Update(FVector(1000,0,120),0,0);
     TestTrue(TEXT("Reset clears recovery"), Input.Throttle > 0);
+    B.Initialize(0,0.7);
+    for (int32 I=0; I<100; ++I)
+    {
+        Input = B.Update(FVector(1000,0,120),0,0,0.01,100,1200,100,100);
+        TestTrue(TEXT("Blocked rear prevents reverse"), Input.Throttle >= 0);
+    }
+    for (int32 I=0; I<100; ++I)
+        Input = B.Update(FVector(1000,0,120),0,0,0.01,100,1200,100,1000);
+    TestTrue(TEXT("Clear rear allows recovery"), Input.Throttle < 0);
+    Input = B.Update(FVector(1000,0,120),0,100,0.01,100,1200,100,100);
+    TestTrue(TEXT("Rear obstruction cancels recovery"), Input.Throttle == 0 && Input.Brake == 1);
     return true;
 }
 #endif

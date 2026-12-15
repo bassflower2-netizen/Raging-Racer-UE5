@@ -10,3 +10,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.34: three rival pawns share player drive and swept checkpoint processing. Provisional corner-following controller uses lane offsets, speed target and steering error. Finished rivals stop being stepped. Sequential collision sweeps remain order-dependent; no obstacle avoidance, recovery, combat or verified lap completion. UE tests authored only.
 
 0.0.35: each rival samples forward and +/-35 degree sphere sweeps against static/dynamic world and pawn objects, excludes itself, reduces throttle and brakes near obstacles, steers toward clearer diagonal. Sustained near-zero speed with frontal obstacle triggers brief reverse recovery. Rear sensing not yet implemented; no claim of collision-free navigation or successful laps. Provisional values, UE tests unrun.
+
+0.0.36: rear and rear-diagonal probes at 180 and +/-155 degrees; minimum clearance gates reverse recovery at 300 cm and cancels it with braking below 200 cm. Provisional thresholds, no collision-free guarantee. UE regression authored but not executed.

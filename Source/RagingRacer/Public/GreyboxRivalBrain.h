@@ -21,14 +21,21 @@ namespace RagingRacer
             Cruise = FMath::Clamp(Throttle,0.3,0.85);
         }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
-            double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000)
+            double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
+            double RearClearance = 10000)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
                 !FMath::IsFinite(ForwardClearance) || !FMath::IsFinite(LeftClearance) ||
-                !FMath::IsFinite(RightClearance)) return {};
+                !FMath::IsFinite(RightClearance) || !FMath::IsFinite(RearClearance)) return {};
             if (RecoverySeconds > 0)
             {
+                if (RearClearance < 200)
+                {
+                    RecoverySeconds = 0;
+                    StuckSeconds = 0;
+                    return {0,0,1};
+                }
                 RecoverySeconds = FMath::Max(0.0, RecoverySeconds - Dt);
                 return {-0.25, RecoverySteer, 0};
             }
@@ -36,6 +43,11 @@ namespace RagingRacer
             else StuckSeconds = 0;
             if (StuckSeconds >= 0.8)
             {
+                if (RearClearance < 300)
+                {
+                    StuckSeconds = 0;
+                    return {0,0,1};
+                }
                 RecoverySeconds = 0.65;
                 RecoverySteer = LeftClearance > RightClearance ? 1.0 : -1.0;
                 StuckSeconds = 0;

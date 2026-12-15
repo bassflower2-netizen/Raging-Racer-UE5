@@ -138,7 +138,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             };
             const auto Command = RivalBrains[I].Update(Start,
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
-                Probe(0), Probe(-35), Probe(35));
+                Probe(0), Probe(-35), Probe(35),
+                FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))));
             FRacerMotion RM;
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))

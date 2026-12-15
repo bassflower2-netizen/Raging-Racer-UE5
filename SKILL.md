@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.36
+# GameBlamer UE5 Developer Skill v0.1.37
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -77,3 +77,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Greybox rivals use the same explicitly stepped pawn and gate system as the player, with provisional lane offsets, speed control and waypoint steering. No teleport or fabricated progress. Spawn failures clean up partial grid. Real lap completion, collision avoidance, recovery and combat require runtime verification.
 
 - Rival obstacle avoidance uses self-excluding sphere sweeps, speed-scaled clearance, braking and clearer-side steering; timed reverse recovery uses actual drive input, never teleport. Probe ranges and recovery timing provisional; no guarantee of successful full laps until engine tests.
+
+- Reverse recovery must check rear and rear-diagonal clearance before activation and throughout recovery; obstructed rear cancels reverse and commands braking. Thresholds provisional, no collision-free guarantee. Keep four-action mapping unchanged.

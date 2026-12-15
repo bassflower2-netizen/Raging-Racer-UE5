@@ -141,3 +141,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.35
 - Source CI 0.0.34 passed (49534571763).
 - Added rival forward/diagonal obstacle probes, clearance-based braking and steering, timed reverse recovery. Authored controller regression. Reverse clearance, collision avoidance effectiveness, full laps and engine execution remain unverified.
+
+## 0.0.36
+- Source CI 0.0.35 passed (49535083031).
+- Added rear and rear-diagonal obstacle probes and clearance guards for AI reverse recovery, including cancellation when rear becomes obstructed. Authored regression cases. Engine execution and practical collision testing remain pending.

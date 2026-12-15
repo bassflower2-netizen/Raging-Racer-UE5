@@ -78,3 +78,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.34: three prototype rivals integrated into greybox race; runtime lap validation, recovery, combat and engine compilation pending.
 
 - [x] 0.0.35: rival obstacle probes and provisional reverse recovery; real lap testing and rear clearance pending.
+
+- [x] 0.0.36: rear clearance sensing and guarded reverse recovery; real lap testing and combat integration pending.
