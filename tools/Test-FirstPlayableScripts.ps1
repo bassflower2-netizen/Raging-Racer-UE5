@@ -135,3 +135,25 @@ foreach ($Case in $Cases) {
     if (-not $Rejected) { throw 'Invalid or incomplete automation report accepted' }
 }
 Write-Host 'PASS: automation report success, missing tests, failure and unfinished-test rejection'
+
+
+# Exercise the real default report gate against names declared in C++.
+# Catch a stale required path before a costly local Unreal build.
+$TestSource = Join-Path (Split-Path -Parent $Tools) 'Source\RagingRacer\Private\Tests'
+$Declared = @(
+    foreach ($File in Get-ChildItem -LiteralPath $TestSource -Filter '*.cpp' -File -Recurse) {
+        $Source = Get-Content -LiteralPath $File.FullName -Raw
+        foreach ($Match in [regex]::Matches($Source,'IMPLEMENT_SIMPLE_AUTOMATION_TEST\s*\(\s*\w+\s*,\s*"(?<Path>RagingRacer\.[^"]+)"')) {
+            $Match.Groups['Path'].Value
+        }
+    }
+)
+if ($Declared.Count -lt 7) { throw 'Expected Unreal test declarations not found' }
+if (@($Declared | Sort-Object -Unique).Count -ne $Declared.Count) { throw 'Duplicate Unreal test declarations' }
+$DeclaredReport = @{ tests = @(
+    foreach ($Name in $Declared) { @{fullTestPath=$Name;state='Success'} }
+) }
+if ((Assert-RRAutomationReport -Result $DeclaredReport -ReportPath 'source-declarations-only.json') -ne $Declared.Count) {
+    throw 'Default automation gate disagrees with source declarations'
+}
+Write-Host "PASS: default demo report gate matches $($Declared.Count) declared simple automation tests (synthetic report only)"
