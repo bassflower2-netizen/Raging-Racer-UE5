@@ -631,30 +631,59 @@ void CheckTrafficRace()
             if(!Found||FVector::DistSquared2D(C.P,Aim)<1)Input={0,0,1};
             CHECK(C.Drive.Step(Input,C.Tuning,Dt));
             C.Next=C.P+C.Drive.GetVelocity()*Dt;C.Fraction=1;
-            if(!IsInsideRoad(Road,C.Next,160)){C.Next=C.P;C.Fraction=0;}
         }
-        // Reject colliding relative swept segments, never relocate a car.
-        // Repeat because a stopped car can invalidate another proposed segment.
-        for(int Iter=0;Iter<4;++Iter)
-        {
-            bool Changed=false;
-            for(int I=0;I<4;++I)for(int J=I+1;J<4;++J)
-            {
-                auto& A=Cars[I];auto& B=Cars[J];
-                if(A.Finished||B.Finished)continue;
-                if(SegmentDistance(A.P-B.P,A.Next-B.Next,FVector::ZeroVector)<2*Radius)
-                {
-                    if(A.Fraction||B.Fraction)Changed=true;
-                    A.Next=A.P;B.Next=B.P;A.Fraction=B.Fraction=0;
-                }
-            }
-            if(!Changed)break;
-        }
+        // Approximate sequential swept pawn movement. Stop at contact, remove
+        // only inward velocity. The previous all-or-nothing mutual rejection
+        // could create artificial two-car deadlocks.
         TArray<FRacerMotion> Motions;
-        for(auto& C:Cars)
+        for(int I=0;I<4;++I)
         {
+            auto& C=Cars[I];
             if(C.Finished)continue;
-            if(!C.Fraction){++C.Blocks;C.Drive.ResolveWall(C.Drive.GetVelocity().GetSafeNormal()*-1);}
+            const auto Delta=C.Next-C.P;
+            double Hit=1;
+            FVector Normal=FVector::ZeroVector;
+            if(!IsInsideRoad(Road,C.Next,160))
+            {
+                double Lo=0,Hi=1;
+                for(int B=0;B<24;++B)
+                {
+                    const double Mid=(Lo+Hi)*.5;
+                    if(IsInsideRoad(Road,C.P+Delta*Mid,160))Lo=Mid;else Hi=Mid;
+                }
+                Hit=Lo;
+                const auto Contact=C.P+Delta*Hit;
+                double Best=MAX_dbl;
+                for(const auto* Edge:{&Road.LeftEdge,&Road.RightEdge})
+                    for(int32 K=0;K<Edge->Num();++K)
+                    {
+                        const auto A=(*Edge)[K],B=(*Edge)[(K+1)%Edge->Num()];
+                        const auto V=B-A;
+                        const double T=FMath::Clamp(FVector::DotProduct(Contact-A,V)/V.SizeSquared2D(),0.,1.);
+                        auto N=Contact-(A+V*T);N.Z=0;
+                        if(N.SizeSquared2D()<Best){Best=N.SizeSquared2D();Normal=N.GetSafeNormal2D();}
+                    }
+            }
+            const double A=Delta.SizeSquared2D();
+            if(A>1.e-12)
+                for(int J=0;J<4;++J)
+                {
+                    if(I==J||Cars[J].Finished)continue;
+                    const auto Other=J<I?Cars[J].Next:Cars[J].P;
+                    const auto Offset=C.P-Other;
+                    const double B=FVector::DotProduct(Offset,Delta);
+                    const double C0=Offset.SizeSquared2D()-FMath::Square(2*Radius);
+                    const double Disc=B*B-A*C0;
+                    if(B>=0||Disc<0)continue;
+                    const double Contact=FMath::Max(0.,(-B-FMath::Sqrt(Disc))/A);
+                    if(Contact<Hit)
+                    {
+                        Hit=FMath::Max(0.,Contact-1.e-7);
+                        Normal=(C.P+Delta*Contact-Other).GetSafeNormal2D();
+                    }
+                }
+            C.Fraction=Hit;C.Next=C.P+Delta*Hit;
+            if(Hit<1){++C.Blocks;C.Drive.ResolveWall(Normal);}
             Motions.Add({C.Id,C.P,C.Next,true,true,C.Fraction});
         }
         for(auto& C:Cars)if(!C.Finished)CHECK(FRaceMotionBatch::Advance(C.View,Gates,Motions,Dt));
