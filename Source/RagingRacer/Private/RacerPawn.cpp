@@ -114,10 +114,18 @@ void ARacerPawn::SetPrototypeCamera(bool bHeading)
     if(!Camera)return;
     bHeadingCamera=bHeading;
     Camera->SetAbsolute(false,!bHeadingCamera,false);
-    Camera->SetRelativeLocation(FVector(0,0,bHeadingCamera?1800:1400));
+    CameraFraming.Reset();
+    Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
     // World-aligned overhead remains the original default. In the alternate
     // mode the view rotates with the chassis, while remaining overhead.
     Camera->SetRelativeRotation(FRotator(-90,0,0));
+}
+
+void ARacerPawn::UpdatePrototypeCamera(double Seconds)
+{
+    if(!Camera || !IsLocallyControlled() || !IsPlayerControlled())return;
+    CameraFraming.Advance(GetVelocity(),Seconds);
+    Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
 }
 
 void ARacerPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -207,6 +215,8 @@ void ARacerPawn::UpdateEngineAudio()
 void ARacerPawn::ResetDrive()
 {
     Drive.Reset(GetActorRotation().Yaw);
+    CameraFraming.Reset();
+    if(Camera && IsPlayerControlled())Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
 }
 
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
@@ -286,6 +296,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
         }
         Drive.ResolveWall(Hit.Normal);
     }
+    UpdatePrototypeCamera(Seconds);
     return true;
 }
 
