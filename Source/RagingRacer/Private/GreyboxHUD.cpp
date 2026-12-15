@@ -82,7 +82,7 @@ void AGreyboxHUD::DrawHUD()
     Line(FString::Printf(TEXT("Time %.2f s   Speed %.0f km/h"),
         Race.GetElapsed(),Pawn->GetVelocity().Size()*0.036));
     Line(FString::Printf(TEXT("Health %.0f / %.0f"),Pawn->GetRaceHealth(),Pawn->GetMaxRaceHealth()));
-    Line(FString::Printf(Mode->IsCareerFixture() ? TEXT("Race credits %lld") : TEXT("Test credits %lld"),static_cast<long long>(Mode->GetTestCredits())));
+    Line(FString::Printf(TEXT("%s credits %lld"),Mode->IsCareerFixture() ? TEXT("Race") : TEXT("Test"),static_cast<long long>(Mode->GetTestCredits())));
     if (Mode->IsCareerFixture())
     {
         Line(FString::Printf(TEXT("Saved balance: %lld"),static_cast<long long>(Mode->GetCareerBalance())));
