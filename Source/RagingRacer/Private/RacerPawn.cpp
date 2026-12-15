@@ -201,7 +201,7 @@ bool ARacerPawn::ActivateCombat()
 void ARacerPawn::EndCombat()
 {
     Combat->EndRace();
-    if (bDriveEligible) Body->SetVisibility(true);
+    Body->SetVisibility(true);
     Freeze.Clear();
     OilSlip.Clear();
     EMP.Clear();
@@ -265,6 +265,8 @@ void ARacerPawn::HandleDestroyed(uint64 LifeId)
 void ARacerPawn::HandleRespawn(const FTransform& Transform)
 {
     SetActorTransform(Transform,false,nullptr,ETeleportType::TeleportPhysics);
+    if (ActiveVehicleId==TEXT("V10") || ActiveVehicleId==TEXT("V11"))
+        Jump.RestoreAtHeight(GetActorLocation().Z-RagingRacer::GaleDeckZ);
     ResetDrive();
     Body->SetVisibility(true);
     // Keep exact respawn position. Ignore pawn blocking only while overlapping;
@@ -567,6 +569,8 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
             RequestSelfAction(EActionSlot::Special);
         return;
     }
+    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V03") && Command.Brake>0 && ForwardClearance<500 && GetVelocity().Size2D()>900)
+        RequestSelfAction(EActionSlot::Defense);
     if (!HasAuthority() || !bDriveEligible || IsFrozen() || Command.Throttle <= 0 ||
         Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
     if (ActiveVehicleId==TEXT("V12") && Command.Throttle>.5 && FMath::Abs(Command.Steering)<.1 && ForwardClearance>2400)
@@ -718,14 +722,14 @@ bool ARacerPawn::ApplyOilSlip(double Seconds)
 void ARacerPawn::DiscardPendingCollisionDamage()
 {
     PendingCollision = {};
+    PendingLandingDamage=0;
 }
 
 void ARacerPawn::ResolvePendingCollisionDamage()
 {
     const auto Event = PendingCollision;
-    DiscardPendingCollisionDamage();
     const double Landing=PendingLandingDamage;
-    PendingLandingDamage=0;
+    DiscardPendingCollisionDamage();
     if (!HasAuthority() || !bDriveEligible) return;
     if (CollisionCooldown<=0 && Event.Amount>0)
     {

@@ -29,6 +29,13 @@ bool FRubiconRulesTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Deck restored"),FMath::IsNearlyZero(Total));
     TestTrue(TEXT("Landing damage"),LandingDamage(Landing,1)>0);
     TestTrue(TEXT("Suspension protection"),LandingDamage(Landing,.2)<LandingDamage(Landing,1));
+    Jump.RestoreAtHeight(180);
+    TestTrue(TEXT("Elevated respawn resumes flight"),Jump.IsAirborne());
+    TestEqual(TEXT("Restored height"),Jump.GetHeight(),180.0);
+    for (int32 I=0; I<200 && Jump.IsAirborne(); ++I) Jump.Advance(.01,Landing);
+    TestFalse(TEXT("Respawn descends to deck"),Jump.IsAirborne());
+    Jump.RestoreAtHeight(0);
+    TestFalse(TEXT("Ground respawn not airborne"),Jump.IsAirborne());
     return true;
 }
 #endif

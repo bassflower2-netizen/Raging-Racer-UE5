@@ -27,6 +27,14 @@ namespace RagingRacer
             if (bAirborne || !FMath::IsFinite(Speed) || Speed<=0 || Speed>700) return false;
             Velocity=Speed; bAirborne=true; return true;
         }
+        // Respawn restores the exact destruction transform; resume descent afterwards.
+        void RestoreAtHeight(double ActualHeight)
+        {
+            Clear();
+            if (!FMath::IsFinite(ActualHeight) || ActualHeight<=0.5) return;
+            Height=FMath::Clamp(ActualHeight,0.0,250.0);
+            bAirborne=true;
+        }
         void Reconcile(double ActualHeight,bool bBlocked)
         {
             if (!FMath::IsFinite(ActualHeight)) {Clear(); return;}

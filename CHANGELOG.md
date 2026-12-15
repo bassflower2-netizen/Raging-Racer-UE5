@@ -347,3 +347,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.96
 - Source CI 0.0.95 passed (49581317812). Persistent career completion derived from existing points; champion HUD, qualification counter and threshold/reload/duplicate regressions. No save schema change. UE execution pending.
+
+## 0.0.97
+- Source CI 0.0.96 passed (49581902466). Fixed P01-only pickup layout, elevated V10/V11 respawn descent, pending landing damage discard, body visibility on race end and V03 AI collision guard activation. Added respawn regression. Engine validation pending.

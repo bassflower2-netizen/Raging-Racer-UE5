@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.97
+# GameBlamer UE5 Developer Skill v0.1.98
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -199,3 +199,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career exposes qualified P12 and owned V12 (600 provisional credits), rivals V10/V11/V12. All 12 worlds and chassis now routed; HUD urban surface and V12 action labels. Schema 3 unchanged. Career completion milestone and viewport layout pending. UE unverified.
 
 - Career champion derived from all 12 worlds individually meeting the existing 50-point threshold. No new save schema, no extra credits, no forced chassis purchase. HUD completion gated on ready, unblocked career; previous worlds remain replayable. Engine unverified.
+
+- Audit pass: pickup generation must use frozen ActiveWorld; V10/V11 respawn resumes descent from exact destruction altitude; pending collision discard includes landing damage; V03 AI defense before brake early return. UE unverified.

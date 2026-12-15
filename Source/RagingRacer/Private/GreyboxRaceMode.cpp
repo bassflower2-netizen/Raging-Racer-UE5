@@ -371,7 +371,7 @@ bool AGreyboxRaceMode::SpawnPickups()
     using namespace RagingRacer;
     PickupSeed = static_cast<int32>(FGuid::NewGuid().A);
     FGreyboxCourse Course;
-    if (!FGreyboxCourse::Resolve(TEXT("P01"),Course)) return false;
+    if (!FGreyboxCourse::Resolve(ActiveWorld,Course)) return false;
     for (const auto& Slot : MakeGreyboxPickupLayout(PickupSeed,Course))
     {
         FActorSpawnParameters Params;
