@@ -1,0 +1,38 @@
+#include "CareerTransactions.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCareerTransactionsTest, "RagingRacer.Career.Transactions", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FCareerTransactionsTest::RunTest(const FString& Parameters)
+{
+    using namespace RagingRacer;
+    const FString Dir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Automation"), FGuid::NewGuid().ToString());
+    const FString Path = FPaths::Combine(Dir, TEXT("career.bin"));
+    FCareerTransactions Owner(Path), Stale(Path);
+    if (!TestTrue(TEXT("Create"), Owner.CreateNew() == ESaveStatus::Valid))
+    {
+        IFileManager::Get().DeleteDirectory(*Dir, false, true);
+        return false;
+    }
+    TestTrue(TEXT("Second reader"), Stale.Load() == ESaveStatus::Valid);
+    const auto Player = FGuid::NewGuid();
+    FCareerRaceSession Race;
+    TestTrue(TEXT("Start"), Race.Begin(Owner.GetProgress(), TEXT("P01"), TEXT("V01"), Player));
+    Race.RecordValuePickup(Race.GetRaceId(), Player, FGuid::NewGuid(), 100);
+    TestTrue(TEXT("Persist finish"), Owner.FinishRace(Race, Race.GetRaceId(), 1) == ESaveStatus::Valid);
+    TestEqual(TEXT("Credits"), Owner.GetProgress().GetCredits(), int64(100));
+    TestTrue(TEXT("Persist upgrade"), Owner.PurchaseUpgrade(TEXT("P01"), TEXT("V01"), EUpgradeCategory::Engine) == ESaveStatus::Valid);
+    TestEqual(TEXT("Debit"), Owner.GetProgress().GetCredits(), int64(60));
+    FCareerRaceSession StaleRace;
+    StaleRace.Begin(Stale.GetProgress(), TEXT("P01"), TEXT("V01"), Player);
+    TestTrue(TEXT("Stale finish rejected"), Stale.FinishRace(StaleRace, StaleRace.GetRaceId(), 1) == ESaveStatus::Conflict);
+    TestFalse(TEXT("Blocked until reload"), Stale.IsReady());
+    TestEqual(TEXT("Failed write does not publish"), Stale.GetProgress().GetCredits(), int64(0));
+    TestTrue(TEXT("Explicit reload"), Stale.Load() == ESaveStatus::Valid);
+    TestEqual(TEXT("Reload credits"), Stale.GetProgress().GetCredits(), int64(60));
+    TestTrue(TEXT("Duplicate finish rejected"), Owner.FinishRace(Race, Race.GetRaceId(), 1) == ESaveStatus::Invalid);
+    IFileManager::Get().DeleteDirectory(*Dir, false, true);
+    return true;
+}
+#endif

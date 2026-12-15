@@ -16,3 +16,5 @@
 0.0.17: local file store stages and verifies saves, preserves previous primary as backup and detects stale writes using exact loaded bytes. Existing corrupt primary and missing primary with backup are not silently replaced. Single-process serialized calls assumed; platform move crash atomicity and multi-process locking not guaranteed. Recovery and autosave remain open; UE tests unrun.
 
 0.0.18: explicit backup recovery requires matching inspected bytes, rejects valid primary, archives corrupt original and preserves backup. Restored data is published only after validation. Single-process access assumed; external concurrent edits and power-loss atomicity not guaranteed. Autosave/transaction integration and UE tests remain open.
+
+0.0.19: FCareerTransactions stages race settlement and purchases before saving, commits live progress and session only after verified persistence. Failure blocks mutation until explicit reload; ambiguous post-write failures require pending-result reconciliation before public use. Single-process assumption, no UI or actual race director yet. No Unreal execution verified.
