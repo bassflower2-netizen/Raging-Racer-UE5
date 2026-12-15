@@ -25,6 +25,9 @@ public:
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
     const FString& GetActiveWorld() const { return ActiveWorld; }
     const FString& GetSelectedWorld() const { return SelectedWorld; }
+    bool IsFifthWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P05")); }
+    bool OwnsFifthVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V05")); }
+    int64 GetFifthVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P05"),TEXT("V05")) : 0; }
     bool IsFourthWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P04")); }
     bool OwnsFourthVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V04")); }
     int64 GetFourthVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P04"),TEXT("V04")) : 0; }

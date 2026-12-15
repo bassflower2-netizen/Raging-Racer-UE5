@@ -57,6 +57,7 @@ public:
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
     bool CanBeGuidedTarget() const;
+    bool IsEMPActive() const { return EMP.IsActive(); }
     bool IsFrozen() const { return Freeze.IsActive(); }
     bool ApplyRepairPickup();
     bool ApplyRechargePickup();

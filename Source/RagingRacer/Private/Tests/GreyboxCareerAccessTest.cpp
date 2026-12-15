@@ -61,7 +61,25 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Vulcanis start"),Vulcanis.Begin(Career,TEXT("P04"),TEXT("V04"),Player));
     TestTrue(TEXT("Vulcanis finish"),Vulcanis.Finish(Career,Vulcanis.GetRaceId(),3));
     TestEqual(TEXT("Vulcanis points"),Career.GetPoints(TEXT("P04")),int64(8));
-    TestFalse(TEXT("P05 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P05"),TEXT("V04")));
+    TestFalse(TEXT("P05 initially locked"),CanEnterGreyboxCareer(Career,TEXT("P05"),TEXT("V04")));
+    for (int32 I=0; I<5; ++I)
+    {
+        FCareerRaceSession Race;
+        if (!TestTrue(TEXT("Vulcanis start"),Race.Begin(Career,TEXT("P04"),TEXT("V04"),Player))) return false;
+        for (int32 J=0; J<4; ++J) Race.RecordValuePickup(Race.GetRaceId(),Player,FGuid::NewGuid(),15);
+        TestTrue(TEXT("Vulcanis win"),Race.Finish(Career,Race.GetRaceId(),1));
+    }
+    TestTrue(TEXT("Pelagia starter eligible"),CanEnterGreyboxCareer(Career,TEXT("P05"),TEXT("V01")));
+    TestFalse(TEXT("Unowned Hydro"),CanEnterGreyboxCareer(Career,TEXT("P05"),TEXT("V05")));
+    TestEqual(TEXT("Vulcanis to Pelagia"),NextGreyboxSelection(Career,TEXT("P04"),TEXT("V01"),true),FString(TEXT("P05")));
+    TestTrue(TEXT("Buy Hydro"),Career.PurchaseVehicle(TEXT("P05"),TEXT("V05")));
+    TestTrue(TEXT("Hydro eligible"),CanEnterGreyboxCareer(Career,TEXT("P05"),TEXT("V05")));
+    TestEqual(TEXT("Magma to Hydro"),NextGreyboxSelection(Career,TEXT("P05"),TEXT("V04"),false),FString(TEXT("V05")));
+    FCareerRaceSession Pelagia;
+    TestTrue(TEXT("Pelagia start"),Pelagia.Begin(Career,TEXT("P05"),TEXT("V05"),Player));
+    TestTrue(TEXT("Pelagia finish"),Pelagia.Finish(Career,Pelagia.GetRaceId(),2));
+    TestEqual(TEXT("Pelagia points"),Career.GetPoints(TEXT("P05")),int64(9));
+    TestFalse(TEXT("P06 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P06"),TEXT("V05")));
     return true;
 }
 #endif

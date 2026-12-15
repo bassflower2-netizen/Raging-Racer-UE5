@@ -154,3 +154,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.72: Pelagia geometry and planar water physics foundation; V05 actions and career integration pending.
 
 - [x] 0.0.73: Hydro-Dart four prototype actions and guided-target disruption; P05 career/HUD integration pending.
+
+- [x] 0.0.74: five-world career and V05 garage/HUD; P06 wind/lift foundation and UE verification pending.

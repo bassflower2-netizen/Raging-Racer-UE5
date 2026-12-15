@@ -8,23 +8,23 @@ namespace RagingRacer
     inline bool CanEnterGreyboxCareer(const FCareerProgress& Career, const FString& World, const FString& Vehicle)
     {
         FGreyboxCourse Course;
-        return World != TEXT("P05") && FGreyboxCourse::Resolve(World,Course) &&
-            (Vehicle == TEXT("V01") || Vehicle == TEXT("V02") || Vehicle == TEXT("V03") || Vehicle == TEXT("V04")) &&
+        return FGreyboxCourse::Resolve(World,Course) &&
+            (Vehicle == TEXT("V01") || Vehicle == TEXT("V02") || Vehicle == TEXT("V03") || Vehicle == TEXT("V04") || Vehicle == TEXT("V05")) &&
             Career.CanEnterRace(World,Vehicle);
     }
     inline FString NextGreyboxSelection(const FCareerProgress& Career, const FString& World,
         const FString& Vehicle, bool bWorld)
     {
-        const TCHAR* Worlds[] = {TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04")};
-        const TCHAR* Vehicles[] = {TEXT("V01"),TEXT("V02"),TEXT("V03"),TEXT("V04")};
+        const TCHAR* Worlds[] = {TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04"),TEXT("P05")};
+        const TCHAR* Vehicles[] = {TEXT("V01"),TEXT("V02"),TEXT("V03"),TEXT("V04"),TEXT("V05")};
         const auto* Options = bWorld ? Worlds : Vehicles;
         const FString& Current = bWorld ? World : Vehicle;
         int32 Index = INDEX_NONE;
-        for (int32 I=0; I<4; ++I) if (Current == Options[I]) Index=I;
+        for (int32 I=0; I<5; ++I) if (Current == Options[I]) Index=I;
         if (Index == INDEX_NONE) return Current;
-        for (int32 Offset=1; Offset<4; ++Offset)
+        for (int32 Offset=1; Offset<5; ++Offset)
         {
-            const FString Candidate=Options[(Index+Offset)%4];
+            const FString Candidate=Options[(Index+Offset)%5];
             if (CanEnterGreyboxCareer(Career,bWorld ? Candidate : World,bWorld ? Vehicle : Candidate))
                 return Candidate;
         }

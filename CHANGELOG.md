@@ -278,3 +278,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.73
 - Source CI 0.0.72 passed (49566011841). Added V05 twin pulse, EMP mine and action lockout, water propulsion and guided-lock disruption. Shared AI requests and regression authored. Career routing, visual effects and UE execution pending.
+
+## 0.0.74
+- Source CI 0.0.73 passed (49566668030). Pelagia career routing, Hydro-Dart dealer/garage/HUD, water depth and EMP status, P05 rival grid and expanded regression. No UE execution yet.
