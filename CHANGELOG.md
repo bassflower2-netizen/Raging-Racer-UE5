@@ -272,3 +272,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.71
 - Source CI 0.0.70 passed (49564711121). Twelve-slot career snapshot and journal schema 3, backward decoding of v1/v2, canonical ID validation and sequential qualification. Future dealers remain closed, fixture unchanged. Added historical v2 and twelve-slot regression. UE tests unrun.
+
+## 0.0.72
+- Source CI 0.0.71 passed (49565361122). Added Pelagia 90x65 m course, shallow/deep water boxes and 25 world/chassis profiles. Local water modifiers feed shared effective drive tuning; dry exit restores baseline. Regression authored; no buoyancy, final visuals, P05 launch or UE execution.

@@ -10,8 +10,8 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Sand V02"),ResolveWorldDrive(TEXT("P01"),TEXT("V02"),CryoSand));
     TestTrue(TEXT("Ice V01"),ResolveWorldDrive(TEXT("P02"),TEXT("V01"),Ice));
     TestTrue(TEXT("Ice V02"),ResolveWorldDrive(TEXT("P02"),TEXT("V02"),Cryo));
-    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P05"),TEXT("V01"),Ice));
-    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V05"),Ice));
+    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P06"),TEXT("V01"),Ice));
+    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V06"),Ice));
     const FArcadeDriveTuning Base;
     const auto A=ComposeDriveTuning(Base,Sand,{});
     const auto B=ComposeDriveTuning(Base,Ice,{});
@@ -57,6 +57,21 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Vulcanis Mire"),ResolveWorldDrive(TEXT("P04"),TEXT("V03"),HotMire));
     TestTrue(TEXT("Magma grip advantage"),Magma.Grip>HotViper.Grip && Magma.Grip>HotCryo.Grip && Magma.Grip>HotMire.Grip);
     TestTrue(TEXT("Magma heat resistance"),Magma.HeatExposure<HotViper.HeatExposure && Magma.HeatExposure<HotCryo.HeatExposure && Magma.HeatExposure<HotMire.HeatExposure);
+    for (int32 W=1; W<=5; ++W)
+        for (int32 Car=1; Car<=5; ++Car)
+        {
+            FWorldDriveProfile Pair;
+            TestTrue(TEXT("All 25 pairs"),ResolveWorldDrive(FString::Printf(TEXT("P%02d"),W),FString::Printf(TEXT("V%02d"),Car),Pair));
+        }
+    FWorldDriveProfile Hydro,Land;
+    ResolveWorldDrive(TEXT("P05"),TEXT("V05"),Hydro);
+    ResolveWorldDrive(TEXT("P05"),TEXT("V01"),Land);
+    const auto Shallow=ApplyWaterSurface(Land,TEXT("V01"),1);
+    const auto Deep=ApplyWaterSurface(Land,TEXT("V01"),2);
+    const auto HydroDeep=ApplyWaterSurface(Hydro,TEXT("V05"),2);
+    TestTrue(TEXT("Deep water slower"),Deep.MaxSpeed<Shallow.MaxSpeed);
+    TestTrue(TEXT("Hydro advantage"),HydroDeep.MaxSpeed>Deep.MaxSpeed && HydroDeep.Grip>Deep.Grip);
+    TestEqual(TEXT("Dry profile restored"),ApplyWaterSurface(Land,TEXT("V01"),0).MaxSpeed,Land.MaxSpeed);
     return true;
 }
 #endif

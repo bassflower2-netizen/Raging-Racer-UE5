@@ -29,6 +29,7 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
     void ResolvePendingCollisionDamage();
     void DiscardPendingCollisionDamage();
@@ -81,6 +82,7 @@ private:
     RagingRacer::FArcadeDriveState Drive;
     RagingRacer::FArcadeDriveTuning Tuning;
     RagingRacer::FWorldDriveProfile Surface;
+    RagingRacer::FGreyboxCourse RaceCourse;
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;
     RagingRacer::FFreezeState Freeze;

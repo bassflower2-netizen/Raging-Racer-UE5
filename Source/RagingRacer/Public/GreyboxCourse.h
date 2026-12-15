@@ -9,12 +9,14 @@ namespace RagingRacer
         double Width = 5000;
         double Height = 5000;
         bool bVolcanic = false;
+        bool bAquatic = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
             if (World == TEXT("P02")) { Out = {7000,4000}; return true; }
             if (World == TEXT("P03")) { Out = {6000,8000}; return true; }
             if (World == TEXT("P04")) { Out = {8500,5500,true}; return true; }
+            if (World == TEXT("P05")) { Out = {9000,6500,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -25,6 +27,23 @@ namespace RagingRacer
                 FBox(FVector(Width-600,Height*0.52,0),FVector(Width+600,Height*0.70,300)),
                 FBox(FVector(Width*0.25,Height-600,0),FVector(Width*0.42,Height+600,300))
             };
+        }
+        TArray<FBox> WaterZones() const
+        {
+            if (!bAquatic) return {};
+            // Index 0 shallow, index 1 deep; full corridor width.
+            return {
+                FBox(FVector(Width-650,Height*0.15,0),FVector(Width+650,Height*0.72,300)),
+                FBox(FVector(Width*0.20,Height-650,0),FVector(Width*0.78,Height+650,300))
+            };
+        }
+        int32 WaterDepthAt(const FVector& Position) const
+        {
+            if (Position.ContainsNaN()) return 0;
+            const auto Zones=WaterZones();
+            for (int32 I=0; I<Zones.Num(); ++I)
+                if (Zones[I].IsInsideOrOn(Position)) return I+1;
+            return 0;
         }
         TArray<FRaceGateGeometry> Gates() const
         {

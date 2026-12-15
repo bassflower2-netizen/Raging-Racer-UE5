@@ -51,7 +51,8 @@ void ARacerPawn::ResetDrive()
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
-    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(Surface,Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
+    const auto LocalSurface=ApplyWaterSurface(Surface,ActiveVehicleId,GetWaterDepth());
+    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(LocalSurface,Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
@@ -110,7 +111,9 @@ RagingRacer::FArcadeDriveInput ARacerPawn::GetLocalDriveInput() const
 bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const FString& WorldId)
 {
     RagingRacer::FWorldDriveProfile CandidateSurface;
-    if (!HasAuthority() || !RagingRacer::ResolveWorldDrive(WorldId,VehicleId,CandidateSurface)) return false;
+    RagingRacer::FGreyboxCourse CandidateCourse;
+    if (!HasAuthority() || !RagingRacer::ResolveWorldDrive(WorldId,VehicleId,CandidateSurface) ||
+        !RagingRacer::FGreyboxCourse::Resolve(WorldId,CandidateCourse)) return false;
     Combat->OnDestroyed.RemoveAll(this);
     Combat->OnRespawnDue.RemoveAll(this);
     bDriveEligible = false;
@@ -122,6 +125,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
+    RaceCourse = CandidateCourse;
     ActiveVehicleId = VehicleId;
     bPawnCollisionDeferred = false;
     Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
