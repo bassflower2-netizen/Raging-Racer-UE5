@@ -8,6 +8,7 @@
 #include "FreezeState.h"
 #include "MireCombatRules.h"
 #include "HydroCombatRules.h"
+#include "GaleCombatRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -96,4 +97,6 @@ private:
     RagingRacer::FDamageEvent PendingCollision;
     double CollisionCooldown = 0;
     double EnvironmentTime = 0;
+    RagingRacer::FGaleBurst GaleBurst;
+    void SpawnGaleFollowup();
 };

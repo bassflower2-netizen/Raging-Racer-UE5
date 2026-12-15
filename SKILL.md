@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.76
+# GameBlamer UE5 Developer Skill v0.1.77
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -157,3 +157,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career fixture now exposes qualified P05 and owned V05, provisional dealer 250 credits, P05 rivals V03/V04/V05. HUD shows wet depth and EMP lockout. Preserve schema 3 and eligibility gates; P06 remains blocked.
 
 - Aeolus P06 uses continuous floating-ring deck and two shared planar crosswind zones. Deterministic gusts sample active race time for all racers and chassis exposure. External acceleration is bounded, enters drive velocity before sweep, and retains planar collision handling. V06 hover represented only by provisional surface coefficients; no real vertical lift or gap traversal yet. P06/V06 launch blocked.
+
+- V06 rotary plasma burst consumes one charge, queues three timed followups, clears on life/race transitions; rear kinetic nail is a distinct unguided backward projectile. HoverLift moves the swept pawn vertically up to 200 cm above deck, returns smoothly, remains within gate height and uses continuous deck; no gap traversal or general gravity simulation. WingShield halves side weapon hits only. P06/V06 career blocked; UE tests pending.

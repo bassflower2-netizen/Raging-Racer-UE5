@@ -284,3 +284,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.75
 - Source CI 0.0.74 passed (49567314227). Aeolus 100x75 m floating-ring fixture, two dynamic wind zones, shared active-race gust sampling and 36 world/chassis profiles. Added wind regression. Vertical lift, actual gaps, V06 actions, career routing and UE execution pending.
+
+## 0.0.76
+- Source CI 0.0.75 passed (49567996609). Implemented V06 timed rotary plasma burst, backward kinetic nail projectile, bounded swept HoverLift and WingShield requests with side-threat AI. Added regression for burst, lift, gate and shield. No actual gaps, general gravity or UE execution; P06 routing pending.

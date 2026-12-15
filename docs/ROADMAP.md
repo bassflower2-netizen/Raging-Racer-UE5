@@ -158,3 +158,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.74: five-world career and V05 garage/HUD; P06 wind/lift foundation and UE verification pending.
 
 - [x] 0.0.75: Aeolus planar wind and Gale-Phantom drive foundation; vertical lift and V06 combat consumers pending.
+
+- [x] 0.0.76: Gale-Phantom four prototype action consumers and bounded vertical lift; P06 career/HUD integration pending.
