@@ -26,6 +26,8 @@ public:
     bool IsDemoMenuOpen() const { return bDemoMenuOpen; }
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
+    const RagingRacer::FRacerProgress* GetPlayerRaceProgress() const { return Director.Find(PlayerId); }
+    const RagingRacer::FRaceLedger& GetDevelopmentLedger() const { return Ledger; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
     const FString& GetFixtureStartError() const { return FixtureStartError; }
     const ARacerPawn* GetRivalAt(int32 Index) const;
