@@ -213,8 +213,8 @@ be verified in the Windows Unreal session. Audio is presentation only.
 The generated Desert startup map opens a local keyboard/gamepad menu:
 Start Race, Controls, Settings (session audio on/off), Quit Game. Navigate
 with arrows or D-pad, confirm with Enter/A and return from subpages with
-Esc/B. Esc or Xbox View during a race aborts the development fixture,
-cleans it up and returns to the menu. R/Menu still restarts after finish.
+Esc/B. Esc or Xbox View during a race opens the pause menu; after finish it
+returns to the main menu. R/Menu still restarts after finish.
 The original X/B/Y/A action roles remain reserved during racing. Space or
 right shoulder (RB) brakes; this is a provisional controller binding.
 The menu does not offer unrestricted vehicle or planet selection, modify
@@ -236,3 +236,19 @@ not show completed results. The career garage and settlement are unchanged.
 R/Menu restarts; Esc/View returns to the main menu where available. Regression
 cases cover timing, duplicate events, late events and reset. Actual engine
 compilation, race completion and screen rendering remain pending.
+
+## Local race pause
+
+Esc/Xbox View opens pause during countdown or running in the generated demo.
+Resume, Restart Race, Settings and Main Menu are available. The game-mode
+returns before accumulating time or advancing the race director, movement,
+AI, hazards, projectiles, action cooldowns and respawn timers. This is a local
+simulation pause, not global Unreal world pause: cosmetic cue timers and
+already-playing short sounds may finish. The engine loop is stopped and the
+session audio preference restored on resume. Held action buttons are latched
+on resume so menu confirmation cannot trigger defense. Restart and return
+abort and close the old development fixture; no career settlement occurs.
+No pause is introduced into career or automated direct-race mode. Manual
+acceptance: pause during countdown, active fire cooldown and destroyed-car
+respawn; verify times and positions are unchanged until resume, then verify
+restart, audio setting and return. Unreal runtime tests remain pending.
