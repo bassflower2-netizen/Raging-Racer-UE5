@@ -268,18 +268,34 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
     };
     if(!FixtureStartError.IsEmpty())return Fail(*FixtureStartError);
     if(Director.GetPhase()==ERacePhase::Aborted)return Fail(TEXT("Race aborted"));
-    if(Director.GetPhase()!=ERacePhase::Running || Director.GetElapsed()<2.0)return false;
+    if(Director.GetPhase()==ERacePhase::Finished)return Fail(TEXT("Unexpected race finish"));
+    if(Director.GetPhase()!=ERacePhase::Running)return false;
+    const double Elapsed=Director.GetElapsed();
+    if(Elapsed<2.0)return false;
     if(!IsValid(PlayerRacer.Get()) || Rivals.Num()!=3 || SmokeGridPositions.Num()!=3)
         return Fail(TEXT("Missing participants"));
-    int32 Moved=0;
+    const auto* PlayerProgress=Director.Find(PlayerId);
+    if(!PlayerProgress || RivalIds.Num()!=3)return Fail(TEXT("Missing race progress"));
+    int32 Moved=0,Advanced=0;
     for(int32 I=0;I<Rivals.Num();++I)
     {
         if(!IsValid(Rivals[I].Get()))return Fail(TEXT("Missing rival"));
+        const auto* RivalProgress=Director.Find(RivalIds[I]);
+        if(!RivalProgress)return Fail(TEXT("Missing rival progress"));
         if(FVector::DistSquared2D(Rivals[I]->GetActorLocation(),SmokeGridPositions[I])>10000.0)++Moved;
+        if(RivalProgress->Checkpoints.GetProgress()>0)++Advanced;
     }
-    if(Moved==0)return Fail(TEXT("No rival motion"));
+    const bool bPlayerCrossed=PlayerProgress->Checkpoints.GetProgress()>0;
+    const bool bPlayerBraked=PlayerRacer->GetVelocity().Size2D()<100.0;
+    if(!bPlayerCrossed || !bPlayerBraked || Moved==0 || Advanced==0)
+    {
+        if(Elapsed<12.0)return false;
+        UE_LOG(LogTemp,Error,TEXT("Smoke details PlayerCrossed=%d PlayerSpeed=%.2f MovedRivals=%d AdvancedRivals=%d"),
+            bPlayerCrossed?1:0,PlayerRacer->GetVelocity().Size2D(),Moved,Advanced);
+        return Fail(TEXT("Drive and checkpoint requirements not met"));
+    }
     bStartupSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 MovedRivals=%d Elapsed=%.2f"),Moved,Director.GetElapsed());
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f"),Moved,Advanced,Elapsed);
     FPlatformMisc::RequestExit(false);
     return true;
 }
@@ -309,8 +325,18 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
     constexpr double FixedStep = 1.0 / 120.0;
     Accumulator = FMath::Min(Accumulator + double(DeltaSeconds), 0.25);
-    PlayerRacer->PollLocalActions();
-    const auto Input = PlayerRacer->GetLocalDriveInput();
+    if(!bStartupSmoke)PlayerRacer->PollLocalActions();
+    auto Input = PlayerRacer->GetLocalDriveInput();
+    if(bStartupSmoke)
+    {
+        // Test-only straight-line acceleration through the first gate, then brake.
+        // Uses the same motion and checkpoint consumers as a human driver.
+        const auto* Progress=Director.Find(PlayerId);
+        const bool bCrossed=Progress && Progress->Checkpoints.GetProgress()>0;
+        Input=FArcadeDriveInput{};
+        Input.Throttle=bCrossed?0.0:0.6;
+        Input.Brake=bCrossed?1.0:0.0;
+    }
     while (Accumulator >= FixedStep)
     {
         Accumulator -= FixedStep;
@@ -641,7 +667,7 @@ void AGreyboxRaceMode::CloseFixture()
 bool AGreyboxRaceMode::SpawnPickups()
 {
     using namespace RagingRacer;
-    PickupSeed = static_cast<int32>(FGuid::NewGuid().A);
+    PickupSeed = bStartupSmoke?173:static_cast<int32>(FGuid::NewGuid().A);
     FGreyboxCourse Course;
     if (!FGreyboxCourse::Resolve(ActiveWorld,Course)) return false;
     const auto Layout=bDefinedPrototype?MakeDefinedPickupLayout(ActiveTrackDefinition,PickupSeed):MakeGreyboxPickupLayout(PickupSeed,Course);
