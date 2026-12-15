@@ -3,6 +3,10 @@
 #include "VehicleActionState.h"
 #include "CombatHUDReadout.h"
 #include "RaceCheckpointState.h"
+#include "RaceDirectorState.h"
+#include "RaceLedger.h"
+#include "VehicleLifeState.h"
+#include "VehicleDamageRules.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -114,9 +118,148 @@ void CheckMenu()
         }
     }
 }
+void CheckDamage()
+{
+    const FEffectContext Context;
+    for(const auto& Loadout:VehicleLoadouts)
+    {
+        FVehicleEffectState E;
+        CHECK(E.Initialize(Loadout.VehicleId));
+        CHECK(E.Start(EActionSlot::Defense,Context));
+        const auto* Profile=FindEffect(Loadout.VehicleId,EActionSlot::Defense);
+        CHECK(Profile!=nullptr);
+        for(int32 K=0;K<9;++K)for(int32 D=0;D<4;++D)
+        {
+            CHECK(E.Initialize(Loadout.VehicleId));
+            CHECK(E.Start(EActionSlot::Defense,Context));
+            const auto Kind=static_cast<EDamageKind>(K);
+            const auto Direction=static_cast<EHitDirection>(D);
+            const bool Projectile=Kind==EDamageKind::Projectile||Kind==EDamageKind::Energy;
+            const bool Weapon=Projectile||Kind==EDamageKind::Blast;
+            const bool Collision=Kind==EDamageKind::Collision;
+            double Expected=20;
+            switch(Profile->Kind)
+            {
+                case EEffectKind::RearGuard: if(Direction==EHitDirection::Rear)Expected=10;break;
+                case EEffectKind::SingleHitGuard: if(Weapon)Expected=0;break;
+                case EEffectKind::CollisionGuard: if(Collision||Kind==EDamageKind::Debris)Expected=10;break;
+                case EEffectKind::ThermalGuard: if(Kind==EDamageKind::Heat||Kind==EDamageKind::Energy)Expected=10;break;
+                case EEffectKind::LateralShield: if(Weapon&&Direction==EHitDirection::Side)Expected=10;break;
+                case EEffectKind::CorrosionGuard: if(Kind==EDamageKind::Corrosion||Projectile)Expected=10;break;
+                case EEffectKind::BlastGuard: if(Kind==EDamageKind::Blast)Expected=10;break;
+                case EEffectKind::ObstacleGuard: if(Kind==EDamageKind::Obstacle)Expected=10;break;
+                case EEffectKind::LandingGuard: if(Kind==EDamageKind::Landing||(Collision&&Direction==EHitDirection::Side))Expected=10;break;
+                case EEffectKind::FrontalShield: if(Projectile&&Direction==EHitDirection::Front)Expected=10;break;
+                case EEffectKind::SideGuard: if(Collision&&Direction==EHitDirection::Side)Expected=10;break;
+                default:break;
+            }
+            CHECK(ResolveVehicleDamage(E,{-1,Kind,Direction})==0);
+            CHECK(ResolveVehicleDamage(E,{20,Kind,Direction})==Expected);
+            if(Expected==0)CHECK(ResolveVehicleDamage(E,{20,Kind,Direction})==20);
+            E.Advance(Profile->DurationSeconds+1);
+            CHECK(ResolveVehicleDamage(E,{20,Kind,Direction})==20);
+        }
+    }
+}
+void CheckLifecycle()
+{
+    const FTransform At{123,456,789,42};
+    for(int Steps:{1,2,10,20,30,60,100,120})
+    {
+        FVehicleLifeState L;
+        FTransform Spawn;
+        CHECK(!L.Initialize(0));
+        CHECK(L.Initialize(100));
+        for(uint64 Life=1;Life<=3;++Life)
+        {
+            CHECK(L.GetLifeId()==Life);
+            CHECK(L.ApplyDamage(25,At)==EHealthChange::Damaged);
+            CHECK(L.GetHealth()==75);
+            CHECK(L.Repair(50)==25);
+            CHECK(L.ApplyDamage(100,At)==EHealthChange::Destroyed);
+            CHECK(L.ApplyDamage(50,FTransform::Identity)==EHealthChange::Ignored);
+            CHECK(L.Repair(10)==0);
+            CHECK(!L.Advance(0,Spawn));
+            for(int I=1;I<Steps;++I)CHECK(!L.Advance(1.0/Steps,Spawn));
+            CHECK(L.Advance(1.0/Steps,Spawn));
+            CHECK(Spawn==At);
+            CHECK(L.GetHealth()==100);
+            CHECK(!L.Advance(1,Spawn));
+        }
+        L.ApplyDamage(100,At);
+        L.EndRace();
+        CHECK(!L.Advance(2,Spawn));
+    }
+}
+void CheckRaceAndLedger()
+{
+    const auto Player=FGuid::NewGuid(),Rival=FGuid::NewGuid(),Race=FGuid::NewGuid(),Pickup=FGuid::NewGuid();
+    FRaceDirectorState D;
+    CHECK(D.Begin({Player,Rival},Player,2,3,3));
+    CHECK(!D.Cross(Player,0,true,true));
+    D.Advance(3);D.Advance(2);
+    CHECK(D.Cross(Player,0,true,true));
+    CHECK(D.Cross(Rival,0,true,true));
+    CHECK(D.UpdateSectorFraction(Rival,.5,true,true));
+    CHECK(D.GetRank(Player)==2);
+    CHECK(D.GetRank(Rival)==1);
+    CHECK(!D.UpdateSectorFraction(Player,1,true,true));
+    for(double Lap:{10.,12.,9.})
+    {
+        D.Advance(Lap*.5);
+        CHECK(D.Cross(Rival,1,true,true));
+        CHECK(D.Cross(Player,1,true,true));
+        D.Advance(Lap*.5);
+        CHECK(D.Cross(Rival,0,true,true));
+        CHECK(D.Cross(Player,0,true,true));
+    }
+    const auto* P=D.Find(Player);
+    CHECK(P&&P->FinishRank==2);
+    CHECK(P->LapTimes==TArray<double>({10.,12.,9.}));
+    CHECK(P->FinishTime==33);
+    CHECK(D.GetPhase()==ERacePhase::Finished);
+    D.Advance(100);
+    CHECK(D.GetElapsed()==33);
+    CHECK(!D.Cross(Player,1,true,true));
+    CHECK(D.Begin({Player,Rival},Player,2,3,0));
+    CHECK(D.Find(Player)->LapTimes.IsEmpty());
+    D.Abort();
+    CHECK(D.GetPhase()==ERacePhase::Aborted);
+    for(auto Mode:{ERaceMode::Career,ERaceMode::Development,ERaceMode::Network})
+        for(int Rank=1;Rank<=4;++Rank)
+        {
+            FRaceLedger L;
+            CHECK(L.Begin(Race,Player,Mode));
+            CHECK(!L.RecordDestruction(Race,Player,Player,1,20));
+            CHECK(!L.RecordDestruction(Race,Rival,Player,1,20));
+            CHECK(!L.RecordDestruction(Race,Player,Rival,0,20));
+            CHECK(L.RecordDestruction(Race,Player,Rival,1,20));
+            CHECK(!L.RecordDestruction(Race,Player,Rival,1,20));
+            CHECK(L.RecordDestruction(Race,Player,Rival,2,20));
+            CHECK(L.RecordValuePickup(Race,Player,Pickup,15));
+            CHECK(!L.RecordValuePickup(Race,Player,Pickup,15));
+            CHECK(!L.RecordValuePickup(Race,Rival,FGuid::NewGuid(),15));
+            CHECK(L.GetCredits()==55);
+            CHECK(L.GetConfirmedDestructions()==2);
+            CHECK(L.GetValuePickupCount()==1);
+            CHECK(L.GetDestructionCredits()==40);
+            CHECK(L.GetPickupCredits()==15);
+            FRaceReward Reward;
+            CHECK(L.Finish(Race,Rank,Reward));
+            CHECK(Reward.Credits==(Mode==ERaceMode::Career?55:0));
+            const int Points[]={10,9,8,0};
+            CHECK(Reward.CareerPoints==(Mode==ERaceMode::Career?Points[Rank-1]:0));
+            CHECK(!L.RecordDestruction(Race,Player,Rival,3,20));
+            CHECK(!L.Finish(Race,Rank,Reward));
+            CHECK(!L.Begin(Race,Player,Mode));
+        }
+    CHECK(!IsQualified(49));
+    CHECK(IsQualified(50));
+}
+
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
