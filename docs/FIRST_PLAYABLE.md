@@ -600,3 +600,20 @@ credits. The runner requires the dedicated respawn marker and Respawn=1
 in the final smoke result. This is a controlled actor-consumer check,
 not a projectile flight test or a measurement of wall-clock respawn
 latency under normal gameplay. Actual Unreal execution is still required.
+
+### Native pickup contact gate
+
+Windows script run 34 (49652092702) passed. The native startup smoke now
+checks all three pickup types using real pawn StepDrive displacement,
+FindPickupContact and AdvanceWithPickups. After validating the regular
+12-item startup layout, the smoke replaces it with three controlled
+actors positioned at the entry boundary of the observed sweep, before
+settling the motion events. Repair must add up to 35 health, recharge
+must restore front/rear charges only, and the value actor must award
+exactly 15 credits once. A stationary second dispatch must leave a
+full-ammo pickup available and must not credit the consumed value again.
+The script requires the pickup marker and Pickups=3 in the final result.
+This deliberately places fixtures after the motion step but before
+contact settlement, and does not establish random-layout gameplay,
+actual controller input, or a full completed race in Unreal. The new
+native test is authored, not executed. No normal race balance changed.
