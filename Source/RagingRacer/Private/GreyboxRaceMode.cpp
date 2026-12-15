@@ -732,8 +732,9 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
     const auto Strategy=ResolveRaceStrategy(Director.GetRank(RacerId),GetParticipantCount(),
         Progress->Checkpoints.GetCompletedLaps(),3,HealthFraction);
-    const double AmmoFraction=double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/
-        (DefaultActionConfigs[0].Capacity+DefaultActionConfigs[1].Capacity);
+    const int32 AmmoCapacity=Rival->GetActionCapacity(EActionSlot::Forward)+Rival->GetActionCapacity(EActionSlot::Rear);
+    const double AmmoFraction=AmmoCapacity>0 ?
+        double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/AmmoCapacity : 0.0;
     const auto& PickupCourse=Brain.GetCourse();
     const bool Scan=Brain.ShouldScanPickups(RunningTime);
     const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
@@ -1292,8 +1293,8 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
         if (Contact.Racer == PlayerId) Racer = PlayerRacer.Get();
         else
         {
-            const int32 Index = RivalIds.IndexOfByKey(Contact.Racer);
-            if (Rivals.IsValidIndex(Index)) Racer = Rivals[Index].Get();
+            const int32 RivalIndex = RivalIds.IndexOfByKey(Contact.Racer);
+            if (Rivals.IsValidIndex(RivalIndex)) Racer = Rivals[RivalIndex].Get();
         }
         if (!IsValid(Racer) || !Racer->IsDriveEligible()) return;
         bool bConsume = false;
