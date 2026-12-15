@@ -19,3 +19,6 @@ print("PASS: 12 vehicles and 48 unique action IDs (source only)")
 
 assert (root / 'Source/RagingRacer/Public/VehicleActionState.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/VehicleActionStateTest.cpp').is_file()
+
+for p in ('Public/VehicleActionInput.h', 'Public/VehicleActionComponent.h', 'Private/VehicleActionComponent.cpp', 'Private/Tests/VehicleActionInputTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

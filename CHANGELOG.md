@@ -13,3 +13,7 @@ User confirmed X forward weapon, B rear weapon, Y special ability, A vehicle-spe
 
 ## 0.0.3
 Independent action charges, cooldowns, capped refill and inactive gating in C++; UE automation regression authored. Previous CI status could not be fetched (connector error); no UE compilation executed. Prototype settings shared across chassis, no effects yet.
+
+## 0.0.4
+- Source CI 0.0.2 and 0.0.3 passed (49517229697, 49517496358).
+- Central Xbox/keyboard action mapping and authority-gated UE actor component with dispatch delegate. Input mapping automation test authored; actual pawn/input binding and effects not integrated. UE compilation remains unavailable.

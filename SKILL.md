@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.4
+# GameBlamer UE5 Developer Skill v0.1.5
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -13,3 +13,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Maintain a single C++ loadout identity catalog with four distinct actions per chassis; reject unknown vehicles/slots. Provisional active effects documented separately from executed gameplay. Verify 12 chassis and 48 unique IDs in source and UE automation tests.
 
 - Four action slots own independent charge and cooldown state. Consume only after context validation; inactive vehicles cannot activate or collect refills. Advance cooldown by active race time only. Temporary capacities and cooldowns are prototype values, not final balance.
+
+- Map Xbox face keys centrally, keyboard parity 1/2/3/4 provisionally. Actor component may mutate resources only on authoritative owner, with valid effect context and bound consumer; no charge consumption for absent effect dispatcher. Explicit race-time advance, no unconditional component tick. Network RPC/replication and actual input binding remain separate tasks.

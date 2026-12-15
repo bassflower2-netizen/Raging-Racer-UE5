@@ -14,3 +14,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.2: C++ action identity catalog (48 IDs), provisional active effect design; source CI pending, Unreal tests unrun.
 
 - [x] 0.0.3: isolated four-slot action resource state and authored UE regression; runtime integration and compilation pending.
+
+- [x] 0.0.4: action input lookup and authority-gated component scaffold; source CI pending, UE compile and runtime integration open.
