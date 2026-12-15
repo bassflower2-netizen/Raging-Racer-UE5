@@ -89,6 +89,7 @@ struct FMath {
     template<class T> static T Max(T A,T B){return std::max(A,B);}
     template<class T> static T Clamp(T V,T A,T B){return std::clamp(V,A,B);}
     static bool IsFinite(double V){return std::isfinite(V);}
+    static int32 CeilToInt(double V){return static_cast<int32>(std::ceil(V));}
     static double RoundToDouble(double V){return std::round(V);}
     static double Atan2(double Y,double X){return std::atan2(Y,X);}
     static double RadiansToDegrees(double V){return V*180.0/3.14159265358979323846;}
