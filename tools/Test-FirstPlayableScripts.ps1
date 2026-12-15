@@ -102,7 +102,22 @@ try {
     if (-not ((Get-Content -LiteralPath $Summary -Raw).Contains('No recognized compiler diagnostic'))) {
         throw 'Missing fallback for unknown failure'
     }
-    Write-Host 'PASS: filtered compiler diagnostics, original log preserved, unknown failure fallback'
+    # A nonzero process exit alone is not a classified compiler error.
+    @('Toolchain exited before reporting a compiler diagnostic','RAGING_RACER_NATIVE_EXIT=6') | Set-Content -LiteralPath $Original
+    Write-RRBuildFailureSummary -LogPath $Original -SummaryPath $Summary
+    $Body = Get-Content -LiteralPath $Summary -Raw
+    foreach ($Expected in @('No recognized compiler diagnostic','Toolchain exited before reporting','Native exit status:','RAGING_RACER_NATIVE_EXIT=6')) {
+        if (-not $Body.Contains($Expected)) { throw "Missing $Expected in exit-only fallback" }
+    }
+    # Diagnostic storms must not hide the actual process exit code.
+    $ManyErrors = @(1..110 | ForEach-Object { "RacerPawn.cpp($_): error C2039: missing member" })
+    ($ManyErrors + 'RAGING_RACER_NATIVE_EXIT=6') | Set-Content -LiteralPath $Original
+    Write-RRBuildFailureSummary -LogPath $Original -SummaryPath $Summary
+    $Body = Get-Content -LiteralPath $Summary -Raw
+    if (-not $Body.Contains('Additional diagnostics omitted') -or -not $Body.Contains('RAGING_RACER_NATIVE_EXIT=6') -or $Body.Contains('RacerPawn.cpp(101)')) {
+        throw 'Diagnostic cap or native exit preservation failed'
+    }
+    Write-Host 'PASS: filtered compiler diagnostics, original log preserved, unknown failure fallback and bounded exit reporting'
 } finally {
     if (Test-Path -LiteralPath $SummaryTemp) { Remove-Item -LiteralPath $SummaryTemp -Recurse -Force }
 }
