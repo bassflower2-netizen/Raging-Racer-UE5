@@ -385,3 +385,22 @@ planar traffic harness, not actual Unreal collisions or completed physical
 overtakes. No production AI, tuning or collision code changed in this
 iteration. Combat, pickup contacts and local environment zones remain
 outside this scenario. Actual UE build and in-engine race remain pending.
+
+### Four-car controlled combat and pickup regression
+
+Portable run 15 (49644526184) passed 281,680 assertions. In a separate
+P01 traffic trial, a controlled confirmed-hit event destroys one car at
+step 100; it respawns after exactly 50 steps of 0.02 seconds with its stored
+position, heading and checkpoint progress preserved. Action resources
+are disabled while destroyed and restored to eligibility without free
+refills. Three controlled pickup placements exercise the actual
+FindPickupContact and FRaceMotionBatch chronological contact processing.
+Observed: one repair, one recharge, one value pickup, one respawn, 35
+credits (20 destruction + 15 value), duplicate rewards rejected, no
+persistent development reward. All four cars completed all three laps
+with ranks 1–4. This is a deliberately injected damage event, not an
+executed projectile/hazard trajectory or autonomous combat decision.
+Pickup placement is controlled in this scenario, not randomized; earlier
+portable layout tests separately cover randomized placement. Collision
+and respawn overlap handling use the approximate test harness. No actual
+Unreal build, actor execution or packaged game is claimed.
