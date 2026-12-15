@@ -12,6 +12,7 @@
 #include "GreyboxCareerAccess.h"
 #include "GreyboxHazard.h"
 #include "GreyboxProjectile.h"
+#include "PrototypeCombatGeometry.h"
 #include "GreyboxPickup.h"
 #include "PickupContact.h"
 #include "EngineUtils.h"
@@ -572,6 +573,65 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
            Ledger.GetCredits()!=CreditsBefore+20)
             return Fail(TEXT("Respawn transform, health, progress or collision"));
         UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_RESPAWN_READY Steps=120 Seconds=1.000 Credits=20"));
+        // Controlled P01 weapon-contact fixture, after race-progress checks.
+        // Reuse the production request/spawn/sweep consumers, not direct damage.
+        for(int32 I=1;I<Rivals.Num();++I)Rivals[I]->EndCombat();
+        for(TActorIterator<AGreyboxProjectile> It(GetWorld());It;++It)
+            if(IsValid(*It))It->Destroy();
+        for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
+            if(IsValid(*It))It->Destroy();
+        const FVector ShooterPosition(4000,0,120), FrontPosition(4800,0,120), RearPosition(3760,0,120);
+        const auto Place=[&](ARacerPawn* Racer,const FVector& Position)
+        {
+            if(!IsInsideRoad(ActiveRoadPlan,Position,200))return false;
+            Racer->SetActorLocationAndRotation(Position,FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+            Racer->ResetDrive();
+            return Racer->GetActorLocation().Equals(Position,.01) && Racer->GetActorRotation().Equals(FRotator::ZeroRotator,.01);
+        };
+        if(!Place(Pawn,ShooterPosition)||!Place(Retired,FrontPosition))
+            return Fail(TEXT("Weapon contact fixture placement"));
+        // Clear only the player's previously used action cooldowns/effects.
+        const double Wait=FMath::Max(Pawn->GetActionCooldown(EActionSlot::Forward),Pawn->GetActionCooldown(EActionSlot::Rear));
+        for(int32 I=0;I<FMath::CeilToInt(Wait/CombatStep)+1;++I)Pawn->AdvanceCombat(CombatStep);
+        const double ShooterHealth=Pawn->GetRaceHealth();
+        const double FrontHealth=Retired->GetRaceHealth();
+        if(!Pawn->RequestForwardWeapon())return Fail(TEXT("Contact rocket activation"));
+        AGreyboxProjectile* Rocket=nullptr;
+        for(TActorIterator<AGreyboxProjectile> It(GetWorld());It;++It)
+        {
+            if(!IsValid(*It)||It->IsActorBeingDestroyed())continue;
+            if(Rocket)return Fail(TEXT("Unexpected additional rocket"));
+            Rocket=*It;
+        }
+        if(!Rocket)return Fail(TEXT("Contact rocket actor missing"));
+        for(int32 I=0;I<120 && IsValid(Rocket)&&!Rocket->IsActorBeingDestroyed();++I)Rocket->Step(CombatStep);
+        if((IsValid(Rocket)&&!Rocket->IsActorBeingDestroyed()) ||
+           !FMath::IsNearlyEqual(Retired->GetRaceHealth(),FrontHealth-MicroProjectileDamage*Pawn->GetOffenseMultiplier(),.01) ||
+           !FMath::IsNearlyEqual(Pawn->GetRaceHealth(),ShooterHealth,.01))
+            return Fail(TEXT("Rocket sweep contact or damage"));
+        if(!Place(Retired,RearPosition))return Fail(TEXT("Rear contact fixture placement"));
+        const double RearHealth=Retired->GetRaceHealth();
+        if(!Pawn->RequestRearWeapon())return Fail(TEXT("Contact caltrop activation"));
+        AGreyboxHazard* Hazard=nullptr;
+        for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
+        {
+            if(!IsValid(*It)||It->IsActorBeingDestroyed())continue;
+            if(Hazard)return Fail(TEXT("Unexpected additional hazard"));
+            Hazard=*It;
+        }
+        if(!Hazard)return Fail(TEXT("Contact caltrop actor missing"));
+        const TArray<ARacerPawn*> Targets={Pawn,Retired};
+        for(int32 I=0;I<29;++I)Hazard->Step(CombatStep,Targets);
+        if(!IsValid(Hazard)||Hazard->IsActorBeingDestroyed() ||
+           !FMath::IsNearlyEqual(Retired->GetRaceHealth(),RearHealth,.01))
+            return Fail(TEXT("Caltrop triggered before arming"));
+        for(int32 I=0;I<2 && IsValid(Hazard)&&!Hazard->IsActorBeingDestroyed();++I)Hazard->Step(CombatStep,Targets);
+        if((IsValid(Hazard)&&!Hazard->IsActorBeingDestroyed()) ||
+           !FMath::IsNearlyEqual(Retired->GetRaceHealth(),RearHealth-CaltropDamage*Pawn->GetOffenseMultiplier(),.01) ||
+           !FMath::IsNearlyEqual(Pawn->GetRaceHealth(),ShooterHealth,.01) ||
+           Ledger.GetCredits()!=CreditsBefore+20)
+            return Fail(TEXT("Caltrop contact or unexpected reward"));
+        UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_WEAPON_CONTACTS_READY Rocket=1 Caltrop=1 OwnerSafe=1"));
         Retired->EndCombat();
         if(Retired->IsDriveEligible() || Retired->GetActorEnableCollision() || Retired->IsRaceBodyVisible())
             return Fail(TEXT("Retired rival still active in traffic"));
@@ -590,7 +650,7 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         return true;
     }
     bStartupSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1 Retire=1 Respawn=1 Pickups=3"),Moved,Advanced,Elapsed);
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1 Retire=1 Respawn=1 Pickups=3 WeaponContacts=2"),Moved,Advanced,Elapsed);
     FPlatformMisc::RequestExit(false);
     return true;
 }
