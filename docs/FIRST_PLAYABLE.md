@@ -710,3 +710,18 @@ and navigation contribution. Decoration failure is not a race failure.
 The track definition, blocking geometry, checkpoints and vehicle tuning
 are unchanged. Colors and mark dimensions are provisional design choices;
 actual rendering, compilation and performance remain unverified in UE.
+
+### Dynamic overhead camera framing
+
+Source check run 368 (49656287231) passed for the preceding markings.
+Both overhead camera modes now use a camera-only smoothed velocity lead
+(up to 450 cm) and elevation increase (up to 600 cm), reaching their
+maximum targets at 2500 cm/s. Exponential smoothing uses simulation
+seconds and the post-collision velocity. The offset is world-aligned to
+actual motion, including reverse, and is reset on drive reset, respawn,
+restart and camera-mode switching. Existing camera orientation and
+control bindings remain unchanged. The portable suite exercises the
+actual new framing header with four step sizes, bounds, stopping,
+reverse, invalid input and reset. Actual engine camera behavior and
+rendered visibility still require the local UE build. Framing constants
+are provisional design choices, not changes to vehicle physics.
