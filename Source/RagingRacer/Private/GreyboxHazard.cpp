@@ -1,4 +1,5 @@
 #include "GreyboxHazard.h"
+#include "PrototypeCombatGeometry.h"
 #include "RacerPawn.h"
 #include "MagmaCombatRules.h"
 #include "HydroCombatRules.h"
@@ -60,7 +61,7 @@ void AGreyboxHazard::Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile 
     bFreezing = bFreezeMine && !bOil;
     if (bOil) Marker->SetRelativeScale3D(FVector(2.2,2.2,0.06));
     if (bFreezing) Marker->SetRelativeScale3D(FVector(0.9,0.9,0.6));
-    Damage = ((bFreezing || bOil || bElectronic || bAcidTrap || bSporeTrap) ? 0.0 : bFireOilMine ? RagingRacer::FireOilDamage : bAdhesionMine ? RagingRacer::MagneticAdhesionDamage : bDriftNails ? RagingRacer::DriftNailDamage : bGravityMine ? RagingRacer::TitanMineDamage : bMagnetic ? RagingRacer::MagmaMineDamage : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = ((bFreezing || bOil || bElectronic || bAcidTrap || bSporeTrap) ? 0.0 : bFireOilMine ? RagingRacer::FireOilDamage : bAdhesionMine ? RagingRacer::MagneticAdhesionDamage : bDriftNails ? RagingRacer::DriftNailDamage : bGravityMine ? RagingRacer::TitanMineDamage : bMagnetic ? RagingRacer::MagmaMineDamage : CaltropDamage) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -68,16 +69,16 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
     using namespace RagingRacer;
     if (!HasAuthority() || !FMath::IsFinite(Seconds) || Seconds <= 0) return;
     Age += Seconds;
-    if (Age >= 12) { Destroy(); return; }
-    if (Age < 0.25) return;
+    if (Age >= HazardLifetime) { Destroy(); return; }
+    if (Age < HazardArmSeconds) return;
     for (auto* Racer : Racers)
     {
         if (!IsValid(Racer) || Racer == OwnerRacer.Get() || !Racer->IsDriveEligible()) continue;
         const FVector Delta = GetActorLocation() - Racer->GetActorLocation();
-        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bFireOilMine ? FireOilRadius : bAdhesionMine ? 250.0 : bDriftNails ? DriftNailRadius : bSporeTrap ? SporeTrapRadius : bGravityMine ? 280.0 : bMagnetic ? MagmaMineRadius : bElectronic ? 240.0 : (bOil || bAcidTrap) ? 220.0 : 170.0)) continue;
+        if (!HazardInRange(Delta,bFireOilMine ? FireOilRadius : bAdhesionMine ? 250.0 : bDriftNails ? DriftNailRadius : bSporeTrap ? SporeTrapRadius : bGravityMine ? 280.0 : bMagnetic ? MagmaMineRadius : bElectronic ? 240.0 : (bOil || bAcidTrap) ? 220.0 : CaltropRadius)) continue;
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
-            Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
+            ClassifyImpact(Alignment);
         {
             // Every trap must respect blocking track geometry.
             FCollisionQueryParams Query(SCENE_QUERY_STAT(MagneticMine),false,this);
