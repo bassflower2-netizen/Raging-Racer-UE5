@@ -22,3 +22,9 @@ assert (root / 'Source/RagingRacer/Private/Tests/VehicleActionStateTest.cpp').is
 
 for p in ('Public/VehicleActionInput.h', 'Public/VehicleActionComponent.h', 'Private/VehicleActionComponent.cpp', 'Private/Tests/VehicleActionInputTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+effects = (root / "Source/RagingRacer/Public/VehicleEffectCatalog.h").read_text()
+profiles = re.findall(r'\{EEffectKind::[A-Za-z]+,\s*\d+(?:\.\d+)?\}', effects)
+assert len(profiles) == 48, len(profiles)
+assert (root / "Source/RagingRacer/Private/Tests/VehicleEffectCatalogTest.cpp").is_file()
+print("PASS: 48 effect profiles (source only)")

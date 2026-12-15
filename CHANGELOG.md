@@ -17,3 +17,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.4
 - Source CI 0.0.2 and 0.0.3 passed (49517229697, 49517496358).
 - Central Xbox/keyboard action mapping and authority-gated UE actor component with dispatch delegate. Input mapping automation test authored; actual pawn/input binding and effects not integrated. UE compilation remains unavailable.
+
+## 0.0.5
+- Source CI 0.0.4 passed (49518026476).
+- Typed effect catalog covers all 48 actions; context validation for movement-dependent abilities and provisional effect durations. Source check and Unreal automation test authored. Actual effect execution and UE compilation pending.

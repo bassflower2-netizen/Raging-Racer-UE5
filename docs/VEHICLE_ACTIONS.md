@@ -42,3 +42,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.3: isolated C++ action resource state with provisional capacities X/B/Y/A = 12/6/3/3 and cooldowns 0.4/1/5/6 seconds. No effects, input integration or pickup integration yet. Caller must validate effect context before consuming. Inactive state freezes timers and rejects actions/refills; initialize resets for new race. Per-chassis tuning and respawn resource policy remain open.
 
 0.0.4: central FKey mapping X/B/Y/A, provisional keyboard 1/2/3/4. Actor component adapts independent state to authority-checked activation delegate; no action consumed when effect context is invalid or no consumer bound. Race director must explicitly advance time. No pawn binding, effect consumer, network replication or hardware test yet.
+
+0.0.5: typed C++ effect profiles for all 48 actions, provisional active durations and pure context checks for grounded jump, airborne return, water propulsion and impairment purge. Hazard lifetime and damage remain unspecified; no effect execution, projectiles, movement modifiers or component integration yet. Unreal tests authored but unrun.
