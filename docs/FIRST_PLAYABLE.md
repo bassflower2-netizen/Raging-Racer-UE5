@@ -657,3 +657,17 @@ powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Progra
 This mode is authored but has not been compiled or run in Unreal. It is
 optional and does not add a gate to the ordinary first-playable launch.
 Do not confuse the portable test successes with a successful full UE race.
+
+### Full race assistant and diagnostics
+
+Windows script run 38 (49654218514) passed. The optional native full
+race test is now exposed as FirstPlayable.cmd option 8 (or `-Mode
+FullRace`). It builds, prepares the map, runs the native automation and
+startup gates, then launches the headless three-lap test. Option 7
+remains the faster interactive launch path, without the full race test.
+The full-race test logs each participant's rank, completed laps, gate
+progress, eligibility, speed, health, position and heading every ten
+simulated seconds and on failure. This permits diagnosis of actual UE
+traffic stalls from the local FullRaceSmoke.log. No normal race behavior
+or balance changed. New script wiring is covered by source assertions;
+actual native compilation and gameplay remain unverified.
