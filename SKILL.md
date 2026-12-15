@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.89
+# GameBlamer UE5 Developer Skill v0.1.90
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -183,3 +183,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - P10 Rubicon gravel zones and side rocks, 100 pair profiles. Bounded standalone ballistic jump and landing damage rules authored; not yet connected to pawn movement or action. P10/V10 remain career blocked. No actual ramps/gaps or UE verification.
 
 - V10 two-shot rapid salvo, drift nail trap, grounded jump and landing brace connected. Jump reconciles swept actual height; landing damage deferred with collision settlement. P10 blocked pending career routing. Continuous deck only; elevated respawn and collision edge cases require UE testing.
+
+- Career exposes qualified P10 and owned V10 (500 provisional credits), rivals V08/V09/V10. HUD grounded/airborne height. P11 remains blocked; schema 3 unchanged. Continuous deck and engine unverified.

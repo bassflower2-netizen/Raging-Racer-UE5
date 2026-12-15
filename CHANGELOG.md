@@ -323,3 +323,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.88
 - Source CI 0.0.87 passed (49575950707). Canyon-Wraith rapid salvo, drift nail trap, swept suspension jump, deferred landing damage and RollCageBrace. Regression authored; P10 routing and engine verification pending.
+
+## 0.0.89
+- Source CI 0.0.88 passed (49576644721). Integrated Rubicon and Canyon-Wraith in eligibility, dealer, garage cycling, HUD and P10 rival grid. Extended career regression. UE compilation and execution pending.
