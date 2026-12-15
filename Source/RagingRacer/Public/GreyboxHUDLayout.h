@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 namespace RagingRacer
 {
-    inline constexpr int32 GarageRowCount=17;
+    inline constexpr int32 GarageRowCount=18;
     struct FGreyboxHUDLayout
     {
         double Scale=1;

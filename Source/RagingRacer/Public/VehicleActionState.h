@@ -19,6 +19,7 @@ namespace RagingRacer
         int32 Charges[4] = {};
         double Remaining[4] = {};
         bool bActive = false;
+        double FireRate=1.0;
         static bool ValidSlot(EActionSlot Slot)
         {
             return static_cast<uint8>(Slot) < 4;
@@ -28,12 +29,19 @@ namespace RagingRacer
         {
             Loadout = FindLoadout(VehicleId);
             bActive = false;
+            FireRate=1.0;
             for (int32 I = 0; I < 4; ++I)
             {
                 Charges[I] = Loadout ? DefaultActionConfigs[I].Capacity : 0;
                 Remaining[I] = 0.0;
             }
             return Loadout != nullptr;
+        }
+        bool SetFireRate(double Multiplier)
+        {
+            if(bActive || !Loadout || !FMath::IsFinite(Multiplier) || Multiplier<=0 || Multiplier>2) return false;
+            FireRate=Multiplier;
+            return true;
         }
         void SetActive(bool bEnabled) { bActive = bEnabled && Loadout != nullptr; }
         int32 GetCharges(EActionSlot Slot) const
@@ -54,7 +62,7 @@ namespace RagingRacer
             if (!CanActivate(Slot)) return nullptr;
             const uint8 I = static_cast<uint8>(Slot);
             --Charges[I];
-            Remaining[I] = DefaultActionConfigs[I].CooldownSeconds;
+            Remaining[I] = DefaultActionConfigs[I].CooldownSeconds / (I<2 ? FireRate : 1.0);
             return ActionId(*Loadout, Slot);
         }
         void Advance(double ActiveRaceSeconds)

@@ -14,6 +14,7 @@ class RAGINGRACER_API UVehicleActionComponent : public UActorComponent
     GENERATED_BODY()
 public:
     bool InitializeVehicle(const FString& VehicleId);
+    bool SetFireRate(double Multiplier) { return IsAuthoritativeOwner() && !bRaceEnabled && State.SetFireRate(Multiplier); }
     void SetRaceActionEnabled(bool bEnabled);
     void AdvanceRaceTime(double ActiveRaceSeconds);
     bool RequestAction(RagingRacer::EActionSlot Slot, const RagingRacer::FEffectContext& Context, bool bConsumerReady);

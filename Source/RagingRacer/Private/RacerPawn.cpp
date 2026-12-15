@@ -175,7 +175,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     AcidSource.Reset();
     DiscardPendingCollisionDamage();
     CollisionCooldown = 0;
-    MaxRaceHealth = Health;
+    BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
     RaceCourse = CandidateCourse;
@@ -232,7 +232,7 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
 {
     const uint64 LifeId = Combat->GetLife().GetLifeId();
     auto Adjusted = Event;
-    Adjusted.Amount /= RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Defense)*RagingRacer::DriverDefenseMultiplier(RagingRacer::FindDriver(ActiveDriverId));
+    Adjusted.Amount /= RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Defense);
     if (ActiveVehicleId==TEXT("V09") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Obstacle && Event.Amount>0)
         RequestSelfAction(RagingRacer::EActionSlot::Defense);
     if (ActiveVehicleId==TEXT("V12") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Collision && Event.Direction==RagingRacer::EHitDirection::Side && Event.Amount>0)
@@ -702,6 +702,11 @@ void ARacerPawn::UpdateRespawnCollision()
 bool ARacerPawn::SetRaceDriver(const FString& DriverId)
 {
     if (!HasAuthority() || bDriveEligible || !RagingRacer::FindDriver(DriverId)) return false;
+    const auto* Profile=RagingRacer::FindDriver(DriverId);
+    const double Capacity=RagingRacer::DriverHealthCapacity(BaseRaceHealth,Profile);
+    if (!Combat->SetInitialCapacity(Capacity)) return false;
+    if (!Actions->SetFireRate(RagingRacer::DriverMultiplier(Profile->Offense))) return false;
+    MaxRaceHealth=Capacity;
     ActiveDriverId=DriverId;
     return true;
 }

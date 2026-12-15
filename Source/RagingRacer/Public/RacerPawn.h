@@ -118,6 +118,7 @@ private:
     RagingRacer::FGreyboxCourse RaceCourse;
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;
+    double BaseRaceHealth = 100;
     RagingRacer::FFreezeState Freeze;
     RagingRacer::FOilSlipState OilSlip;
     RagingRacer::FEMPState EMP;

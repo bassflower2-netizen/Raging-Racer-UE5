@@ -216,3 +216,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.103: local UE build/automation harness; execute on provisioned Windows x64 UE 5.7 host before claiming compilation.
 
 - [x] 0.0.104: canonical driver catalog and rival modifiers; offense behavior, player selection and persistence next.
+
+- [x] 0.0.105: all six driver attribute consumers and session-local driver cycling; persistent selection and pre-race choice next.

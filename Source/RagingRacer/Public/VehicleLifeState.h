@@ -29,6 +29,12 @@ namespace RagingRacer
             Phase = ELifePhase::Alive;
             return true;
         }
+        bool SetInitialCapacity(double MaxHealth)
+        {
+            if (Phase!=ELifePhase::Alive || LifeId!=1 || Health!=Capacity || !FMath::IsFinite(MaxHealth) || MaxHealth<=0) return false;
+            Capacity=Health=MaxHealth;
+            return true;
+        }
         void EndRace() { Phase = ELifePhase::Inactive; Elapsed = 0.0; }
         ELifePhase GetPhase() const { return Phase; }
         double GetHealth() const { return Health; }

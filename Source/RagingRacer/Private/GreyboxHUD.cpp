@@ -44,7 +44,7 @@ void AGreyboxHUD::DrawHUD()
     }
     if (!Pawn) return;
     Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
-    Line(FString::Printf(TEXT("RAGING RACER | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId()));
+    Line(FString::Printf(TEXT("RAGING RACER | %s | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId(),*Pawn->GetDriverId()));
     Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
         Mode->GetPlayerRank(),Mode->GetParticipantCount(),Mode->GetPlayerLap()));
     Line(FString::Printf(TEXT("Time %.2f s   Speed %.0f km/h"),
@@ -188,6 +188,8 @@ void AGreyboxHUD::DrawHUD()
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetTwelfthVehiclePrice()));
         GarageLine(FString::Printf(TEXT("%s V12 Neon-Bastion: %s"),Mode->GetGarageSelection()==16 ? TEXT(">") : TEXT(" "),*NeonStatus),
             Mode->GetGarageSelection()==16 ? FLinearColor::Yellow : FLinearColor::White);
+        GarageLine(FString::Printf(TEXT("%s Switch driver (next %s)"),Mode->GetGarageSelection()==17 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedDriver()),
+            Mode->GetGarageSelection()==17 ? FLinearColor::Yellow : FLinearColor::White);
         Line(FString::Printf(TEXT("Rows %d-%d / %d | selected %d"),Layout.FirstRow+1,Layout.FirstRow+Layout.VisibleRows,GarageRowCount,Mode->GetGarageSelection()+1));
         Line(Mode->GetGarageFeedback());
     }

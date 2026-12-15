@@ -87,6 +87,7 @@ bool AGreyboxRaceMode::StartFixture()
         FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return false;
     Pawn->ResetDrive();
     if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return false;
+    if (bCareerFixture && !Pawn->SetRaceDriver(SelectedDriver)) return false;
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
     {
@@ -120,7 +121,14 @@ bool AGreyboxRaceMode::StartFixture()
         }
         // Deterministic independent driver rotation; no chassis ownership restriction.
         const int32 WorldSlot=CanonicalCareerIndex(SelectedWorld,TEXT('P'));
-        const int32 DriverSlot=(WorldSlot+I+1)%12+1;
+        int32 DriverSlot=(WorldSlot+I+1)%12+1;
+        const int32 PlayerSlot=CanonicalCareerIndex(SelectedDriver,TEXT('D'))+1;
+        if (bCareerFixture)
+        {
+            // Rotate the roster excluding the player's driver, without duplicate rivals.
+            DriverSlot=(WorldSlot+I+1)%11+1;
+            if(DriverSlot>=PlayerSlot) ++DriverSlot;
+        }
         if (!Rival->SetRaceDriver(FString::Printf(TEXT("D%02d"),DriverSlot)))
         {
             Rival->Destroy();
@@ -546,6 +554,12 @@ void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
     using namespace RagingRacer;
     if (Index < 0 || Index >= GarageRowCount || !bCareerFixture || bCareerSaveBlocked ||
         !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
+    if (Index == 17)
+    {
+        SelectedDriver=NextDriverId(SelectedDriver);
+        GarageFeedback=TEXT("Driver selected for next race (session only)");
+        return;
+    }
     if (Index == 6)
     {
         const FString Candidate = NextGreyboxSelection(Career->GetProgress(),SelectedWorld,SelectedVehicle,true);

@@ -17,6 +17,7 @@ class RAGINGRACER_API UVehicleCombatComponent : public UActorComponent
     GENERATED_BODY()
 public:
     bool InitializeRace(const FString& VehicleId, double MaxHealth);
+    bool SetInitialCapacity(double Capacity) { return HasAuthority() && bRaceInitialized && !bCombatEnabled && Life.SetInitialCapacity(Capacity); }
     void EndRace();
     bool EnableCombat();
     RagingRacer::EHealthChange ReceiveDamage(const RagingRacer::FDamageEvent& Event);

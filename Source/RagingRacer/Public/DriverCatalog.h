@@ -47,7 +47,16 @@ namespace RagingRacer
     {
         return P?DriverMultiplier(P->Defense):1.0;
     }
-    // Provisional AI cadence interpretation of offense, distinct from weapon strength.
+    // Weapon cadence shared by player and AI; self-action cooldowns unchanged.
+    inline double DriverHealthCapacity(double Base,const FDriverProfile* P)
+    {
+        return FMath::RoundToDouble(Base*DriverDefenseMultiplier(P));
+    }
+    inline FString NextDriverId(const FString& Current)
+    {
+        for(int32 I=0;I<12;++I) if(Current==DriverProfiles[I].Id) return DriverProfiles[(I+1)%12].Id;
+        return DriverProfiles[0].Id;
+    }
     inline double DriverCombatInterval(const FDriverProfile* P,double Base)
     {
         return P?Base/DriverMultiplier(P->Offense):Base;

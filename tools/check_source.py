@@ -230,3 +230,5 @@ for row, expected in zip(rows, canonical):
     assert row[:3] == (expected["id"],expected["signature_vehicle"],expected["home_world"])
     assert list(map(int,row[3].split(","))) == [expected["bonuses_percent"][k] for k in keys]
 print("PASS: all 72 canonical driver percentages and identities (source only)")
+
+assert (module / 'Private/Tests/DriverCombatTest.cpp').is_file()

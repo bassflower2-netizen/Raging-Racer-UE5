@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.105
+# GameBlamer UE5 Developer Skill v0.1.106
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -215,3 +215,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Local Windows x64 UE 5.7 test harness validates engine version, builds editor, runs RagingRacer automation namespace headlessly, rejects empty/missing or non-success reports. No self-hosted runner configured; actual execution pending.
 
 - Exact 72 driver percentages copied from pinned canonical JSON and checked by source CI. Independent rival driver assignment; acceleration/top speed/handling/weapon strength/defense consumers, offense cadence helper not yet wired. Player driver selection and persistence pending. Provisional interpretation, UE unverified.
+
+- All six driver attributes now have consumers: forward/rear cooldown divided by offense factor, defense applied once to rounded health capacity (not damage reduction), drive and weapon strength retained. Session-local career driver selection D01 default, 18 garage rows, rivals exclude player's driver. Persisted choice and initial character selection pending; UE unverified.

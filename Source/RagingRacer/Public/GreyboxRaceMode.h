@@ -62,6 +62,7 @@ public:
     int64 GetThirdVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P03"),TEXT("V03")) : 0; }
     bool OwnsNextVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V02")); }
     int64 GetNextVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P02"),TEXT("V02")) : 0; }
+    const FString& GetSelectedDriver() const { return SelectedDriver; }
     const FString& GetSelectedVehicle() const { return SelectedVehicle; }
     int32 GetGarageSelection() const { return GarageSelection; }
     const FString& GetGarageFeedback() const { return GarageFeedback; }
@@ -103,6 +104,7 @@ private:
     FString SelectedWorld = TEXT("P01");
     FString BuiltWorld;
     FString SelectedVehicle = TEXT("V01");
+    FString SelectedDriver = TEXT("D01");
     bool GarageUpHeld = false;
     bool GarageDownHeld = false;
     bool GarageConfirmHeld = false;

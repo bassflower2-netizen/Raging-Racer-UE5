@@ -371,3 +371,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.104
 - Source CI 0.0.103 passed (49586802634). Added canonical driver catalog, independent rival assignment and five modifier consumers, offense cadence helper, 1728 combination regression and exact source data parity check. Player driver and actual UE execution pending.
+
+## 0.0.105
+- Source CI 0.0.104 passed (49587346878). Added shared weapon cooldown multiplier, capacity-based driver defense, independent session-local garage driver selection and rival exclusion, authored regressions. All six numeric attributes now wired. Persistent selection and initial choice pending; UE not executed.
