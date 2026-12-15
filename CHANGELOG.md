@@ -129,3 +129,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.32
 - Source CI 0.0.31 passed (49532995325).
 - Initial single-player greybox game mode connects possessed pawn, fixed-step drive, countdown, four logical gates and three laps. Corrected gate timing for blocking sweeps and authored regression. No map/default mode configuration, visible track, opponents, combat integration or UE compilation yet.
+
+## 0.0.33
+- Source CI 0.0.32 passed (49533556355).
+- Procedural square ring test track with floor, blocking outer walls, central island and four nonblocking visible checkpoint markers. Aligned gates and start grid to straight sections. No map asset or lighting setup yet; runtime collision and engine compilation unverified.

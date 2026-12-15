@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.33
+# GameBlamer UE5 Developer Skill v0.1.34
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -71,3 +71,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Greybox pawn owns spherical blocking hull, separate non-colliding primitive mesh, overhead camera, combat/action components and explicitly stepped drive model. Read local keyboard/gamepad input without ticking independently. Report actual swept displacement and collision fraction; coordinator must initialize heading, gate simulation by phase, handle collision timing and lifecycle. Prototype input/tuning and camera provisional; no engine verification.
 
 - Greybox race coordinator explicitly steps local pawn at 120 Hz, splits countdown at green, passes swept motion to gate director and freezes on finish. Collision-truncated segments multiply crossing fraction by actual motion fraction. Hitch catch-up capped provisionally; fixture is development-only, not career, no opponents/geometry/combat yet. Engine verification required.
+
+- Build original greybox geometry from engine primitives at runtime; physical boundaries and visible markers align with logical gates on straight sections. No external assets or copied tracks. Test dimensions provisional. Require empty map, verified collision and actual engine execution before claiming playability.

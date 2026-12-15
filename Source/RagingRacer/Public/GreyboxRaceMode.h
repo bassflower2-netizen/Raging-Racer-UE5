@@ -5,6 +5,7 @@
 #include "GreyboxRaceMode.generated.h"
 
 class ARacerPawn;
+class AGreyboxTrack;
 
 // Initial single-player development fixture, not a career race.
 UCLASS()
@@ -19,6 +20,7 @@ protected:
     virtual void BeginPlay() override;
 private:
     UPROPERTY(Transient) TObjectPtr<ARacerPawn> PlayerRacer;
+    UPROPERTY(Transient) TObjectPtr<AGreyboxTrack> Track;
     RagingRacer::FRaceDirectorState Director;
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;

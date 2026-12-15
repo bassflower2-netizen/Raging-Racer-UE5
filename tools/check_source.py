@@ -99,3 +99,6 @@ for p in ('Public/RacerPawn.h','Private/RacerPawn.cpp'):
 
 for p in ('Public/GreyboxRaceMode.h','Private/GreyboxRaceMode.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/GreyboxTrack.h','Private/GreyboxTrack.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

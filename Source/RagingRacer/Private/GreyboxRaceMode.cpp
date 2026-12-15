@@ -1,5 +1,6 @@
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
+#include "GreyboxTrack.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
@@ -21,13 +22,24 @@ bool AGreyboxRaceMode::StartFixture()
     if (!Pawn) return false;
     using namespace RagingRacer;
     // Original square test course, clockwise in UE XY coordinates.
-    // The start grid is 400 cm before gate zero. No track walls yet.
+    // Gates on straight sections, aligned with the visible track markers.
     TArray<FRaceGateGeometry> Candidate;
-    const FVector Origin(0,0,120);
+    const FVector Origin(2000,0,120);
     Candidate.Add({Origin, FVector::ForwardVector, 600, 300});
-    Candidate.Add({Origin + FVector(5000,0,0), FVector::RightVector,600,300});
-    Candidate.Add({Origin + FVector(5000,5000,0), -FVector::ForwardVector,600,300});
-    Candidate.Add({Origin + FVector(0,5000,0), -FVector::RightVector,600,300});
+    Candidate.Add({FVector(5000,2000,120), FVector::RightVector,600,300});
+    Candidate.Add({FVector(3000,5000,120), -FVector::ForwardVector,600,300});
+    Candidate.Add({FVector(0,3000,120), -FVector::RightVector,600,300});
+    if (!IsValid(Track))
+    {
+        Track = GetWorld()->SpawnActor<AGreyboxTrack>(FVector::ZeroVector, FRotator::ZeroRotator);
+        if (!IsValid(Track)) return false;
+        if (!Track->Build())
+        {
+            Track->Destroy();
+            Track = nullptr;
+            return false;
+        }
+    }
     const FGuid Id = FGuid::NewGuid();
     if (!Pawn->SetActorLocationAndRotation(Origin - FVector(400,0,0),
         FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return false;
