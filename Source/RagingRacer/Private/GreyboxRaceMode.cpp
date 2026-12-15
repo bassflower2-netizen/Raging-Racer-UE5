@@ -82,8 +82,29 @@ void AGreyboxRaceMode::PollDemoMenu(const APlayerController* PC)
         PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up),
         PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down),
         PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom),
-        PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right));
-    if(Command==EDemoMenuCommand::StartRace)bDemoMenuOpen=false;
+        PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right)||
+        (DemoMenu.bPause && PC->IsInputKeyDown(EKeys::Gamepad_Special_Left)));
+    if(Command==EDemoMenuCommand::Resume)
+    {
+        bDemoMenuOpen=false;DemoMenu.bPause=false;
+        bDemoReturnHeld=PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left);
+        if(IsValid(PlayerRacer.Get()))
+        {
+            PlayerRacer->SetRaceAudioEnabled(DemoMenu.bAudio);
+            PlayerRacer->SynchronizeLocalActionButtons();
+        }
+    }
+    else if(Command==EDemoMenuCommand::Restart || Command==EDemoMenuCommand::MainMenu)
+    {
+        Director.Abort();
+        ResetFixture();
+        if(Director.GetPhase()==ERacePhase::Idle)
+        {
+            DemoMenu.Open();
+            bDemoMenuOpen=Command==EDemoMenuCommand::MainMenu;
+        }
+    }
+    else if(Command==EDemoMenuCommand::StartRace)bDemoMenuOpen=false;
     else if(Command==EDemoMenuCommand::Quit)
         UKismetSystemLibrary::QuitGame(this,const_cast<APlayerController*>(PC),EQuitPreference::Quit,false);
 }
@@ -240,6 +261,7 @@ bool AGreyboxRaceMode::StartFixture()
     RivalPickupTargets.SetNum(Rivals.Num());
     PlayerRacer = Pawn;
     Pawn->SetRaceAudioEnabled(DemoMenu.bAudio);
+    Pawn->SynchronizeLocalActionButtons();
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
     RaceId = FGuid::NewGuid();
@@ -352,6 +374,13 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     bDemoReturnHeld=bReturn;
     if(bReturnEdge)
     {
+        if(Director.GetPhase()==ERacePhase::Running || Director.GetPhase()==ERacePhase::Countdown)
+        {
+            DemoMenu.Open(true);
+            bDemoMenuOpen=true;
+            if(IsValid(PlayerRacer.Get()))PlayerRacer->SetRaceAudioEnabled(false);
+            return;
+        }
         Director.Abort();
         ResetFixture();
         if(Director.GetPhase()==ERacePhase::Idle)
