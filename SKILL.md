@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.9
+# GameBlamer UE5 Developer Skill v0.1.10
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -23,3 +23,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Resolve active defense against typed damage and explicit hit direction; reject invalid amounts before consuming one-hit protection. No directional protection for unknown direction. Apply provisional modifier once, not cumulatively. Lock disruption is targeting, not damage immunity. Authority adapter is not full health or hit integration.
 
 - Vehicle lifecycle must issue destruction and respawn transitions once per life. Store exact destruction transform, advance only active race seconds, respawn enemies after 1.0 second without altering checkpoint progress. Block damage and repairs while destroyed; stop timers on finish. Full health restoration and symmetric player lifecycle are provisional, not approved balance. Actor integration and overlap policy remain separate.
+
+- Combat adapter connects validated defense-adjusted damage to life state. Disable actions and effects on destruction before notifications. Respawn world consumer must restore the exact transform before explicit combat re-enable. No actor integration claim without tests; no timer advancement during inactive race.

@@ -33,3 +33,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.8
 - Source CI 0.0.7 passed (49520325407).
 - Isolated vehicle health, capped repair, destruction, life ID and one-second respawn state preserving exact transform. Authored lifecycle regression. Provisional full-health respawn; player policy, actor movement, action gating, reward attribution, collision handling and UE build remain open.
+
+## 0.0.9
+- Source CI 0.0.8 passed (49520836990).
+- Added authoritative combat lifecycle adapter; destruction disables actions, repair and damage; respawn emits stored transform for consumer and requires explicit re-enable. Source presence checks only; component integration test, actual pawn and Unreal build pending.
