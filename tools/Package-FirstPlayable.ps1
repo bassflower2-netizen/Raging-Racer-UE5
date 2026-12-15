@@ -78,8 +78,8 @@ if ($LaunchAfterPackage) {
     if ($Game.ExitCode -ne 0) { throw "Packaged game exited $($Game.ExitCode). Inspect: $RuntimeLog" }
     if (-not (Test-Path -LiteralPath $RuntimeLog -PathType Leaf)) { throw "Missing runtime log: $RuntimeLog" }
     if (-not (Select-String -LiteralPath $RuntimeLog -Pattern 'RAGING_RACER_FIXTURE_READY World=P01 Defined=1' -SimpleMatch -Quiet) -or
-        (Select-String -LiteralPath $RuntimeLog -Pattern 'RAGING_RACER_FIXTURE_FAILED' -SimpleMatch -Quiet)) {
-        throw "Packaged Desert fixture did not initialize cleanly. Inspect: $RuntimeLog"
+        (Select-String -LiteralPath $RuntimeLog -Pattern 'RAGING_RACER_FIXTURE_FAILED|RAGING_RACER_RUNTIME_FAILED' -Quiet)) {
+        throw "Packaged Desert fixture did not initialize or execute cleanly. Inspect: $RuntimeLog"
     }
     $Manifest['fixtureReadyObserved'] = $true
     $Manifest['runtimeLog'] = $RuntimeLog
