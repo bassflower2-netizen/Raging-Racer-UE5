@@ -259,8 +259,13 @@ bool AGreyboxRaceMode::StartFixture()
         BuiltWorld = SelectedWorld;
     }
     const FGuid Id = FGuid::NewGuid();
-    if (!Pawn->SetActorLocationAndRotation(bDefinedPrototype?StartGrid[0]:Origin-FVector(400,0,0),
-        GridRotation, false, nullptr, ETeleportType::TeleportPhysics)) return ReportFixtureStartFailure(TEXT("Player grid placement"));
+    const FVector PlayerGridPosition=bDefinedPrototype?StartGrid[0]:Origin-FVector(400,0,0);
+    // The generated PlayerStart can already be exactly at the desired grid pose.
+    // Validate the actual transform rather than requiring a movement result.
+    Pawn->SetActorLocationAndRotation(PlayerGridPosition,GridRotation,false,nullptr,ETeleportType::TeleportPhysics);
+    if(!Pawn->GetActorLocation().Equals(PlayerGridPosition,.1) ||
+        !Pawn->GetActorRotation().Equals(GridRotation,.1))
+        return ReportFixtureStartFailure(TEXT("Player grid placement"));
     Pawn->ResetDrive();
     if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return ReportFixtureStartFailure(TEXT("Player combat initialization"));
     if (bCareerFixture && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
