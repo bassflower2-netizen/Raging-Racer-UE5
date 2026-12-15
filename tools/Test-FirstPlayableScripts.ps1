@@ -48,3 +48,31 @@ try {
     if (Test-Path -LiteralPath $Temp) { Remove-Item -LiteralPath $Temp -Recurse -Force }
 }
 Write-Host 'PASS: assistant preflight checks (mock files, not Unreal build)'
+
+. (Join-Path $Tools 'NativeBuildLog.ps1')
+$NativeTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('RR native log ' + [Guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Path $NativeTemp | Out-Null
+    $Ok = Join-Path $NativeTemp 'ok.log'
+    Invoke-RRLoggedNative -Executable $env:ComSpec -Arguments @('/d','/c','echo RR_OUT & echo RR_ERR 1>&2 & exit /b 0') -LogPath $Ok
+    $Body = Get-Content -LiteralPath $Ok -Raw
+    foreach ($Expected in @('RR_OUT','RR_ERR','RAGING_RACER_NATIVE_EXIT=0')) {
+        if (-not $Body.Contains($Expected)) { throw "Missing $Expected in successful native log" }
+    }
+    $Bad = Join-Path $NativeTemp 'bad.log'
+    $Rejected = $false
+    try {
+        Invoke-RRLoggedNative -Executable $env:ComSpec -Arguments @('/d','/c','echo RR_FAIL & exit /b 23') -LogPath $Bad
+    } catch {
+        if ($_.Exception.Message -notlike '*failed (23)*') { throw }
+        $Rejected = $true
+    }
+    if (-not $Rejected) { throw 'Nonzero native exit was not rejected' }
+    $Body = Get-Content -LiteralPath $Bad -Raw
+    if (-not $Body.Contains('RR_FAIL') -or -not $Body.Contains('RAGING_RACER_NATIVE_EXIT=23')) {
+        throw 'Failed native command log missing evidence'
+    }
+    Write-Host 'PASS: native stdout, stderr, exit status and failure propagation'
+} finally {
+    if (Test-Path -LiteralPath $NativeTemp) { Remove-Item -LiteralPath $NativeTemp -Recurse -Force }
+}
