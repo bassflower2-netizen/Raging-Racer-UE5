@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.62
+# GameBlamer UE5 Developer Skill v0.1.63
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -129,3 +129,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Gate career fixture world and chassis selection through both implemented course/consumer support and saved progression. Freeze active world independently of next selection; bind gates, pickups, track rebuild and career settlement to that world. Allow owned starter on Glacies without forced purchase. Selection remains session-local; P03 qualification does not imply playable P03.
 
 - Freeze a validated vehicle/world surface profile at race initialization for every pawn. Compose from immutable base tuning each step: surface grip/brake/acceleration/coast, owned upgrades once, then timed action and freeze modifiers. Preserve P01/V01 baseline; ice coefficients provisional, no final 144-pair balance or driver integration claim. Same rules for player and rivals.
+
+- Rival driving consumes the same effective tuning as pawn physics, computes braking distance from current speed and brake coefficient, limits approach speed by corner grip and corrects signed lateral slip. Maintain rear clearance recovery. AI special requests use existing validated action resources; provisional safe straight boost and slip-dependent IceAnchor heuristics, no guarantee of completed laps until engine tests.

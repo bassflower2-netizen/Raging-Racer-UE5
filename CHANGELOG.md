@@ -242,3 +242,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.61
 - Source CI 0.0.60 passed (49558472916). Added shared P01/P02 surface tuning for V01/V02 with reduced ice grip/braking/acceleration and Cryo-Fang relative advantage. Composed base, surface and upgrades without accumulation; all pawns receive selected world at initialization. Authored regression; no UE execution or final balance.
+
+## 0.0.62
+- Source CI 0.0.61 passed (49559082312). Surface-aware rival braking, corner speed, lateral correction, expanded obstacle probes and conditional V01/V02 special requests using shared action validation. Authored regression cases. Heuristics provisional, actual driving and engine tests pending.

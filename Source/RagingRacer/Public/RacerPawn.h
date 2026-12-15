@@ -27,6 +27,8 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    RagingRacer::FArcadeDriveTuning GetEffectiveDriveTuning() const;
+    void ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance);
     void PollLocalActions();
     bool RequestForwardWeapon();
     bool RequestRearWeapon();

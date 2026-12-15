@@ -1,6 +1,7 @@
 #pragma once
 #include "ArcadeDriveState.h"
 #include "GreyboxCourse.h"
+#include "WorldDriveTuning.h"
 
 namespace RagingRacer
 {
@@ -25,12 +26,15 @@ namespace RagingRacer
         }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000)
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
                 !FMath::IsFinite(ForwardClearance) || !FMath::IsFinite(LeftClearance) ||
-                !FMath::IsFinite(RightClearance) || !FMath::IsFinite(RearClearance)) return {};
+                !FMath::IsFinite(RightClearance) || !FMath::IsFinite(RearClearance) || !FMath::IsFinite(LateralSpeed) ||
+                !FMath::IsFinite(Tuning.Grip) || Tuning.Grip <= 0 ||
+                !FMath::IsFinite(Tuning.Brake) || Tuning.Brake <= 0 ||
+                !FMath::IsFinite(Tuning.MaxSpeed) || Tuning.MaxSpeed <= 0) return {};
             if (RecoverySeconds > 0)
             {
                 if (RearClearance < 200)
@@ -67,20 +71,30 @@ namespace RagingRacer
             const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y,Delta.X));
             const double Error = FMath::FindDeltaAngleDegrees(Yaw,TargetYaw);
             const double Distance = Delta.Size();
-            const double DesiredSpeed = FMath::Clamp(Distance*0.9,450.0,2200.0*Cruise);
+            const double GripFactor = FMath::Clamp(Tuning.Grip/6.0,0.2,1.5);
+            const double CornerSpeed = 450.0*FMath::Sqrt(GripFactor);
+            const double CruiseSpeed = FMath::Min(2200.0*Cruise,Tuning.MaxSpeed*0.85);
+            const double BrakeDistance = FMath::Max(0.0,Distance-350.0);
+            const double ApproachSpeed = FMath::Sqrt(FMath::Square(CornerSpeed)+2.0*Tuning.Brake*0.65*BrakeDistance);
+            const double HeadingSpeed = FMath::Lerp(CruiseSpeed,CornerSpeed,
+                FMath::Clamp(FMath::Abs(Error)/65.0,0.0,1.0));
+            const double DesiredSpeed = FMath::Min(HeadingSpeed,ApproachSpeed);
             FArcadeDriveInput Input;
-            Input.Steering = FMath::Clamp(Error/35.0,-1.0,1.0);
-            Input.Throttle = FMath::Abs(Error)>50 ? 0.20 : DesiredSpeed/3000.0;
+            // Steer toward the route while damping sideways velocity on low grip.
+            const double DriftCorrection = FMath::Clamp(LateralSpeed/900.0,-0.35,0.35) * FMath::Clamp(1.0-GripFactor,0.0,1.0);
+            Input.Steering = FMath::Clamp(Error/35.0-DriftCorrection,-1.0,1.0);
+            Input.Throttle = FMath::Abs(Error)>50 ? 0.20 : DesiredSpeed/Tuning.MaxSpeed;
             Input.Brake = Speed > DesiredSpeed+150 ? 0.8 : 0;
             // Prefer a clearer forward diagonal; brake if neither side offers space.
-            const double LookAhead = FMath::Clamp(Speed * 0.65 + 250.0, 250.0, 1500.0);
+            const double StoppingDistance = FMath::Square(FMath::Max(0.0,Speed))/(2.0*Tuning.Brake*0.65);
+            const double LookAhead = FMath::Clamp(FMath::Max(Speed*0.65,StoppingDistance)+250.0,250.0,3000.0);
             if (ForwardClearance < LookAhead)
             {
                 Input.Throttle = FMath::Min(Input.Throttle,0.2);
                 if (FMath::Max(LeftClearance,RightClearance) > ForwardClearance + 150)
                     Input.Steering = FMath::Clamp(Input.Steering * 0.35 +
                         (LeftClearance > RightClearance ? -0.75 : 0.75),-1.0,1.0);
-                if (ForwardClearance < Speed * 0.45 + 150)
+                if (ForwardClearance < FMath::Max(Speed*0.45,StoppingDistance)+150)
                     Input.Brake = FMath::Max(Input.Brake,0.85);
             }
             return Input;

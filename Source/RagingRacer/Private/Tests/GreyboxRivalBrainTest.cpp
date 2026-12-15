@@ -33,6 +33,24 @@ bool FGreyboxRivalBrainTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Clear rear allows recovery"), Input.Throttle < 0);
     Input = B.Update(FVector(1000,0,120),0,100,0.01,100,1200,100,100);
     TestTrue(TEXT("Rear obstruction cancels recovery"), Input.Throttle == 0 && Input.Brake == 1);
+    FWorldDriveProfile Ice, Cryo;
+    ResolveWorldDrive(TEXT("P02"),TEXT("V01"),Ice);
+    ResolveWorldDrive(TEXT("P02"),TEXT("V02"),Cryo);
+    const auto IceTuning=ComposeDriveTuning({},Ice,{});
+    const auto CryoTuning=ComposeDriveTuning({},Cryo,{});
+    FGreyboxCourse Course;
+    FGreyboxCourse::Resolve(TEXT("P02"),Course);
+    B.Initialize(0,0.7,Course);
+    auto IceCommand=B.Update(FVector(1000,0,120),0,1500,0.01,1000,1000,1000,1000,IceTuning);
+    B.Initialize(0,0.7,Course);
+    auto CryoCommand=B.Update(FVector(1000,0,120),0,1500,0.01,1000,1000,1000,1000,CryoTuning);
+    TestTrue(TEXT("Ice anticipates obstacle braking"),IceCommand.Brake>CryoCommand.Brake);
+    B.Initialize(0,0.7,Course);
+    const auto Slip=B.Update(FVector(1000,0,120),0,1000,0.01,3000,3000,3000,3000,IceTuning,400);
+    TestTrue(TEXT("Positive lateral slip correction"),Slip.Steering<0);
+    B.Initialize(0,0.7,Course);
+    const auto Corner=B.Update(FVector(6800,0,120),0,1500,0.01,3000,3000,3000,3000,IceTuning);
+    TestTrue(TEXT("Brake and steer on Glacies corner"),Corner.Brake>0 && Corner.Steering>0);
     return true;
 }
 #endif

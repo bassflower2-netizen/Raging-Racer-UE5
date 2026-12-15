@@ -45,8 +45,7 @@ void ARacerPawn::ResetDrive()
     Drive.Reset(GetActorRotation().Yaw);
 }
 
-bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
-    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
+RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
     auto EffectiveTuning = ComposeDriveTuning(Tuning,Surface,RaceUpgrades);
@@ -59,7 +58,13 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     }
     EffectiveTuning.MaxSpeed *= Freeze.GetSpeedMultiplier();
     EffectiveTuning.Acceleration *= Freeze.GetSpeedMultiplier();
-    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,EffectiveTuning,Seconds)) return false;
+    return EffectiveTuning;
+}
+
+bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
+    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
+{
+    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,GetEffectiveDriveTuning(),Seconds)) return false;
     UpdateRespawnCollision();
     OutPrevious = GetActorLocation();
     SetActorRotation(FRotator(0,Drive.GetYaw(),0));
@@ -259,6 +264,19 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
     OutEndpoint = bHit ? Hit.ImpactPoint : End;
     auto* Target = bHit ? Cast<ARacerPawn>(Hit.GetActor()) : nullptr;
     return IsValid(Target) && Target != this && Target->IsDriveEligible() ? Target : nullptr;
+}
+
+void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance)
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible || IsFrozen() || Command.Throttle <= 0 ||
+        Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
+    const double Lateral = FMath::Abs(FVector::DotProduct(GetVelocity(),GetActorRightVector()));
+    if (ActiveVehicleId == TEXT("V02") && Surface.Grip < 1 && Lateral > 200 && ForwardClearance > 500)
+        RequestSelfAction(EActionSlot::Special);
+    else if (ActiveVehicleId == TEXT("V01") && FMath::Abs(Command.Steering) < 0.10 &&
+        Command.Throttle > 0.4 && ForwardClearance > 2200 && GetVelocity().Size() > 600)
+        RequestSelfAction(EActionSlot::Special);
 }
 
 void ARacerPawn::UpdatePrototypeAICombat()

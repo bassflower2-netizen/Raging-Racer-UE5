@@ -16,3 +16,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.45: native Canvas HUD wired to greybox game mode displays rank, lap, time, speed, health, test credits, four action charges/cooldowns and phase status. Fixed three-lap/100-health fixture and provisional layout, standalone authority only. Not visually tested or compiled in UE.
 
 0.0.61: provisional grip/brake/acceleration/coast multipliers relative to base: P01 V01 1/1/1/1, P01 V02 .85/.9/.9/1, P02 V01 .35/.55/.75/.6, P02 V02 .8/.85/.95/.8. Freeze profile at pawn initialization, compose upgrades once per step, then temporary effects. Shared player/rival physics; AI path speed not yet surface-aware. No driver values changed, no actual ice material or UE runtime verification.
+
+0.0.62: rival planner reads current composed drive tuning (including active modifiers), estimates braking distance and grip-dependent corner speed, corrects lateral drift, probes to 3000 cm. Rear recovery gates remain. AI special actions use normal resource validation; boost on clear straight, IceAnchor during slip on reduced grip. Provisional heuristics, no UE execution.

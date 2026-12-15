@@ -130,3 +130,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.60: P01/P02 career selection and world-bound settlement; ice handling, persistent selection, P03 and engine verification pending.
 
 - [x] 0.0.61: initial sand/ice drive coefficients and chassis-specific traction; surface-aware AI driving, visuals, P03 and engine verification pending.
+
+- [x] 0.0.62: surface-aware rival drive planning and contextual special actions; runtime lap verification, P03 and engine build pending.

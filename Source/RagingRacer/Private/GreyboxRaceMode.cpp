@@ -232,15 +232,18 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             {
                 const FVector Direction = FRotator(0,Rival->GetActorRotation().Yaw+Angle,0).Vector();
                 FHitResult Hit;
-                constexpr double Range = 1500;
+                constexpr double Range = 3000;
                 return GetWorld()->SweepSingleByObjectType(Hit,Start,Start+Direction*Range,
                     FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)
                     ? FMath::Clamp(double(Hit.Distance),0.0,Range) : Range;
             };
+            const double ForwardClearance = Probe(0);
             const auto Command = RivalBrains[I].Update(Start,
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
-                Probe(0), Probe(-35), Probe(35),
-                FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))));
+                ForwardClearance, Probe(-35), Probe(35),
+                FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))),
+                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()));
+            Rival->ConsiderAISpecial(Command,ForwardClearance);
             FRacerMotion RM;
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
