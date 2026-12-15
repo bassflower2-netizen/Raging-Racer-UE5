@@ -238,3 +238,6 @@ assert (module / 'Private/Tests/DriverSelectionTest.cpp').is_file()
 
 assert (module / 'Public/DriverTactics.h').is_file()
 assert (module / 'Private/Tests/DriverTacticsTest.cpp').is_file()
+
+assert (module / 'Public/RivalPickupPolicy.h').is_file()
+assert (module / 'Private/Tests/RivalPickupPolicyTest.cpp').is_file()

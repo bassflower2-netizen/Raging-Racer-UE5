@@ -3,6 +3,7 @@
 #include "GreyboxCourse.h"
 #include "WorldDriveTuning.h"
 #include "DriverTactics.h"
+#include "RivalPickupPolicy.h"
 
 namespace RagingRacer
 {
@@ -27,9 +28,10 @@ namespace RagingRacer
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
             Cruise = FMath::Clamp(Throttle,0.3,0.85);
         }
+        FVector GetRouteCorner() const { return Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0)
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -71,7 +73,8 @@ namespace RagingRacer
                 Delta = Course.Corner(NextCorner,Lane)-Position;
                 Delta.Z = 0;
             }
-            const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y,Delta.X));
+            const FVector Aim=PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0 ? *PickupTarget-Position : Delta;
+            const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Aim.Y,Aim.X));
             const double Error = FMath::FindDeltaAngleDegrees(Yaw,TargetYaw);
             const double Distance = Delta.Size();
             const double GripFactor = FMath::Clamp(Tuning.Grip/6.0,0.2,1.5);

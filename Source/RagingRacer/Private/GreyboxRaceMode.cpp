@@ -293,11 +293,31 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     ? FMath::Clamp(double(Hit.Distance),0.0,Range) : Range;
             };
             const double ForwardClearance = Probe(0);
+            FVector PickupTarget;
+            double BestPickupScore=0;
+            const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
+            const double AmmoFraction=double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/
+                (DefaultActionConfigs[0].Capacity+DefaultActionConfigs[1].Capacity);
+            FGreyboxCourse PickupCourse;
+            if(ForwardClearance>350 && FGreyboxCourse::Resolve(ActiveWorld,PickupCourse) && (HealthFraction<.75 || AmmoFraction<.55))
+            {
+                for(TActorIterator<AGreyboxPickup> It(GetWorld());It;++It)
+                {
+                    if(!IsValid(*It)||!It->IsAvailable()) continue;
+                    const FVector P=It->GetActorLocation();
+                    const double Score=PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,PickupNeed(It->GetKind(),HealthFraction,AmmoFraction));
+                    if(Score<=BestPickupScore) continue;
+                    FHitResult Hit;
+                    if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) continue;
+                    BestPickupScore=Score;
+                    PickupTarget=P;
+                }
+            }
             const auto Command = RivalBrains[I].Update(Start,
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
                 ForwardClearance, Probe(-35), Probe(35),
                 FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))),
-                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()));
+                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr);
             Rival->ConsiderAISpecial(Command,ForwardClearance);
             if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
                 Rival->RequestSelfAction(EActionSlot::Defense);

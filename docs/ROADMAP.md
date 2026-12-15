@@ -224,3 +224,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.107: pre-race driver selection and explicit confirmation; rival AI refinement next.
 
 - [x] 0.0.108: driver-specific pace, braking and combat preferences; pickup targeting and overtaking next.
+
+- [x] 0.0.109: need-aware rival repair/recharge targeting; active overtaking next.

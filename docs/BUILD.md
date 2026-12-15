@@ -62,3 +62,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.107: career entry now previews the saved driver (or D01 for new/legacy profile). Left/right or D-pad cycles, A/Enter confirms and saves before first race; release held input first. Restart within session retains confirmed driver. Default development fixture unchanged. Portraits and actual visual/input verification pending.
 
 0.0.108: AI driver tactics are provisional decision thresholds only; canonical driver percentages unchanged. Verify straight pace, corner braking, rear reserve behavior and low-health attacks in UE. Active overtaking and pickup targeting pending.
+
+0.0.109: rivals may aim toward available repair pickups below 75% health or recharge below 55% combined weapon ammunition; only bounded ahead-of-car straight-line detours, with obstacle and gate checks. Actual pickup consumption remains race-motion based. Verify no missed gates, collection success and CPU cost in UE.

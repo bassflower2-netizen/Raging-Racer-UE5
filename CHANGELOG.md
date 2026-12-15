@@ -383,3 +383,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.108
 - Source CI 0.0.107 passed (49589331984). Added twelve driver-specific AI decision profiles, pace/braking integration, health-aware forward attacks and closing-pursuer rear reserve logic. Authored tactics regressions; UE execution pending.
+
+## 0.0.109
+- Source CI 0.0.108 passed (49589994223). Added need-aware repair/recharge targeting, bounded route scoring, obstruction sweep and steering integration. Added policy regression. UE execution and performance profiling pending.
