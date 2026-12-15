@@ -14,13 +14,15 @@ AGreyboxHazard::AGreyboxHazard()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine)
+void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch)
 {
     OwnerRacer = Source;
     Age = 0;
-    bFreezing = bFreezeMine;
+    bOil = bOilPatch;
+    bFreezing = bFreezeMine && !bOil;
+    if (bOil) Marker->SetRelativeScale3D(FVector(2.2,2.2,0.06));
     if (bFreezing) Marker->SetRelativeScale3D(FVector(0.9,0.9,0.6));
-    Damage = (bFreezing ? 0.0 : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = ((bFreezing || bOil) ? 0.0 : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -34,11 +36,12 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
     {
         if (!IsValid(Racer) || Racer == OwnerRacer.Get() || !Racer->IsDriveEligible()) continue;
         const FVector Delta = GetActorLocation() - Racer->GetActorLocation();
-        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(170.0)) continue;
+        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bOil ? 220.0 : 170.0)) continue;
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-        if (bFreezing) Racer->ApplyFreeze(2.0);
+        if (bOil) Racer->ApplyOilSlip(2.5);
+        else if (bFreezing) Racer->ApplyFreeze(2.0);
         else Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
         Destroy();
         return;

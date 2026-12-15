@@ -1,5 +1,6 @@
 #include "GreyboxProjectile.h"
 #include "RacerPawn.h"
+#include "MireCombatRules.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
@@ -16,12 +17,14 @@ AGreyboxProjectile::AGreyboxProjectile()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target)
+void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma)
 {
     SourceRacer = Source;
-    TargetRacer = Target;
+    bPlasmaShot = bPlasma;
+    TargetRacer = bPlasma ? nullptr : Target;
+    Marker->SetRelativeScale3D(FVector(bPlasma ? 0.7 : 0.35));
     Age = 0;
-    Damage = 35 * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = (bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : 35.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxProjectile::Step(double Seconds)
@@ -29,7 +32,7 @@ void AGreyboxProjectile::Step(double Seconds)
     using namespace RagingRacer;
     if (!HasAuthority() || !GetWorld() || !FMath::IsFinite(Seconds) || Seconds <= 0 || Seconds > 0.05) return;
     Age += Seconds;
-    if (Age >= 2.0) { Destroy(); return; }
+    if (Age >= (bPlasmaShot ? FMirePlasmaProfile::Lifetime : 2.0)) { Destroy(); return; }
     const FVector Start = GetActorLocation();
     if (auto* Target = TargetRacer.Get(); IsValid(Target) && Target->IsDriveEligible())
     {
@@ -40,7 +43,7 @@ void AGreyboxProjectile::Step(double Seconds)
         SetActorRotation(FRotator(0,Yaw+FMath::Clamp(Error,-180.0*Seconds,180.0*Seconds),0));
     }
     else TargetRacer.Reset();
-    const FVector End = Start+GetActorForwardVector()*4000*Seconds;
+    const FVector End = Start+GetActorForwardVector()*(bPlasmaShot ? FMirePlasmaProfile::Speed : 4000.0)*Seconds;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(GreyboxProjectile),false,this);
     if (auto* Source = SourceRacer.Get()) Query.AddIgnoredActor(Source);
     FCollisionObjectQueryParams Objects;
@@ -48,7 +51,7 @@ void AGreyboxProjectile::Step(double Seconds)
     Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
     Objects.AddObjectTypesToQuery(ECC_Pawn);
     FHitResult Hit;
-    if (GetWorld()->SweepSingleByObjectType(Hit,Start,End,FQuat::Identity,Objects,FCollisionShape::MakeSphere(18),Query))
+    if (GetWorld()->SweepSingleByObjectType(Hit,Start,End,FQuat::Identity,Objects,FCollisionShape::MakeSphere(bPlasmaShot ? FMirePlasmaProfile::Radius : 18.0),Query))
     {
         auto* Target = Cast<ARacerPawn>(Hit.GetActor());
         if (IsValid(Target) && Target->IsDriveEligible())
@@ -56,7 +59,7 @@ void AGreyboxProjectile::Step(double Seconds)
             const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
             const auto Direction = Alignment > 0.5 ? EHitDirection::Front :
                 Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-            Target->ReceiveRaceDamage({Damage,EDamageKind::Projectile,Direction},SourceRacer.Get());
+            Target->ReceiveRaceDamage({Damage,bPlasmaShot ? EDamageKind::Energy : EDamageKind::Projectile,Direction},SourceRacer.Get());
         }
         Destroy();
         return;

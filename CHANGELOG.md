@@ -248,3 +248,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.63
 - Source CI 0.0.62 passed (49559690742). Added provisional Bog-Prime 60x80 m centerline geometry and nine P01-P03/V01-V03 surface combinations, mud drag and speed cap, MudResistance tuning consumer. P03 and V03 remain launch-blocked pending weapon and career integration. Regression cases authored, UE tests unrun.
+
+## 0.0.64
+- Source CI 0.0.63 passed (49560278779). V03 prototype plasma projectile, oil grip impairment, MudSurge activation and SplitterGuard request paths, shared AI requests. Authored effect regression. No collision/debris producer, final visuals, career routing or UE execution yet.
