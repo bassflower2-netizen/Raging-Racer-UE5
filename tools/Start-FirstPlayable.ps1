@@ -59,6 +59,7 @@ if (-not (Select-String -LiteralPath $MapLog -Pattern 'LogPython: RAGING_RACER_F
 }
 if ($RunTests) {
     & (Join-Path $PSScriptRoot 'Test-Editor.ps1') -EngineRoot $EngineRoot -SkipBuild
+    & (Join-Path $PSScriptRoot 'Test-StartupSmoke.ps1') -EngineRoot $EngineRoot
 }
 if ($PrepareOnly) {
     Write-Host "Editor build and map preparation completed. Log: $MapLog"
