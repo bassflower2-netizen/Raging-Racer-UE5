@@ -9,6 +9,7 @@
 #include "VehicleDamageRules.h"
 #include "ArcadeDriveState.h"
 #include "PrototypeCameraState.h"
+#include "LocalDriveInput.h"
 #include "DefinedWorldCatalog.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
@@ -1074,8 +1075,43 @@ void CheckCameraFraming()
     CHECK(C.GetOffset(false).Size2D()==0&&C.GetOffset(false).Z==1400);
 }
 
+void CheckLocalDriveInput()
+{
+    const double NaN=std::numeric_limits<double>::quiet_NaN();
+    for(int Mask=0;Mask<16;++Mask)
+    {
+        const bool F=Mask&1,B=Mask&2,L=Mask&4,R=Mask&8;
+        const auto I=ResolveLocalDriveInput(F,B,L,R,1,0,-1,true);
+        CHECK(I.Throttle==((F||B)?double(F)-double(B):1.0));
+        CHECK(I.Steering==((L||R)?double(R)-double(L):-1.0));
+        CHECK(I.Brake==1);
+    }
+    for(double DeadZone:{.12,.15})
+    {
+        double Previous=-1;
+        for(int I=-1000;I<=1000;++I)
+        {
+            const double X=I/1000.0;
+            const double V=RescaleDeadZone(X,DeadZone);
+            CHECK(V>=-1.000001&&V<=1.000001&&V>=Previous-1e-12);
+            CHECK(FMath::Abs(V+RescaleDeadZone(-X,DeadZone))<1e-12);
+            if(FMath::Abs(X)<=DeadZone)CHECK(V==0);
+            Previous=V;
+        }
+        CHECK(RescaleDeadZone(NaN,DeadZone)==0);
+        CHECK(RescaleDeadZone(2,DeadZone)==1);
+    }
+    const auto Neutral=ResolveLocalDriveInput(false,false,false,false,.6,.6,.1,false);
+    CHECK(Neutral.Throttle==0&&Neutral.Steering==0&&Neutral.Brake==0);
+    const auto Invalid=ResolveLocalDriveInput(false,false,false,false,NaN,-1,NaN,false);
+    CHECK(Invalid.Throttle==0&&Invalid.Steering==0);
+    const auto Reverse=ResolveLocalDriveInput(false,false,false,false,0,1,0,false);
+    CHECK(Reverse.Throttle==-1);
+}
+
 int main()
 {
+    CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
