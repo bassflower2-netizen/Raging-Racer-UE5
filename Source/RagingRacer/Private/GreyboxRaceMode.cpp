@@ -132,7 +132,7 @@ void AGreyboxRaceMode::ApplyDemoPawnSettings(ARacerPawn* Pawn) const
 {
     if(!IsValid(Pawn))return;
     Pawn->SetRaceAudioVolume(DemoMenu.Volume/100.f);
-    if(bUseDemoMenu)ApplyDemoPawnSettings(Pawn);
+    Pawn->SetRaceAudioEnabled(DemoMenu.bAudio);
     Pawn->SetPrototypeCamera(DemoMenu.bHeading);
 }
 
@@ -330,7 +330,7 @@ bool AGreyboxRaceMode::StartFixture()
     ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
     RivalPickupTargets.SetNum(Rivals.Num());
     PlayerRacer = Pawn;
-    Pawn->SetRaceAudioEnabled(DemoMenu.bAudio);
+    if(bUseDemoMenu)ApplyDemoPawnSettings(Pawn);
     Pawn->SynchronizeLocalActionButtons();
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
