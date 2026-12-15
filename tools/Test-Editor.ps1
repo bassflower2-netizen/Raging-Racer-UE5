@@ -40,5 +40,8 @@ $Index = Join-Path $Report 'index.json'
 if (-not (Test-Path -LiteralPath $Index -PathType Leaf)) { throw "No automation report: $Index" }
 $Result = Get-Content -LiteralPath $Index -Raw | ConvertFrom-Json
 . (Join-Path $PSScriptRoot 'Assert-AutomationReport.ps1')
+$Declared = @(Get-RRDeclaredAutomationPaths -SourceRoot (Join-Path $Root 'Source\RagingRacer\Private\Tests'))
+# Preserve the original minimum gate as well as requiring every current simple test.
 $Count = Assert-RRAutomationReport -Result $Result -ReportPath $Index
+$Count = Assert-RRAutomationReport -Result $Result -ReportPath $Index -RequiredPaths $Declared
 Write-Host "PASS: $Count Unreal tests, including required demo regressions. Report: $Index"
