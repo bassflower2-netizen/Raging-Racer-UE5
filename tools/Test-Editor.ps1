@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$EngineRoot,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [ValidateRange(1,120)][int]$TimeoutMinutes = 30
 )
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -15,9 +16,26 @@ $Run = Join-Path $Root ('Saved\AutomationRuns\' + [Guid]::NewGuid().ToString('N'
 $Report = Join-Path $Run 'Report'
 $Log = Join-Path $Run 'Editor.log'
 New-Item -ItemType Directory -Path $Report -Force | Out-Null
-& $Editor $Project '-unattended' '-nop4' '-nosplash' '-NullRHI' '-nosound' '-stdout' '-FullStdOutLogOutput' '-ExecCmds=Automation RunTests RagingRacer.' '-TestExit=Automation Test Queue Empty' "-ReportExportPath=$Report" "-abslog=$Log"
-$Exit = $LASTEXITCODE
-if ($Exit -ne 0) { throw "Unreal automation exited $Exit. Log: $Log" }
+$Arguments = @(
+    ('"' + $Project + '"'),
+    '-unattended','-nop4','-nosplash','-NullRHI','-nosound',
+    '-stdout','-FullStdOutLogOutput',
+    '"-ExecCmds=Automation RunTests RagingRacer."',
+    '"-TestExit=Automation Test Queue Empty"',
+    ('"-ReportExportPath=' + $Report + '"'),
+    ('"-abslog=' + $Log + '"')
+)
+Write-Host "Running Unreal automation (timeout $TimeoutMinutes minutes). Log: $Log"
+$Process = Start-Process -FilePath $Editor -ArgumentList $Arguments -WorkingDirectory $Root -PassThru
+try {
+    if (-not $Process.WaitForExit($TimeoutMinutes * 60000)) {
+        Stop-Process -InputObject $Process -Force -ErrorAction SilentlyContinue
+        throw "Unreal automation timed out. Inspect: $Log"
+    }
+    if ($Process.ExitCode -ne 0) {
+        throw "Unreal automation exited $($Process.ExitCode). Log: $Log"
+    }
+} finally { $Process.Dispose() }
 $Index = Join-Path $Report 'index.json'
 if (-not (Test-Path -LiteralPath $Index -PathType Leaf)) { throw "No automation report: $Index" }
 $Result = Get-Content -LiteralPath $Index -Raw | ConvertFrom-Json
