@@ -254,6 +254,7 @@ bool AGreyboxRaceMode::StartFixture()
         if(Rivals.Num()!=3 || Gates.Num()!=5 || RacePickups.Num()!=12)
             return ReportFixtureStartFailure(TEXT("Smoke fixture cardinality"));
     }
+    LastAudibleCountdown=INDEX_NONE;
     FixtureStartError.Reset();
     UE_LOG(LogTemp, Display, TEXT("RAGING_RACER_FIXTURE_READY World=%s Defined=%d Racers=%d Gates=%d"),*ActiveWorld,bDefinedPrototype?1:0,Grid.Num(),Gates.Num());
     return true;
@@ -335,6 +336,15 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     }
     if (Director.GetPhase() == ERacePhase::Idle && !StartFixture()) return;
     if (!IsValid(PlayerRacer)) { Director.Abort(); CloseFixture(); return; }
+    if(Director.GetPhase()==ERacePhase::Countdown)
+    {
+        const int32 Count=FMath::CeilToInt(Director.GetCountdown());
+        if(Count>0 && Count!=LastAudibleCountdown)
+        {
+            LastAudibleCountdown=Count;
+            PlayerRacer->PlayLocalRaceSound(ERaceSound::Countdown);
+        }
+    }
     if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0 ||
         Director.GetPhase() == ERacePhase::Finished || Director.GetPhase() == ERacePhase::Aborted) return;
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
@@ -366,6 +376,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 bool Ready = PlayerRacer->ActivateCombat();
                 for (const auto& Rival : Rivals) Ready = Rival->ActivateCombat() && Ready;
                 if (!Ready) { Director.Abort(); CloseFixture(); break; }
+                PlayerRacer->PlayLocalRaceSound(ERaceSound::Go);
             }
         }
         if (RunningTime <= 0 || Director.GetPhase() != ERacePhase::Running) continue;
@@ -757,7 +768,11 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
             case EPickupKind::Repair: bConsume = Racer->ApplyRepairPickup(); break;
             case EPickupKind::Recharge: bConsume = Racer->ApplyRechargePickup(); break;
         }
-        if (bConsume) Pickup->Consume();
+        if (bConsume)
+        {
+            if(Racer==PlayerRacer.Get())Racer->PlayLocalRaceSound(ERaceSound::Pickup);
+            Pickup->Consume();
+        }
     });
     const auto& Course=ActiveCourse;
     if(bAdvanced&&Director.GetPhase()==ERacePhase::Running)
