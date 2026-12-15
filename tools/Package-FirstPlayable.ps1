@@ -2,11 +2,11 @@
 .SYNOPSIS
 Build a local Win64 Development package of the first-playable candidate.
 .DESCRIPTION
-Requires UE 5.7 and the Windows x64 C++ toolchain. The editor build and
+Requires UE 5.9 and the Windows x64 C++ toolchain. The editor build and
 generated startup map are prepared first. Each package uses a fresh archive
 directory under Saved/FirstPlayablePackages. No upload or release is performed.
 .EXAMPLE
-powershell -NoProfile -File tools/Package-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
+powershell -NoProfile -File tools/Package-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9" -RunTests
 #>
 param(
     [Parameter(Mandatory=$true)][string]$EngineRoot,
