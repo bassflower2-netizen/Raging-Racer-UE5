@@ -262,3 +262,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.126: localized Glacies ice handling; Bog-Prime defined course and mud integration next.
 
 - [x] 0.0.127: Bog-Prime defined track and local mud; Vulcanis defined course and heat integration next.
+
+- [x] 2026-12-15: User-approved baseline migration to UE 5.9; project association, native build and test guards, discovery and script fixtures updated. Native build, plugin integration and packaged gameplay still pending.
