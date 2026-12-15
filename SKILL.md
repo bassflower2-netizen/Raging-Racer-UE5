@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.58
+# GameBlamer UE5 Developer Skill v0.1.59
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -121,3 +121,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - V02 CryoPulse uses obstruction-aware instantaneous energy trace and temporary cyan beam, IceAnchor applies grip multiplier, ReactiveArmor consumes one eligible weapon hit via existing resolver. Provisional effects only; V02 must remain unavailable for racing until freeze mine and integration are ready. No shared V01 identity substitution.
 
 - V02 NitrogenMine uses single-contact non-damaging temporary movement impairment; owner excluded, active race time only, no stacking of speed multipliers, reset on destruction/end/init. Provisional 2 s and 0.55 speed/acceleration multiplier. AI uses shared V02 request paths. Race selection still pending and UE tests unrun.
+
+- Career garage selects only implemented owned V01/V02 chassis for the next P01 race, validates entry again at launch, applies selected chassis upgrade snapshot and displays actual action identities. Selection is session-local, not persisted; development player stays V01, mixed V01/V02 rivals use shared combat APIs. P02 track and engine verification remain pending.

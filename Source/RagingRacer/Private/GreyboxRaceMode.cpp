@@ -42,6 +42,9 @@ bool AGreyboxRaceMode::StartFixture()
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
     if (!PC || bCareerSaveBlocked) return false;
+    if (!bCareerFixture) SelectedVehicle = TEXT("V01");
+    if (bCareerFixture && (!Career || !Career->IsReady() ||
+        !Career->GetProgress().CanEnterRace(TEXT("P01"),SelectedVehicle))) return false;
     // Empty development levels may have no PlayerStart. Explicit fallback
     // uses the same grid position as the fixture; no camera spectator required.
     if (!Pawn && !PC->GetPawn())
@@ -76,7 +79,7 @@ bool AGreyboxRaceMode::StartFixture()
     if (!Pawn->SetActorLocationAndRotation(Origin - FVector(400,0,0),
         FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return false;
     Pawn->ResetDrive();
-    if (!Pawn->InitializeCombat(TEXT("V01"),100)) return false;
+    if (!Pawn->InitializeCombat(SelectedVehicle,100)) return false;
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
     {
@@ -92,7 +95,7 @@ bool AGreyboxRaceMode::StartFixture()
             return false;
         }
         Rival->ResetDrive();
-        if (!Rival->InitializeCombat(TEXT("V01"),100))
+        if (!Rival->InitializeCombat(I == 1 ? TEXT("V02") : TEXT("V01"),100))
         {
             Rival->Destroy();
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
@@ -119,7 +122,7 @@ bool AGreyboxRaceMode::StartFixture()
     if (bCareerFixture)
     {
         bRewardReady = Career && Career->IsReady() &&
-            CareerSession.Begin(Career->GetProgress(),TEXT("P01"),TEXT("V01"),PlayerId);
+            CareerSession.Begin(Career->GetProgress(),TEXT("P01"),SelectedVehicle,PlayerId);
         if (bRewardReady)
         {
             RaceId = CareerSession.GetRaceId();
@@ -441,12 +444,12 @@ bool AGreyboxRaceMode::RecordPickup(const FGuid& PickupId)
 
 int32 AGreyboxRaceMode::GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const
 {
-    return Career ? Career->GetProgress().GetUpgradePrice(TEXT("P01"),TEXT("V01"),Category) : 0;
+    return Career ? Career->GetProgress().GetUpgradePrice(TEXT("P01"),SelectedVehicle,Category) : 0;
 }
 
 bool AGreyboxRaceMode::HasUpgrade(RagingRacer::EUpgradeCategory Category) const
 {
-    return Career && Career->GetProgress().GetUpgrades(TEXT("V01")).GetLevel(Category) > 0;
+    return Career && Career->GetProgress().GetUpgrades(SelectedVehicle).GetLevel(Category) > 0;
 }
 
 void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
@@ -465,7 +468,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
     const bool Ready = bCareerFixture && !bCareerSaveBlocked && Career &&
         Career->IsReady() && Director.GetPhase() == ERacePhase::Finished;
     if (Ready && UpEdge != DownEdge)
-        GarageSelection = (GarageSelection + (UpEdge ? 4 : 1)) % 5;
+        GarageSelection = (GarageSelection + (UpEdge ? 5 : 1)) % 6;
     const FKey Keys[] = {EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4};
     int32 Shortcut = INDEX_NONE;
     for (int32 I=0; I<4; ++I)
@@ -486,10 +489,21 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
 void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
 {
     using namespace RagingRacer;
-    if (Index < 0 || Index >= 5 || !bCareerFixture || bCareerSaveBlocked ||
+    if (Index < 0 || Index >= 6 || !bCareerFixture || bCareerSaveBlocked ||
         !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
-    // The next chassis can only be purchased after qualification; it cannot
-    // be raced until its unique four action consumers are implemented.
+    if (Index == 5)
+    {
+        const FString Candidate = SelectedVehicle == TEXT("V01") ? TEXT("V02") : TEXT("V01");
+        if (!Career->GetProgress().CanEnterRace(TEXT("P01"),Candidate))
+        {
+            GarageFeedback = TEXT("Purchase Cryo-Fang before selecting it");
+            return;
+        }
+        SelectedVehicle = Candidate;
+        GarageFeedback = TEXT("Vehicle selected for next race");
+        return;
+    }
+    // Dealer access remains qualification-gated.
     if (Index == 4 && (!IsNextWorldUnlocked() || OwnsNextVehicle()))
     {
         GarageFeedback = OwnsNextVehicle() ? TEXT("Cryo-Fang already owned") : TEXT("Qualify for P02 first");
@@ -497,8 +511,8 @@ void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
     }
     const auto Status = Index == 4 ?
         Career->PurchaseVehicle(TEXT("P02"),TEXT("V02")) :
-        Career->PurchaseUpgrade(TEXT("P01"),TEXT("V01"),static_cast<EUpgradeCategory>(Index));
-    if (Status == ESaveStatus::Valid) GarageFeedback = Index == 4 ? TEXT("Cryo-Fang purchased and saved; driving not yet available") : TEXT("Upgrade purchased and saved");
+        Career->PurchaseUpgrade(TEXT("P01"),SelectedVehicle,static_cast<EUpgradeCategory>(Index));
+    if (Status == ESaveStatus::Valid) GarageFeedback = Index == 4 ? TEXT("Cryo-Fang purchased and saved") : TEXT("Upgrade purchased and saved");
     else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
     else
     {

@@ -32,7 +32,7 @@ void AGreyboxHUD::DrawHUD()
     }
     if (!Pawn) return;
     DrawRect(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
-    Line(Mode->IsCareerFixture() ? TEXT("RAGING RACER | P01 CAREER TEST") : TEXT("RAGING RACER | DEVELOPMENT"));
+    Line(FString::Printf(TEXT("RAGING RACER | %s | %s"),Mode->IsCareerFixture() ? TEXT("P01") : TEXT("DEV"),*Pawn->GetVehicleId()));
     Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
         Mode->GetPlayerRank(),Mode->GetParticipantCount(),Mode->GetPlayerLap()));
     Line(FString::Printf(TEXT("Time %.2f s   Speed %.0f km/h"),
@@ -46,7 +46,8 @@ void AGreyboxHUD::DrawHUD()
         Line(Mode->IsNextWorldUnlocked() ? TEXT("P02 qualified (track not yet available)") : TEXT("P02 locked"));
     }
     const EActionSlot Slots[] = {EActionSlot::Forward,EActionSlot::Rear,EActionSlot::Special,EActionSlot::Defense};
-    const TCHAR* Labels[] = {TEXT("X / 1 FRONT"),TEXT("B / 2 REAR"),TEXT("Y / 3 BOOST"),TEXT("A / 4 GUARD")};
+    const bool Cryo = Pawn->GetVehicleId() == TEXT("V02");
+    const TCHAR* Labels[] = {Cryo ? TEXT("X / 1 CRYOPULSE") : TEXT("X / 1 ROCKET"),Cryo ? TEXT("B / 2 NITROGEN") : TEXT("B / 2 CALTROPS"),Cryo ? TEXT("Y / 3 ICE ANCHOR") : TEXT("Y / 3 BOOST"),Cryo ? TEXT("A / 4 REACTIVE") : TEXT("A / 4 GUARD")};
     for (int32 I=0; I<4; ++I)
     {
         const double Cooldown = Pawn->GetActionCooldown(Slots[I]);
@@ -70,8 +71,8 @@ void AGreyboxHUD::DrawHUD()
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
         Y = 335;
-        DrawRect(FLinearColor(0,0,0,0.65f),12,327,510,227);
-        Line(TEXT("V01 GARAGE | PROTOTYPE"));
+        DrawRect(FLinearColor(0,0,0,0.65f),12,327,510,251);
+        Line(FString::Printf(TEXT("%s GARAGE | PROTOTYPE"),*Mode->GetSelectedVehicle()));
         Line(TEXT("D-pad / arrows: select | A / Enter: buy"));
         for (int32 I=0; I<4; ++I)
         {
@@ -82,12 +83,13 @@ void AGreyboxHUD::DrawHUD()
             Line(FString::Printf(TEXT("%s F%d %s: %s"),Selected ? TEXT(">") : TEXT(" "),I+1,Names[I],*Price),
                 Selected ? FLinearColor::Yellow : FLinearColor::White);
         }
-        const FString VehicleStatus = Mode->OwnsNextVehicle() ? TEXT("OWNED / driving pending") :
+        const FString VehicleStatus = Mode->OwnsNextVehicle() ? TEXT("OWNED") :
             !Mode->IsNextWorldUnlocked() ? TEXT("LOCKED / qualify P02") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetNextVehiclePrice()));
         const bool VehicleSelected = Mode->GetGarageSelection() == 4;
         Line(FString::Printf(TEXT("%s V02 Cryo-Fang X7: %s"),VehicleSelected ? TEXT(">") : TEXT(" "),*VehicleStatus),
             VehicleSelected ? FLinearColor::Yellow : FLinearColor::White);
+        Line(FString::Printf(TEXT("%s Switch next vehicle (selected %s)"),Mode->GetGarageSelection()==5 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedVehicle()),Mode->GetGarageSelection()==5 ? FLinearColor::Yellow : FLinearColor::White);
         Line(Mode->GetGarageFeedback());
     }
     if (!Status.IsEmpty())

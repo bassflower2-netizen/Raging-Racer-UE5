@@ -229,3 +229,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.57
 - Source CI 0.0.56 passed (49546465480).
 - Added V02 nitrogen mine with distinct marker, non-damaging freeze effect and bounded active-time expiry; clear impairment at lifecycle transitions. V02 AI weapon requests enabled. Authored freeze-state regression. Vehicle selection, world P02 and UE execution pending.
+
+## 0.0.58
+- Source CI 0.0.57 passed (49547066910).
+- Added owned V01/V02 selection for next P01 career race, chassis-specific garage upgrades and action HUD; mixed V01/V02 rivals. Selection remains session-local. No P02 track or final chassis geometry, engine execution pending.

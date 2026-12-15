@@ -39,6 +39,7 @@ public:
     void EndCombat();
     bool IsDriveEligible() const;
     void AdvanceCombat(double Seconds);
+    const FString& GetVehicleId() const { return ActiveVehicleId; }
     double GetRaceHealth() const;
     int32 GetActionCharges(RagingRacer::EActionSlot Slot) const;
     double GetActionCooldown(RagingRacer::EActionSlot Slot) const;

@@ -28,6 +28,7 @@ public:
     bool HasUpgrade(RagingRacer::EUpgradeCategory Category) const;
     bool OwnsNextVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V02")); }
     int64 GetNextVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P02"),TEXT("V02")) : 0; }
+    const FString& GetSelectedVehicle() const { return SelectedVehicle; }
     int32 GetGarageSelection() const { return GarageSelection; }
     const FString& GetGarageFeedback() const { return GarageFeedback; }
     int64 GetCareerBalance() const { return Career ? Career->GetProgress().GetCredits() : 0; }
@@ -64,6 +65,7 @@ private:
     bool bRestartHeld = false;
     bool UpgradeHeld[4] = {};
     int32 GarageSelection = 0;
+    FString SelectedVehicle = TEXT("V01");
     bool GarageUpHeld = false;
     bool GarageDownHeld = false;
     bool GarageConfirmHeld = false;
