@@ -134,6 +134,7 @@ struct FTransform {
 };
 inline const FTransform FTransform::Identity{};
 
+inline constexpr double UE_SMALL_NUMBER=1.e-8;
 inline constexpr double MAX_dbl=std::numeric_limits<double>::max();
 struct FVector {
     double X=0,Y=0,Z=0;
