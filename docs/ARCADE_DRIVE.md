@@ -30,3 +30,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.78: Corrosia 80x95 m planar greybox. Pool rate 16/s, mist 6/s, exposure V01 1, V02 1.1, V03 .75, V04 .65, V05 .85, V06 .9, V07 .2. Typed post-motion environmental damage, no opponent credits. Shared zone markers, no final visuals or lingering effects. P07 blocked, engine untested.
 
 0.0.81: Baryon 110x80 m greybox, high 2.5g and low .35g strips, neutral elsewhere. Effective gravity interpolates from 1 by chassis exposure (V08 .2). Grip/brake/coast scale by sqrt(g), acceleration inversely, speed by inverse fourth root. Provisional planar arcade approximation, no global gravity change or vertical free fall. P08 blocked.
+
+0.0.84: Mycelia 95x105 m greybox, two root side blockers, organic floor grip/acceleration penalties and spore cloud refresh of 1.5 s impairment. Exposure V09 .2, standard 1; PurgeDrive clears lingering spores but cloud reapplies. Provisional geometry and coefficients, no final visuals or UE execution.

@@ -13,6 +13,7 @@ namespace RagingRacer
         bool bWindy = false;
         bool bCorrosive = false;
         bool bGravity = false;
+        bool bOrganic = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
@@ -23,6 +24,7 @@ namespace RagingRacer
             if (World == TEXT("P06")) { Out = {10000,7500,false,false,true}; return true; }
             if (World == TEXT("P07")) { Out = {8000,9500,false,false,false,true}; return true; }
             if (World == TEXT("P08")) { Out = {11000,8000,false,false,false,false,true}; return true; }
+            if (World == TEXT("P09")) { Out = {9500,10500,false,false,false,false,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -87,6 +89,31 @@ namespace RagingRacer
                 if (Zones[1].IsInsideOrOn(Position)) return 0.35;
             }
             return 1;
+        }
+        TArray<FBox> OrganicZones() const
+        {
+            if (!bOrganic) return {};
+            return {
+                FBox(FVector(Width-650,Height*0.18,0),FVector(Width+650,Height*0.65,180)),
+                FBox(FVector(Width*0.23,Height-650,0),FVector(Width*0.75,Height+650,450))
+            };
+        }
+        int32 OrganicZoneAt(const FVector& Position) const
+        {
+            if (Position.ContainsNaN()) return 0;
+            const auto Zones=OrganicZones();
+            for (int32 I=0; I<Zones.Num(); ++I)
+                if (Zones[I].IsInsideOrOn(Position)) return I+1;
+            return 0;
+        }
+        TArray<FBox> RootObstacles() const
+        {
+            if (!bOrganic) return {};
+            // Alternating side obstacles leave a traversable central corridor.
+            return {
+                FBox(FVector(Width*0.42,-650,0),FVector(Width*0.42+180,-350,90)),
+                FBox(FVector(Width*0.72,350,0),FVector(Width*0.72+180,650,90))
+            };
         }
         TArray<FRaceGateGeometry> Gates() const
         {

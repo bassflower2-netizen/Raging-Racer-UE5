@@ -11,6 +11,7 @@
 #include "GaleCombatRules.h"
 #include "AcidCombatRules.h"
 #include "TitanCombatRules.h"
+#include "MyceliaRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -36,6 +37,8 @@ public:
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
     void ResolveAcidDamage(double Seconds);
+    void ApplyEnvironmentalSpores();
+    bool IsSporeAffected() const { return Spores.IsActive(); }
     void ApplyEnvironmentalCorrosion(double Seconds);
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
     void ResolvePendingCollisionDamage();
@@ -109,6 +112,7 @@ private:
     RagingRacer::FGaleBurst GaleBurst;
     void SpawnGaleFollowup();
     RagingRacer::FAcidStatus Acid;
+    RagingRacer::FSporeStatus Spores;
     RagingRacer::FGravityImpairment GravityImpairment;
     TWeakObjectPtr<ARacerPawn> AcidSource;
 };

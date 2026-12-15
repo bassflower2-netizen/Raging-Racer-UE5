@@ -290,6 +290,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             }
             for (auto* Participant : Participants)
                 if (IsValid(Participant)) Participant->ResolveAcidDamage(RunningTime);
+            if (ActiveWorld == TEXT("P09"))
+                for (auto* Participant : Participants)
+                    if (IsValid(Participant)) Participant->ApplyEnvironmentalSpores();
             if (ActiveWorld == TEXT("P07"))
                 for (auto* Participant : Participants)
                     if (IsValid(Participant)) Participant->ApplyEnvironmentalCorrosion(RunningTime);

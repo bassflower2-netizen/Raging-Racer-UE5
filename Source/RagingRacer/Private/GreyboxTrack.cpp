@@ -96,5 +96,12 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
         const FVector Center=Zone.GetCenter(), Size=Zone.GetSize();
         Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
     }
+    for (const auto& Zone : Course.OrganicZones())
+    {
+        const FVector Center=Zone.GetCenter(), Size=Zone.GetSize();
+        Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
+    }
+    for (const auto& Root : Course.RootObstacles())
+        Ok &= AddPiece(Root.GetCenter(),Root.GetSize(),true);
     return Ok;
 }

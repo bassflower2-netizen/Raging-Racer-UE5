@@ -308,3 +308,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.83
 - Source CI 0.0.82 passed (49572564271). Integrated Baryon and Gravity-Titan in eligibility, dealer, garage cycling, HUD and P08 rival grid. Extended career regression. UE compilation and execution pending.
+
+## 0.0.84
+- Source CI 0.0.83 passed (49573267461). Mycelia 95x105 m fixture, organic floor, spore cloud and side root obstacles; lingering nonstacking grip/acceleration impairment, PurgeDrive integration, 81 profiles and regression. V09 actions and routing pending.
