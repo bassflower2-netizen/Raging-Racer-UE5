@@ -129,6 +129,10 @@ private:
     bool bDemoMenuOpen=false;
     bool bDemoReturnHeld=false;
     void PollDemoMenu(const APlayerController* PC);
+    void LoadDemoSettings();
+    void SaveDemoSettings() const;
+    void ApplyDemoDisplaySettings() const;
+    void ApplyDemoPawnSettings(ARacerPawn* Pawn) const;
     bool bStartupSmoke = false;
     bool bStartupSmokeDone = false;
     TArray<FVector> SmokeGridPositions;
