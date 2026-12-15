@@ -15,6 +15,7 @@
 #include <random>
 #include <cctype>
 using int32=std::int32_t;
+inline constexpr int32 INDEX_NONE=-1;
 using int64=std::int64_t;
 using uint8=std::uint8_t;
 using uint64=std::uint64_t;
@@ -27,6 +28,7 @@ template<class T> struct TArray : std::vector<T> {
     int32 Num() const { return static_cast<int32>(this->size()); }
     bool IsEmpty() const { return this->empty(); }
     void Add(const T& V) { this->push_back(V); }
+    const T& Last() const {return this->back();}
     bool IsValidIndex(int32 I) const {return I>=0&&I<Num();}
     void Append(const TArray& V){this->insert(this->end(),V.begin(),V.end());}
     void Swap(int32 A,int32 B){std::swap((*this)[A],(*this)[B]);}
@@ -84,6 +86,10 @@ struct FMath {
     template<class T> static T Max(T A,T B){return std::max(A,B);}
     template<class T> static T Clamp(T V,T A,T B){return std::clamp(V,A,B);}
     static bool IsFinite(double V){return std::isfinite(V);}
+    static double RoundToDouble(double V){return std::round(V);}
+    static double Atan2(double Y,double X){return std::atan2(Y,X);}
+    static double RadiansToDegrees(double V){return V*180.0/3.14159265358979323846;}
+    static double FindDeltaAngleDegrees(double A,double B){return UnwindDegrees(B-A);}
     static double Abs(double V){return std::abs(V);}
     static double Exp(double V){return std::exp(V);}
     static double Sqrt(double V){return std::sqrt(V);}
