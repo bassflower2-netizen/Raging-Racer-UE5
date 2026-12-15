@@ -70,14 +70,17 @@ void AGreyboxHUD::DrawHUD()
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
         Y = 335;
-        DrawRect(FLinearColor(0,0,0,0.65f),12,327,430,155);
+        DrawRect(FLinearColor(0,0,0,0.65f),12,327,430,179);
         Line(TEXT("V01 GARAGE | PROTOTYPE"));
+        Line(TEXT("D-pad / arrows: select | A / Enter: buy"));
         for (int32 I=0; I<4; ++I)
         {
             const auto Category = static_cast<EUpgradeCategory>(I);
             const FString Price = Mode->HasUpgrade(Category) ? TEXT("INSTALLED") :
                 FString::Printf(TEXT("%d credits"),Mode->GetUpgradePrice(Category));
-            Line(FString::Printf(TEXT("F%d %s: %s"),I+1,Names[I],*Price));
+            const bool Selected = Mode->GetGarageSelection() == I;
+            Line(FString::Printf(TEXT("%s F%d %s: %s"),Selected ? TEXT(">") : TEXT(" "),I+1,Names[I],*Price),
+                Selected ? FLinearColor::Yellow : FLinearColor::White);
         }
         Line(Mode->GetGarageFeedback());
     }

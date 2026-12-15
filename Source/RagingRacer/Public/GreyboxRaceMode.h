@@ -26,6 +26,7 @@ public:
     bool IsNextWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P02")); }
     int32 GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const;
     bool HasUpgrade(RagingRacer::EUpgradeCategory Category) const;
+    int32 GetGarageSelection() const { return GarageSelection; }
     const FString& GetGarageFeedback() const { return GarageFeedback; }
     int64 GetCareerBalance() const { return Career ? Career->GetProgress().GetCredits() : 0; }
     int32 GetPlayerRank() const { return Director.GetRank(PlayerId); }
@@ -60,6 +61,11 @@ private:
     void ResetFixture();
     bool bRestartHeld = false;
     bool UpgradeHeld[4] = {};
+    int32 GarageSelection = 0;
+    bool GarageUpHeld = false;
+    bool GarageDownHeld = false;
+    bool GarageConfirmHeld = false;
+    void PurchaseGarageUpgrade(int32 Index);
     FString GarageFeedback;
     void PollGarage(const APlayerController* PC);
     bool SpawnPickups();

@@ -213,3 +213,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.53
 - Source CI 0.0.52 passed (49544211450).
 - Added post-finish V01 career garage F1–F4 purchases and HUD. Apply saved upgrades to next race: engine acceleration/speed, grip, deployed weapon damage and incoming damage divisor. Development and rivals remain baseline. Provisional costs and effects; controller garage, later worlds and Unreal execution pending.
+
+## 0.0.54
+- Source CI 0.0.53 passed (49544810682).
+- Added controller and keyboard garage navigation, selection highlight and explicit purchase confirmation. Preserved transaction safeguards and in-race action mapping. Actual input and visuals unverified in UE.

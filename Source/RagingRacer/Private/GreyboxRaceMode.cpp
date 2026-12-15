@@ -428,6 +428,7 @@ void AGreyboxRaceMode::ResetFixture()
     AICombatElapsed = 0;
     PickupSeed = 0;
     GarageFeedback.Reset();
+    GarageSelection = 0;
     // Keep the generated track and possessed pawn; StartFixture initializes
     // fresh combat resources, grid, race identities and randomized pickups.
 }
@@ -451,22 +452,48 @@ bool AGreyboxRaceMode::HasUpgrade(RagingRacer::EUpgradeCategory Category) const
 void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
 {
     using namespace RagingRacer;
+    const bool Local = PC && PC->IsLocalController();
+    const bool Up = Local && (PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up) || PC->IsInputKeyDown(EKeys::Up));
+    const bool Down = Local && (PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down) || PC->IsInputKeyDown(EKeys::Down));
+    const bool Confirm = Local && (PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom) || PC->IsInputKeyDown(EKeys::Enter));
+    const bool UpEdge = Up && !GarageUpHeld;
+    const bool DownEdge = Down && !GarageDownHeld;
+    const bool ConfirmEdge = Confirm && !GarageConfirmHeld;
+    GarageUpHeld = Up;
+    GarageDownHeld = Down;
+    GarageConfirmHeld = Confirm;
+    const bool Ready = bCareerFixture && !bCareerSaveBlocked && Career &&
+        Career->IsReady() && Director.GetPhase() == ERacePhase::Finished;
+    if (Ready && UpEdge != DownEdge)
+        GarageSelection = (GarageSelection + (UpEdge ? 3 : 1)) % 4;
     const FKey Keys[] = {EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4};
+    int32 Shortcut = INDEX_NONE;
     for (int32 I=0; I<4; ++I)
     {
-        const bool Down = PC && PC->IsLocalController() && PC->IsInputKeyDown(Keys[I]);
-        const bool Pressed = Down && !UpgradeHeld[I];
-        UpgradeHeld[I] = Down;
-        if (!Pressed || !bCareerFixture || bCareerSaveBlocked || !Career ||
-            !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) continue;
-        const auto Category = static_cast<EUpgradeCategory>(I);
-        const auto Status = Career->PurchaseUpgrade(TEXT("P01"),TEXT("V01"),Category);
-        if (Status == ESaveStatus::Valid) GarageFeedback = TEXT("Upgrade purchased and saved");
-        else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
-        else
-        {
-            bCareerSaveBlocked = true;
-            GarageFeedback = TEXT("Purchase save failed - reload profile before continuing");
-        }
+        const bool Held = Local && PC->IsInputKeyDown(Keys[I]);
+        if (Held && !UpgradeHeld[I] && Shortcut == INDEX_NONE) Shortcut = I;
+        UpgradeHeld[I] = Held;
+    }
+    if (!Ready) return;
+    if (Shortcut != INDEX_NONE)
+    {
+        GarageSelection = Shortcut;
+        PurchaseGarageUpgrade(Shortcut);
+    }
+    else if (ConfirmEdge && !UpEdge && !DownEdge) PurchaseGarageUpgrade(GarageSelection);
+}
+
+void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
+{
+    using namespace RagingRacer;
+    if (Index < 0 || Index >= 4 || !bCareerFixture || bCareerSaveBlocked ||
+        !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
+    const auto Status = Career->PurchaseUpgrade(TEXT("P01"),TEXT("V01"),static_cast<EUpgradeCategory>(Index));
+    if (Status == ESaveStatus::Valid) GarageFeedback = TEXT("Upgrade purchased and saved");
+    else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
+    else
+    {
+        bCareerSaveBlocked = true;
+        GarageFeedback = TEXT("Purchase save failed - reload profile before continuing");
     }
 }

@@ -12,3 +12,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.51: optional standalone map URL option ?CareerPrototype=1 enables P01/V01 career persistence test in Saved/CareerPrototype/profile.bin; default launch remains development. Verify option propagation, save creation, finish/abort and retry in UE. No actual engine run yet.
 
 0.0.52: career prototype HUD shows saved balance, P01 points toward qualification and P02 unlock status; qualification does not make P02 playable yet. Finish points shown only after successful settlement. Startup save errors visible without a pawn. Engine verification pending.
+
+0.0.54: after a saved career finish, use D-pad up/down or arrow keys to select V01 upgrade and A/Enter to purchase. F1–F4 direct shortcuts retained. Holding buttons across finish does not count as a purchase edge. Menu/R restarts. Controller handling not yet tested in engine.
