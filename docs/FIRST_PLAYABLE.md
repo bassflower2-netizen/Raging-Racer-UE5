@@ -207,3 +207,19 @@ assets or imported music, no spatialized rival engine or weapon audio yet.
 Synthesis automation covers deterministic buffers, length and peak bounds;
 actual procedural playback, audio-device compatibility, timing and mix must
 be verified in the Windows Unreal session. Audio is presentation only.
+
+## Demo main menu
+
+The generated Desert startup map opens a local keyboard/gamepad menu:
+Start Race, Controls, Settings (session audio on/off), Quit Game. Navigate
+with arrows or D-pad, confirm with Enter/A and return from subpages with
+Esc/B. Esc or Xbox View during a race aborts the development fixture,
+cleans it up and returns to the menu. R/Menu still restarts after finish.
+The original X/B/Y/A action roles remain reserved during racing. Space or
+right shoulder (RB) brakes; this is a provisional controller binding.
+The menu does not offer unrestricted vehicle or planet selection, modify
+career data, persist settings, or appear in career or other development maps.
+-RRDirectRace and -RRStartupSmoke bypass the menu. A successful manual
+package launch requires selecting Start Race before checking fixture readiness.
+Verify menu rendering, actual controller input, audio mute, return/restart,
+and quit on the installed Unreal host; pure menu-state tests are authored.
