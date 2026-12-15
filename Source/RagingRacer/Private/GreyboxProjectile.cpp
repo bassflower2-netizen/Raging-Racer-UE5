@@ -45,7 +45,10 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
     bVacuumShot = bVacuum;
     AcidRate = RagingRacer::AcidProjectileRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
     TargetRacer = (bPlasma || bSalvo || bRotary || bRearNail || bAcid || bRapid || bVacuum) ? nullptr : Target;
-    Marker->SetRelativeScale3D(FVector(bHeavy ? 0.6 : bRotary || bRearNail ? 0.24 : bPlasma ? 0.7 : 0.35));
+    const double Radius=bHeavy ? .6 : bRotary || bRearNail ? .24 : bPlasma ? .7 : .35;
+    // Rockets and nails read as directional silhouettes. Plasma stays round.
+    const bool bEnergy=bPlasma||bRotary||bVacuum||bAcid;
+    Marker->SetRelativeScale3D(bEnergy?FVector(Radius):FVector(Radius*2.8,Radius*.8,Radius*.8));
     Age = 0;
     Damage = (bVacuum ? RagingRacer::VacuumPlasmaDamage : bRapid ? RagingRacer::RapidRocketDamage : bHeavy ? RagingRacer::TitanRocketDamage : bAcid ? RagingRacer::AcidImpactDamage : bRotary ? RagingRacer::GalePlasmaDamage : bRearNail ? RagingRacer::GaleNailDamage : bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : 35.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
