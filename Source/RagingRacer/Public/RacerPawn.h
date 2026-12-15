@@ -79,6 +79,8 @@ public:
     double GetRaceHealth() const;
     int32 GetActionCharges(RagingRacer::EActionSlot Slot) const;
     double GetActionCooldown(RagingRacer::EActionSlot Slot) const;
+    int32 GetActionCapacity(RagingRacer::EActionSlot Slot) const;
+    double GetActionCooldownDuration(RagingRacer::EActionSlot Slot) const;
     bool ApplyFreeze(double Seconds);
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
