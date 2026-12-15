@@ -559,7 +559,7 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         const auto ProgressBefore=Director.Find(RivalIds[0])->Checkpoints.GetProgress();
         const auto CreditsBefore=Ledger.GetCredits();
         const auto KillsBefore=Ledger.GetConfirmedDestructions();
-        const FDamageEvent Hit{10000.0,EDamageKind::Projectile,EHitDirection::Front};
+        const RagingRacer::FDamageEvent Hit{10000.0,EDamageKind::Projectile,EHitDirection::Front};
         if(Retired->ReceiveRaceDamage(Hit,Pawn)!=EHealthChange::Destroyed ||
            Retired->IsDriveEligible() || Retired->IsRaceBodyVisible() ||
            Hull->GetCollisionEnabled()!=ECollisionEnabled::NoCollision ||
@@ -860,9 +860,9 @@ void AGreyboxRaceMode::LogFullRaceProgress() const
             return;
         }
         const FVector Position=Pawn->GetActorLocation();
-        UE_LOG(LogTemp,Display,TEXT("RR_FULL_RACE_PROGRESS Time=%.3f Slot=%d Rank=%d Laps=%d Gates=%d NextGate=%d Eligible=%d Speed=%.2f HP=%.2f XYZ=%.1f,%.1f,%.1f Yaw=%.1f"),
+        UE_LOG(LogTemp,Display,TEXT("RR_FULL_RACE_PROGRESS Time=%.3f Slot=%d Rank=%d Laps=%d Gates=%lld NextGate=%d Eligible=%d Speed=%.2f HP=%.2f XYZ=%.1f,%.1f,%.1f Yaw=%.1f"),
             Director.GetElapsed(),Slot,Director.GetRank(Id),P->Checkpoints.GetCompletedLaps(),
-            P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Pawn->IsDriveEligible()?1:0,
+            static_cast<long long>(P->Checkpoints.GetProgress()),P->Checkpoints.GetNextGate(),Pawn->IsDriveEligible()?1:0,
             Pawn->GetVelocity().Size2D(),Pawn->GetRaceHealth(),Position.X,Position.Y,Position.Z,Pawn->GetActorRotation().Yaw);
     };
     LogRacer(PlayerRacer.Get(),PlayerId,0);
