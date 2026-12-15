@@ -83,6 +83,26 @@ void AGreyboxHUD::DrawHUD()
         return;
     }
     if (!Pawn) return;
+    if(!Mode->IsCareerFixture() && PC &&
+        (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
+    {
+        const auto DrawRacerTag=[&](const ARacerPawn* Racer,const TCHAR* Tag,const FLinearColor& Color)
+        {
+            if(!IsValid(Racer) || !Racer->IsRaceBodyVisible())return;
+            FVector2D Screen;
+            if(!PC->ProjectWorldLocationToScreen(Racer->GetActorLocation()+FVector(0,0,85),Screen,true))return;
+            const float X=static_cast<float>(Screen.X/Scale);
+            const float TagY=static_cast<float>(Screen.Y/Scale)-45;
+            if(X<34 || X>Layout.Width-34 || TagY<12 || TagY>Layout.Height-22)return;
+            Panel(FLinearColor(0,0,0,.8f),X-28,TagY,56,20);
+            Panel(Color,X-28,TagY,4,20);
+            TextAt(Tag,Color,X-18,TagY+1,Font,.8f);
+        };
+        DrawRacerTag(Pawn,TEXT("YOU"),FLinearColor(.25f,.75f,1));
+        const FLinearColor RivalColors[]={FLinearColor(1,.35f,.2f),FLinearColor(1,.8f,.2f),FLinearColor(.35f,1,.45f)};
+        const TCHAR* RivalTags[]={TEXT("AI 1"),TEXT("AI 2"),TEXT("AI 3")};
+        for(int32 I=0;I<3;++I)DrawRacerTag(Mode->GetRivalAt(I),RivalTags[I],RivalColors[I]);
+    }
     Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
     Line(FString::Printf(TEXT("RAGING RACER | %s | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId(),*Pawn->GetDriverId()));
     Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
@@ -233,6 +253,9 @@ void AGreyboxHUD::DrawHUD()
         Line(FString::Printf(TEXT("Rows %d-%d / %d | selected %d"),Layout.FirstRow+1,Layout.FirstRow+Layout.VisibleRows,GarageRowCount,Mode->GetGarageSelection()+1));
         Line(Mode->GetGarageFeedback());
     }
+    if(!Mode->IsCareerFixture())
+        TextAt(Pawn->IsHeadingCamera()?TEXT("CAM: HEADING UP | C / RS"):TEXT("CAM: NORTH UP | C / RS"),
+            FLinearColor::White,24,static_cast<float>(Layout.Height-28),Font,.85f);
     if (!Status.IsEmpty())
         TextAt(Status,FLinearColor::Yellow,24,(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished && !Mode->IsCareerSaveBlocked()) ? static_cast<float>(Layout.Height-44) : static_cast<float>(Layout.Height*.80),Font,1.3f,false);
 }
