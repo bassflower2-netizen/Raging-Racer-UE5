@@ -2,13 +2,13 @@
 .SYNOPSIS
 Build and launch the local Desert first-playable candidate (not a packaged release).
 .DESCRIPTION
-Requires Windows x64, UE 5.7 and the C++ toolchain. Creates or validates
+Requires Windows x64, UE 5.9 and the C++ toolchain. Creates or validates
 its own local start map using the Unreal Editor; no manual level setup.
 Build is mandatory; -RunTests also executes the existing headless regression suite.
 No career save is opened. Every launch gets a separate log under Saved/DemoRuns.
 -PrepareOnly builds and generates the map without opening a game window.
 .EXAMPLE
-powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
+powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9" -RunTests
 #>
 param(
     [Parameter(Mandatory=$true)][string]$EngineRoot,
@@ -35,8 +35,8 @@ foreach ($Required in @($Project,$Editor,$EditorCmd,$VersionFile,$MapScript)) {
     }
 }
 $Version = Get-Content -LiteralPath $VersionFile -Raw | ConvertFrom-Json
-if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 7) {
-    throw "Expected UE 5.7; found $($Version.MajorVersion).$($Version.MinorVersion)"
+if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 9) {
+    throw "Expected UE 5.9; found $($Version.MajorVersion).$($Version.MinorVersion)"
 }
 & (Join-Path $PSScriptRoot 'Build-Editor.ps1') -EngineRoot $EngineRoot
 $Run = Join-Path $Root ('Saved\DemoRuns\' + [Guid]::NewGuid().ToString('N'))
