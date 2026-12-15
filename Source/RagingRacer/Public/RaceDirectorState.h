@@ -10,6 +10,8 @@ namespace RagingRacer
         int32 FinishRank = 0;
         double FinishTime = 0;
         double SectorFraction = 0;
+        double LapStartedAt = -1;
+        TArray<double> LapTimes;
     };
 
     // Trusted simulation supplies gate events in chronological order.
@@ -74,6 +76,12 @@ namespace RagingRacer
             auto* Entry = Racers.Find(Racer);
             if (!Entry || !Entry->Checkpoints.Cross(Gate, bForward, bEligible)) return false;
             Entry->SectorFraction=0;
+            // Gate zero is the start/finish line; exclude the grid approach.
+            if(Gate==0)
+            {
+                if(Entry->LapStartedAt>=0)Entry->LapTimes.Add(Elapsed-Entry->LapStartedAt);
+                Entry->LapStartedAt=Elapsed;
+            }
             if (Entry->Checkpoints.IsFinished())
             {
                 Entry->FinishRank = ++FinishCount;
