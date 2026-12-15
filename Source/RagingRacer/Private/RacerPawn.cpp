@@ -1,5 +1,6 @@
 #include "RacerPawn.h"
 #include "CollisionDamageRules.h"
+#include "VolcanicHeatRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -412,4 +413,12 @@ void ARacerPawn::ResolvePendingCollisionDamage()
     if (!HasAuthority() || !bDriveEligible || CollisionCooldown > 0 || Event.Amount <= 0) return;
     CollisionCooldown = 0.35;
     ReceiveRaceDamage(Event,nullptr);
+}
+
+void ARacerPawn::ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds)
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible) return;
+    const double Amount=HeatDamage(Course,GetActorLocation(),Surface.HeatExposure,Seconds);
+    if (Amount>0) ReceiveRaceDamage({Amount,EDamageKind::Heat,EHitDirection::Unknown},nullptr);
 }

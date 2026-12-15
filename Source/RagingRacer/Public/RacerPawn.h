@@ -3,6 +3,7 @@
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
 #include "WorldDriveTuning.h"
+#include "GreyboxCourse.h"
 #include "CareerUpgrades.h"
 #include "FreezeState.h"
 #include "MireCombatRules.h"
@@ -28,6 +29,7 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
     void ResolvePendingCollisionDamage();
     void DiscardPendingCollisionDamage();
     RagingRacer::FArcadeDriveTuning GetEffectiveDriveTuning() const;

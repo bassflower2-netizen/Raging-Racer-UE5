@@ -62,5 +62,10 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
     Ok &= AddPiece(FVector(W,H*0.4,2), FVector(1200,30,4), false);
     Ok &= AddPiece(FVector(W*0.6,H,2), FVector(30,1200,4), false);
     Ok &= AddPiece(FVector(0,H*0.6,2), FVector(1200,30,4), false);
+    for (const auto& Zone : Course.HeatZones())
+    {
+        const FVector Center=Zone.GetCenter(), Size=Zone.GetSize();
+        Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
+    }
     return Ok;
 }

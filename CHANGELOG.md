@@ -260,3 +260,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.67
 - Source CI 0.0.66 passed (49562181235). Extend progression to P04 and V04 dealer contract, schema 2 snapshot and pending journal with legacy schema 1 decoding. Added legacy byte fixture and P04 replay tests. Existing transaction/backup paths unchanged. P04 gameplay remains blocked; UE tests unrun.
+
+## 0.0.68
+- Source CI 0.0.67 passed (49562881354). Added P04 85x55 m geometry, four-world/chassis surface profiles, two shared heat zones and post-motion environmental damage. Authored heat/defense regression. P04 access explicitly blocked; no lava visuals, V04 action activation or UE execution yet.

@@ -8,12 +8,23 @@ namespace RagingRacer
     {
         double Width = 5000;
         double Height = 5000;
+        bool bVolcanic = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
             if (World == TEXT("P02")) { Out = {7000,4000}; return true; }
             if (World == TEXT("P03")) { Out = {6000,8000}; return true; }
+            if (World == TEXT("P04")) { Out = {8500,5500,true}; return true; }
             return false;
+        }
+        // Full-width heat strips on two straights, away from grid and corners.
+        TArray<FBox> HeatZones() const
+        {
+            if (!bVolcanic) return {};
+            return {
+                FBox(FVector(Width-600,Height*0.52,0),FVector(Width+600,Height*0.70,300)),
+                FBox(FVector(Width*0.25,Height-600,0),FVector(Width*0.42,Height+600,300))
+            };
         }
         TArray<FRaceGateGeometry> Gates() const
         {

@@ -10,8 +10,8 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Sand V02"),ResolveWorldDrive(TEXT("P01"),TEXT("V02"),CryoSand));
     TestTrue(TEXT("Ice V01"),ResolveWorldDrive(TEXT("P02"),TEXT("V01"),Ice));
     TestTrue(TEXT("Ice V02"),ResolveWorldDrive(TEXT("P02"),TEXT("V02"),Cryo));
-    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P04"),TEXT("V01"),Ice));
-    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V04"),Ice));
+    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P05"),TEXT("V01"),Ice));
+    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V05"),Ice));
     const FArcadeDriveTuning Base;
     const auto A=ComposeDriveTuning(Base,Sand,{});
     const auto B=ComposeDriveTuning(Base,Ice,{});
@@ -50,6 +50,13 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("MudSurge restores mobility"),Boost.MaxSpeed>M.MaxSpeed && Boost.Coast<M.Coast);
     TestEqual(TEXT("Base profile not mutated"),BogMire.MaxSpeed,0.90);
     TestEqual(TEXT("No effect off mud"),ApplyMudResistance(Ice,true).Grip,Ice.Grip);
+    FWorldDriveProfile Magma,HotViper,HotCryo,HotMire;
+    TestTrue(TEXT("Vulcanis Magma"),ResolveWorldDrive(TEXT("P04"),TEXT("V04"),Magma));
+    TestTrue(TEXT("Vulcanis Viper"),ResolveWorldDrive(TEXT("P04"),TEXT("V01"),HotViper));
+    TestTrue(TEXT("Vulcanis Cryo"),ResolveWorldDrive(TEXT("P04"),TEXT("V02"),HotCryo));
+    TestTrue(TEXT("Vulcanis Mire"),ResolveWorldDrive(TEXT("P04"),TEXT("V03"),HotMire));
+    TestTrue(TEXT("Magma grip advantage"),Magma.Grip>HotViper.Grip && Magma.Grip>HotCryo.Grip && Magma.Grip>HotMire.Grip);
+    TestTrue(TEXT("Magma heat resistance"),Magma.HeatExposure<HotViper.HeatExposure && Magma.HeatExposure<HotCryo.HeatExposure && Magma.HeatExposure<HotMire.HeatExposure);
     return true;
 }
 #endif

@@ -138,3 +138,6 @@ for p in ('Public/MireCombatRules.h','Private/Tests/MireCombatRulesTest.cpp'):
 
 for p in ('Public/CollisionDamageRules.h','Private/Tests/CollisionDamageRulesTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/VolcanicHeatRules.h','Private/Tests/VolcanicHeatRulesTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

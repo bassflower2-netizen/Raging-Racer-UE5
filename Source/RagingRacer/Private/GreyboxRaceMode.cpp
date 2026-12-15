@@ -274,6 +274,13 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Participants.Add(Rival.Get());
             for (auto* Participant : Participants)
                 if (IsValid(Participant)) Participant->ResolvePendingCollisionDamage();
+            if (ActiveWorld == TEXT("P04"))
+            {
+                FGreyboxCourse HeatCourse;
+                if (FGreyboxCourse::Resolve(ActiveWorld,HeatCourse))
+                    for (auto* Participant : Participants)
+                        if (IsValid(Participant)) Participant->ApplyEnvironmentalHeat(HeatCourse,RunningTime);
+            }
             for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
                 if (IsValid(*It)) It->Step(RunningTime,Participants);
             for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
