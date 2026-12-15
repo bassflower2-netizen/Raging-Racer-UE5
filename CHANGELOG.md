@@ -392,3 +392,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.111
 - Source CI 0.0.110 passed (49591305469). Added rank/lap/health-aware rival strategy, integrated decision thresholds and authored regression. Rank still checkpoint based; no engine execution.
+
+## 0.0.112
+- Source CI 0.0.111 passed (49591995259). Added bounded sector projection and ranking tiebreaker, post-motion integration and authored regression for corner order, wraparound, shortcut rejection and respawn gating. UE untested.

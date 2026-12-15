@@ -1,4 +1,5 @@
 #include "GreyboxRaceMode.h"
+#include "GreyboxSectorProgress.h"
 #include "GreyboxHUDLayout.h"
 #include "GreyboxHUD.h"
 #include "RacerPawn.h"
@@ -531,7 +532,7 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
     });
     TArray<FTimedRaceContact> Timed;
     for (int32 I=0; I<Contacts.Num(); ++I) Timed.Add({Contacts[I].Time,I});
-    return FRaceMotionBatch::Advance(Director,Gates,Motions,Seconds,Timed,[&](int32 Index)
+    const bool bAdvanced=FRaceMotionBatch::Advance(Director,Gates,Motions,Seconds,Timed,[&](int32 Index)
     {
         const auto& Contact = Contacts[Index];
         auto* Pickup = Contact.Pickup.Get();
@@ -558,6 +559,20 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
         }
         if (bConsume) Pickup->Consume();
     });
+    FGreyboxCourse Course;
+    if(bAdvanced&&Director.GetPhase()==ERacePhase::Running&&FGreyboxCourse::Resolve(ActiveWorld,Course))
+    {
+        for(const auto& Motion:Motions)
+        {
+            if(!Motion.bContinuous||!Motion.bEligible) continue;
+            const auto* P=Director.Find(Motion.Racer);
+            if(!P||P->Checkpoints.IsFinished()) continue;
+            double Fraction=0;
+            if(TrySectorFraction(Course,P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Motion.Current,Fraction))
+                Director.UpdateSectorFraction(Motion.Racer,Fraction,true,true);
+        }
+    }
+    return bAdvanced;
 }
 
 void AGreyboxRaceMode::ResetFixture()

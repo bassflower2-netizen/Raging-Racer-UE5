@@ -9,6 +9,7 @@ namespace RagingRacer
         FRaceCheckpointState Checkpoints;
         int32 FinishRank = 0;
         double FinishTime = 0;
+        double SectorFraction = 0;
     };
 
     // Trusted simulation supplies gate events in chronological order.
@@ -72,6 +73,7 @@ namespace RagingRacer
             if (Phase != ERacePhase::Running) return false;
             auto* Entry = Racers.Find(Racer);
             if (!Entry || !Entry->Checkpoints.Cross(Gate, bForward, bEligible)) return false;
+            Entry->SectorFraction=0;
             if (Entry->Checkpoints.IsFinished())
             {
                 Entry->FinishRank = ++FinishCount;
@@ -81,6 +83,14 @@ namespace RagingRacer
             return true;
         }
 
+        bool UpdateSectorFraction(const FGuid& Racer,double Fraction,bool bContinuous,bool bEligible)
+        {
+            auto* Entry=Racers.Find(Racer);
+            if(Phase!=ERacePhase::Running||!Entry||Entry->Checkpoints.IsFinished()||!bContinuous||!bEligible||
+                !FMath::IsFinite(Fraction)||Fraction<0||Fraction>=1) return false;
+            Entry->SectorFraction=Fraction;
+            return true;
+        }
         const FRacerProgress* Find(const FGuid& Racer) const { return Racers.Find(Racer); }
         int32 GetRank(const FGuid& Racer) const
         {
@@ -95,7 +105,8 @@ namespace RagingRacer
                 const auto& Other = Racers.FindChecked(Grid[I]);
                 if (Other.FinishRank > 0 ||
                     Other.Checkpoints.GetProgress() > Entry->Checkpoints.GetProgress() ||
-                    (Other.Checkpoints.GetProgress() == Entry->Checkpoints.GetProgress() && I < GridIndex))
+                    (Other.Checkpoints.GetProgress() == Entry->Checkpoints.GetProgress() &&
+                        (Other.SectorFraction > Entry->SectorFraction || (Other.SectorFraction == Entry->SectorFraction && I < GridIndex))))
                     ++Rank;
             }
             return Rank;

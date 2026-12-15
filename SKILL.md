@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.112
+# GameBlamer UE5 Developer Skill v0.1.113
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -229,3 +229,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Rival passing uses slower-racer recognition, closing speed, straight distance, bounded lateral target, geometry and live hull sweep, short side lock/cooldown and emergency braking. Existing physics and driver percentages unchanged; no claim of successful runtime passes.
 
 - Rival race strategy adapts requested pace, braking margin, pickup threshold and pass health threshold to checkpoint rank, lap and health. No rubber-banding or physical stat changes. Continuous within-sector rank and runtime verification pending.
+
+- Continuous live ranking projects eligible swept endpoints onto the current ordered rectangular sector, including wraparound. Fraction only breaks equal checkpoint counts; gates reset it, respawns cannot update it and finish order remains chronological. Runtime validation pending.
