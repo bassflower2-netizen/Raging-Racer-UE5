@@ -98,6 +98,8 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("V3 encode twelve"),FCareerSaveCodec::Encode(Loaded,Bytes));
     TestTrue(TEXT("V3 decode twelve"),FCareerSaveCodec::Decode(Bytes,Migrated));
     TestEqual(TEXT("P12 retained"),Migrated.GetPoints(TEXT("P12")),int64(50));
+    TestTrue(TEXT("Champion survives reload"),Migrated.IsCareerComplete());
+    TestEqual(TEXT("All worlds qualified after reload"),Migrated.GetQualifiedWorldCount(),12);
     return true;
 }
 #endif

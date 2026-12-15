@@ -198,3 +198,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.94: Neon-Bastion action consumers; 48/48 authored. P12 career integration pending.
 
 - [x] 0.0.95: twelve-world career and V12 garage/HUD; career completion milestone and technical stabilization pending.
+
+- [x] 0.0.96: persistent career completion milestone and HUD; technical audit and viewport/engine validation pending.

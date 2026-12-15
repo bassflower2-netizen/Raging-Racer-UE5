@@ -43,7 +43,7 @@ void AGreyboxHUD::DrawHUD()
     {
         Line(FString::Printf(TEXT("Saved balance: %lld"),static_cast<long long>(Mode->GetCareerBalance())));
         Line(FString::Printf(TEXT("%s points: %lld / %d"),*Mode->GetActiveWorld(),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold));
-        Line(Mode->GetActiveWorld()==TEXT("P12") ? TEXT("FINAL WORLD - AETHELGARD") : Mode->GetActiveWorld()==TEXT("P11") ? (Mode->IsTwelfthWorldUnlocked() ? TEXT("P12 Aethelgard unlocked") : TEXT("P12 locked")) : Mode->GetActiveWorld()==TEXT("P10") ? (Mode->IsEleventhWorldUnlocked() ? TEXT("P11 Selene-V unlocked") : TEXT("P11 locked")) : Mode->GetActiveWorld()==TEXT("P09") ? (Mode->IsTenthWorldUnlocked() ? TEXT("P10 Rubicon unlocked") : TEXT("P10 locked")) : Mode->GetActiveWorld()==TEXT("P08") ? (Mode->IsNinthWorldUnlocked() ? TEXT("P09 Mycelia unlocked") : TEXT("P09 locked")) : Mode->GetActiveWorld()==TEXT("P07") ? (Mode->IsEighthWorldUnlocked() ? TEXT("P08 Baryon unlocked") : TEXT("P08 locked")) : Mode->GetActiveWorld()==TEXT("P06") ? (Mode->IsSeventhWorldUnlocked() ? TEXT("P07 Corrosia unlocked") : TEXT("P07 locked")) : Mode->GetActiveWorld()==TEXT("P05") ? (Mode->IsSixthWorldUnlocked() ? TEXT("P06 Aeolus unlocked") : TEXT("P06 locked")) : Mode->GetActiveWorld()==TEXT("P04") ? (Mode->IsFifthWorldUnlocked() ? TEXT("P05 Pelagia unlocked") : TEXT("P05 locked")) : Mode->GetActiveWorld()==TEXT("P03") ? (Mode->IsFourthWorldUnlocked() ? TEXT("P04 Vulcanis unlocked") : TEXT("P04 locked")) : Mode->GetActiveWorld()==TEXT("P02") ?
+        Line(Mode->IsCareerComplete() ? TEXT("GALACTIC CHAMPION - CAREER COMPLETE") : Mode->GetActiveWorld()==TEXT("P12") ? TEXT("FINAL WORLD - AETHELGARD") : Mode->GetActiveWorld()==TEXT("P11") ? (Mode->IsTwelfthWorldUnlocked() ? TEXT("P12 Aethelgard unlocked") : TEXT("P12 locked")) : Mode->GetActiveWorld()==TEXT("P10") ? (Mode->IsEleventhWorldUnlocked() ? TEXT("P11 Selene-V unlocked") : TEXT("P11 locked")) : Mode->GetActiveWorld()==TEXT("P09") ? (Mode->IsTenthWorldUnlocked() ? TEXT("P10 Rubicon unlocked") : TEXT("P10 locked")) : Mode->GetActiveWorld()==TEXT("P08") ? (Mode->IsNinthWorldUnlocked() ? TEXT("P09 Mycelia unlocked") : TEXT("P09 locked")) : Mode->GetActiveWorld()==TEXT("P07") ? (Mode->IsEighthWorldUnlocked() ? TEXT("P08 Baryon unlocked") : TEXT("P08 locked")) : Mode->GetActiveWorld()==TEXT("P06") ? (Mode->IsSeventhWorldUnlocked() ? TEXT("P07 Corrosia unlocked") : TEXT("P07 locked")) : Mode->GetActiveWorld()==TEXT("P05") ? (Mode->IsSixthWorldUnlocked() ? TEXT("P06 Aeolus unlocked") : TEXT("P06 locked")) : Mode->GetActiveWorld()==TEXT("P04") ? (Mode->IsFifthWorldUnlocked() ? TEXT("P05 Pelagia unlocked") : TEXT("P05 locked")) : Mode->GetActiveWorld()==TEXT("P03") ? (Mode->IsFourthWorldUnlocked() ? TEXT("P04 Vulcanis unlocked") : TEXT("P04 locked")) : Mode->GetActiveWorld()==TEXT("P02") ?
             (Mode->IsThirdWorldUnlocked() ? TEXT("P03 Bog-Prime unlocked") : TEXT("P03 locked")) :
             (Mode->IsNextWorldUnlocked() ? TEXT("P02 Glacies unlocked") : TEXT("P02 locked")));
     }
@@ -80,6 +80,7 @@ void AGreyboxHUD::DrawHUD()
     if (Lunar) DrawText(FString::Printf(TEXT("FLIGHT: %s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,192,Font);
     if (Pawn->IsMagneticallySlowed()) DrawText(TEXT("MAGNETIC ADHESION"),FLinearColor::Yellow,470,216,Font);
     if (Mode->GetActiveWorld()==TEXT("P12")) DrawText(Pawn->GetUrbanZone()==1?TEXT("EXPRESSWAY"):Pawn->GetUrbanZone()==2?TEXT("SLICK INDUSTRIAL SURFACE"):TEXT("CITY ROAD"),FLinearColor::Cyan,470,24,Font);
+    if (Mode->IsCareerFixture()) DrawText(FString::Printf(TEXT("QUALIFIED WORLDS: %d / %d"),Mode->GetQualifiedWorldCount(),CareerWorldCount),FLinearColor::White,470,240,Font);
     FString Status;
     switch (Race.GetPhase())
     {
@@ -93,6 +94,8 @@ void AGreyboxHUD::DrawHUD()
     if (Race.GetPhase() == ERacePhase::Finished && Mode->IsCareerFixture() && !Mode->IsCareerSaveBlocked())
         Status = FString::Printf(TEXT("FINISH - P%d | +%d career points | R / MENU"),
             Mode->GetPlayerRank(),PointsForRank(Mode->GetPlayerRank()));
+    if (Mode->IsCareerComplete() && Race.GetPhase()==ERacePhase::Finished)
+        Status += TEXT(" | CHAMPION");
     if (Mode->IsCareerFixture() && Race.GetPhase() == ERacePhase::Finished && !Mode->IsCareerSaveBlocked())
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};

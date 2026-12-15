@@ -344,3 +344,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.95
 - Source CI 0.0.94 passed (49580629980). Integrated Aethelgard and Neon-Bastion into career eligibility, dealer, garage cycling, HUD and P12 rival grid. Extended regression through final world. Engine compilation and execution pending.
+
+## 0.0.96
+- Source CI 0.0.95 passed (49581317812). Persistent career completion derived from existing points; champion HUD, qualification counter and threshold/reload/duplicate regressions. No save schema change. UE execution pending.

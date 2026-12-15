@@ -25,6 +25,8 @@ public:
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
     const FString& GetActiveWorld() const { return ActiveWorld; }
     const FString& GetSelectedWorld() const { return SelectedWorld; }
+    bool IsCareerComplete() const { return bCareerFixture && !bCareerSaveBlocked && Career && Career->IsReady() && Career->GetProgress().IsCareerComplete(); }
+    int32 GetQualifiedWorldCount() const { return Career && Career->IsReady() ? Career->GetProgress().GetQualifiedWorldCount() : 0; }
     bool IsTwelfthWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P12")); }
     bool OwnsTwelfthVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V12")); }
     int64 GetTwelfthVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P12"),TEXT("V12")) : 0; }

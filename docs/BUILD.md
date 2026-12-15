@@ -44,3 +44,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.92: sixteenth garage row purchases Zero-G Striker after P11 qualification (550 provisional credits). Test lunar flight, return, adhesion and P11 settlement in UE; no engine run yet. Garage viewport layout pending.
 
 0.0.95: seventeenth garage row purchases Neon-Bastion after P12 qualification (600 provisional credits). Test final world settlement and V12 combat in UE; no engine run yet. Garage viewport layout pending.
+
+0.0.96: champion requires 50 points on each of 12 worlds; title is derived from saved points without a schema migration. No cash reward or required vehicle purchases. Replay remains available. Verify failed-save suppression, reload and final threshold in UE.

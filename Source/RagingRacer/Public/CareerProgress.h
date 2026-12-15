@@ -34,6 +34,17 @@ namespace RagingRacer
                 if (Points[I] < QualificationThreshold) return false;
             return true;
         }
+        int32 GetQualifiedWorldCount() const
+        {
+            int32 Count=0;
+            for (int32 I=0; I<CareerWorldCount; ++I)
+            {
+                if (Points[I]<QualificationThreshold) break;
+                ++Count;
+            }
+            return Count;
+        }
+        bool IsCareerComplete() const { return GetQualifiedWorldCount()==CareerWorldCount; }
         bool OwnsVehicle(const FString& Vehicle) const { return OwnedVehicles.Contains(Vehicle); }
         // Provisional dealer offers from the pinned Godot test career.
         int64 GetOfferPrice(const FString& World, const FString& Vehicle) const

@@ -6,6 +6,8 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
     FCareerProgress Career;
+    TestFalse(TEXT("New career incomplete"),Career.IsCareerComplete());
+    TestEqual(TEXT("No qualified worlds"),Career.GetQualifiedWorldCount(),0);
     TestTrue(TEXT("Starter world"), Career.IsUnlocked(TEXT("P01")));
     TestFalse(TEXT("Second locked"), Career.IsUnlocked(TEXT("P02")));
     TestFalse(TEXT("Third locked"), Career.IsUnlocked(TEXT("P03")));
@@ -42,9 +44,13 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
     {
         const FString World=FString::Printf(TEXT("P%02d"),Slot);
         TestTrue(TEXT("Sequential qualification"),Career.IsUnlocked(World));
+        TestFalse(TEXT("Not complete before world settlement"),Career.IsCareerComplete());
         for (int32 I=0; I<5; ++I) TestTrue(TEXT("Settle"),Career.Settle(FGuid::NewGuid(),World,{0,10}));
+        TestEqual(TEXT("Qualified worlds"),Career.GetQualifiedWorldCount(),Slot);
         TestEqual(TEXT("Separate points"),Career.GetPoints(World),int64(50));
     }
+    TestTrue(TEXT("Career completed"),Career.IsCareerComplete());
+    TestTrue(TEXT("Champion may replay"),Career.CanEnterRace(TEXT("P01"),TEXT("V01")));
     TestFalse(TEXT("Reject noncanonical world"),Career.IsUnlocked(TEXT("P1")));
     TestFalse(TEXT("Reject out of range"),Career.IsUnlocked(TEXT("P13")));
     TestEqual(TEXT("Hydro offer"),Career.GetOfferPrice(TEXT("P05"),TEXT("V05")),int64(250));

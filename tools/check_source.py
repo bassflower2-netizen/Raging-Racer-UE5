@@ -189,3 +189,5 @@ for p in ('Public/AethelgardRules.h','Private/Tests/AethelgardRulesTest.cpp'):
 
 for p in ('Public/NeonCombatRules.h','Private/Tests/NeonCombatRulesTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+assert (root / 'Source/RagingRacer/Private/Tests/CareerCompletionTest.cpp').is_file()
