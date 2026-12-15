@@ -10,6 +10,13 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Glacies selection"),ResolveDefinedWorldOption(TEXT("?DefinedWorld=P02"),false),FString(TEXT("P02")));
     TestTrue(TEXT("Career isolated"),ResolveDefinedWorldOption(TEXT("?DefinedWorld=P02"),true).IsEmpty());
     TestTrue(TEXT("Conflicting options rejected"),ResolveDefinedWorldOption(TEXT("?DesertPrototype=1?DefinedWorld=P02"),false).IsEmpty());
+    const FString DemoMap=TEXT("/Game/Maps/FirstPlayableGenerated");
+    TestEqual(TEXT("Default demo map starts Desert"),ResolveLaunchWorld(TEXT(""),false,DemoMap),FString(TEXT("P01")));
+    TestEqual(TEXT("Explicit selection takes priority"),ResolveLaunchWorld(TEXT("?DefinedWorld=P02"),false,DemoMap),FString(TEXT("P02")));
+    TestTrue(TEXT("Demo map career isolated"),ResolveLaunchWorld(TEXT("?CareerPrototype=1"),true,DemoMap).IsEmpty());
+    TestTrue(TEXT("Other maps unchanged"),ResolveLaunchWorld(TEXT(""),false,TEXT("/Game/Maps/Development")).IsEmpty());
+    TestTrue(TEXT("Conflict does not default"),ResolveLaunchWorld(TEXT("?DesertPrototype=1?DefinedWorld=P02"),false,DemoMap).IsEmpty());
+    TestTrue(TEXT("Unknown explicit world does not default"),ResolveLaunchWorld(TEXT("?DefinedWorld=P99"),false,DemoMap).IsEmpty());
     FTrackDefinition D;
     if(!TestTrue(TEXT("Glacies geometry"),ResolveDefinedWorld(TEXT("P02"),D)))return false;
     TestEqual(TEXT("Eight legs"),D.GetNodes().Num(),8);
