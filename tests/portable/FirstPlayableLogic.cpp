@@ -8,6 +8,7 @@
 #include "VehicleLifeState.h"
 #include "VehicleDamageRules.h"
 #include "ArcadeDriveState.h"
+#include "PrototypeCameraState.h"
 #include "DefinedWorldCatalog.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
@@ -1041,8 +1042,41 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     }
 }
 
+void CheckCameraFraming()
+{
+    FPrototypeCameraState C;
+    CHECK(C.GetOffset(false).Z==1400);
+    CHECK(C.GetOffset(true).Z==1800);
+    for(double Dt:{.01,.02,.025,.05})
+    {
+        C.Reset();
+        for(int I=0;I<static_cast<int>(2.0/Dt);++I)
+        {
+            C.Advance(FVector(5000,0,500),Dt);
+            auto P=C.GetOffset(false);
+            CHECK(P.X>=0&&P.X<=450.000001);
+            CHECK(P.Y==0&&P.Z>=1400&&P.Z<=2000.000001);
+        }
+        CHECK(C.GetOffset(false).X>449);
+        CHECK(C.GetOffset(true).Z>2399);
+        for(int I=0;I<static_cast<int>(2.0/Dt);++I)C.Advance(FVector(-2500,0,0),Dt);
+        CHECK(C.GetOffset(false).X < -449);
+        for(int I=0;I<static_cast<int>(2.0/Dt);++I)C.Advance(FVector::ZeroVector,Dt);
+        CHECK(C.GetOffset(false).Size2D()<.1);
+        CHECK(C.GetOffset(false).Z<1400.1);
+        const auto Before=C.GetOffset(false);
+        C.Advance(FVector(1000,0,0),1);
+        C.Advance(FVector(std::numeric_limits<double>::quiet_NaN(),0,0),Dt);
+        const auto After=C.GetOffset(false);
+        CHECK(After.X==Before.X&&After.Y==Before.Y&&After.Z==Before.Z);
+    }
+    C.Reset();
+    CHECK(C.GetOffset(false).Size2D()==0&&C.GetOffset(false).Z==1400);
+}
+
 int main()
 {
+    CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
