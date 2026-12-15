@@ -1,4 +1,5 @@
 #include "GreyboxPickup.h"
+#include "PrototypeVisualPalette.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -35,6 +36,10 @@ void AGreyboxPickup::Initialize(RagingRacer::EPickupKind Kind)
     Marker->SetRelativeLocation(FVector::ZeroVector);
     Accent->SetRelativeLocation(FVector::ZeroVector);
     Accent->SetVisibility(Type!=EPickupKind::Value);
+    const FLinearColor Tint=Type==EPickupKind::Repair?FLinearColor(.05,.85,.18):
+        Type==EPickupKind::Recharge?FLinearColor(.05,.4,1):FLinearColor(1,.65,.025);
+    TintPrototypeMesh(Marker.Get(),0,Tint);
+    TintPrototypeMesh(Accent.Get(),0,Tint);
     switch(Type)
     {
         case EPickupKind::Value:
