@@ -102,3 +102,14 @@ python -m unittest discover -s tools -p test_first_playable_map.py -v
 These checks do not install or launch Unreal and do not establish that the
 real Unreal Python API, compiler, cooker or packaged game works. Retain the
 actual engine and runtime checks in sections A–C as the release gate.
+
+## Build failure evidence
+
+The editor build now saves stdout and stderr plus the native exit status in
+`Saved/EditorBuilds/<run>/BuildConsole.log`. Packaging saves the corresponding
+`PackageConsole.log` next to the package manifest (or partial archive on failure).
+Nonzero native exit codes fail the operation; no package is certified on failure.
+The script-only Windows suite checks successful and failing native commands.
+For troubleshooting, share the relevant console log, PrepareMap.log or runtime
+log as applicable after reviewing it for private paths or other sensitive data.
+No automatic log upload is performed.
