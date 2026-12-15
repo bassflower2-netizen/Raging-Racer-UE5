@@ -86,3 +86,19 @@ not acceptance requirements for this first isolated race. They must be
 validated separately before a career demo. The initial prototype uses
 primitive visuals and provisional balance. No item above is marked passed
 until observed on an actual Unreal host.
+
+## Script-only regression checks
+
+The Windows GitHub-hosted workflow `first-playable-scripts.yml` parses the
+PowerShell scripts, checks engine-root detection against temporary fake
+installations, checks Python syntax, and runs bootstrap unit tests with a
+simulated Unreal module. Run locally with:
+
+```powershell
+powershell -NoProfile -File tools/Test-FirstPlayableScripts.ps1
+python -m unittest discover -s tools -p test_first_playable_map.py -v
+```
+
+These checks do not install or launch Unreal and do not establish that the
+real Unreal Python API, compiler, cooker or packaged game works. Retain the
+actual engine and runtime checks in sections A–C as the release gate.
