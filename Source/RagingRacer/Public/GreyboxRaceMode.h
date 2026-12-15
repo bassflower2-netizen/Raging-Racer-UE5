@@ -103,6 +103,10 @@ private:
     RagingRacer::FRaceLedger Ledger;
     FGuid RaceId;
     bool StartFixture();
+    bool CheckStartupSmoke();
+    bool bStartupSmoke = false;
+    bool bStartupSmokeDone = false;
+    TArray<FVector> SmokeGridPositions;
     bool ReportFixtureStartFailure(const TCHAR* Stage);
     FString FixtureStartError;
     bool bCareerFixture = false;
