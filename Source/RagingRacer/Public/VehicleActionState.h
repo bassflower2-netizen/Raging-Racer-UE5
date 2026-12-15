@@ -52,6 +52,16 @@ namespace RagingRacer
         {
             return ValidSlot(Slot) ? Remaining[static_cast<uint8>(Slot)] : 0.0;
         }
+        int32 GetCapacity(EActionSlot Slot) const
+        {
+            return Loadout && ValidSlot(Slot) ? DefaultActionConfigs[static_cast<uint8>(Slot)].Capacity : 0;
+        }
+        double GetCooldownDuration(EActionSlot Slot) const
+        {
+            if(!Loadout || !ValidSlot(Slot))return 0;
+            const uint8 I=static_cast<uint8>(Slot);
+            return DefaultActionConfigs[I].CooldownSeconds/(I<2?FireRate:1.0);
+        }
         bool CanActivate(EActionSlot Slot) const
         {
             return bActive && Loadout && ValidSlot(Slot) && GetCharges(Slot) > 0 && GetRemaining(Slot) <= 0.0;
@@ -62,7 +72,7 @@ namespace RagingRacer
             if (!CanActivate(Slot)) return nullptr;
             const uint8 I = static_cast<uint8>(Slot);
             --Charges[I];
-            Remaining[I] = DefaultActionConfigs[I].CooldownSeconds / (I<2 ? FireRate : 1.0);
+            Remaining[I] = GetCooldownDuration(Slot);
             return ActionId(*Loadout, Slot);
         }
         void Advance(double ActiveRaceSeconds)
