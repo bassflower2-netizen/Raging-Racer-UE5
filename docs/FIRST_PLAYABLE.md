@@ -737,3 +737,19 @@ camera mode no longer resets the framing. Both automated smoke modes
 remain excluded from live input/settings writes. This is a source-level
 integration fix; real pause/resume, controller input and rendered camera
 motion remain unverified in UE.
+
+### Local controller input normalization
+
+The existing local drive input consumer now uses a shared pure resolver.
+Trigger inputs are finite and clamped to 0–1, steering to -1–1. Existing
+12% throttle and 15% steering dead zones are retained, but the remaining
+range is rescaled continuously to full input instead of jumping at the
+threshold. Opposite keyboard keys cancel without falling back to an
+active analog axis. Keyboard axis ownership is independent for steering
+and throttle. Four action bindings and brake mapping are unchanged.
+The portable regression checks all 16 keyboard combinations, both
+analog dead-zone curves, neutral triggers, invalid values and reverse.
+Source review also confirmed that held action buttons are synchronized
+at fixture startup and pause resume; no change to these rules was needed.
+This is provisional control calibration, not a change to vehicle balance.
+Actual Xbox input and native engine compilation remain unverified.
