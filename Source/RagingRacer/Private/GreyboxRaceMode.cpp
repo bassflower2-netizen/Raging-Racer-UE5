@@ -71,6 +71,16 @@ void AGreyboxRaceMode::PollDriverSelection(const APlayerController* PC)
     GarageConfirmHeld=Confirm;
 }
 
+bool AGreyboxRaceMode::ReportFixtureStartFailure(const TCHAR* Stage)
+{
+    if(FixtureStartError!=Stage)
+    {
+        FixtureStartError=Stage;
+        UE_LOG(LogTemp, Error, TEXT("RAGING_RACER_FIXTURE_FAILED Stage=%s World=%s Vehicle=%s"),Stage,*SelectedWorld,*SelectedVehicle);
+    }
+    return false;
+}
+
 bool AGreyboxRaceMode::StartFixture()
 {
     auto* PC = GetWorld()->GetFirstPlayerController();
@@ -88,17 +98,17 @@ bool AGreyboxRaceMode::StartFixture()
         Pawn = GetWorld()->SpawnActor<ARacerPawn>(FVector(1600,0,120),FRotator::ZeroRotator,Params);
         if (IsValid(Pawn)) PC->Possess(Pawn);
     }
-    if (!IsValid(Pawn) || PC->GetPawn() != Pawn) return false;
+    if (!IsValid(Pawn) || PC->GetPawn() != Pawn) return ReportFixtureStartFailure(TEXT("Player pawn possession"));
     using namespace RagingRacer;
     // Original square test course, clockwise in UE XY coordinates.
     // Gates on straight sections, aligned with the visible track markers.
     FGreyboxCourse Course;
-    if (!FGreyboxCourse::Resolve(SelectedWorld,Course)) return false;
+    if (!FGreyboxCourse::Resolve(SelectedWorld,Course)) return ReportFixtureStartFailure(TEXT("World catalog"));
     FTrackDefinition Definition=Course.MakeTrackDefinition();
-    if(bDefinedPrototype&&!ResolveDefinedWorld(DefinedWorld,Definition))return false;
+    if(bDefinedPrototype&&!ResolveDefinedWorld(DefinedWorld,Definition))return ReportFixtureStartFailure(TEXT("Defined track geometry"));
     TArray<FRaceGateGeometry> Candidate = Definition.Gates();
-    if(Candidate.Num()<2)return false;
-    if(bDefinedPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return false;
+    if(Candidate.Num()<2)return ReportFixtureStartFailure(TEXT("Checkpoint generation"));
+    if(bDefinedPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return ReportFixtureStartFailure(TEXT("Road plan"));
     const FVector Origin(2000,0,120);
     if (IsValid(Track) && BuiltWorld != SelectedWorld)
     {
@@ -109,21 +119,21 @@ bool AGreyboxRaceMode::StartFixture()
     if (!IsValid(Track))
     {
         Track = GetWorld()->SpawnActor<AGreyboxTrack>(FVector::ZeroVector, FRotator::ZeroRotator);
-        if (!IsValid(Track)) return false;
+        if (!IsValid(Track)) return ReportFixtureStartFailure(TEXT("Track actor spawn"));
         if (!(bDefinedPrototype?Track->BuildDefinedRoad(Definition,DefinedWorldZones(DefinedWorld)):Track->Build(Course)))
         {
             Track->Destroy();
             Track = nullptr;
-            return false;
+            return ReportFixtureStartFailure(TEXT("Track mesh construction"));
         }
         BuiltWorld = SelectedWorld;
     }
     const FGuid Id = FGuid::NewGuid();
     if (!Pawn->SetActorLocationAndRotation(Origin - FVector(400,0,0),
-        FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return false;
+        FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return ReportFixtureStartFailure(TEXT("Player grid placement"));
     Pawn->ResetDrive();
-    if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return false;
-    if (bCareerFixture && !Pawn->SetRaceDriver(SelectedDriver)) return false;
+    if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return ReportFixtureStartFailure(TEXT("Player combat initialization"));
+    if (bCareerFixture && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
     {
@@ -136,7 +146,7 @@ bool AGreyboxRaceMode::StartFixture()
         {
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
             Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
-            return false;
+            return ReportFixtureStartFailure(TEXT("Rival spawn"));
         }
         Rival->ResetDrive();
         const TCHAR* VolcanicRivals[] = {TEXT("V02"),TEXT("V03"),TEXT("V04")};
@@ -153,7 +163,7 @@ bool AGreyboxRaceMode::StartFixture()
             Rival->Destroy();
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
             Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
-            return false;
+            return ReportFixtureStartFailure(TEXT("Rival combat initialization"));
         }
         // Deterministic independent driver rotation; no chassis ownership restriction.
         const int32 WorldSlot=CanonicalCareerIndex(SelectedWorld,TEXT('P'));
@@ -170,7 +180,7 @@ bool AGreyboxRaceMode::StartFixture()
             Rival->Destroy();
             for (const auto& Existing:Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
             Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
-            return false;
+            return ReportFixtureStartFailure(TEXT("Rival driver initialization"));
         }
         Rivals.Add(Rival);
         RivalIds.Add(FGuid::NewGuid());
@@ -182,7 +192,7 @@ bool AGreyboxRaceMode::StartFixture()
     {
         for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
         Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
-        return false;
+        return ReportFixtureStartFailure(TEXT("Race director initialization"));
     }
     ActiveWorld = SelectedWorld;
     ActiveCourse=Course;
@@ -209,16 +219,18 @@ bool AGreyboxRaceMode::StartFixture()
     {
         Director.Abort();
         CloseFixture();
-        return false;
+        return ReportFixtureStartFailure(TEXT("Reward ledger initialization"));
     }
     if (!SpawnPickups())
     {
         Director.Abort();
         CloseFixture();
-        return false;
+        return ReportFixtureStartFailure(TEXT("Pickup generation"));
     }
     for (const auto& Rival : Rivals)
         Rival->OnConfirmedKill.AddUObject(this,&AGreyboxRaceMode::HandleConfirmedKill);
+    FixtureStartError.Reset();
+    UE_LOG(LogTemp, Display, TEXT("RAGING_RACER_FIXTURE_READY World=%s Defined=%d Racers=%d Gates=%d"),*ActiveWorld,bDefinedPrototype?1:0,Grid.Num(),Gates.Num());
     return true;
 }
 
@@ -699,6 +711,7 @@ void AGreyboxRaceMode::ResetFixture()
     AICombatElapsed = 0;
     PickupSeed = 0;
     GarageFeedback.Reset();
+    FixtureStartError.Reset();
     GarageSelection = 0;
     // Keep the possessed pawn; StartFixture replaces track on world change and initializes
     // fresh combat resources, grid, race identities and randomized pickups.
