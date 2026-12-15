@@ -19,6 +19,9 @@ namespace RagingRacer
         ERaceMode Mode = ERaceMode::Development;
         bool bOpen = false;
         int64 Credits = 0;
+        int64 DestructionCredits = 0;
+        int64 PickupCredits = 0;
+        int64 ConfirmedDestructions = 0;
         TSet<FGuid> Pickups;
         TMap<FGuid, TSet<uint64>> DestroyedLives;
     public:
@@ -33,6 +36,10 @@ namespace RagingRacer
             return true;
         }
         int64 GetCredits() const { return Credits; }
+        int64 GetDestructionCredits() const { return DestructionCredits; }
+        int64 GetPickupCredits() const { return PickupCredits; }
+        int64 GetConfirmedDestructions() const { return ConfirmedDestructions; }
+        int32 GetValuePickupCount() const { return Pickups.Num(); }
         bool RecordDestruction(const FGuid& InRace, const FGuid& Source, const FGuid& Target,
                                uint64 LifeId, int32 Value)
         {
@@ -42,6 +49,8 @@ namespace RagingRacer
             if (Lives.Contains(LifeId)) return false;
             Lives.Add(LifeId);
             Credits += Value;
+            DestructionCredits += Value;
+            ++ConfirmedDestructions;
             return true;
         }
         bool RecordValuePickup(const FGuid& InRace, const FGuid& Collector,
@@ -51,6 +60,7 @@ namespace RagingRacer
                 Value <= 0 || Pickups.Contains(PickupId) || Credits > MAX_int64 - Value) return false;
             Pickups.Add(PickupId);
             Credits += Value;
+            PickupCredits += Value;
             return true;
         }
         bool Finish(const FGuid& InRace, int32 Rank, FRaceReward& OutCareerReward)
