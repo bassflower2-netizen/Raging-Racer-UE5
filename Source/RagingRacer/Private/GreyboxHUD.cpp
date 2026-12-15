@@ -141,10 +141,12 @@ void AGreyboxHUD::DrawHUD()
     }
     if (!Mode->GetFixtureStartError().IsEmpty())
     {
-        Panel(FLinearColor(0,0,0,.9f),12,12,900,110);
+        Panel(FLinearColor(0,0,0,.9f),12,12,900,148);
         Line(TEXT("RACE INITIALIZATION FAILED"),FLinearColor::Red);
         Line(Mode->GetFixtureStartError(),FLinearColor::Yellow);
         Line(TEXT("See RAGING_RACER_FIXTURE_FAILED in the session log."));
+        Line(TEXT("R / MENU: retry initialization. No automatic retries."));
+        if(Mode->HasDemoMenu())Line(TEXT("ESC / VIEW: return to main menu."));
         return;
     }
     if(!Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
