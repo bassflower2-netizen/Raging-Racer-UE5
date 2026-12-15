@@ -196,3 +196,6 @@ for p in ('Public/CombatDispatch.h','Private/Tests/CombatDispatchTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
 
 assert (root / 'Source/RagingRacer/Private/Tests/CareerBackupJournalTest.cpp').is_file()
+
+for p in ('Public/GreyboxHUDLayout.h','Private/Tests/GreyboxHUDLayoutTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

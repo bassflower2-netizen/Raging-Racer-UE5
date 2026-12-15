@@ -359,3 +359,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.100
 - Source CI 0.0.99 passed (49583954537). Backup recovery now replays journal, legacy-equivalent journal staging is idempotent, save serialization deterministic, checksum checked before parsing. Added backup+journal recovery regression. Engine validation pending.
+
+## 0.0.101
+- Source CI 0.0.100 passed (49584661488). Adaptive Canvas HUD, selection-following garage scroll window, shared row count and health capacity display. Added 119 viewport/selection layout checks; engine verification pending.

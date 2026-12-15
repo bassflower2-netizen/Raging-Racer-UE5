@@ -28,3 +28,8 @@ Remaining: engine compilation and tests, actual collision geometry and elevated 
 - Settled race IDs sorted before encoding to make equivalent snapshots deterministic.
 - CRC verified before decoding variable race count. Existing schema and single-process assumption unchanged.
 - Authored combined backup/journal regression; no UE execution.
+
+## 0.0.101 — HUD layout
+- Fixed pixel coordinates previously placed the lower garage rows and finish message beyond 720p. Scaled logical viewport and a selection-following window now keep selected row visible.
+- Shared garage row count avoids navigation/display drift; health display reads actual capacity.
+- Authored seven-resolution by seventeen-selection layout checks. Text rendering and controller behavior still require UE visual tests.

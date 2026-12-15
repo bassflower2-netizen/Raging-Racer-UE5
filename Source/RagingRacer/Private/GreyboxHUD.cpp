@@ -1,4 +1,5 @@
 #include "GreyboxHUD.h"
+#include "GreyboxHUDLayout.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
 #include "Engine/Canvas.h"
@@ -18,10 +19,21 @@ void AGreyboxHUD::DrawHUD()
     const auto& Race = Mode->GetRaceState();
     UFont* Font = GEngine->GetMediumFont();
     if (!Font) return;
+    if (Canvas->ClipX<=0 || Canvas->ClipY<=0) return;
+    const auto Layout=FGreyboxHUDLayout::Resolve(Canvas->ClipX,Canvas->ClipY,Mode->GetGarageSelection());
+    const float Scale=static_cast<float>(Layout.Scale);
+    const auto TextAt=[&](const FString& Text,const FLinearColor& Color,float X,float PosY,UFont* InFont,float Size=1.0f,bool bScalePosition=false)
+    {
+        DrawText(Text,Color,X*Scale,PosY*Scale,InFont,Size*Scale,false);
+    };
+    const auto Panel=[&](const FLinearColor& Color,float X,float PosY,float Width,float Height)
+    {
+        DrawRect(Color,X*Scale,PosY*Scale,Width*Scale,Height*Scale);
+    };
     float Y = 20;
     const auto Line = [&](const FString& Text, const FLinearColor& Color = FLinearColor::White)
     {
-        DrawText(Text,Color,24,Y,Font,1.0f,false);
+        TextAt(Text,Color,24,Y,Font,1.0f,false);
         Y += 24;
     };
     if (Mode->IsCareerSaveBlocked() && Race.GetPhase() == ERacePhase::Idle)
@@ -31,13 +43,13 @@ void AGreyboxHUD::DrawHUD()
         return;
     }
     if (!Pawn) return;
-    DrawRect(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
+    Panel(FLinearColor(0,0,0,0.65f),12,12,430,Mode->IsCareerFixture() ? 320 : 248);
     Line(FString::Printf(TEXT("RAGING RACER | %s | %s"),Mode->IsCareerFixture() ? *Mode->GetActiveWorld() : TEXT("DEV"),*Pawn->GetVehicleId()));
     Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
         Mode->GetPlayerRank(),Mode->GetParticipantCount(),Mode->GetPlayerLap()));
     Line(FString::Printf(TEXT("Time %.2f s   Speed %.0f km/h"),
         Race.GetElapsed(),Pawn->GetVelocity().Size()*0.036));
-    Line(FString::Printf(TEXT("Health %.0f / 100"),Pawn->GetRaceHealth()));
+    Line(FString::Printf(TEXT("Health %.0f / %.0f"),Pawn->GetRaceHealth(),Pawn->GetMaxRaceHealth()));
     Line(FString::Printf(Mode->IsCareerFixture() ? TEXT("Race credits %lld") : TEXT("Test credits %lld"),static_cast<long long>(Mode->GetTestCredits())));
     if (Mode->IsCareerFixture())
     {
@@ -67,20 +79,20 @@ void AGreyboxHUD::DrawHUD()
             Cooldown>0 ? FLinearColor(0.7f,0.7f,0.7f) : FLinearColor::White);
     }
     if (Mode->GetActiveWorld()==TEXT("P05"))
-        DrawText(Pawn->GetWaterDepth()==2 ? TEXT("DEEP WATER") : Pawn->GetWaterDepth()==1 ? TEXT("SHALLOW WATER") : TEXT("LAND"),FLinearColor::Cyan,470,24,Font);
-    if (Gale) DrawText(FString::Printf(TEXT("LIFT: %.2f m"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,72,Font);
-    if (Pawn->IsEMPActive()) DrawText(TEXT("EMP - ACTIONS DISABLED"),FLinearColor::Yellow,470,48,Font);
-    if (Pawn->IsCorroding()) DrawText(TEXT("CORROSION - SPEED REDUCED"),FLinearColor::Yellow,470,96,Font);
-    if (Mode->GetActiveWorld()==TEXT("P08")) DrawText(FString::Printf(TEXT("ZONE GRAVITY: %.2f g"),Pawn->GetLocalGravity()),FLinearColor::Cyan,470,24,Font);
-    if (Pawn->IsGravityImpaired()) DrawText(TEXT("GRAVITY MINE EFFECT"),FLinearColor::Yellow,470,120,Font);
-    if (Pawn->IsSporeAffected()) DrawText(TEXT("SPORES - TRACTION REDUCED"),FLinearColor::Yellow,470,144,Font);
-    if (Pawn->IsCloaked()) DrawText(TEXT("CLOAK ACTIVE"),FLinearColor::Cyan,470,168,Font);
-    if (Canyon) DrawText(FString::Printf(TEXT("JUMP: %s | %.2f m"),Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,192,Font);
-    if (Mode->GetActiveWorld()==TEXT("P11")) DrawText(FString::Printf(TEXT("LUNAR GRAVITY: %.2f g"),Pawn->GetLunarGravity()),FLinearColor::Cyan,470,24,Font);
-    if (Lunar) DrawText(FString::Printf(TEXT("FLIGHT: %s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,192,Font);
-    if (Pawn->IsMagneticallySlowed()) DrawText(TEXT("MAGNETIC ADHESION"),FLinearColor::Yellow,470,216,Font);
-    if (Mode->GetActiveWorld()==TEXT("P12")) DrawText(Pawn->GetUrbanZone()==1?TEXT("EXPRESSWAY"):Pawn->GetUrbanZone()==2?TEXT("SLICK INDUSTRIAL SURFACE"):TEXT("CITY ROAD"),FLinearColor::Cyan,470,24,Font);
-    if (Mode->IsCareerFixture()) DrawText(FString::Printf(TEXT("QUALIFIED WORLDS: %d / %d"),Mode->GetQualifiedWorldCount(),CareerWorldCount),FLinearColor::White,470,240,Font);
+        TextAt(Pawn->GetWaterDepth()==2 ? TEXT("DEEP WATER") : Pawn->GetWaterDepth()==1 ? TEXT("SHALLOW WATER") : TEXT("LAND"),FLinearColor::Cyan,470,24,Font);
+    if (Gale) TextAt(FString::Printf(TEXT("LIFT: %.2f m"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,72,Font);
+    if (Pawn->IsEMPActive()) TextAt(TEXT("EMP - ACTIONS DISABLED"),FLinearColor::Yellow,470,48,Font);
+    if (Pawn->IsCorroding()) TextAt(TEXT("CORROSION - SPEED REDUCED"),FLinearColor::Yellow,470,96,Font);
+    if (Mode->GetActiveWorld()==TEXT("P08")) TextAt(FString::Printf(TEXT("ZONE GRAVITY: %.2f g"),Pawn->GetLocalGravity()),FLinearColor::Cyan,470,24,Font);
+    if (Pawn->IsGravityImpaired()) TextAt(TEXT("GRAVITY MINE EFFECT"),FLinearColor::Yellow,470,120,Font);
+    if (Pawn->IsSporeAffected()) TextAt(TEXT("SPORES - TRACTION REDUCED"),FLinearColor::Yellow,470,144,Font);
+    if (Pawn->IsCloaked()) TextAt(TEXT("CLOAK ACTIVE"),FLinearColor::Cyan,470,168,Font);
+    if (Canyon) TextAt(FString::Printf(TEXT("JUMP: %s | %.2f m"),Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,192,Font);
+    if (Mode->GetActiveWorld()==TEXT("P11")) TextAt(FString::Printf(TEXT("LUNAR GRAVITY: %.2f g"),Pawn->GetLunarGravity()),FLinearColor::Cyan,470,24,Font);
+    if (Lunar) TextAt(FString::Printf(TEXT("FLIGHT: %s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("GROUNDED"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,192,Font);
+    if (Pawn->IsMagneticallySlowed()) TextAt(TEXT("MAGNETIC ADHESION"),FLinearColor::Yellow,470,216,Font);
+    if (Mode->GetActiveWorld()==TEXT("P12")) TextAt(Pawn->GetUrbanZone()==1?TEXT("EXPRESSWAY"):Pawn->GetUrbanZone()==2?TEXT("SLICK INDUSTRIAL SURFACE"):TEXT("CITY ROAD"),FLinearColor::Cyan,470,24,Font);
+    if (Mode->IsCareerFixture()) TextAt(FString::Printf(TEXT("QUALIFIED WORLDS: %d / %d"),Mode->GetQualifiedWorldCount(),CareerWorldCount),FLinearColor::White,470,240,Font);
     FString Status;
     switch (Race.GetPhase())
     {
@@ -100,78 +112,85 @@ void AGreyboxHUD::DrawHUD()
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
         Y = 335;
-        DrawRect(FLinearColor(0,0,0,0.65f),12,327,550,516);
+        Panel(FLinearColor(0,0,0,0.65f),12,327,780,24*(Layout.VisibleRows+4)+16);
         Line(FString::Printf(TEXT("%s GARAGE | PROTOTYPE"),*Mode->GetSelectedVehicle()));
         Line(TEXT("D-pad / arrows: select | A / Enter: buy"));
+        int32 Row=0;
+        const auto GarageLine=[&](const FString& Text,const FLinearColor& Color)
+        {
+            if(Layout.Shows(Row)) Line(Text,Color);
+            ++Row;
+        };
         for (int32 I=0; I<4; ++I)
         {
             const auto Category = static_cast<EUpgradeCategory>(I);
             const FString Price = Mode->HasUpgrade(Category) ? TEXT("INSTALLED") :
                 FString::Printf(TEXT("%d credits"),Mode->GetUpgradePrice(Category));
             const bool Selected = Mode->GetGarageSelection() == I;
-            Line(FString::Printf(TEXT("%s F%d %s: %s"),Selected ? TEXT(">") : TEXT(" "),I+1,Names[I],*Price),
+            GarageLine(FString::Printf(TEXT("%s F%d %s: %s"),Selected ? TEXT(">") : TEXT(" "),I+1,Names[I],*Price),
                 Selected ? FLinearColor::Yellow : FLinearColor::White);
         }
         const FString VehicleStatus = Mode->OwnsNextVehicle() ? TEXT("OWNED") :
             !Mode->IsNextWorldUnlocked() ? TEXT("LOCKED / qualify P02") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetNextVehiclePrice()));
         const bool VehicleSelected = Mode->GetGarageSelection() == 4;
-        Line(FString::Printf(TEXT("%s V02 Cryo-Fang X7: %s"),VehicleSelected ? TEXT(">") : TEXT(" "),*VehicleStatus),
+        GarageLine(FString::Printf(TEXT("%s V02 Cryo-Fang X7: %s"),VehicleSelected ? TEXT(">") : TEXT(" "),*VehicleStatus),
             VehicleSelected ? FLinearColor::Yellow : FLinearColor::White);
-        Line(FString::Printf(TEXT("%s Switch next vehicle (selected %s)"),Mode->GetGarageSelection()==5 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedVehicle()),Mode->GetGarageSelection()==5 ? FLinearColor::Yellow : FLinearColor::White);
-        Line(FString::Printf(TEXT("%s Switch world (next %s)"),Mode->GetGarageSelection()==6 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedWorld()),Mode->GetGarageSelection()==6 ? FLinearColor::Yellow : FLinearColor::White);
+        GarageLine(FString::Printf(TEXT("%s Switch next vehicle (selected %s)"),Mode->GetGarageSelection()==5 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedVehicle()),Mode->GetGarageSelection()==5 ? FLinearColor::Yellow : FLinearColor::White);
+        GarageLine(FString::Printf(TEXT("%s Switch world (next %s)"),Mode->GetGarageSelection()==6 ? TEXT(">") : TEXT(" "),*Mode->GetSelectedWorld()),Mode->GetGarageSelection()==6 ? FLinearColor::Yellow : FLinearColor::White);
         const FString MireStatus = Mode->OwnsThirdVehicle() ? TEXT("OWNED") :
             !Mode->IsThirdWorldUnlocked() ? TEXT("LOCKED / qualify P03") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetThirdVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V03 Mire-Crusher 8x8: %s"),Mode->GetGarageSelection()==7 ? TEXT(">") : TEXT(" "),*MireStatus),
+        GarageLine(FString::Printf(TEXT("%s V03 Mire-Crusher 8x8: %s"),Mode->GetGarageSelection()==7 ? TEXT(">") : TEXT(" "),*MireStatus),
             Mode->GetGarageSelection()==7 ? FLinearColor::Yellow : FLinearColor::White);
         const FString MagmaStatus = Mode->OwnsFourthVehicle() ? TEXT("OWNED") :
             !Mode->IsFourthWorldUnlocked() ? TEXT("LOCKED / qualify P04") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetFourthVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V04 Magma-Breaker V12: %s"),Mode->GetGarageSelection()==8 ? TEXT(">") : TEXT(" "),*MagmaStatus),
+        GarageLine(FString::Printf(TEXT("%s V04 Magma-Breaker V12: %s"),Mode->GetGarageSelection()==8 ? TEXT(">") : TEXT(" "),*MagmaStatus),
             Mode->GetGarageSelection()==8 ? FLinearColor::Yellow : FLinearColor::White);
         const FString HydroStatus = Mode->OwnsFifthVehicle() ? TEXT("OWNED") :
             !Mode->IsFifthWorldUnlocked() ? TEXT("LOCKED / qualify P05") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetFifthVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V05 Hydro-Dart S9: %s"),Mode->GetGarageSelection()==9 ? TEXT(">") : TEXT(" "),*HydroStatus),
+        GarageLine(FString::Printf(TEXT("%s V05 Hydro-Dart S9: %s"),Mode->GetGarageSelection()==9 ? TEXT(">") : TEXT(" "),*HydroStatus),
             Mode->GetGarageSelection()==9 ? FLinearColor::Yellow : FLinearColor::White);
         const FString GaleStatus = Mode->OwnsSixthVehicle() ? TEXT("OWNED") :
             !Mode->IsSixthWorldUnlocked() ? TEXT("LOCKED / qualify P06") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetSixthVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V06 Gale-Phantom GT: %s"),Mode->GetGarageSelection()==10 ? TEXT(">") : TEXT(" "),*GaleStatus),
+        GarageLine(FString::Printf(TEXT("%s V06 Gale-Phantom GT: %s"),Mode->GetGarageSelection()==10 ? TEXT(">") : TEXT(" "),*GaleStatus),
             Mode->GetGarageSelection()==10 ? FLinearColor::Yellow : FLinearColor::White);
         const FString AcidStatus = Mode->OwnsSeventhVehicle() ? TEXT("OWNED") :
             !Mode->IsSeventhWorldUnlocked() ? TEXT("LOCKED / qualify P07") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetSeventhVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V07 Acid-Runner K2: %s"),Mode->GetGarageSelection()==11 ? TEXT(">") : TEXT(" "),*AcidStatus),
+        GarageLine(FString::Printf(TEXT("%s V07 Acid-Runner K2: %s"),Mode->GetGarageSelection()==11 ? TEXT(">") : TEXT(" "),*AcidStatus),
             Mode->GetGarageSelection()==11 ? FLinearColor::Yellow : FLinearColor::White);
         const FString TitanStatus = Mode->OwnsEighthVehicle() ? TEXT("OWNED") :
             !Mode->IsEighthWorldUnlocked() ? TEXT("LOCKED / qualify P08") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetEighthVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V08 Gravity-Titan: %s"),Mode->GetGarageSelection()==12 ? TEXT(">") : TEXT(" "),*TitanStatus),
+        GarageLine(FString::Printf(TEXT("%s V08 Gravity-Titan: %s"),Mode->GetGarageSelection()==12 ? TEXT(">") : TEXT(" "),*TitanStatus),
             Mode->GetGarageSelection()==12 ? FLinearColor::Yellow : FLinearColor::White);
         const FString SporeStatus = Mode->OwnsNinthVehicle() ? TEXT("OWNED") :
             !Mode->IsNinthWorldUnlocked() ? TEXT("LOCKED / qualify P09") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetNinthVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V09 Spore-Stalker: %s"),Mode->GetGarageSelection()==13 ? TEXT(">") : TEXT(" "),*SporeStatus),
+        GarageLine(FString::Printf(TEXT("%s V09 Spore-Stalker: %s"),Mode->GetGarageSelection()==13 ? TEXT(">") : TEXT(" "),*SporeStatus),
             Mode->GetGarageSelection()==13 ? FLinearColor::Yellow : FLinearColor::White);
         const FString CanyonStatus = Mode->OwnsTenthVehicle() ? TEXT("OWNED") :
             !Mode->IsTenthWorldUnlocked() ? TEXT("LOCKED / qualify P10") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetTenthVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V10 Canyon-Wraith: %s"),Mode->GetGarageSelection()==14 ? TEXT(">") : TEXT(" "),*CanyonStatus),
+        GarageLine(FString::Printf(TEXT("%s V10 Canyon-Wraith: %s"),Mode->GetGarageSelection()==14 ? TEXT(">") : TEXT(" "),*CanyonStatus),
             Mode->GetGarageSelection()==14 ? FLinearColor::Yellow : FLinearColor::White);
         const FString LunarStatus = Mode->OwnsEleventhVehicle() ? TEXT("OWNED") :
             !Mode->IsEleventhWorldUnlocked() ? TEXT("LOCKED / qualify P11") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetEleventhVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V11 Zero-G Striker: %s"),Mode->GetGarageSelection()==15 ? TEXT(">") : TEXT(" "),*LunarStatus),
+        GarageLine(FString::Printf(TEXT("%s V11 Zero-G Striker: %s"),Mode->GetGarageSelection()==15 ? TEXT(">") : TEXT(" "),*LunarStatus),
             Mode->GetGarageSelection()==15 ? FLinearColor::Yellow : FLinearColor::White);
         const FString NeonStatus = Mode->OwnsTwelfthVehicle() ? TEXT("OWNED") :
             !Mode->IsTwelfthWorldUnlocked() ? TEXT("LOCKED / qualify P12") :
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetTwelfthVehiclePrice()));
-        Line(FString::Printf(TEXT("%s V12 Neon-Bastion: %s"),Mode->GetGarageSelection()==16 ? TEXT(">") : TEXT(" "),*NeonStatus),
+        GarageLine(FString::Printf(TEXT("%s V12 Neon-Bastion: %s"),Mode->GetGarageSelection()==16 ? TEXT(">") : TEXT(" "),*NeonStatus),
             Mode->GetGarageSelection()==16 ? FLinearColor::Yellow : FLinearColor::White);
+        Line(FString::Printf(TEXT("Rows %d-%d / %d | selected %d"),Layout.FirstRow+1,Layout.FirstRow+Layout.VisibleRows,GarageRowCount,Mode->GetGarageSelection()+1));
         Line(Mode->GetGarageFeedback());
     }
     if (!Status.IsEmpty())
-        DrawText(Status,FLinearColor::Yellow,24,(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished && !Mode->IsCareerSaveBlocked()) ? 846.0f : Canvas->ClipY*0.80f,Font,2.0f,false);
+        TextAt(Status,FLinearColor::Yellow,24,(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished && !Mode->IsCareerSaveBlocked()) ? static_cast<float>(Layout.Height-44) : static_cast<float>(Layout.Height*.80),Font,1.3f,false);
 }

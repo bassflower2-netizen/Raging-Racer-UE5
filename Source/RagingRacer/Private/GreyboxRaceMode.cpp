@@ -1,4 +1,5 @@
 #include "GreyboxRaceMode.h"
+#include "GreyboxHUDLayout.h"
 #include "GreyboxHUD.h"
 #include "RacerPawn.h"
 #include "GreyboxTrack.h"
@@ -512,7 +513,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
     const bool Ready = bCareerFixture && !bCareerSaveBlocked && Career &&
         Career->IsReady() && Director.GetPhase() == ERacePhase::Finished;
     if (Ready && UpEdge != DownEdge)
-        GarageSelection = (GarageSelection + (UpEdge ? 16 : 1)) % 17;
+        GarageSelection = (GarageSelection + (UpEdge ? GarageRowCount-1 : 1)) % GarageRowCount;
     const FKey Keys[] = {EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4};
     int32 Shortcut = INDEX_NONE;
     for (int32 I=0; I<4; ++I)
@@ -533,7 +534,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
 void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
 {
     using namespace RagingRacer;
-    if (Index < 0 || Index >= 17 || !bCareerFixture || bCareerSaveBlocked ||
+    if (Index < 0 || Index >= GarageRowCount || !bCareerFixture || bCareerSaveBlocked ||
         !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
     if (Index == 6)
     {
