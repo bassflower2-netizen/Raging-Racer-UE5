@@ -968,6 +968,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     }
     if (!FixtureStartError.IsEmpty()) return;
     if (Director.GetPhase() == ERacePhase::Idle && !StartFixture()) return;
+    // Completed/aborted races no longer own a live simulation. In particular,
+    // a destroyed player pawn must not emit the same runtime error every tick.
+    if(Director.GetPhase()!=ERacePhase::Countdown && Director.GetPhase()!=ERacePhase::Running)return;
     const auto AbortRuntime=[this](const TCHAR* Stage,int32 RivalIndex=INDEX_NONE)
     {
         UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_RUNTIME_FAILED Stage=%s RivalIndex=%d Elapsed=%.3f"),Stage,RivalIndex,Director.GetElapsed());
@@ -984,8 +987,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             PlayerRacer->PlayLocalRaceSound(ERaceSound::Countdown);
         }
     }
-    if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0 ||
-        Director.GetPhase() == ERacePhase::Finished || Director.GetPhase() == ERacePhase::Aborted) return;
+    if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0) return;
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
     constexpr double FixedStep = 1.0 / 120.0;
     Accumulator = FMath::Min(Accumulator + double(DeltaSeconds), 0.25);
