@@ -230,3 +230,14 @@ if ($LauncherSource -notmatch 'if\s*\(\$RunFullRace\)\s*\{\s*&\s*\(Join-Path \$P
     throw 'Full race runner not wired to launcher'
 }
 Write-Host 'PASS: full race assistant mode invokes the optional native three-lap runner (source check only)'
+
+
+# All launch paths must reject internal runtime aborts, even when the
+# Unreal process exits normally after initially reporting fixture readiness.
+foreach ($Name in @('Start-FirstPlayable.ps1','Package-FirstPlayable.ps1','Test-StartupSmoke.ps1','Test-FullRaceSmoke.ps1')) {
+    $Source = Get-Content -LiteralPath (Join-Path $Tools $Name) -Raw
+    if ($Source -notmatch 'RAGING_RACER_FIXTURE_FAILED\|RAGING_RACER_RUNTIME_FAILED') {
+        throw "Runtime failure gate missing from $Name"
+    }
+}
+Write-Host 'PASS: all four native launch paths reject runtime abort markers (source check only)'
