@@ -441,10 +441,25 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
             bPlayerCrossed?1:0,PlayerRacer->GetVelocity().Size2D(),Moved,Advanced);
         return Fail(TEXT("Drive and checkpoint requirements not met"));
     }
-    // Exercise the real actor/component action path before certifying startup.
-    // No target or damage is fabricated, and no career data is touched.
+    // The live driving requirements above are complete. Isolate the
+    // controlled action/contact checks from the incidental traffic poses.
+    // These teleports occur only in the non-shipping startup smoke mode;
+    // no motion/gate event or career reward is generated for relocation.
     auto* Pawn=PlayerRacer.Get();
     if(!Pawn->IsDriveEligible())return Fail(TEXT("Player not eligible for action checks"));
+    const auto Place=[&](ARacerPawn* Racer,const FVector& Position)
+    {
+        if(!IsValid(Racer)||!Racer->IsDriveEligible()||!IsInsideRoad(ActiveRoadPlan,Position,200))return false;
+        Racer->SetActorLocationAndRotation(Position,FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+        Racer->ResetDrive();
+        return Racer->GetActorLocation().Equals(Position,.01) && Racer->GetActorRotation().Equals(FRotator::ZeroRotator,.01);
+    };
+    if(!Place(Pawn,FVector(4000,0,120)))return Fail(TEXT("Controlled action player placement"));
+    for(int32 I=0;I<Rivals.Num();++I)
+        if(Rivals[I]->IsDriveEligible() && !Place(Rivals[I].Get(),FVector(6000+600*I,0,120)))
+            return Fail(TEXT("Controlled action rival placement"));
+    // The player now starts stationary on a clear straight; the following
+    // short pickup sweep still uses the real collision and contact consumers.
     const EActionSlot Slots[]={EActionSlot::Forward,EActionSlot::Rear,EActionSlot::Special,EActionSlot::Defense};
     const auto BeforeTuning=Pawn->GetEffectiveDriveTuning();
     for(const auto Slot:Slots)
@@ -594,13 +609,6 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
             if(IsValid(*It))It->Destroy();
         const FVector ShooterPosition(4000,0,120), FrontPosition(4800,0,120), RearPosition(3760,0,120);
-        const auto Place=[&](ARacerPawn* Racer,const FVector& Position)
-        {
-            if(!IsInsideRoad(ActiveRoadPlan,Position,200))return false;
-            Racer->SetActorLocationAndRotation(Position,FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
-            Racer->ResetDrive();
-            return Racer->GetActorLocation().Equals(Position,.01) && Racer->GetActorRotation().Equals(FRotator::ZeroRotator,.01);
-        };
         if(!Place(Pawn,ShooterPosition)||!Place(Retired,FrontPosition))
             return Fail(TEXT("Weapon contact fixture placement"));
         // Clear only the player's previously used action cooldowns/effects.
