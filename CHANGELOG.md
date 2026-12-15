@@ -205,3 +205,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.51
 - Source CI 0.0.50 passed (49543109447).
 - Opt-in P01/V01 career fixture routes confirmed credits and finish rank into existing transactional career persistence with separate profile; no payout on abort, blocked restart on failed save, pending retry. Development remains default. No planet progression UI, shop, final world assets or UE runtime verification.
+
+## 0.0.52
+- Source CI 0.0.51 passed (49543678385).
+- Career HUD now displays saved credit balance, P01 qualification progress, P02 unlock status and successful finish points. Blocked profile startup is visible even without a pawn. P02 track unavailable; visual and runtime tests pending.

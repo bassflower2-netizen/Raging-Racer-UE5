@@ -22,6 +22,8 @@ public:
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
+    int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(TEXT("P01")) : 0; }
+    bool IsNextWorldUnlocked() const { return Career && Career->GetProgress().IsUnlocked(TEXT("P02")); }
     int64 GetCareerBalance() const { return Career ? Career->GetProgress().GetCredits() : 0; }
     int32 GetPlayerRank() const { return Director.GetRank(PlayerId); }
     int32 GetParticipantCount() const { return PlayerId.IsValid() ? Rivals.Num()+1 : 0; }

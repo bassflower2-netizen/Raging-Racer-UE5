@@ -110,3 +110,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.50: repeatable development race lifecycle; career settlement and UE smoke tests pending.
 
 - [x] 0.0.51: opt-in P01 career settlement integration; menu, later worlds, upgrades and runtime verification pending.
+
+- [x] 0.0.52: persistent career progress and finish feedback in development HUD; garage, later tracks and runtime verification pending.
