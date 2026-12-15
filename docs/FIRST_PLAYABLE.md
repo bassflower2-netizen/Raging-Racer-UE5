@@ -184,3 +184,13 @@ Career HUD and action bindings remain unchanged. Automation covers bounded
 fractions, state precedence and adjusted cooldown progress. Manually check
 readability at different window sizes and with live damage, recharge, EMP,
 respawn and abilities. No real Unreal render has been verified yet.
+
+Combat presentation now uses short world-projected HUD rings for confirmed
+nonlethal damage, destruction and respawn; destruction adds radial sparks.
+Per-pawn cues are bounded and continuous damage cannot repeatedly refresh a
+live cue. Hidden opponents do not generate hit cues, and race reset clears
+all cues. Rockets/nails use elongated primitive silhouettes while energy
+projectiles retain round shapes. These are placeholder HUD/mesh effects,
+not Niagara particles, audio or final explosions. Damage, credit accounting,
+collision sweeps and the one-second respawn rule are unchanged. Automation
+covers cue timing, priority and reset; verify actual visuals in the UE demo.
