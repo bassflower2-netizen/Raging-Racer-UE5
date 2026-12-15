@@ -77,7 +77,7 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
     EffectiveTuning.MaxSpeed *= Acid.SpeedMultiplier();
     EffectiveTuning.Acceleration *= Acid.SpeedMultiplier()*Adhesion.SpeedMultiplier();
     EffectiveTuning.MaxSpeed *= Adhesion.SpeedMultiplier();
-    return EffectiveTuning;
+    return ApplyDriverDrive(EffectiveTuning,FindDriver(ActiveDriverId));
 }
 
 bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
@@ -162,6 +162,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     Combat->OnRespawnDue.RemoveAll(this);
     bDriveEligible = false;
     RaceUpgrades = {};
+    ActiveDriverId.Reset();
     Freeze.Clear();
     OilSlip.Clear();
     EMP.Clear();
@@ -231,7 +232,7 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
 {
     const uint64 LifeId = Combat->GetLife().GetLifeId();
     auto Adjusted = Event;
-    Adjusted.Amount /= RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Defense);
+    Adjusted.Amount /= RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Defense)*RagingRacer::DriverDefenseMultiplier(RagingRacer::FindDriver(ActiveDriverId));
     if (ActiveVehicleId==TEXT("V09") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Obstacle && Event.Amount>0)
         RequestSelfAction(RagingRacer::EActionSlot::Defense);
     if (ActiveVehicleId==TEXT("V12") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Collision && Event.Direction==RagingRacer::EHitDirection::Side && Event.Amount>0)
@@ -698,6 +699,13 @@ void ARacerPawn::UpdateRespawnCollision()
     bPawnCollisionDeferred = false;
 }
 
+bool ARacerPawn::SetRaceDriver(const FString& DriverId)
+{
+    if (!HasAuthority() || bDriveEligible || !RagingRacer::FindDriver(DriverId)) return false;
+    ActiveDriverId=DriverId;
+    return true;
+}
+
 void ARacerPawn::SetRaceUpgrades(const RagingRacer::FVehicleUpgrades& Upgrades)
 {
     if (HasAuthority() && !bDriveEligible) RaceUpgrades = Upgrades;
@@ -705,7 +713,7 @@ void ARacerPawn::SetRaceUpgrades(const RagingRacer::FVehicleUpgrades& Upgrades)
 
 double ARacerPawn::GetOffenseMultiplier() const
 {
-    return RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Offense);
+    return RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Offense)*RagingRacer::DriverWeaponMultiplier(RagingRacer::FindDriver(ActiveDriverId));
 }
 
 bool ARacerPawn::ApplyFreeze(double Seconds)

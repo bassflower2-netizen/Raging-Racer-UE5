@@ -368,3 +368,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.103
 - Source CI 0.0.102 passed (49586072497). Added version-checked local editor build and headless automation harness with unique log/report paths and fail-closed report validation. No runner registration or actual engine run.
+
+## 0.0.104
+- Source CI 0.0.103 passed (49586802634). Added canonical driver catalog, independent rival assignment and five modifier consumers, offense cadence helper, 1728 combination regression and exact source data parity check. Player driver and actual UE execution pending.

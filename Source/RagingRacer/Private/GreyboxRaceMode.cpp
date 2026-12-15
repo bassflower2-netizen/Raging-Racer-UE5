@@ -118,6 +118,16 @@ bool AGreyboxRaceMode::StartFixture()
             Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
             return false;
         }
+        // Deterministic independent driver rotation; no chassis ownership restriction.
+        const int32 WorldSlot=CanonicalCareerIndex(SelectedWorld,TEXT('P'));
+        const int32 DriverSlot=(WorldSlot+I+1)%12+1;
+        if (!Rival->SetRaceDriver(FString::Printf(TEXT("D%02d"),DriverSlot)))
+        {
+            Rival->Destroy();
+            for (const auto& Existing:Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
+            Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
+            return false;
+        }
         Rivals.Add(Rival);
         RivalIds.Add(FGuid::NewGuid());
         Grid.Add(RivalIds.Last());

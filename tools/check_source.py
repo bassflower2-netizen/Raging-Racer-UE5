@@ -219,3 +219,14 @@ for p in list(module.rglob("*.cpp")) + list(module.rglob("*.h")):
 print("PASS: local include identities and generated-header ordering (source only)")
 
 assert (root / 'tools/Test-Editor.ps1').is_file()
+
+# Verify all 72 approved numeric driver values, not just row count.
+canonical = json.loads((root / "Reference/Godot/data/drivers.json").read_text())["drivers"]
+driver_header = (module / "Public/DriverCatalog.h").read_text()
+rows = re.findall(r'\{TEXT\("(D\d\d)"\),TEXT\("(V\d\d)"\),TEXT\("(P\d\d)"\),([-\d,]+)\}', driver_header)
+keys = ("acceleration","top_speed","handling","offense","weapon_strength","defense")
+assert len(rows) == len(canonical) == 12
+for row, expected in zip(rows, canonical):
+    assert row[:3] == (expected["id"],expected["signature_vehicle"],expected["home_world"])
+    assert list(map(int,row[3].split(","))) == [expected["bonuses_percent"][k] for k in keys]
+print("PASS: all 72 canonical driver percentages and identities (source only)")

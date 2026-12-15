@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
+#include "DriverCatalog.h"
 #include "WorldDriveTuning.h"
 #include "GreyboxCourse.h"
 #include "CareerUpgrades.h"
@@ -61,6 +62,8 @@ public:
     bool RequestSelfAction(RagingRacer::EActionSlot Slot);
     bool InitializeCombat(const FString& VehicleId, double Health, const FString& WorldId = TEXT("P01"));
     bool ActivateCombat();
+    bool SetRaceDriver(const FString& DriverId);
+    const FString& GetDriverId() const { return ActiveDriverId; }
     void SetRaceUpgrades(const RagingRacer::FVehicleUpgrades& Upgrades);
     double GetOffenseMultiplier() const;
     double GetMaxRaceHealth() const { return MaxRaceHealth; }
@@ -96,6 +99,7 @@ private:
     void UpdateRespawnCollision();
     bool PreviousButtons[4] = {};
     FString ActiveVehicleId;
+    FString ActiveDriverId;
     ARacerPawn* FindPrototypeTarget(bool bRear, FVector& OutEndpoint) const;
     void HandleAction(RagingRacer::EActionSlot Slot, FName ActionId);
 public:
