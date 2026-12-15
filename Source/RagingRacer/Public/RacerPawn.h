@@ -45,6 +45,7 @@ public:
     void ResetDrive();
     void PlayLocalRaceSound(RagingRacer::ERaceSound Sound);
     void SetRaceAudioEnabled(bool bEnabled);
+    void SynchronizeLocalActionButtons();
     void TogglePrototypeCamera();
     bool IsHeadingCamera() const { return bHeadingCamera; }
     bool IsRaceBodyVisible() const;
