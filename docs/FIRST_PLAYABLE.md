@@ -1,0 +1,49 @@
+# First Playable v0.1.0 — acceptance gate
+
+Status: candidate preparation, not a released or verified playable build.
+Starting source baseline: 0.0.127. Scope is one Desert development race.
+Suspend additional planet geometry work until a first real Unreal build
+and a completed local race have been observed. Preserve all career canon.
+
+## A. Local build and setup (Windows x64, UE 5.7)
+- [ ] Install the matching Unreal Engine and compatible VS C++ toolchain.
+- [ ] Clone trusted main; record the exact commit via git rev-parse HEAD.
+- [ ] Build: powershell -NoProfile -File tools/Build-Editor.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7"
+- [ ] Open RagingRacer.uproject, create Empty Level, save as /Game/Maps/Development, inherit GreyboxRaceMode or set it explicitly, close editor.
+- [ ] Run: powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
+- [ ] Preserve automation report and Saved/DemoRuns/<run>/FirstPlayable.log.
+
+The launcher requires a locally created binary level. It does not install
+Unreal, generate assets, configure a runner or package the game. It uses
+the non-career DefinedWorld=P01 development fixture. No persistent career
+reward may be awarded in this mode.
+
+## B. Interactive acceptance
+Record PASS/FAIL/NOT RUN for each item; retain a screenshot or video and log
+for failures. A normal process exit is not evidence that these passed.
+
+- [ ] Window opens, track and HUD visible; one player, three distinct rival actors.
+- [ ] Countdown transitions to a running race; keyboard throttle/steering/brake work.
+- [ ] Controller triggers and left stick respond; X/B/Y/A activate front/rear/special/active defense, independent resource use and HUD feedback.
+- [ ] Road collision and camera behave; no falling through track or invisible blockers.
+- [ ] Rivals move, navigate all ordered gates, recover from missed gates, and complete laps.
+- [ ] Forward weapon and rear hazard produce visible effects and valid combat feedback.
+- [ ] Destroyed rival returns after one second at recorded destruction transform; no duplicate reward or checkpoint progress.
+- [ ] Repair, ammunition and value pickups appear; valid collection changes only the intended state.
+- [ ] Finish three laps; countdown, timer, ranking and result agree. Race ends without a crash.
+- [ ] Restart with R/Menu; clean grid, reset clock, fresh pickups, no orphaned weapon actors.
+- [ ] Repeat at least three races, including deliberate collision, destruction and restart.
+- [ ] Capture actual frame time and hardware configuration; no invented performance target.
+
+## C. Before calling the build a Windows demo
+- [ ] Resolve all blockers from A/B. Re-run after fixes.
+- [ ] Create and verify a reproducible project-owned startup map for cooking.
+- [ ] Package Development Win64, launch the executable outside the editor on the test host, repeat section B.
+- [ ] Document exact build commit, known limitations, controls and tested hardware.
+- [ ] Keep unlicensed art, credentials and engine binaries out of public Git. Public distribution is a separate decision.
+
+Career points, dealer, saves, twelve-world progression and final assets are
+not acceptance requirements for this first isolated race. They must be
+validated separately before a career demo. The initial prototype uses
+primitive visuals and provisional balance. No item above is marked passed
+until observed on an actual Unreal host.
