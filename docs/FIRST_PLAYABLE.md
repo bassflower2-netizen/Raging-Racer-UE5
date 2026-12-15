@@ -113,3 +113,17 @@ The script-only Windows suite checks successful and failing native commands.
 For troubleshooting, share the relevant console log, PrepareMap.log or runtime
 log as applicable after reviewing it for private paths or other sensitive data.
 No automatic log upload is performed.
+
+## Real-engine startup smoke gate
+
+Test-enabled launches now execute `Test-StartupSmoke.ps1` after the editor
+build, map bootstrap and automation suite. This starts the actual Unreal
+world with NullRHI, explicit P01 development mode and -RRStartupSmoke.
+It checks four racers, five gates, twelve initial pickups, transition from
+countdown into running, two active race seconds and motion of at least one
+rival. It exits via a unique success or failure log marker. The runner
+requires both a clean exit and a success marker and stops only its own
+process on the 180-second timeout. Logs remain in Saved/StartupSmoke.
+This mode refuses career and non-Desert launches and does not operate in
+Shipping builds. It does not check rendering, human input, complete laps,
+combat balance or packaged execution. Actual UE execution remains pending.
