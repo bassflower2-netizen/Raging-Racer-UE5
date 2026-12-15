@@ -327,6 +327,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     Combat->OnDestroyed.AddUObject(this,&ARacerPawn::HandleDestroyed);
     Combat->OnRespawnDue.AddUObject(this,&ARacerPawn::HandleRespawn);
     Body->SetVisibility(true,true);
+    SetActorEnableCollision(true);
     Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     ResetDrive();
     return true;
@@ -345,7 +346,12 @@ void ARacerPawn::EndCombat()
     bDefinedIce=false;
     bDefinedMud=false;
     Combat->EndRace();
-    Body->SetVisibility(true,true);
+    // Finished rivals leave active traffic, without deleting their rank or
+    // invalidating the coordinator's participant reference. A reused player
+    // pawn restores collision on the next InitializeCombat.
+    Body->SetVisibility(IsPlayerControlled(),true);
+    SetActorEnableCollision(false);
+    bPawnCollisionDeferred=false;
     Freeze.Clear();
     OilSlip.Clear();
     EMP.Clear();
