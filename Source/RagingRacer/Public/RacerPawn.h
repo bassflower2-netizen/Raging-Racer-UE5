@@ -101,6 +101,7 @@ private:
     void HandleRespawn(const FTransform& Transform);
     bool bDriveEligible = false;
     bool bHeadingCamera = false;
+    bool bCameraButtonHeld = false;
     bool bPawnCollisionDeferred = false;
     void UpdateRespawnCollision();
     bool PreviousButtons[4] = {};
