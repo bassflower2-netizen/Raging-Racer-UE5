@@ -1,5 +1,6 @@
 #include "GreyboxRaceMode.h"
 #include "DefinedWorldCatalog.h"
+#include "DefinedStartGrid.h"
 #include "DefinedSurfaceTuning.h"
 #include "DefinedRouteRecovery.h"
 #include "DefinedTrackTactics.h"
@@ -123,6 +124,10 @@ bool AGreyboxRaceMode::StartFixture()
     if(Candidate.Num()<2)return ReportFixtureStartFailure(TEXT("Checkpoint generation"));
     if(bDefinedPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return ReportFixtureStartFailure(TEXT("Road plan"));
     const FVector Origin(2000,0,120);
+    TArray<FVector> StartGrid;
+    if(bDefinedPrototype && !BuildDefinedStartGrid(Definition,ActiveRoadPlan,StartGrid))
+        return ReportFixtureStartFailure(TEXT("Defined grid clearance"));
+    const FRotator GridRotation=bDefinedPrototype?Candidate[0].Forward.Rotation():FRotator::ZeroRotator;
     if (IsValid(Track) && BuiltWorld != SelectedWorld)
     {
         Track->SetActorEnableCollision(false);
@@ -142,8 +147,8 @@ bool AGreyboxRaceMode::StartFixture()
         BuiltWorld = SelectedWorld;
     }
     const FGuid Id = FGuid::NewGuid();
-    if (!Pawn->SetActorLocationAndRotation(Origin - FVector(400,0,0),
-        FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return ReportFixtureStartFailure(TEXT("Player grid placement"));
+    if (!Pawn->SetActorLocationAndRotation(bDefinedPrototype?StartGrid[0]:Origin-FVector(400,0,0),
+        GridRotation, false, nullptr, ETeleportType::TeleportPhysics)) return ReportFixtureStartFailure(TEXT("Player grid placement"));
     Pawn->ResetDrive();
     if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return ReportFixtureStartFailure(TEXT("Player combat initialization"));
     if (bCareerFixture && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
@@ -154,7 +159,7 @@ bool AGreyboxRaceMode::StartFixture()
         FActorSpawnParameters Params;
         Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
         auto* Rival = GetWorld()->SpawnActor<ARacerPawn>(
-            Origin + FVector(-800-350*I,Lane,0), FRotator::ZeroRotator, Params);
+            bDefinedPrototype?StartGrid[I+1]:Origin+FVector(-800-350*I,Lane,0), GridRotation, Params);
         if (!Rival)
         {
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
