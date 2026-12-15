@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
+#include "WorldDriveTuning.h"
 #include "CareerUpgrades.h"
 #include "FreezeState.h"
 #include "VehicleCombatComponent.h"
@@ -31,7 +32,7 @@ public:
     bool RequestRearWeapon();
     void UpdatePrototypeAICombat();
     bool RequestSelfAction(RagingRacer::EActionSlot Slot);
-    bool InitializeCombat(const FString& VehicleId, double Health);
+    bool InitializeCombat(const FString& VehicleId, double Health, const FString& WorldId = TEXT("P01"));
     bool ActivateCombat();
     void SetRaceUpgrades(const RagingRacer::FVehicleUpgrades& Upgrades);
     double GetOffenseMultiplier() const;
@@ -71,6 +72,7 @@ protected:
 private:
     RagingRacer::FArcadeDriveState Drive;
     RagingRacer::FArcadeDriveTuning Tuning;
+    RagingRacer::FWorldDriveProfile Surface;
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;
     RagingRacer::FFreezeState Freeze;

@@ -239,3 +239,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.60
 - Source CI 0.0.59 passed (49557623480). Added qualification-gated P01/P02 career travel, active/next world separation, track replacement, per-world settlement and HUD. Authored two-world progression regression. Session-local selection, provisional geometry, no ice handling or UE runtime verification.
+
+## 0.0.61
+- Source CI 0.0.60 passed (49558472916). Added shared P01/P02 surface tuning for V01/V02 with reduced ice grip/braking/acceleration and Cryo-Fang relative advantage. Composed base, surface and upgrades without accumulation; all pawns receive selected world at initialization. Authored regression; no UE execution or final balance.

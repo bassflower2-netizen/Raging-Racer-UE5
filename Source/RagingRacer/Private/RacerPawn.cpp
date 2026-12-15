@@ -49,11 +49,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
 {
     using namespace RagingRacer;
-    auto EffectiveTuning = Tuning;
-    const double Engine = UpgradeMultiplier(RaceUpgrades,EUpgradeCategory::Engine);
-    EffectiveTuning.Acceleration *= Engine;
-    EffectiveTuning.MaxSpeed *= Engine;
-    EffectiveTuning.Grip *= UpgradeMultiplier(RaceUpgrades,EUpgradeCategory::Traction);
+    auto EffectiveTuning = ComposeDriveTuning(Tuning,Surface,RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
@@ -91,9 +87,10 @@ RagingRacer::FArcadeDriveInput ARacerPawn::GetLocalDriveInput() const
     return Input;
 }
 
-bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health)
+bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const FString& WorldId)
 {
-    if (!HasAuthority()) return false;
+    RagingRacer::FWorldDriveProfile CandidateSurface;
+    if (!HasAuthority() || !RagingRacer::ResolveWorldDrive(WorldId,VehicleId,CandidateSurface)) return false;
     Combat->OnDestroyed.RemoveAll(this);
     Combat->OnRespawnDue.RemoveAll(this);
     bDriveEligible = false;
@@ -101,6 +98,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health)
     Freeze.Clear();
     MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
+    Surface = CandidateSurface;
     ActiveVehicleId = VehicleId;
     bPawnCollisionDeferred = false;
     Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);

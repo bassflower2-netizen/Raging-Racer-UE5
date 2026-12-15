@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.61
+# GameBlamer UE5 Developer Skill v0.1.62
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -127,3 +127,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Use one course geometry profile for physical track dimensions, logical gates, rival corners and pickup slots. P01 square preserved; P02 rectangular fixture is provisional, not accessible until career world routing is integrated. Planet-specific traction and visuals remain separate.
 
 - Gate career fixture world and chassis selection through both implemented course/consumer support and saved progression. Freeze active world independently of next selection; bind gates, pickups, track rebuild and career settlement to that world. Allow owned starter on Glacies without forced purchase. Selection remains session-local; P03 qualification does not imply playable P03.
+
+- Freeze a validated vehicle/world surface profile at race initialization for every pawn. Compose from immutable base tuning each step: surface grip/brake/acceleration/coast, owned upgrades once, then timed action and freeze modifiers. Preserve P01/V01 baseline; ice coefficients provisional, no final 144-pair balance or driver integration claim. Same rules for player and rivals.

@@ -1,0 +1,41 @@
+#include "WorldDriveTuning.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWorldDriveTuningTest,"RagingRacer.Drive.WorldSurface",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
+{
+    using namespace RagingRacer;
+    FWorldDriveProfile Sand, Ice, Cryo, CryoSand;
+    TestTrue(TEXT("Sand V01"),ResolveWorldDrive(TEXT("P01"),TEXT("V01"),Sand));
+    TestTrue(TEXT("Sand V02"),ResolveWorldDrive(TEXT("P01"),TEXT("V02"),CryoSand));
+    TestTrue(TEXT("Ice V01"),ResolveWorldDrive(TEXT("P02"),TEXT("V01"),Ice));
+    TestTrue(TEXT("Ice V02"),ResolveWorldDrive(TEXT("P02"),TEXT("V02"),Cryo));
+    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P03"),TEXT("V01"),Ice));
+    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V03"),Ice));
+    const FArcadeDriveTuning Base;
+    const auto A=ComposeDriveTuning(Base,Sand,{});
+    const auto B=ComposeDriveTuning(Base,Ice,{});
+    const auto C=ComposeDriveTuning(Base,Cryo,{});
+    TestEqual(TEXT("Starter baseline preserved"),A.Grip,Base.Grip);
+    TestTrue(TEXT("Cryo advantage on ice"),C.Grip>B.Grip && C.Brake>B.Brake && C.Acceleration>B.Acceleration);
+    TestTrue(TEXT("Sand specialist advantage"),Sand.Grip>CryoSand.Grip);
+    FVehicleUpgrades Upgrades;
+    Upgrades.Levels[0]=1; Upgrades.Levels[1]=1;
+    const auto U=ComposeDriveTuning(Base,Ice,Upgrades);
+    const auto U2=ComposeDriveTuning(Base,Ice,Upgrades);
+    TestTrue(TEXT("Upgrade once"),FMath::IsNearlyEqual(U.Grip,B.Grip*1.1) && FMath::IsNearlyEqual(U.Acceleration,B.Acceleration*1.1));
+    TestEqual(TEXT("Repeat no accumulation"),U.Grip,U2.Grip);
+    FArcadeDriveState D1,D2,D3;
+    for (int32 I=0; I<200; ++I)
+    {
+        D1.Step({1,0,0},A,0.01); D2.Step({1,0,0},B,0.01); D3.Step({1,0,0},C,0.01);
+    }
+    for (int32 I=0; I<50; ++I)
+    {
+        D1.Step({0,0,1},A,0.01); D2.Step({0,0,1},B,0.01); D3.Step({0,0,1},C,0.01);
+    }
+    TestTrue(TEXT("Ice longer braking"),D2.GetVelocity().Size()>D1.GetVelocity().Size());
+    TestTrue(TEXT("Cryo brakes better on ice"),D3.GetVelocity().Size()<D2.GetVelocity().Size());
+    return true;
+}
+#endif

@@ -85,7 +85,7 @@ bool AGreyboxRaceMode::StartFixture()
     if (!Pawn->SetActorLocationAndRotation(Origin - FVector(400,0,0),
         FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics)) return false;
     Pawn->ResetDrive();
-    if (!Pawn->InitializeCombat(SelectedVehicle,100)) return false;
+    if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return false;
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
     {
@@ -101,7 +101,7 @@ bool AGreyboxRaceMode::StartFixture()
             return false;
         }
         Rival->ResetDrive();
-        if (!Rival->InitializeCombat(I == 1 ? TEXT("V02") : TEXT("V01"),100))
+        if (!Rival->InitializeCombat(I == 1 ? TEXT("V02") : TEXT("V01"),100,SelectedWorld))
         {
             Rival->Destroy();
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();

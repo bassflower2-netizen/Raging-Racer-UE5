@@ -129,3 +129,6 @@ for p in ('Public/GreyboxCourse.h','Private/Tests/GreyboxCourseTest.cpp'):
 
 for p in ('Public/GreyboxCareerAccess.h','Private/Tests/GreyboxCareerAccessTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/WorldDriveTuning.h','Private/Tests/WorldDriveTuningTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

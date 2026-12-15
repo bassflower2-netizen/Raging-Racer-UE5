@@ -14,3 +14,5 @@ Provisional greybox model in UE centimetres/seconds. Bounded step up to 0.05 s, 
 0.0.36: rear and rear-diagonal probes at 180 and +/-155 degrees; minimum clearance gates reverse recovery at 300 cm and cancels it with braking below 200 cm. Provisional thresholds, no collision-free guarantee. UE regression authored but not executed.
 
 0.0.45: native Canvas HUD wired to greybox game mode displays rank, lap, time, speed, health, test credits, four action charges/cooldowns and phase status. Fixed three-lap/100-health fixture and provisional layout, standalone authority only. Not visually tested or compiled in UE.
+
+0.0.61: provisional grip/brake/acceleration/coast multipliers relative to base: P01 V01 1/1/1/1, P01 V02 .85/.9/.9/1, P02 V01 .35/.55/.75/.6, P02 V02 .8/.85/.95/.8. Freeze profile at pawn initialization, compose upgrades once per step, then temporary effects. Shared player/rival physics; AI path speed not yet surface-aware. No driver values changed, no actual ice material or UE runtime verification.
