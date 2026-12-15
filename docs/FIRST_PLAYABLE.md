@@ -8,13 +8,16 @@ and a completed local race have been observed. Preserve all career canon.
 ## A. Local build and setup (Windows x64, UE 5.7)
 - [ ] Install the matching Unreal Engine and compatible VS C++ toolchain.
 - [ ] Clone trusted main; record the exact commit via git rev-parse HEAD.
-- [ ] Build: powershell -NoProfile -File tools/Build-Editor.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7"
-- [ ] Open RagingRacer.uproject, create Empty Level, save as /Game/Maps/Development, inherit GreyboxRaceMode or set it explicitly, close editor.
+- [ ] Close any open Unreal Editor instance for this checkout.
 - [ ] Run: powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
-- [ ] Preserve automation report and Saved/DemoRuns/<run>/FirstPlayable.log.
+- [ ] Preserve automation report and Saved/DemoRuns/<run>/PrepareMap.log and FirstPlayable.log.
 
-The launcher requires a locally created binary level. It does not install
-Unreal, generate assets, configure a runner or package the game. It uses
+The launcher builds first, then uses editor-only Python to create or load
+/Game/Maps/FirstPlayableGenerated with a PlayerStart at (1600,0,120).
+Existing maps are not overwritten. If a partial generated map remains after
+failure, inspect it and move it aside manually before retrying. Map creation
+is authored, not yet tested on UE. The launcher does not install Unreal,
+configure a runner or package the game. It uses
 the non-career DefinedWorld=P01 development fixture. No persistent career
 reward may be awarded in this mode.
 
