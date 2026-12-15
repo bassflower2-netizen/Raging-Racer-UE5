@@ -2,6 +2,7 @@
 #include "RacerPawn.h"
 #include "MagmaCombatRules.h"
 #include "HydroCombatRules.h"
+#include "AcidCombatRules.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "Components/StaticMeshComponent.h"
@@ -18,11 +19,14 @@ AGreyboxHazard::AGreyboxHazard()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch, bool bProximity, bool bEMP)
+void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch, bool bProximity, bool bEMP, bool bAcid)
 {
     OwnerRacer = Source;
     Age = 0;
     bElectronic = bEMP;
+    bAcidTrap = bAcid;
+    AcidRate = RagingRacer::AcidTrapRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
+    if (bAcidTrap) Marker->SetRelativeScale3D(FVector(2,2,0.08));
     bMagnetic = bProximity;
     if (bElectronic) Marker->SetRelativeScale3D(FVector(1.0,1.0,0.25));
     bOil = bOilPatch;
@@ -30,7 +34,7 @@ void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilP
     bFreezing = bFreezeMine && !bOil;
     if (bOil) Marker->SetRelativeScale3D(FVector(2.2,2.2,0.06));
     if (bFreezing) Marker->SetRelativeScale3D(FVector(0.9,0.9,0.6));
-    Damage = ((bFreezing || bOil || bElectronic) ? 0.0 : bMagnetic ? RagingRacer::MagmaMineDamage : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = ((bFreezing || bOil || bElectronic || bAcidTrap) ? 0.0 : bMagnetic ? RagingRacer::MagmaMineDamage : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -44,7 +48,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
     {
         if (!IsValid(Racer) || Racer == OwnerRacer.Get() || !Racer->IsDriveEligible()) continue;
         const FVector Delta = GetActorLocation() - Racer->GetActorLocation();
-        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bMagnetic ? MagmaMineRadius : bElectronic ? 240.0 : bOil ? 220.0 : 170.0)) continue;
+        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bMagnetic ? MagmaMineRadius : bElectronic ? 240.0 : (bOil || bAcidTrap) ? 220.0 : 170.0)) continue;
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
@@ -60,6 +64,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
             if (bElectronic) Racer->ApplyEMP(EMPDuration);
             else Racer->ReceiveRaceDamage({Damage,EDamageKind::Blast,Direction},OwnerRacer.Get());
         }
+        else if (bAcidTrap) Racer->ApplyAcid(AcidDuration,AcidRate,OwnerRacer.Get());
         else if (bOil) Racer->ApplyOilSlip(2.5);
         else if (bFreezing) Racer->ApplyFreeze(2.0);
         else Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());

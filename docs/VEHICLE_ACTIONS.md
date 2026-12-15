@@ -88,3 +88,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.73: V05 X twin offset pulse beams (14 damage each, same-target hits aggregated), B non-damaging EMP proximity mine (2.5 s new action lockout), Y HydroJet (2 s wet-only acceleration x1.8, speed x1.3), A WaterCurtain (3 s guided-lock disruption, no direct damage immunity). Existing effects continue through EMP. Values provisional, UE execution pending.
 
 0.0.76: V06 X four plasma shots per charge, 9 damage each, 75 ms followup interval; B unguided rear kinetic nail, 16 damage; Y HoverLift 1 s active, bounded +200 cm swept altitude and 600 cm/s rise/return; A WingShield 3 s, side weapon damage half. Burst clears at destruction/race end, already committed followups continue through EMP. Provisional values and continuous deck only; UE unverified.
+
+0.0.79: V07 X acid impact 18 plus 6/s for 3 s, B acid trap 8/s for 3 s, lingering slow x0.8; latest exposure replaces prior source/rate. Y PurgeDrive removes freeze/oil/acid, not EMP; A SacrificialArmor halves corrosion/projectile/energy for 4 s. Provisional values; UE untested.

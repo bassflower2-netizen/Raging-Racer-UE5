@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.79
+# GameBlamer UE5 Developer Skill v0.1.80
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -163,3 +163,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career fixture now exposes qualified P06 and owned V06 via dealer (300 provisional credits), P06 rivals V04/V05/V06. HUD displays lift height relative to deck. P07 remains blocked; schema 3 unchanged. Continuous deck only, runtime unverified.
 
 - P07 shared pool/mist zone geometry, post-motion typed corrosion damage without kill attribution, chassis exposure coefficients. Pool altitude limit 180 cm, mist 450 cm. P07/V07 launch blocked until action consumers and routing. No final acid rendering or lingering debuff yet; UE tests pending.
+
+- V07 acid impact and rear trap apply bounded latest-source corrosion and slow, no stacking; delayed damage resolves after motion while eligible, clears on life/race transitions. Purge clears freeze/oil/acid only after successful action request, not EMP. SacrificialArmor uses typed damage resolver; P07 career still blocked. Engine tests pending.

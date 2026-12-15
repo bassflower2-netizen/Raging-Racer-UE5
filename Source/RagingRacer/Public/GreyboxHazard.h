@@ -12,7 +12,7 @@ class RAGINGRACER_API AGreyboxHazard : public AActor
     GENERATED_BODY()
 public:
     AGreyboxHazard();
-    void Initialize(ARacerPawn* Source, bool bFreezeMine = false, bool bOilPatch = false, bool bProximity = false, bool bEMP = false);
+    void Initialize(ARacerPawn* Source, bool bFreezeMine = false, bool bOilPatch = false, bool bProximity = false, bool bEMP = false, bool bAcid = false);
     void Step(double Seconds, const TArray<ARacerPawn*>& Racers);
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
@@ -23,4 +23,6 @@ private:
     bool bOil = false;
     bool bMagnetic = false;
     bool bElectronic = false;
+    bool bAcidTrap = false;
+    double AcidRate = 0;
 };

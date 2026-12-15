@@ -293,3 +293,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.78
 - Source CI 0.0.77 passed (49569231171). Corrosia 80x95 m fixture, pool/mist zones, typed environmental corrosion, 49 world/chassis profiles and resistance regression. V07 action consumers, lingering corrosion, routing and UE execution pending.
+
+## 0.0.79
+- Source CI 0.0.78 passed (49569892161). Added V07 acid projectile, acid trap, bounded lingering damage with weak source attribution, PurgeDrive and armor action requests. Regression authored; P07 routing and UE execution pending.

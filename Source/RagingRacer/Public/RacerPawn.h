@@ -9,6 +9,7 @@
 #include "MireCombatRules.h"
 #include "HydroCombatRules.h"
 #include "GaleCombatRules.h"
+#include "AcidCombatRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -33,6 +34,7 @@ public:
     void ResetDrive();
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
+    void ResolveAcidDamage(double Seconds);
     void ApplyEnvironmentalCorrosion(double Seconds);
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
     void ResolvePendingCollisionDamage();
@@ -59,6 +61,8 @@ public:
     bool ApplyFreeze(double Seconds);
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
+    bool ApplyAcid(double Seconds,double Rate,ARacerPawn* Source);
+    bool IsCorroding() const { return Acid.IsActive(); }
     bool CanBeGuidedTarget() const;
     bool IsEMPActive() const { return EMP.IsActive(); }
     bool IsFrozen() const { return Freeze.IsActive(); }
@@ -100,4 +104,6 @@ private:
     double EnvironmentTime = 0;
     RagingRacer::FGaleBurst GaleBurst;
     void SpawnGaleFollowup();
+    RagingRacer::FAcidStatus Acid;
+    TWeakObjectPtr<ARacerPawn> AcidSource;
 };
