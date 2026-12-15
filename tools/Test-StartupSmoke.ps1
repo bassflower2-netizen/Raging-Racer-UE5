@@ -1,0 +1,34 @@
+# Execute an actual UE game world without rendering or manual input.
+param([Parameter(Mandatory=$true)][string]$EngineRoot)
+$ErrorActionPreference = 'Stop'
+$Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$Project = Join-Path $Root 'RagingRacer.uproject'
+$Editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+$Map = Join-Path $Root 'Content\Maps\FirstPlayableGenerated.umap'
+foreach ($Path in @($Project,$Editor,$Map)) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Required file missing: $Path" }
+}
+$Run = Join-Path $Root ('Saved\StartupSmoke\' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $Run -Force | Out-Null
+$Log = Join-Path $Run 'StartupSmoke.log'
+$Arguments = @(
+    ('"' + $Project + '"'),
+    '/Game/Maps/FirstPlayableGenerated?DefinedWorld=P01?game=/Script/RagingRacer.GreyboxRaceMode',
+    '-game','-NullRHI','-unattended','-nosound','-nop4','-nosplash','-RRStartupSmoke',
+    ('"-abslog=' + $Log + '"')
+)
+Write-Host "Running Unreal startup smoke check: $Log"
+$Process = Start-Process -FilePath $Editor -ArgumentList $Arguments -WorkingDirectory $Root -PassThru
+try {
+    if (-not $Process.WaitForExit(180000)) {
+        Stop-Process -InputObject $Process -Force -ErrorAction SilentlyContinue
+        throw "Startup smoke timed out after 180 seconds. Log: $Log"
+    }
+    if ($Process.ExitCode -ne 0) { throw "Startup smoke exited $($Process.ExitCode). Log: $Log" }
+    if (-not (Test-Path -LiteralPath $Log -PathType Leaf)) { throw "Missing smoke log: $Log" }
+    if (-not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_PASS Racers=4 Gates=5' -SimpleMatch -Quiet) -or
+        (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_FAILED|RAGING_RACER_FIXTURE_FAILED' -Quiet)) {
+        throw "Startup smoke did not pass cleanly. Log: $Log"
+    }
+    Write-Host "PASS: actual Unreal fixture startup, countdown and rival motion. Log: $Log"
+} finally { $Process.Dispose() }
