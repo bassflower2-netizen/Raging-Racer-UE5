@@ -4,8 +4,7 @@
 
 namespace RagingRacer
 {
-    // Provisional four-world test progression, inherited from Godot 0.0.71.
-    // No implied final order for the remaining eight planets.
+    // Provisional sequential twelve-world progression. Fixture access is separate.
     class FCareerProgress
     {
         FGuid ProfileId = FGuid::NewGuid();
@@ -16,11 +15,7 @@ namespace RagingRacer
         TMap<FString, FVehicleUpgrades> InstalledUpgrades;
         static int32 WorldIndex(const FString& World)
         {
-            if (World == TEXT("P01")) return 0;
-            if (World == TEXT("P02")) return 1;
-            if (World == TEXT("P03")) return 2;
-            if (World == TEXT("P04")) return 3;
-            return INDEX_NONE;
+            return CanonicalCareerIndex(World,TEXT('P'));
         }
     public:
         FGuid GetProfileId() const { return ProfileId; }
@@ -44,10 +39,9 @@ namespace RagingRacer
         int64 GetOfferPrice(const FString& World, const FString& Vehicle) const
         {
             if (!IsUnlocked(World) || OwnsVehicle(Vehicle)) return 0;
-            if (World == TEXT("P02") && Vehicle == TEXT("V02")) return 100;
-            if (World == TEXT("P03") && Vehicle == TEXT("V03")) return 150;
-            if (World == TEXT("P04") && Vehicle == TEXT("V04")) return 200;
-            return 0;
+            const int32 Index=WorldIndex(World);
+            // Only implemented dealer offers through P04; later prices not decided.
+            return Index>=1 && Index<4 && CanonicalCareerIndex(Vehicle,TEXT('V'))==Index ? 50*(Index+1) : 0;
         }
         bool PurchaseVehicle(const FString& World, const FString& Vehicle)
         {
@@ -94,22 +88,22 @@ namespace RagingRacer
         }
         bool ImportSnapshot(const FCareerSnapshot& S)
         {
-            if ((S.SchemaVersion != 1 && S.SchemaVersion != CareerSchemaVersion) || !S.ProfileId.IsValid() || S.Credits < 0 ||
+            if (CareerSlotsForSchema(S.SchemaVersion)==0 || !S.ProfileId.IsValid() || S.Credits < 0 ||
                 !S.OwnedVehicles.Contains(TEXT("V01"))) return false;
-            if (S.SchemaVersion == 1 && (S.Points[3] != 0 || S.OwnedVehicles.Contains(TEXT("V04")))) return false;
+            const int32 Slots=CareerSlotsForSchema(S.SchemaVersion);
             for (int32 I=0; I<CareerWorldCount; ++I)
             {
+                if (I>=Slots && S.Points[I]!=0) return false;
                 if (S.Points[I] < 0) return false;
                 if (I > 0 && S.Points[I] > 0 && S.Points[I-1] < QualificationThreshold) return false;
             }
             for (const auto& Id : S.SettledRaces) if (!Id.IsValid()) return false;
             for (const auto& Id : S.OwnedVehicles)
             {
-                if (Id == TEXT("V01")) continue;
-                if (Id == TEXT("V02") && S.Points[0] >= QualificationThreshold) continue;
-                if (Id == TEXT("V03") && S.Points[0] >= QualificationThreshold && S.Points[1] >= QualificationThreshold) continue;
-                if (Id == TEXT("V04") && S.Points[0] >= QualificationThreshold && S.Points[1] >= QualificationThreshold && S.Points[2] >= QualificationThreshold) continue;
-                return false;
+                const int32 Index=CanonicalCareerIndex(Id,TEXT('V'));
+                if (Index<0 || Index>=Slots) return false;
+                for (int32 I=0; I<Index; ++I)
+                    if (S.Points[I]<QualificationThreshold) return false;
             }
             for (const auto& Entry : S.InstalledUpgrades)
             {

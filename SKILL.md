@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.71
+# GameBlamer UE5 Developer Skill v0.1.72
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -147,3 +147,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - V04 uses transactional three-projectile unguided salvo, one charge only after all spawns succeed; magnetic proximity mine checks track obstruction, single eligible target blast. ThermalOverdrive differs from DuneBoost; CeramicBarrier uses existing heat/energy resolver. AI heat guard uses normal resources. P04/V04 career still blocked; visuals and runtime unverified.
 
 - Career fixture now exposes qualified P04 and owned V04 via existing transactional dealer and cycling; V04 price 200 provisional. P04 rivals V02/V03/V04, four participants total. P05 remains unsupported. Keep active world frozen and existing schema 2.
+
+- Career schema 3 reserves all twelve canonical world/chassis slots, reads schema 1 (3 slots) and 2 (4 slots), validates exact IDs and qualification, writes only schema 3. Journal width unchanged; version-specific slot limits. Later dealer prices remain undefined; fixture access independently limited to P01-P04. Sequential qualification provisional.

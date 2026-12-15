@@ -16,8 +16,8 @@ namespace RagingRacer
         bool IsValid() const
         {
             return Race.IsValid() && Profile.IsValid() && Rank > 0 && Credits >= 0
-                && (World == TEXT("P01") || World == TEXT("P02") || World == TEXT("P03") || World == TEXT("P04"))
-                && (Vehicle == TEXT("V01") || Vehicle == TEXT("V02") || Vehicle == TEXT("V03") || Vehicle == TEXT("V04"));
+                && CanonicalCareerIndex(World,TEXT('P'))!=INDEX_NONE
+                && CanonicalCareerIndex(Vehicle,TEXT('V'))!=INDEX_NONE;
         }
 
         bool Apply(FCareerProgress& Career) const

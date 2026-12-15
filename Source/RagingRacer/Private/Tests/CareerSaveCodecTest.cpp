@@ -65,11 +65,39 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Purchase V04"),Migrated.PurchaseVehicle(TEXT("P04"),TEXT("V04")));
     TestTrue(TEXT("V04 upgrade"),Migrated.PurchaseUpgrade(TEXT("P04"),TEXT("V04"),EUpgradeCategory::Engine));
     TestTrue(TEXT("P04 result"),Migrated.Settle(FGuid::NewGuid(),TEXT("P04"),{0,8}));
-    TestTrue(TEXT("Encode v2"),FCareerSaveCodec::Encode(Migrated,Bytes));
-    TestTrue(TEXT("Decode v2"),FCareerSaveCodec::Decode(Bytes,Loaded));
+    TestTrue(TEXT("Encode current"),FCareerSaveCodec::Encode(Migrated,Bytes));
+    TestTrue(TEXT("Decode current"),FCareerSaveCodec::Decode(Bytes,Loaded));
     TestEqual(TEXT("P04 points retained"),Loaded.GetPoints(TEXT("P04")),int64(8));
     TestTrue(TEXT("V04 retained"),Loaded.OwnsVehicle(TEXT("V04")));
     TestEqual(TEXT("V04 upgrade retained"),int32(Loaded.GetUpgrades(TEXT("V04")).GetLevel(EUpgradeCategory::Engine)),1);
+    // Independent historical four-slot v2 byte fixture.
+    TArray<uint8> Legacy2;
+    {
+        FMemoryWriter Writer(Legacy2,true);
+        uint32 Magic=0x52524331; int32 Schema=2;
+        auto S=Migrated.ExportSnapshot();
+        Writer << Magic << Schema << S.ProfileId << S.Credits;
+        for (int32 I=0; I<4; ++I) Writer << S.Points[I];
+        int32 Count=S.SettledRaces.Num(); Writer << Count;
+        for (auto Id:S.SettledRaces) Writer << Id;
+        for (int32 I=1; I<=4; ++I)
+        {
+            const FString Id=FString::Printf(TEXT("V%02d"),I);
+            uint8 Owned=S.OwnedVehicles.Contains(Id)?1:0;
+            auto U=Migrated.GetUpgrades(Id);
+            Writer << Owned;
+            for (auto& Level:U.Levels) Writer << Level;
+        }
+        uint32 CRC=FCrc::MemCrc32(Legacy2.GetData(),Legacy2.Num()); Writer << CRC;
+    }
+    TestTrue(TEXT("Decode v2 legacy"),FCareerSaveCodec::Decode(Legacy2,Loaded));
+    TestEqual(TEXT("V2 P04 retained"),Loaded.GetPoints(TEXT("P04")),int64(8));
+    TestTrue(TEXT("V2 ownership retained"),Loaded.OwnsVehicle(TEXT("V04")));
+    for (int32 Slot=4; Slot<=12; ++Slot)
+        for (int32 I=0; I<5; ++I) Loaded.Settle(FGuid::NewGuid(),FString::Printf(TEXT("P%02d"),Slot),{0,10});
+    TestTrue(TEXT("V3 encode twelve"),FCareerSaveCodec::Encode(Loaded,Bytes));
+    TestTrue(TEXT("V3 decode twelve"),FCareerSaveCodec::Decode(Bytes,Migrated));
+    TestEqual(TEXT("P12 retained"),Migrated.GetPoints(TEXT("P12")),int64(50));
     return true;
 }
 #endif

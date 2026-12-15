@@ -12,9 +12,9 @@ namespace RagingRacer
         {
             uint32 Header = Magic;
             Ar << Header << S.SchemaVersion;
-            if (Ar.IsError() || Header != Magic || (S.SchemaVersion != 1 && S.SchemaVersion != CareerSchemaVersion)) return false;
+            if (Ar.IsError() || Header != Magic || CareerSlotsForSchema(S.SchemaVersion)==0) return false;
             Ar << S.ProfileId << S.Credits;
-            const int32 Slots = S.SchemaVersion == 1 ? LegacyCareerWorldCount : CareerWorldCount;
+            const int32 Slots = CareerSlotsForSchema(S.SchemaVersion);
             for (int32 I=0; I<Slots; ++I) Ar << S.Points[I];
             int32 Count = S.SettledRaces.Num();
             Ar << Count;

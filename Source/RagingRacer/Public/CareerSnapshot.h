@@ -3,9 +3,21 @@
 
 namespace RagingRacer
 {
-    inline constexpr int32 CareerWorldCount = 4;
-    inline constexpr int32 CareerSchemaVersion = 2;
+    inline constexpr int32 CareerWorldCount = 12;
+    inline constexpr int32 CareerSchemaVersion = 3;
     inline constexpr int32 LegacyCareerWorldCount = 3;
+    inline constexpr int32 SecondCareerWorldCount = 4;
+    inline int32 CareerSlotsForSchema(int32 Schema)
+    {
+        return Schema == 1 ? LegacyCareerWorldCount : Schema == 2 ? SecondCareerWorldCount :
+            Schema == CareerSchemaVersion ? CareerWorldCount : 0;
+    }
+    inline int32 CanonicalCareerIndex(const FString& Id,TCHAR Prefix)
+    {
+        if (Id.Len()!=3 || Id[0]!=Prefix || Id[1]<'0' || Id[1]>'9' || Id[2]<'0' || Id[2]>'9') return INDEX_NONE;
+        const int32 Slot=(Id[1]-'0')*10+Id[2]-'0';
+        return Slot>=1 && Slot<=CareerWorldCount ? Slot-1 : INDEX_NONE;
+    }
     // Versioned in-memory persistence contract. Disk encoding is separate.
     struct FCareerSnapshot
     {

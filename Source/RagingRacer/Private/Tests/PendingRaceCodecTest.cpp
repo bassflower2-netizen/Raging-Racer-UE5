@@ -48,6 +48,18 @@ bool FPendingRaceCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("New journal apply"),Loaded.Apply(C));
     TestTrue(TEXT("New journal replay"),Loaded.Apply(C));
     TestEqual(TEXT("P04 points once"),C.GetPoints(TEXT("P04")),int64(9));
+    auto Legacy2=Bytes;
+    Legacy2[4]=2;
+    const uint32 CRC2=FCrc::MemCrc32(Legacy2.GetData(),Legacy2.Num()-4);
+    for (int32 I=0; I<4; ++I) Legacy2[Legacy2.Num()-4+I]=uint8(CRC2>>(8*I));
+    TestTrue(TEXT("Legacy v2 journal"),FPendingRaceCodec::Decode(Legacy2,Loaded));
+    TestTrue(TEXT("Legacy v2 replay"),Loaded.Apply(C));
+    R.Race=FGuid::NewGuid(); R.World=TEXT("P12"); R.Vehicle=TEXT("V01");
+    TestTrue(TEXT("V3 journal encode"),FPendingRaceCodec::Encode(R,Bytes));
+    TestTrue(TEXT("V3 journal decode"),FPendingRaceCodec::Decode(Bytes,Loaded));
+    TestFalse(TEXT("Locked P12 rejected"),Loaded.Apply(C));
+    R.World=TEXT("P13");
+    TestFalse(TEXT("Noncanonical world rejected"),FPendingRaceCodec::Encode(R,Bytes));
     return true;
 }
 #endif

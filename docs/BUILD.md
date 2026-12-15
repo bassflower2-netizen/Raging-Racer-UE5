@@ -26,3 +26,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.67: save/journal schema 2 supports P04/V04; existing v1 files read without conversion on load, next successful save writes v2 and preserves previous validated bytes as backup. Older builds cannot read v2. Test legacy save and pending replay in UE before acceptance. P04 not selectable yet.
 
 0.0.70: ninth garage row purchases V04 after P04 qualification (200 provisional credits). Cycle eligible worlds/chassis, then R/Menu. Test heat zones, V04 actions, P04 settlement and returning to previous worlds. P05 unsupported; no UE run yet.
+
+0.0.71: schema 3 reserves twelve slots; reads v1/v2, next successful save upgrades to v3. Prior builds cannot read v3. Existing backup and revision checks retained. P05-P12 fixture launch remains blocked; later dealer offers not set. UE migration tests unrun.

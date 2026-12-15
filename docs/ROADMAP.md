@@ -148,3 +148,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.69: Magma-Breaker four prototype action consumers; P04 career/HUD integration and engine verification pending.
 
 - [x] 0.0.70: four-world career routing and V04 garage/HUD; P05 progression, water physics and runtime verification pending.
+
+- [x] 0.0.71: twelve-slot persistence foundation with legacy compatibility; Pelagia water physics, V05 and future dealer offers pending.

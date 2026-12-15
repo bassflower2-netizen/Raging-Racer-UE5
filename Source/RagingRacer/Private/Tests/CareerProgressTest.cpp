@@ -10,7 +10,7 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Second locked"), Career.IsUnlocked(TEXT("P02")));
     TestFalse(TEXT("Third locked"), Career.IsUnlocked(TEXT("P03")));
     TestFalse(TEXT("Fourth locked"), Career.IsUnlocked(TEXT("P04")));
-    TestFalse(TEXT("Unknown locked"), Career.IsUnlocked(TEXT("P05")));
+    TestFalse(TEXT("Unknown locked"), Career.IsUnlocked(TEXT("P13")));
     TestFalse(TEXT("Locked world settlement"), Career.Settle(FGuid::NewGuid(), TEXT("P02"), {20,10}));
     TestFalse(TEXT("Invalid points"), Career.Settle(FGuid::NewGuid(), TEXT("P01"), {20,7}));
     TestFalse(TEXT("Negative credits"), Career.Settle(FGuid::NewGuid(), TEXT("P01"), {-1,10}));
@@ -37,7 +37,17 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
     Career.Settle(FGuid::NewGuid(),TEXT("P03"),{0,8});
     TestTrue(TEXT("P04 qualified"),Career.IsUnlocked(TEXT("P04")));
     TestEqual(TEXT("P04 dealer offer"),Career.GetOfferPrice(TEXT("P04"),TEXT("V04")),int64(200));
-    TestFalse(TEXT("P05 still unavailable"),Career.IsUnlocked(TEXT("P05")));
+    TestFalse(TEXT("P05 still locked"),Career.IsUnlocked(TEXT("P05")));
+    for (int32 Slot=4; Slot<=12; ++Slot)
+    {
+        const FString World=FString::Printf(TEXT("P%02d"),Slot);
+        TestTrue(TEXT("Sequential qualification"),Career.IsUnlocked(World));
+        for (int32 I=0; I<5; ++I) TestTrue(TEXT("Settle"),Career.Settle(FGuid::NewGuid(),World,{0,10}));
+        TestEqual(TEXT("Separate points"),Career.GetPoints(World),int64(50));
+    }
+    TestFalse(TEXT("Reject noncanonical world"),Career.IsUnlocked(TEXT("P1")));
+    TestFalse(TEXT("Reject out of range"),Career.IsUnlocked(TEXT("P13")));
+    TestEqual(TEXT("Unimplemented dealer remains closed"),Career.GetOfferPrice(TEXT("P05"),TEXT("V05")),int64(0));
     return true;
 }
 #endif
