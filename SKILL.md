@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.103
+# GameBlamer UE5 Developer Skill v0.1.104
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -211,3 +211,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - HUD uses viewport-scaled logical coordinates and selection-following garage window; row count shared with navigation. Authored layout regression for seven viewport sizes and all 17 selections. No visual engine verification.
 
 - Compile-readiness pass: explicit double approach interpolation, component collection type deduction, correct V06 rear effect classification and HUD footer reserve. Source checks expanded to local includes and UHT generated-header ordering. Actual UE build pending.
+
+- Local Windows x64 UE 5.7 test harness validates engine version, builds editor, runs RagingRacer automation namespace headlessly, rejects empty/missing or non-success reports. No self-hosted runner configured; actual execution pending.

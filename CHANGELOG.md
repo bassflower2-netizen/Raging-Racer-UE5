@@ -365,3 +365,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.102
 - Source CI 0.0.101 passed (49585352366). Corrected HUD footer overlap arithmetic, removed reliance on float interpolation overload, simplified component collection call, corrected V06 rear effect family. Added source include/UHT ordering checks. Actual engine build pending.
+
+## 0.0.103
+- Source CI 0.0.102 passed (49586072497). Added version-checked local editor build and headless automation harness with unique log/report paths and fail-closed report validation. No runner registration or actual engine run.

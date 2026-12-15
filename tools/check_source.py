@@ -217,3 +217,5 @@ for p in list(module.rglob("*.cpp")) + list(module.rglob("*.h")):
         if name.startswith(("Greybox","Career","PendingRace","Vehicle","Race","RacerPawn","CombatDispatch","ArcadeDrive","WorldDrive")):
             assert name in headers, (p, name)
 print("PASS: local include identities and generated-header ordering (source only)")
+
+assert (root / 'tools/Test-Editor.ps1').is_file()

@@ -1,0 +1,31 @@
+param(
+    [Parameter(Mandatory=$true)][string]$EngineRoot,
+    [switch]$SkipBuild
+)
+$ErrorActionPreference = 'Stop'
+$Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Project = Join-Path $Root 'RagingRacer.uproject'
+$Editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+$VersionFile = Join-Path $EngineRoot 'Engine\Build\Build.version'
+if (-not (Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "Editor command executable missing: $Editor" }
+$Version = Get-Content -LiteralPath $VersionFile -Raw | ConvertFrom-Json
+if ($Version.MajorVersion -ne 5 -or $Version.MinorVersion -ne 7) { throw "Expected UE 5.7; found $($Version.MajorVersion).$($Version.MinorVersion)" }
+if (-not $SkipBuild) { & (Join-Path $PSScriptRoot 'Build-Editor.ps1') -EngineRoot $EngineRoot }
+$Run = Join-Path $Root ('Saved\AutomationRuns\' + [Guid]::NewGuid().ToString('N'))
+$Report = Join-Path $Run 'Report'
+$Log = Join-Path $Run 'Editor.log'
+New-Item -ItemType Directory -Path $Report -Force | Out-Null
+& $Editor $Project '-unattended' '-nop4' '-nosplash' '-NullRHI' '-nosound' '-stdout' '-FullStdOutLogOutput' '-ExecCmds=Automation RunTests RagingRacer.' '-TestExit=Automation Test Queue Empty' "-ReportExportPath=$Report" "-abslog=$Log"
+$Exit = $LASTEXITCODE
+if ($Exit -ne 0) { throw "Unreal automation exited $Exit. Log: $Log" }
+$Index = Join-Path $Report 'index.json'
+if (-not (Test-Path -LiteralPath $Index -PathType Leaf)) { throw "No automation report: $Index" }
+$Result = Get-Content -LiteralPath $Index -Raw | ConvertFrom-Json
+$Tests = @($Result.tests | Where-Object { $_.fullTestPath -like 'RagingRacer.*' })
+if ($Tests.Count -eq 0) { throw 'No RagingRacer tests executed' }
+$Bad = @($Tests | Where-Object { $_.state -ne 'Success' })
+if ($Bad.Count -gt 0) {
+    $Bad | Select-Object fullTestPath,state | Format-Table | Out-Host
+    throw "$($Bad.Count) tests did not succeed. Report: $Index"
+}
+Write-Host "PASS: $($Tests.Count) Unreal tests. Report: $Index"

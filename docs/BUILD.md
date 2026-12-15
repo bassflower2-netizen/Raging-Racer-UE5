@@ -46,3 +46,11 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.95: seventeenth garage row purchases Neon-Bastion after P12 qualification (600 provisional credits). Test final world settlement and V12 combat in UE; no engine run yet. Garage viewport layout pending.
 
 0.0.96: champion requires 50 points on each of 12 worlds; title is derived from saved points without a schema migration. No cash reward or required vehicle purchases. Replay remains available. Verify failed-save suppression, reload and final threshold in UE.
+
+## Local build and automated regression (0.0.103)
+Run on the trusted Windows x64 host with UE 5.7 and the compatible C++ toolchain:
+
+```powershell
+powershell -NoProfile -File tools/Test-Editor.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7"
+```
+The script validates the installed version, builds the editor, invokes UnrealEditor-Cmd with NullRHI and runs the RagingRacer automation namespace. Each run writes an isolated report and log under Saved/AutomationRuns. Missing/empty reports and any selected test state other than Success fail the command. -SkipBuild is for an already built matching checkout only. NullRHI does not verify graphics, controller input or real-world frame timing. No self-hosted runner configured; existing public hosted source CI remains separate. Runner inventory could not be verified using available API permissions. Do not execute public PRs on a personal host. Actual engine execution pending.

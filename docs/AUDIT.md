@@ -39,3 +39,7 @@ Remaining: engine compilation and tests, actual collision geometry and elevated 
 - Explicit double-precision longitudinal approach avoids narrowing via interpolation APIs; behavior remains bounded.
 - Component collection uses type deduction; V06 rear kinetic projectile catalog classification now matches dispatch.
 - Source CI validates local quoted includes and generated-header ordering; no claim of C++ or UHT compilation.
+
+## 0.0.103 — build harness
+- Source CI passed previous revision. Added local engine version guard and automation report validation (nonzero exit, missing report, empty suite or non-success test states fail).
+- Runner inventory endpoint unavailable; no runner registration or workflow changes. No installed Unreal host available to this session. Script authored, not executed.
