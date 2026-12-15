@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.119
+# GameBlamer UE5 Developer Skill v0.1.120
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -243,3 +243,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Shared planar closed-polyline track definition validates bounded nodes, segment widths and ordered gate distances, derives gate geometry and sector fractions. All twelve rectangular fixtures adapted without changing gate positions; active ranking caches definition. Nonrectangular geometry, self-intersection validation and AI integration remain pending. UE unverified.
 
 - Defined-road builder generates continuous triangulated planar road, shared mitred edges, blocking wall segments and gate markers from a track definition. Rejects extreme mitres and boundary intersections. ProceduralMeshComponent engine plugin enabled. Existing runtime fixtures still use legacy geometry; new builder not executed or wired to career. Width transitions taper at nodes; gate/road parity at transitions needs integration audit. UE unverified.
+
+- Optional development-only ?DesertPrototype=1 selects a six-segment planar Desert course, five gates, procedural road and centerline pickup layout, generic sector ranking and basic lookahead navigation. Career unchanged. Rectangular tactical diversions disabled in this mode; missed-gate recovery and arbitrary-track clearance pending. UE unverified.

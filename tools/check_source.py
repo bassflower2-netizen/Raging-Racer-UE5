@@ -267,3 +267,6 @@ assert (module / 'Private/Tests/TrackDefinitionTest.cpp').is_file()
 
 assert (module / 'Public/TrackRoadGeometry.h').is_file()
 assert (module / 'Private/Tests/TrackRoadGeometryTest.cpp').is_file()
+
+assert (module / 'Public/DesertPrototype.h').is_file()
+assert (module / 'Private/Tests/DesertPrototypeTest.cpp').is_file()

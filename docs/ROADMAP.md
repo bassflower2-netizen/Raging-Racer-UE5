@@ -244,3 +244,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.117: generalized planar track definition for gate geometry and ranking; topology validation, road mesh/collision and route integration next.
 
 - [x] 0.0.118: procedural planar road and barrier builder foundation; topology/width parity and opt-in runtime track integration next.
+
+- [x] 0.0.119: opt-in Desert nonrectangular development track; arbitrary-track recovery and clearance validation next.

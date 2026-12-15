@@ -72,6 +72,10 @@ namespace RagingRacer
             RouteTarget=Route.Point;
             if(bRouteRecovering){Passing.Stop();Defense.Stop();}
         }
+        void SetDefinedRouteTarget(const FVector& Target)
+        {
+            bCheckpointRoute=true;bRouteRecovering=false;RouteTarget=Target;
+        }
         bool IsRouteRecovering() const{return bRouteRecovering;}
         FVector GetRouteCorner() const { return bCheckpointRoute?RouteTarget:Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,

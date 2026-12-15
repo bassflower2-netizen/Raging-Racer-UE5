@@ -42,6 +42,7 @@ namespace RagingRacer
             Nodes=InNodes;Widths=InWidths;Prefix=MoveTemp(P);GateDistances=InGates;Length=L;
             return true;
         }
+        const TArray<double>& GetGateDistances() const{return GateDistances;}
         const TArray<FVector>& GetNodes() const{return Nodes;}
         const TArray<double>& GetHalfWidths() const{return Widths;}
         double GetLength() const{return Length;}

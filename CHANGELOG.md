@@ -413,3 +413,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.118
 - Source CI 0.0.117 passed (49595989336). Added road geometry plan, boundary checks, procedural mesh builder with collision and wall/marker components, engine plugin dependency, authored twelve-rectangle and diagonal regression. Legacy race fixture unchanged; UE execution pending.
+
+## 0.0.119
+- Source CI 0.0.118 passed (49596620734). Added opt-in Desert prototype with six segments, five gates, randomized centerline pickups and basic generalized AI aim. Career and default development track unchanged. Arbitrary-track tactics/recovery and UE execution pending.
