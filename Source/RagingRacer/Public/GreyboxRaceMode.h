@@ -129,6 +129,8 @@ private:
         TWeakObjectPtr<AGreyboxPickup>& CachedPickup,double RunningTime);
     bool bFullRaceSmoke=false;
     bool bFullRaceSmokeDone=false;
+    double NextFullRaceReport=0;
+    void LogFullRaceProgress() const;
     RagingRacer::FGreyboxRivalBrain SmokePlayerBrain;
     TWeakObjectPtr<AGreyboxPickup> SmokePlayerPickup;
     int32 LastAudibleCountdown=INDEX_NONE;
