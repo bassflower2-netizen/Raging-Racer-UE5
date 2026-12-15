@@ -175,6 +175,7 @@ bool AGreyboxRaceMode::StartFixture()
     }
     ActiveWorld = SelectedWorld;
     ActiveCourse=Course;
+    ActiveTrackDefinition=Course.MakeTrackDefinition();
     RivalPickupTargets.SetNum(Rivals.Num());
     PlayerRacer = Pawn;
     PlayerId = Id;
@@ -630,7 +631,7 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
             const auto* P=Director.Find(Motion.Racer);
             if(!P||P->Checkpoints.IsFinished()) continue;
             double Fraction=0;
-            if(TrySectorFraction(Course,P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Motion.Current,Fraction))
+            if(Course.IsClearRoadPosition(Motion.Current,0)&&ActiveTrackDefinition.SectorFraction(P->Checkpoints.GetProgress(),P->Checkpoints.GetNextGate(),Motion.Current,Fraction))
                 Director.UpdateSectorFraction(Motion.Racer,Fraction,true,true);
         }
     }

@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.117
+# GameBlamer UE5 Developer Skill v0.1.118
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -239,3 +239,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Rival route synchronization now uses the next validated checkpoint and rectangular leg projection. Missed gates target the approach side; wrong-leg recovery uses ring corners. Recovery suppresses tactical diversions and reduces requested speed, never teleports or awards gates. UE unverified; corner transition behavior requires practical tuning.
 
 - Planar polyline lookahead primitive and bounded corner aiming added; sampled road clearance protects corner transitions. Missed-gate recovery remains latched until at least 400 cm behind the required gate. Existing rectangular tracks unchanged; arbitrary track integration and UE tests pending.
+
+- Shared planar closed-polyline track definition validates bounded nodes, segment widths and ordered gate distances, derives gate geometry and sector fractions. All twelve rectangular fixtures adapted without changing gate positions; active ranking caches definition. Nonrectangular geometry, self-intersection validation and AI integration remain pending. UE unverified.

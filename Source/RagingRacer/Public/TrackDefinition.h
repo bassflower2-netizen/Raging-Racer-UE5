@@ -1,0 +1,93 @@
+#pragma once
+#include "RaceGateGeometry.h"
+
+namespace RagingRacer
+{
+    // Closed planar prototype circuit. Width is constant per segment; gate
+    // distances are ordered along the closed centreline, in centimetres.
+    // Geometry rendering and collision for nonrectangular layouts are separate.
+    class FTrackDefinition
+    {
+        TArray<FVector> Nodes;
+        TArray<double> Widths;
+        TArray<double> Prefix;
+        TArray<double> GateDistances;
+        double Length=0;
+    public:
+        bool Initialize(const TArray<FVector>& InNodes,const TArray<double>& InWidths,
+            const TArray<double>& InGates)
+        {
+            const int32 N=InNodes.Num();
+            if(N<3||N>256||InWidths.Num()!=N||InGates.Num()<2||InGates.Num()>256) return false;
+            TArray<double> P;
+            double L=0;
+            for(int32 I=0;I<N;++I)
+            {
+                const auto& A=InNodes[I]; const auto& B=InNodes[(I+1)%N];
+                if(A.ContainsNaN()||B.ContainsNaN()||!FMath::IsNearlyEqual(A.Z,B.Z)||
+                    !FMath::IsFinite(InWidths[I])||InWidths[I]<250||InWidths[I]>3000) return false;
+                const double D=FVector::Dist2D(A,B);
+                if(!FMath::IsFinite(D)||D<100||D>1000000) return false;
+                P.Add(L); L+=D;
+            }
+            double Last=-1;
+            for(double G:InGates)
+            {
+                if(!FMath::IsFinite(G)||G<=Last||G<0||G>=L) return false;
+                // Gates require a defined straight tangent, not a vertex.
+                for(double S:P) if(FMath::Abs(G-S)<100) return false;
+                if(L-G<100) return false;
+                Last=G;
+            }
+            Nodes=InNodes;Widths=InWidths;Prefix=MoveTemp(P);GateDistances=InGates;Length=L;
+            return true;
+        }
+        double GetLength() const{return Length;}
+        int32 GetGateCount() const{return GateDistances.Num();}
+        bool Sample(double S,FVector& Position,FVector& Forward,double& HalfWidth) const
+        {
+            if(Length<=0||!FMath::IsFinite(S)) return false;
+            S=FMath::Fmod(S,Length);if(S<0)S+=Length;
+            int32 I=Nodes.Num()-1;
+            while(I>0&&Prefix[I]>S)--I;
+            const FVector D=Nodes[(I+1)%Nodes.Num()]-Nodes[I];
+            const double L=D.Size2D();
+            Forward=D/L;Position=Nodes[I]+Forward*(S-Prefix[I]);HalfWidth=Widths[I];
+            return true;
+        }
+        TArray<FRaceGateGeometry> Gates() const
+        {
+            TArray<FRaceGateGeometry> Result;
+            for(double S:GateDistances)
+            {
+                FVector P,F;double W;
+                if(Sample(S,P,F,W)) Result.Add({P,F,W-50,300});
+            }
+            return Result;
+        }
+        bool SectorFraction(int64 Progress,int32 NextGate,const FVector& Position,double& Out) const
+        {
+            if(Length<=0||Position.ContainsNaN()||Progress<0||!GateDistances.IsValidIndex(NextGate)) return false;
+            const double Start=Progress==0?0:GateDistances[(NextGate+GateDistances.Num()-1)%GateDistances.Num()];
+            double End=GateDistances[NextGate];if(End<=Start)End+=Length;
+            double Best=MAX_dbl,BestS=0;
+            for(int32 I=0;I<Nodes.Num();++I)
+            {
+                const FVector D=Nodes[(I+1)%Nodes.Num()]-Nodes[I];
+                const double L=D.Size2D();
+                const double T=FMath::Clamp(FVector::DotProduct(Position-Nodes[I],D)/(L*L),0.0,1.0);
+                const double Dist=FVector::DistSquared2D(Position,Nodes[I]+D*T);
+                if(Dist>FMath::Square(Widths[I])) continue;
+                for(int32 Wrap=0;Wrap<=1;++Wrap)
+                {
+                    const double S=Prefix[I]+T*L+Wrap*Length;
+                    if(S<Start-1||S>End+1) continue;
+                    if(Dist<Best){Best=Dist;BestS=S;}
+                }
+            }
+            if(Best==MAX_dbl)return false;
+            Out=FMath::Clamp((BestS-Start)/(End-Start),0.0,.999999);
+            return true;
+        }
+    };
+}

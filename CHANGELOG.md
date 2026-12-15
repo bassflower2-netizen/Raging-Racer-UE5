@@ -407,3 +407,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.116
 - Source CI 0.0.115 passed (49594658467). Added polyline lookahead, clearance-checked corner targets and missed-gate approach hysteresis. Authored regression across all twelve greybox courses. No engine execution.
+
+## 0.0.117
+- Source CI 0.0.116 passed (49595267624). Added shared planar track definition, derived gates and cached sector projection, migrated all twelve fixtures, authored rectangular parity and diagonal prototype regression. Nonrectangular road mesh/collision and navigation not integrated; UE untested.

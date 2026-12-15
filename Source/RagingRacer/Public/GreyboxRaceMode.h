@@ -89,6 +89,7 @@ private:
     TArray<TWeakObjectPtr<AGreyboxPickup>> RacePickups;
     TArray<TWeakObjectPtr<AGreyboxPickup>> RivalPickupTargets;
     RagingRacer::FGreyboxCourse ActiveCourse;
+    RagingRacer::FTrackDefinition ActiveTrackDefinition;
     RagingRacer::FRaceDirectorState Director;
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;

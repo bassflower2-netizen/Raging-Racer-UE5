@@ -240,3 +240,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.115: checkpoint-aware route recovery foundation; corner transition and integration audit next.
 
 - [x] 0.0.116: centerline lookahead and corner recovery improvements; generalized track definition and integration next.
+
+- [x] 0.0.117: generalized planar track definition for gate geometry and ranking; topology validation, road mesh/collision and route integration next.

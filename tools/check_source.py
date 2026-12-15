@@ -261,3 +261,6 @@ assert (module / 'Private/Tests/RivalRouteRecoveryTest.cpp').is_file()
 
 assert (module / 'Public/TrackCenterline.h').is_file()
 assert (module / 'Private/Tests/TrackCenterlineTest.cpp').is_file()
+
+assert (module / 'Public/TrackDefinition.h').is_file()
+assert (module / 'Private/Tests/TrackDefinitionTest.cpp').is_file()

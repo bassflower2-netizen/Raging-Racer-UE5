@@ -1,5 +1,5 @@
 #pragma once
-#include "RaceGateGeometry.h"
+#include "TrackDefinition.h"
 
 namespace RagingRacer
 {
@@ -202,15 +202,14 @@ namespace RagingRacer
                 if (Box.ExpandBy(Clearance).IsInsideOrOn(P)) return false;
             return true;
         }
-        TArray<FRaceGateGeometry> Gates() const
+        FTrackDefinition MakeTrackDefinition() const
         {
-            return {
-                {FVector(2000,0,120),FVector::ForwardVector,600,300},
-                {FVector(Width,Height*0.4,120),FVector::RightVector,600,300},
-                {FVector(Width*0.6,Height,120),-FVector::ForwardVector,600,300},
-                {FVector(0,Height*0.6,120),-FVector::RightVector,600,300}
-            };
+            FTrackDefinition D;
+            D.Initialize({FVector(0,0,120),FVector(Width,0,120),FVector(Width,Height,120),FVector(0,Height,120)},
+                {650,650,650,650},{2000,Width+.4*Height,Width+Height+.4*Width,2*Width+Height+.4*Height});
+            return D;
         }
+        TArray<FRaceGateGeometry> Gates() const { return MakeTrackDefinition().Gates(); }
         FVector Corner(int32 Index, double Lane) const
         {
             const FVector Corners[] = {FVector(Width+Lane,-Lane,120),
