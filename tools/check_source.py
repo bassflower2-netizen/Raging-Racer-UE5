@@ -76,3 +76,5 @@ for p in ('Public/PendingRaceRecord.h','Public/PendingRaceCodec.h','Private/Pend
 
 for p in ('Public/PendingRaceStore.h','Private/PendingRaceStore.cpp','Private/Tests/PendingRaceStoreTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+assert (root / 'Source/RagingRacer/Private/Tests/CareerJournalReplayTest.cpp').is_file()

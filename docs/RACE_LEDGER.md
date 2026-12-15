@@ -28,3 +28,5 @@
 0.0.23: pending result record captures profile/race/world/vehicle/rank/credits, fixed 60-byte encoding including CRC and schema. Replay checks profile, race ID and career access; already settled ID is a no-op. No journal file or startup replay yet; no crash-safety claim.
 
 0.0.24: separate pending file with verified staging and non-replacing move; identical stage is idempotent, conflicting/corrupt journal is preserved. Cleanup requires persisted matching profile and settled ID. Caller must serialize access; no guaranteed power-loss atomicity. Transaction/startup integration and engine verification remain open.
+
+0.0.25: stage result before primary write; replay on load and validated backup recovery, reject foreign/corrupt journal, clear only after persisted settled ID. Single-process assumption. Failed staging may retain result only in memory. Power-loss durability and UE tests unverified.

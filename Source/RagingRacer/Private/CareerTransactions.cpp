@@ -14,6 +14,7 @@ namespace RagingRacer
             Revision = MoveTemp(Bytes);
             bLoaded = true;
             bBlocked = false;
+            return ReplayJournal();
         }
         else bBlocked = true;
         return Status;
@@ -23,6 +24,8 @@ namespace RagingRacer
     {
         InspectedBackup.Reset();
         if (bLoaded || HasPendingFinish()) return ESaveStatus::Conflict;
+        FPendingRaceRecord Existing;
+        if (Journal.Load(Existing) != ESaveStatus::Missing) return ESaveStatus::Conflict;
         FCareerProgress Candidate;
         TArray<uint8> Empty, Bytes;
         const auto Status = Store.Save(Candidate, Empty, Bytes);
@@ -76,10 +79,28 @@ namespace RagingRacer
         auto Candidate = Progress;
         auto CandidateSession = Session;
         if (!CandidateSession.Finish(Candidate, Race, Rank)) return ESaveStatus::Invalid;
-        const auto Status = Commit(Candidate);
+        FPendingRaceRecord Record;
+        Record.Race = Race;
+        Record.Profile = Progress.GetProfileId();
+        Record.World = Session.GetWorld();
+        Record.Vehicle = Session.GetVehicle();
+        Record.Rank = Rank;
+        Record.Credits = Session.GetCredits();
+        auto Status = Journal.Stage(Record);
+        if (Status == ESaveStatus::Valid)
+        {
+            Status = Commit(Candidate);
+            if (Status == ESaveStatus::Valid)
+            {
+                const auto Cleanup = Journal.ClearSettled(Progress);
+                if (Cleanup != ESaveStatus::Valid && Cleanup != ESaveStatus::Missing)
+                    Status = Cleanup;
+            }
+        }
         if (Status == ESaveStatus::Valid) Session = MoveTemp(CandidateSession);
         else
         {
+            bBlocked = true;
             PendingRace = Race;
             PendingProfile = Progress.GetProfileId();
             PendingRank = Rank;
@@ -134,6 +155,15 @@ namespace RagingRacer
         auto CandidateSession = PendingSession;
         if (!CandidateSession.Finish(Candidate, PendingRace, PendingRank))
             return ESaveStatus::Conflict;
+        FPendingRaceRecord Record;
+        Record.Race = PendingRace;
+        Record.Profile = PendingProfile;
+        Record.World = PendingSession.GetWorld();
+        Record.Vehicle = PendingSession.GetVehicle();
+        Record.Rank = PendingRank;
+        Record.Credits = PendingSession.GetCredits();
+        const auto StageStatus = Journal.Stage(Record);
+        if (StageStatus != ESaveStatus::Valid) { bBlocked = true; return StageStatus; }
         TArray<uint8> Bytes;
         const auto WriteStatus = Store.Save(Candidate, Revision, Bytes);
         if (WriteStatus != ESaveStatus::Valid)
@@ -143,12 +173,43 @@ namespace RagingRacer
         }
         Progress = MoveTemp(Candidate);
         Revision = MoveTemp(Bytes);
+        const auto Cleanup = Journal.ClearSettled(Progress);
+        if (Cleanup != ESaveStatus::Valid && Cleanup != ESaveStatus::Missing)
+        {
+            bBlocked = true;
+            return Cleanup;
+        }
         Session = MoveTemp(CandidateSession);
         PendingSession = FCareerRaceSession();
         PendingRace.Invalidate();
         PendingProfile.Invalidate();
         PendingRank = 0;
         bBlocked = false;
+        return ESaveStatus::Valid;
+    }
+
+    ESaveStatus FCareerTransactions::ReplayJournal()
+    {
+        FPendingRaceRecord Record;
+        const auto Status = Journal.Load(Record);
+        if (Status == ESaveStatus::Missing) return ESaveStatus::Valid;
+        if (Status != ESaveStatus::Valid) { bBlocked = true; return Status; }
+        auto Candidate = Progress;
+        if (!Record.Apply(Candidate)) { bBlocked = true; return ESaveStatus::Conflict; }
+        if (!Progress.HasSettledRace(Record.Race))
+        {
+            TArray<uint8> Bytes;
+            const auto WriteStatus = Store.Save(Candidate, Revision, Bytes);
+            if (WriteStatus != ESaveStatus::Valid) { bBlocked = true; return WriteStatus; }
+            Progress = MoveTemp(Candidate);
+            Revision = MoveTemp(Bytes);
+        }
+        const auto Cleanup = Journal.ClearSettled(Progress);
+        if (Cleanup != ESaveStatus::Valid && Cleanup != ESaveStatus::Missing)
+        {
+            bBlocked = true;
+            return Cleanup;
+        }
         return ESaveStatus::Valid;
     }
 }

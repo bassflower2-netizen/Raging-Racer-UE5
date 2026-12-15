@@ -1,6 +1,7 @@
 #pragma once
 #include "CareerSaveStore.h"
 #include "CareerRaceSession.h"
+#include "PendingRaceStore.h"
 
 namespace RagingRacer
 {
@@ -9,6 +10,8 @@ namespace RagingRacer
     class RAGINGRACER_API FCareerTransactions
     {
         FCareerSaveStore Store;
+        FPendingRaceStore Journal;
+        ESaveStatus ReplayJournal();
         FCareerProgress Progress;
         TArray<uint8> Revision;
         bool bLoaded = false;
@@ -20,7 +23,7 @@ namespace RagingRacer
         FCareerRaceSession PendingSession;
         ESaveStatus Commit(FCareerProgress& Candidate);
     public:
-        explicit FCareerTransactions(const FString& Path) : Store(Path) {}
+        explicit FCareerTransactions(const FString& Path) : Store(Path), Journal(Path) {}
         ESaveStatus Load();
         ESaveStatus CreateNew();
         ESaveStatus InspectBackup(FCareerProgress& Out);

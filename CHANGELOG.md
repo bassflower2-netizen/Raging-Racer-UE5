@@ -97,3 +97,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.24
 - Source CI 0.0.23 passed (49528867828).
 - Pending result journal file adapter, verified staging, non-overwrite and settled-only cleanup; authored disk regression. Transaction and startup integration, power-loss guarantees and UE compilation pending.
+
+## 0.0.25
+- Source CI 0.0.24 passed (49529408888).
+- Journal-backed race settlement and automatic replay on career load; duplicate payout prevention after interrupted cleanup. Authored simulated restart regression. No engine execution or power-loss guarantee.
