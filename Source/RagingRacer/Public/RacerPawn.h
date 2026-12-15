@@ -45,6 +45,8 @@ private:
     void HandleDestroyed(uint64 LifeId);
     void HandleRespawn(const FTransform& Transform);
     bool bDriveEligible = false;
+    bool bPawnCollisionDeferred = false;
+    void UpdateRespawnCollision();
     bool PreviousButtons[4] = {};
     FString ActiveVehicleId;
     ARacerPawn* FindPrototypeTarget(bool bRear, FVector& OutEndpoint) const;

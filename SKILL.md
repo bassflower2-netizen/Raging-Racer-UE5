@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.47
+# GameBlamer UE5 Developer Skill v0.1.48
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -99,3 +99,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Development HUD reads authoritative local fixture state without mutating gameplay: rank, lap, time, speed, health, test credits, four action charges/cooldowns and race phase. Explicitly label development credits. Layout and fixed fixture capacities provisional; no multiplayer HUD claim or engine verification.
 
 - Development fixture uses explicit default game mode, local empty-level launch documentation and build script with user-provided engine path. Never imply successful engine compilation or playable status from source checks. Fixture lighting and fallback pawn are provisional; no binary map or personal runner setup.
+
+- Exact-position respawn never relocates for occupied spawn. Temporarily ignore pawn blocking while overlapping other pawn hulls, retain world collision, and restore blocking after clearance. No extra damage immunity or fixed grace time. Object-query behavior and overlap release must be tested in engine.

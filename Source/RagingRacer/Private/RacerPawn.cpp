@@ -2,6 +2,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "UObject/ConstructorHelpers.h"
@@ -54,6 +55,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
         EffectiveTuning.MaxSpeed *= 1.2;
     }
     if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,EffectiveTuning,Seconds)) return false;
+    UpdateRespawnCollision();
     OutPrevious = GetActorLocation();
     SetActorRotation(FRotator(0,Drive.GetYaw(),0));
     FHitResult Hit;
@@ -88,6 +90,8 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health)
     bDriveEligible = false;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     ActiveVehicleId = VehicleId;
+    bPawnCollisionDeferred = false;
+    Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
     Actions->OnActionActivated.RemoveAll(this);
     Actions->OnActionActivated.AddUObject(this,&ARacerPawn::HandleAction);
     Combat->OnDestroyed.AddUObject(this,&ARacerPawn::HandleDestroyed);
@@ -136,8 +140,12 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
     SetActorTransform(Transform,false,nullptr,ETeleportType::TeleportPhysics);
     ResetDrive();
     Body->SetVisibility(true);
-    // Exact-position return; temporary pawn overlap is tolerated by sweep logic.
+    // Keep exact respawn position. Ignore pawn blocking only while overlapping;
+    // world collision remains enabled and combat vulnerability is unchanged.
+    bPawnCollisionDeferred = true;
+    Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
     Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    UpdateRespawnCollision();
     bDriveEligible = Combat->EnableCombat();
 }
 
@@ -275,3 +283,16 @@ bool ARacerPawn::ApplyRechargePickup()
 double ARacerPawn::GetRaceHealth() const { return Combat->GetLife().GetHealth(); }
 int32 ARacerPawn::GetActionCharges(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetCharges(Slot); }
 double ARacerPawn::GetActionCooldown(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetRemaining(Slot); }
+
+void ARacerPawn::UpdateRespawnCollision()
+{
+    if (!bPawnCollisionDeferred || !GetWorld()) return;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(RespawnClearance),false,this);
+    FCollisionObjectQueryParams Objects;
+    Objects.AddObjectTypesToQuery(ECC_Pawn);
+    // Object query is independent of our temporary response to Pawn.
+    if (GetWorld()->OverlapAnyTestByObjectType(GetActorLocation(),FQuat::Identity,Objects,
+        FCollisionShape::MakeSphere(Hull->GetScaledSphereRadius()+5),Query)) return;
+    Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+    bPawnCollisionDeferred = false;
+}

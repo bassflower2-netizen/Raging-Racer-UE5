@@ -185,3 +185,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.46
 - Source CI 0.0.45 passed (49540417300).
 - Configured default greybox game mode, added fixture lighting, missing-pawn fallback and local Windows editor build helper. Documented empty-level PIE setup. No committed map, engine compilation or launch verification.
+
+## 0.0.47
+- Source CI 0.0.46 passed (49540934509).
+- Added provisional occupied-respawn collision handling: exact position retained, pawn blocking deferred until hull clearance, world collision and damage rules retained. Explicit static mesh include. Unreal overlap behavior and compilation unverified.
