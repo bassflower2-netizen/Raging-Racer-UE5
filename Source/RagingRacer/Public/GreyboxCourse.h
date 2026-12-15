@@ -14,6 +14,7 @@ namespace RagingRacer
         bool bCorrosive = false;
         bool bGravity = false;
         bool bOrganic = false;
+        bool bCanyon = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
@@ -25,6 +26,7 @@ namespace RagingRacer
             if (World == TEXT("P07")) { Out = {8000,9500,false,false,false,true}; return true; }
             if (World == TEXT("P08")) { Out = {11000,8000,false,false,false,false,true}; return true; }
             if (World == TEXT("P09")) { Out = {9500,10500,false,false,false,false,false,true}; return true; }
+            if (World == TEXT("P10")) { Out = {12000,7000,false,false,false,false,false,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -114,6 +116,24 @@ namespace RagingRacer
                 FBox(FVector(Width*0.42,-650,0),FVector(Width*0.42+180,-350,90)),
                 FBox(FVector(Width*0.72,350,0),FVector(Width*0.72+180,650,90))
             };
+        }
+        TArray<FBox> GravelZones() const
+        {
+            if (!bCanyon) return {};
+            return {FBox(FVector(Width*.3,-650,0),FVector(Width*.65,650,180)),
+                FBox(FVector(Width*.2,Height-650,0),FVector(Width*.55,Height+650,180))};
+        }
+        bool IsGravel(const FVector& Position) const
+        {
+            if (Position.ContainsNaN()) return false;
+            for (const auto& Zone:GravelZones()) if (Zone.IsInsideOrOn(Position)) return true;
+            return false;
+        }
+        TArray<FBox> CanyonRocks() const
+        {
+            if (!bCanyon) return {};
+            return {FBox(FVector(Width-650,Height*.25,0),FVector(Width-350,Height*.25+200,100)),
+                FBox(FVector(Width+350,Height*.65,0),FVector(Width+650,Height*.65+200,100))};
         }
         TArray<FRaceGateGeometry> Gates() const
         {

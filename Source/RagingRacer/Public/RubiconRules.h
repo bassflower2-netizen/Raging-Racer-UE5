@@ -1,0 +1,47 @@
+#pragma once
+#include "WorldDriveTuning.h"
+namespace RagingRacer
+{
+    inline FWorldDriveProfile ApplyGravelSurface(FWorldDriveProfile Surface,bool bGravel)
+    {
+        if (!bGravel) return Surface;
+        const double E=FMath::Clamp(Surface.GravelExposure,0.0,1.0);
+        Surface.Grip*=1-0.4*E;
+        Surface.Brake*=1-0.25*E;
+        Surface.Acceleration*=1-0.2*E;
+        Surface.Coast*=1+0.3*E;
+        return Surface;
+    }
+    // Independent bounded flight state, with a deck-relative maximum of 250 cm.
+    // The coordinator must commit movement using swept collision results.
+    class FArcadeJump
+    {
+        double Height=0, Velocity=0;
+        bool bAirborne=false;
+    public:
+        void Clear(){Height=0; Velocity=0; bAirborne=false;}
+        bool IsAirborne() const{return bAirborne;}
+        double GetHeight() const{return Height;}
+        bool Start(double Speed=650)
+        {
+            if (bAirborne || !FMath::IsFinite(Speed) || Speed<=0 || Speed>700) return false;
+            Velocity=Speed; bAirborne=true; return true;
+        }
+        double Advance(double Dt,double& LandingSpeed)
+        {
+            LandingSpeed=0;
+            if (!bAirborne || !FMath::IsFinite(Dt) || Dt<=0 || Dt>0.05) return 0;
+            const double Old=Height;
+            Height+=Velocity*Dt-500*Dt*Dt;
+            Velocity-=1000*Dt;
+            if (Height>=250) {Height=250; Velocity=FMath::Min(0.0,Velocity);}
+            if (Height<=0) {LandingSpeed=FMath::Max(0.0,-Velocity); Clear();}
+            return Height-Old;
+        }
+    };
+    inline double LandingDamage(double Speed,double Resistance)
+    {
+        if (!FMath::IsFinite(Speed)||!FMath::IsFinite(Resistance)||Resistance<0||Resistance>1) return 0;
+        return FMath::Clamp((Speed-400)*0.04,0.0,30.0)*Resistance;
+    }
+}

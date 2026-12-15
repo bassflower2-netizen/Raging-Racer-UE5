@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.87
+# GameBlamer UE5 Developer Skill v0.1.88
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -179,3 +179,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - V09 cutting laser direct trace, single-use spore trap, timed cloak hides rival mesh but not collision and blocks guidance/AI target selection; local player mesh stays visible. VineGuard protects typed root obstacle damage; ordinary walls remain collision. P09 launch blocked pending routing. UE untested.
 
 - Career exposes qualified P09 and owned V09 (450 provisional credits), rivals V07/V08/V09. HUD spore/cloak status. Corrected accidental extra projectile argument and wired V09 flag to rear hazard. P10 blocked; schema 3 unchanged. UE runtime unverified.
+
+- P10 Rubicon gravel zones and side rocks, 100 pair profiles. Bounded standalone ballistic jump and landing damage rules authored; not yet connected to pawn movement or action. P10/V10 remain career blocked. No actual ramps/gaps or UE verification.

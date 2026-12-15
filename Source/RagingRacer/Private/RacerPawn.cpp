@@ -5,6 +5,7 @@
 #include "AeolusWindRules.h"
 #include "CorrosiaRules.h"
 #include "BaryonGravityRules.h"
+#include "RubiconRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -57,7 +58,7 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
     const bool Anchor=Actions->GetEffects().HasEffect(EEffectKind::GravityStability);
     const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(Surface,ActiveVehicleId,GetWaterDepth()),
         GravityImpairment.Gravity(RaceCourse.GravityAt(GetActorLocation()),Anchor),Anchor);
-    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyOrganicSurface(LocalSurface,RaceCourse.OrganicZoneAt(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
+    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(LocalSurface,RaceCourse.OrganicZoneAt(GetActorLocation())),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))

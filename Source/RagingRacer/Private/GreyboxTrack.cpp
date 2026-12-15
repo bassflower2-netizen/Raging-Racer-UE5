@@ -107,5 +107,12 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
             Pieces.Last()->ComponentTags.Add(TEXT("OrganicRoot"));
         else Ok=false;
     }
+    for (const auto& Zone : Course.GravelZones())
+    {
+        const FVector Center=Zone.GetCenter(), Size=Zone.GetSize();
+        Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
+    }
+    for (const auto& Rock : Course.CanyonRocks())
+        Ok &= AddPiece(Rock.GetCenter(),Rock.GetSize(),true);
     return Ok;
 }

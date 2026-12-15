@@ -317,3 +317,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.86
 - Source CI 0.0.85 passed (49574586077). Fixed V08 projectile call arity and V09 rear hazard flag. Integrated Mycelia and Spore-Stalker in eligibility, dealer, garage cycling, HUD and P09 rival grid. Extended career regression. UE compilation and execution pending.
+
+## 0.0.87
+- Source CI 0.0.86 passed (49575238606). Rubicon 120x70 m fixture, gravel, side rocks, 100 profiles, pure bounded jump and landing rules and regression. Jump action/sweep integration, V10 combat and career pending.
