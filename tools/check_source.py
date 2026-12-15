@@ -48,3 +48,6 @@ assert (root / 'Source/RagingRacer/Public/CareerProgress.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/CareerProgressTest.cpp').is_file()
 
 assert (root / 'Source/RagingRacer/Private/Tests/CareerGarageTest.cpp').is_file()
+
+assert (root / 'Source/RagingRacer/Public/CareerUpgrades.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/CareerUpgradesTest.cpp').is_file()

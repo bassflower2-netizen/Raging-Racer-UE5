@@ -4,3 +4,5 @@
 0.0.11: FCareerProgress accepts trusted finished career rewards once per race ID in memory, separates world points and credits, and implements provisional P01→P02→P03 qualification at 50 points on each predecessor. No surplus transfer. Session must bind world and race ID before settlement, and persistence must atomically save reward and settled IDs. No final campaign order or prices.
 
 0.0.12: career begins with V01, offers V02 on P02 for 100 and V03 on P03 for 150 provisional credits. Purchase validates offer and available balance; points unaffected, existing owned vehicles remain eligible on unlocked test worlds. In-memory only; no final pricing, UI or atomic disk transaction.
+
+0.0.13: owned chassis can buy one level each of engine, traction, offense and defense for provisional 40/30/50/45 credits. Purchases require unlocked test world, owned vehicle and sufficient funds; duplicate/invalid upgrades rejected. 1.1 multiplier helper only, not applied to physical vehicles. No changes to driver values or points; persistent transaction and additional special/rear-specific upgrade design remain open.

@@ -49,3 +49,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.12
 - Source CI 0.0.11 passed (49522454049).
 - In-memory starter ownership, dealer offers and validated purchases for V02/V03, credit debit and career race eligibility. Authored garage regression. Prices and starter are provisional Godot reference values; save, UI, upgrades, session binding and UE compilation pending.
+
+## 0.0.13
+- Source CI 0.0.12 passed (49522996462).
+- Per-vehicle workshop upgrades, four categories, validated purchases, independent levels and provisional multiplier helper. Authored UE regression for ownership, funds, category, duplicate purchases and chassis separation. No runtime stat application, persistence or UE compilation yet.

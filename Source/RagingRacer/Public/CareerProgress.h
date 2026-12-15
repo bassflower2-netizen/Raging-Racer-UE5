@@ -1,5 +1,6 @@
 #pragma once
 #include "RaceLedger.h"
+#include "CareerUpgrades.h"
 
 namespace RagingRacer
 {
@@ -11,6 +12,7 @@ namespace RagingRacer
         int64 Points[3] = {};
         TSet<FGuid> SettledRaces;
         TSet<FString> OwnedVehicles = { TEXT("V01") };
+        TMap<FString, FVehicleUpgrades> InstalledUpgrades;
         static int32 WorldIndex(const FString& World)
         {
             if (World == TEXT("P01")) return 0;
@@ -54,6 +56,25 @@ namespace RagingRacer
         {
             // All owned test chassis are allowed on unlocked test worlds.
             return IsUnlocked(World) && OwnsVehicle(Vehicle);
+        }
+        FVehicleUpgrades GetUpgrades(const FString& Vehicle) const
+        {
+            if (const auto* Found = InstalledUpgrades.Find(Vehicle)) return *Found;
+            return {};
+        }
+        int32 GetUpgradePrice(const FString& World, const FString& Vehicle, EUpgradeCategory Category) const
+        {
+            const uint8 I = static_cast<uint8>(Category);
+            if (I >= 4 || !CanEnterRace(World, Vehicle) || GetUpgrades(Vehicle).GetLevel(Category) != 0) return 0;
+            return UpgradePrices[I];
+        }
+        bool PurchaseUpgrade(const FString& World, const FString& Vehicle, EUpgradeCategory Category)
+        {
+            const int32 Price = GetUpgradePrice(World, Vehicle, Category);
+            if (Price <= 0 || Credits < Price) return false;
+            Credits -= Price;
+            InstalledUpgrades.FindOrAdd(Vehicle).Levels[static_cast<uint8>(Category)] = 1;
+            return true;
         }
         // Only a trusted, successfully finished career ledger may supply this reward.
         // Race/world binding and durable atomic settlement belong to the session/save layer.

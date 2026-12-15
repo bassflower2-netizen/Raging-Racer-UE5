@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.13
+# GameBlamer UE5 Developer Skill v0.1.14
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -31,3 +31,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career progress tracks nonspendable world points and credits separately. Provisional P01/P02/P03 chain follows Godot reference; no unlock by numeric ID beyond defined test worlds. Reject invalid or repeated settlements before mutation, check overflow and world access. Trusted session binding and persistent atomic save required before public career use.
 
 - Career owns V01 initially in provisional test campaign; dealer purchase validates unlocked world, offer, nonownership and credits before mutation. V02/P02 100 and V03/P03 150 are inherited test prices only. Race access checks owned chassis and unlocked world; do not require new purchases to advance. No persistent transaction claim before save integration.
+
+- Store upgrades per owned chassis, independently across engine, traction, offense and defense. Validate category, world access, ownership, price and funds before debit; no duplicate purchase beyond prototype single level. Inherited test prices 40/30/50/45 and multiplier 1.1 are provisional; apply to corresponding resolved base stat once after driver modifiers, never mutate canonical driver data. Actual stat application, save and UI remain separate.
