@@ -310,6 +310,11 @@ const ARacerPawn* AGreyboxRaceMode::GetRivalAt(int32 Index) const
     return Rivals.IsValidIndex(Index)?Rivals[Index].Get():nullptr;
 }
 
+const AGreyboxPickup* AGreyboxRaceMode::GetPickupAt(int32 Index) const
+{
+    return RacePickups.IsValidIndex(Index)?RacePickups[Index].Get():nullptr;
+}
+
 void AGreyboxRaceMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
