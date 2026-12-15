@@ -541,3 +541,17 @@ build fails, retain BuildFailureSummary.txt and BuildConsole.log instead.
 The Windows regression uses mock files to check evidence generation.
 A real UE installation is still required; no self-hosted runner has
 been configured by these changes.
+
+### Initialization failure recovery
+
+Windows script run 31 (49650026369) passed the mock editor DLL evidence
+checks. During source review, the runtime fixture initialization path
+was found to retry every frame after an idle-stage failure. The game
+now latches the failure, displays the failing stage and waits for R or
+Xbox Menu to retry. Escape/View returns a failed demo fixture to the
+main menu instead of opening the pause menu. Explicit retry aborts and
+resets an already-started partial fixture; idle-stage failure paths
+retain their existing cleanup and reuse behavior. The launch acceptance
+check still rejects a session that logged a fixture failure. These
+changes have not been executed in Unreal. No new gameplay or balance
+changes; the actual native build remains the next acceptance gate.
