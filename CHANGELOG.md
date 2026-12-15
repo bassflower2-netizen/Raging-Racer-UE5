@@ -45,3 +45,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.11
 - Source CI 0.0.10 passed (49521923090).
 - In-memory career progress: separate credits and per-world points, duplicate settlement protection, provisional P01–P03 qualification at 50 points. Authored UE regression for unlocks and invalid rewards. Session binding, vehicle ownership, persistence and Unreal compilation pending.
+
+## 0.0.12
+- Source CI 0.0.11 passed (49522454049).
+- In-memory starter ownership, dealer offers and validated purchases for V02/V03, credit debit and career race eligibility. Authored garage regression. Prices and starter are provisional Godot reference values; save, UI, upgrades, session binding and UE compilation pending.

@@ -30,3 +30,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.10: isolated race reward ledger; trusted event producers and persistent settlement pending.
 
 - [x] 0.0.11: isolated three-world career progression and in-memory settlement; session binding, garage and save pending.
+
+- [x] 0.0.12: isolated career garage ownership and test dealer purchase; persistence and race/menu integration pending.

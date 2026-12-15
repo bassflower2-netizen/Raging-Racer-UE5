@@ -10,6 +10,7 @@ namespace RagingRacer
         int64 Credits = 0;
         int64 Points[3] = {};
         TSet<FGuid> SettledRaces;
+        TSet<FString> OwnedVehicles = { TEXT("V01") };
         static int32 WorldIndex(const FString& World)
         {
             if (World == TEXT("P01")) return 0;
@@ -31,6 +32,28 @@ namespace RagingRacer
             for (int32 I = 0; I < Index; ++I)
                 if (Points[I] < QualificationThreshold) return false;
             return true;
+        }
+        bool OwnsVehicle(const FString& Vehicle) const { return OwnedVehicles.Contains(Vehicle); }
+        // Provisional dealer offers from the pinned Godot test career.
+        int64 GetOfferPrice(const FString& World, const FString& Vehicle) const
+        {
+            if (!IsUnlocked(World) || OwnsVehicle(Vehicle)) return 0;
+            if (World == TEXT("P02") && Vehicle == TEXT("V02")) return 100;
+            if (World == TEXT("P03") && Vehicle == TEXT("V03")) return 150;
+            return 0;
+        }
+        bool PurchaseVehicle(const FString& World, const FString& Vehicle)
+        {
+            const int64 Price = GetOfferPrice(World, Vehicle);
+            if (Price <= 0 || Credits < Price) return false;
+            Credits -= Price;
+            OwnedVehicles.Add(Vehicle);
+            return true;
+        }
+        bool CanEnterRace(const FString& World, const FString& Vehicle) const
+        {
+            // All owned test chassis are allowed on unlocked test worlds.
+            return IsUnlocked(World) && OwnsVehicle(Vehicle);
         }
         // Only a trusted, successfully finished career ledger may supply this reward.
         // Race/world binding and durable atomic settlement belong to the session/save layer.
