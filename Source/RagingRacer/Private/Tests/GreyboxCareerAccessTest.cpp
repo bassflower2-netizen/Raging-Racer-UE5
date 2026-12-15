@@ -79,7 +79,27 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Pelagia start"),Pelagia.Begin(Career,TEXT("P05"),TEXT("V05"),Player));
     TestTrue(TEXT("Pelagia finish"),Pelagia.Finish(Career,Pelagia.GetRaceId(),2));
     TestEqual(TEXT("Pelagia points"),Career.GetPoints(TEXT("P05")),int64(9));
-    TestFalse(TEXT("P06 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P06"),TEXT("V05")));
+    TestFalse(TEXT("P06 initially locked"),CanEnterGreyboxCareer(Career,TEXT("P06"),TEXT("V05")));
+    for (int32 I=0; I<5; ++I)
+    {
+        FCareerRaceSession Race;
+        if (!TestTrue(TEXT("Pelagia start"),Race.Begin(Career,TEXT("P05"),TEXT("V05"),Player))) return false;
+        for (int32 J=0; J<5; ++J)
+            TestTrue(TEXT("Value pickup"),Race.RecordValuePickup(Race.GetRaceId(),Player,FGuid::NewGuid(),15));
+        TestTrue(TEXT("Pelagia win"),Race.Finish(Career,Race.GetRaceId(),1));
+    }
+    TestTrue(TEXT("Aeolus starter eligible"),CanEnterGreyboxCareer(Career,TEXT("P06"),TEXT("V01")));
+    TestFalse(TEXT("Unowned Gale"),CanEnterGreyboxCareer(Career,TEXT("P06"),TEXT("V06")));
+    TestEqual(TEXT("Pelagia to Aeolus"),NextGreyboxSelection(Career,TEXT("P05"),TEXT("V01"),true),FString(TEXT("P06")));
+    TestEqual(TEXT("Aeolus to starter"),NextGreyboxSelection(Career,TEXT("P06"),TEXT("V01"),true),FString(TEXT("P01")));
+    TestTrue(TEXT("Buy Gale"),Career.PurchaseVehicle(TEXT("P06"),TEXT("V06")));
+    TestTrue(TEXT("Gale eligible"),CanEnterGreyboxCareer(Career,TEXT("P06"),TEXT("V06")));
+    TestEqual(TEXT("Hydro to Gale"),NextGreyboxSelection(Career,TEXT("P06"),TEXT("V05"),false),FString(TEXT("V06")));
+    FCareerRaceSession Aeolus;
+    TestTrue(TEXT("Aeolus start"),Aeolus.Begin(Career,TEXT("P06"),TEXT("V06"),Player));
+    TestTrue(TEXT("Aeolus finish"),Aeolus.Finish(Career,Aeolus.GetRaceId(),1));
+    TestEqual(TEXT("Aeolus points"),Career.GetPoints(TEXT("P06")),int64(10));
+    TestFalse(TEXT("P07 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P07"),TEXT("V06")));
     return true;
 }
 #endif

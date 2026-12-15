@@ -30,3 +30,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.71: schema 3 reserves twelve slots; reads v1/v2, next successful save upgrades to v3. Prior builds cannot read v3. Existing backup and revision checks retained. P05-P12 fixture launch remains blocked; later dealer offers not set. UE migration tests unrun.
 
 0.0.74: tenth garage row purchases Hydro-Dart for provisional 250 credits after P05 qualification. Cycle eligible worlds/chassis and R/Menu. Check wet/dry HUD, EMP indicator, V05 actions and P05 settlement in UE; no engine run yet.
+
+0.0.77: eleventh garage row purchases Gale-Phantom after P06 qualification (300 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test wind, swept lift, gates, burst and P06 settlement in UE; no engine run yet.

@@ -48,7 +48,8 @@ bool FCareerProgressTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Reject noncanonical world"),Career.IsUnlocked(TEXT("P1")));
     TestFalse(TEXT("Reject out of range"),Career.IsUnlocked(TEXT("P13")));
     TestEqual(TEXT("Hydro offer"),Career.GetOfferPrice(TEXT("P05"),TEXT("V05")),int64(250));
-    TestEqual(TEXT("Unimplemented dealer remains closed"),Career.GetOfferPrice(TEXT("P06"),TEXT("V06")),int64(0));
+    TestEqual(TEXT("Gale offer"),Career.GetOfferPrice(TEXT("P06"),TEXT("V06")),int64(300));
+    TestEqual(TEXT("Unimplemented dealer remains closed"),Career.GetOfferPrice(TEXT("P07"),TEXT("V07")),int64(0));
     return true;
 }
 #endif

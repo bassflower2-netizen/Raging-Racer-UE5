@@ -287,3 +287,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.76
 - Source CI 0.0.75 passed (49567996609). Implemented V06 timed rotary plasma burst, backward kinetic nail projectile, bounded swept HoverLift and WingShield requests with side-threat AI. Added regression for burst, lift, gate and shield. No actual gaps, general gravity or UE execution; P06 routing pending.
+
+## 0.0.77
+- Source CI 0.0.76 passed (49568621027). Integrated Aeolus and Gale-Phantom in eligibility, dealer, garage cycling, HUD and P06 rival grid. Extended career regression. UE compilation and execution pending.
