@@ -286,3 +286,14 @@ actual player transform instead of requiring a movement return value when the
 pawn already occupies its generated PlayerStart. These are preparation fixes,
 not an executed Unreal build. Attach the current BuildConsole.log if the
 compiler fails, or the relevant PrepareMap/StartupSmoke log if later stages fail.
+
+### Automation acceptance hardening
+
+Test-Editor.ps1 now limits the launched Unreal automation process to 30 minutes
+by default (configurable via -TimeoutMinutes) and retains its log on failure.
+The report must contain successful RagingRacer results, including the seven
+explicit demo regressions for world geometry, minimap, combat HUD, combat
+cues, race results, menu/settings and original PCM audio. Missing or unfinished
+required tests fail the gate; this minimum list does not claim exhaustive
+coverage. Simulated report-validation tests run on GitHub-hosted Windows
+without Unreal. A real compiled-engine automation pass is still mandatory.
