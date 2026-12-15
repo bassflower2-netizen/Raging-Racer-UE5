@@ -13,11 +13,14 @@ namespace RagingRacer
         TArray<uint8> Revision;
         bool bLoaded = false;
         bool bBlocked = false;
+        TArray<uint8> InspectedBackup;
         ESaveStatus Commit(FCareerProgress& Candidate);
     public:
         explicit FCareerTransactions(const FString& Path) : Store(Path) {}
         ESaveStatus Load();
         ESaveStatus CreateNew();
+        ESaveStatus InspectBackup(FCareerProgress& Out);
+        ESaveStatus RecoverInspectedBackup();
         ESaveStatus PurchaseVehicle(const FString& World, const FString& Vehicle);
         ESaveStatus PurchaseUpgrade(const FString& World, const FString& Vehicle, EUpgradeCategory Category);
         ESaveStatus FinishRace(FCareerRaceSession& Session, const FGuid& Race, int32 Rank);

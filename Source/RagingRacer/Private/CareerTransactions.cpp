@@ -4,6 +4,7 @@ namespace RagingRacer
 {
     ESaveStatus FCareerTransactions::Load()
     {
+        InspectedBackup.Reset();
         FCareerProgress Candidate;
         TArray<uint8> Bytes;
         const auto Status = Store.Load(Candidate, Bytes);
@@ -20,6 +21,7 @@ namespace RagingRacer
 
     ESaveStatus FCareerTransactions::CreateNew()
     {
+        InspectedBackup.Reset();
         if (bLoaded) return ESaveStatus::Conflict;
         FCareerProgress Candidate;
         TArray<uint8> Empty, Bytes;
@@ -76,6 +78,30 @@ namespace RagingRacer
         if (!CandidateSession.Finish(Candidate, Race, Rank)) return ESaveStatus::Invalid;
         const auto Status = Commit(Candidate);
         if (Status == ESaveStatus::Valid) Session = MoveTemp(CandidateSession);
+        return Status;
+    }
+
+    ESaveStatus FCareerTransactions::InspectBackup(FCareerProgress& Out)
+    {
+        InspectedBackup.Reset();
+        return Store.LoadBackup(Out, InspectedBackup);
+    }
+
+    ESaveStatus FCareerTransactions::RecoverInspectedBackup()
+    {
+        if (InspectedBackup.IsEmpty()) return ESaveStatus::Conflict;
+        FCareerProgress Candidate;
+        TArray<uint8> Bytes;
+        const auto Status = Store.RecoverBackup(InspectedBackup, Candidate, Bytes);
+        InspectedBackup.Reset();
+        if (Status == ESaveStatus::Valid)
+        {
+            Progress = MoveTemp(Candidate);
+            Revision = MoveTemp(Bytes);
+            bLoaded = true;
+            bBlocked = false;
+        }
+        else bBlocked = true;
         return Status;
     }
 }

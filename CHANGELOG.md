@@ -77,3 +77,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.19
 - Source CI 0.0.18 passed (49526225628).
 - Persistent transaction adapter connects race finish, vehicle and upgrade purchases to validated save writes. Stale or failed write blocks further mutations until explicit reload; live state published only after success. Authored UE regression. UI, pending-result reconciliation, actual race director and engine compilation pending.
+
+## 0.0.20
+- Source CI 0.0.19 passed (49526765536).
+- Integrated explicit backup inspection and recovery into persistent career transactions, with preview separated from active state and purchase continuation after validated recovery. Authored UE regression. UI, pending-result reconciliation and engine execution pending.

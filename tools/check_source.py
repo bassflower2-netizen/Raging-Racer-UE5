@@ -68,3 +68,5 @@ assert (root / 'Source/RagingRacer/Private/Tests/CareerSaveRecoveryTest.cpp').is
 
 for p in ('Public/CareerTransactions.h','Private/CareerTransactions.cpp','Private/Tests/CareerTransactionsTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+assert (root / 'Source/RagingRacer/Private/Tests/CareerTransactionRecoveryTest.cpp').is_file()

@@ -18,3 +18,5 @@
 0.0.18: explicit backup recovery requires matching inspected bytes, rejects valid primary, archives corrupt original and preserves backup. Restored data is published only after validation. Single-process access assumed; external concurrent edits and power-loss atomicity not guaranteed. Autosave/transaction integration and UE tests remain open.
 
 0.0.19: FCareerTransactions stages race settlement and purchases before saving, commits live progress and session only after verified persistence. Failure blocks mutation until explicit reload; ambiguous post-write failures require pending-result reconciliation before public use. Single-process assumption, no UI or actual race director yet. No Unreal execution verified.
+
+0.0.20: career owner integrates explicit backup inspection and recovery, preserving preview/live-state separation. Recovery requires prior inspection, publishes verified revision and progress together and unblocks purchases. Valid primary protected; UI and pending-result reconciliation remain open. No UE execution verified.
