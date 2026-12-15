@@ -428,6 +428,8 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
     for(const auto Slot:Slots)
     {
         const int32 Before=Pawn->GetActionCharges(Slot);
+        UE_LOG(LogTemp,Display,TEXT("Smoke action slot=%d charges=%d capacity=%d cooldown=%.3f"),
+            static_cast<int32>(Slot),Before,Pawn->GetActionCapacity(Slot),Pawn->GetActionCooldown(Slot));
         if(Before!=Pawn->GetActionCapacity(Slot)||Pawn->GetActionCooldown(Slot)>0)
             return Fail(TEXT("Unexpected initial action resources"));
         const auto Activate=[&]()
@@ -803,8 +805,11 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 if (IsValid(*It)) It->Step(RunningTime,Participants);
             for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
                 if (IsValid(*It)) It->Step(RunningTime);
-            AICombatElapsed += RunningTime;
-            if (AICombatElapsed >= 0.2)
+            // The startup smoke isolates deterministic player movement and
+            // action consumers from autonomous weapon attacks. Normal races
+            // retain the full combat schedule.
+            if (!bStartupSmoke) AICombatElapsed += RunningTime;
+            if (!bStartupSmoke && AICombatElapsed >= 0.2)
             {
                 AICombatElapsed -= 0.2;
                 for (int32 I=0; I<Rivals.Num(); ++I)
