@@ -22,7 +22,13 @@ bool FCareerRaceSessionTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("No premature career credits"), Career.GetCredits(), int64(0));
     TestFalse(TEXT("Wrong finish ID"), Session.Finish(Career, FGuid::NewGuid(), 1));
     TestFalse(TEXT("Invalid rank"), Session.Finish(Career, Race, 0));
+    FCareerProgress OtherProfile;
+    TestTrue(TEXT("Unique profile"), OtherProfile.GetProfileId() != Career.GetProfileId());
+    TestFalse(TEXT("Wrong profile cannot settle"), Session.Finish(OtherProfile, Race, 3));
+    TestEqual(TEXT("Other profile unchanged"), OtherProfile.GetCredits(), int64(0));
+    const FGuid OriginalProfile = Career.GetProfileId();
     TestTrue(TEXT("Finish"), Session.Finish(Career, Race, 3));
+    TestTrue(TEXT("Profile survives copy settlement"), Career.GetProfileId() == OriginalProfile);
     TestEqual(TEXT("Credits"), Career.GetCredits(), int64(35));
     TestEqual(TEXT("Third place"), Career.GetPoints(TEXT("P01")), int64(8));
     TestFalse(TEXT("Double finish"), Session.Finish(Career, Race, 1));

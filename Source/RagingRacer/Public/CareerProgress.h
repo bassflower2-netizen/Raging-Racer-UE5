@@ -1,6 +1,6 @@
 #pragma once
 #include "RaceLedger.h"
-#include "CareerUpgrades.h"
+#include "CareerSnapshot.h"
 
 namespace RagingRacer
 {
@@ -8,6 +8,7 @@ namespace RagingRacer
     // No implied final order for the remaining nine planets.
     class FCareerProgress
     {
+        FGuid ProfileId = FGuid::NewGuid();
         int64 Credits = 0;
         int64 Points[3] = {};
         TSet<FGuid> SettledRaces;
@@ -21,6 +22,7 @@ namespace RagingRacer
             return INDEX_NONE;
         }
     public:
+        FGuid GetProfileId() const { return ProfileId; }
         int64 GetCredits() const { return Credits; }
         int64 GetPoints(const FString& World) const
         {
@@ -74,6 +76,47 @@ namespace RagingRacer
             if (Price <= 0 || Credits < Price) return false;
             Credits -= Price;
             InstalledUpgrades.FindOrAdd(Vehicle).Levels[static_cast<uint8>(Category)] = 1;
+            return true;
+        }
+        FCareerSnapshot ExportSnapshot() const
+        {
+            FCareerSnapshot S;
+            S.ProfileId = ProfileId;
+            S.Credits = Credits;
+            for (int32 I=0; I<3; ++I) S.Points[I] = Points[I];
+            S.SettledRaces = SettledRaces;
+            S.OwnedVehicles = OwnedVehicles;
+            S.InstalledUpgrades = InstalledUpgrades;
+            return S;
+        }
+        bool ImportSnapshot(const FCareerSnapshot& S)
+        {
+            if (S.SchemaVersion != 1 || !S.ProfileId.IsValid() || S.Credits < 0 ||
+                !S.OwnedVehicles.Contains(TEXT("V01"))) return false;
+            for (int32 I=0; I<3; ++I)
+            {
+                if (S.Points[I] < 0) return false;
+                if (I > 0 && S.Points[I] > 0 && S.Points[I-1] < QualificationThreshold) return false;
+            }
+            for (const auto& Id : S.SettledRaces) if (!Id.IsValid()) return false;
+            for (const auto& Id : S.OwnedVehicles)
+            {
+                if (Id == TEXT("V01")) continue;
+                if (Id == TEXT("V02") && S.Points[0] >= QualificationThreshold) continue;
+                if (Id == TEXT("V03") && S.Points[0] >= QualificationThreshold && S.Points[1] >= QualificationThreshold) continue;
+                return false;
+            }
+            for (const auto& Entry : S.InstalledUpgrades)
+            {
+                if (!S.OwnedVehicles.Contains(Entry.Key)) return false;
+                for (uint8 Level : Entry.Value.Levels) if (Level > 1) return false;
+            }
+            ProfileId = S.ProfileId;
+            Credits = S.Credits;
+            for (int32 I=0; I<3; ++I) Points[I] = S.Points[I];
+            SettledRaces = S.SettledRaces;
+            OwnedVehicles = S.OwnedVehicles;
+            InstalledUpgrades = S.InstalledUpgrades;
             return true;
         }
         // Only a trusted, successfully finished career ledger may supply this reward.

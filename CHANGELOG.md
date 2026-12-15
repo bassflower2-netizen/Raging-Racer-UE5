@@ -57,3 +57,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.14
 - Source CI 0.0.13 passed (49523517478).
 - Career race session binds eligible world/vehicle, upgrade snapshot and unique race ID; routes ledger events and atomically settles in-memory copies on valid finish. Authored UE session regression. Profile identity, driver binding, physical race director, durable save and UE compilation pending.
+
+## 0.0.15
+- Source CI 0.0.14 passed (49524051375).
+- Added stable profile identity, cross-profile settlement guard and validated versioned in-memory career snapshot with regression tests. No disk save, migration or Unreal compilation yet.

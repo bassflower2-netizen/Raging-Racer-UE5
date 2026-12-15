@@ -9,6 +9,7 @@ namespace RagingRacer
     {
         FRaceLedger Ledger;
         FGuid RaceId;
+        FGuid ProfileId;
         FString World;
         FString Vehicle;
         FVehicleUpgrades Upgrades;
@@ -22,6 +23,7 @@ namespace RagingRacer
             const FGuid NewId = FGuid::NewGuid();
             if (!Ledger.Begin(NewId, Recipient, ERaceMode::Career)) return false;
             RaceId = NewId;
+            ProfileId = Career.GetProfileId();
             World = InWorld;
             Vehicle = InVehicle;
             Upgrades = Career.GetUpgrades(Vehicle);
@@ -45,7 +47,7 @@ namespace RagingRacer
         }
         bool Finish(FCareerProgress& Career, const FGuid& EventRace, int32 Rank)
         {
-            if (!bActive || EventRace != RaceId || Rank < 1) return false;
+            if (!bActive || EventRace != RaceId || Rank < 1 || Career.GetProfileId() != ProfileId) return false;
             // Prepare both changes in copies. A failed settlement leaves the session
             // open and the original career unchanged. Disk transactions follow later.
             FRaceLedger CandidateLedger = Ledger;
