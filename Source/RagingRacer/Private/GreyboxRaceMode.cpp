@@ -21,6 +21,9 @@
 #include "InputCoreTypes.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 AGreyboxRaceMode::AGreyboxRaceMode()
 {
@@ -36,6 +39,16 @@ void AGreyboxRaceMode::BeginPlay()
     bCareerFixture = OptionsString.Contains(TEXT("?CareerPrototype=1"),ESearchCase::CaseSensitive);
     DefinedWorld=RagingRacer::ResolveLaunchWorld(OptionsString,bCareerFixture,GetWorld()->GetOutermost()->GetName());
     bDefinedPrototype=!DefinedWorld.IsEmpty();
+#if !UE_BUILD_SHIPPING
+    bStartupSmoke=FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"));
+#endif
+    if(bStartupSmoke && (bCareerFixture || DefinedWorld!=TEXT("P01")))
+    {
+        bStartupSmokeDone=true;
+        UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_SMOKE_FAILED Invalid launch mode"));
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
     if (bCareerFixture)
     {
         const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("CareerPrototype"));
@@ -229,14 +242,52 @@ bool AGreyboxRaceMode::StartFixture()
     }
     for (const auto& Rival : Rivals)
         Rival->OnConfirmedKill.AddUObject(this,&AGreyboxRaceMode::HandleConfirmedKill);
+    if(bStartupSmoke)
+    {
+        SmokeGridPositions.Reset();
+        for(const auto& Rival:Rivals) SmokeGridPositions.Add(Rival->GetActorLocation());
+        if(Rivals.Num()!=3 || Gates.Num()!=5 || RacePickups.Num()!=12)
+            return ReportFixtureStartFailure(TEXT("Smoke fixture cardinality"));
+    }
     FixtureStartError.Reset();
     UE_LOG(LogTemp, Display, TEXT("RAGING_RACER_FIXTURE_READY World=%s Defined=%d Racers=%d Gates=%d"),*ActiveWorld,bDefinedPrototype?1:0,Grid.Num(),Gates.Num());
+    return true;
+}
+
+bool AGreyboxRaceMode::CheckStartupSmoke()
+{
+    using namespace RagingRacer;
+    if(!bStartupSmoke)return false;
+    if(bStartupSmokeDone)return true;
+    const auto Fail=[this](const TCHAR* Reason)
+    {
+        bStartupSmokeDone=true;
+        UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_SMOKE_FAILED %s"),Reason);
+        FPlatformMisc::RequestExit(false);
+        return true;
+    };
+    if(!FixtureStartError.IsEmpty())return Fail(*FixtureStartError);
+    if(Director.GetPhase()==ERacePhase::Aborted)return Fail(TEXT("Race aborted"));
+    if(Director.GetPhase()!=ERacePhase::Running || Director.GetElapsed()<2.0)return false;
+    if(!IsValid(PlayerRacer.Get()) || Rivals.Num()!=3 || SmokeGridPositions.Num()!=3)
+        return Fail(TEXT("Missing participants"));
+    int32 Moved=0;
+    for(int32 I=0;I<Rivals.Num();++I)
+    {
+        if(!IsValid(Rivals[I].Get()))return Fail(TEXT("Missing rival"));
+        if(FVector::DistSquared2D(Rivals[I]->GetActorLocation(),SmokeGridPositions[I])>10000.0)++Moved;
+    }
+    if(Moved==0)return Fail(TEXT("No rival motion"));
+    bStartupSmokeDone=true;
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 MovedRivals=%d Elapsed=%.2f"),Moved,Director.GetElapsed());
+    FPlatformMisc::RequestExit(false);
     return true;
 }
 
 void AGreyboxRaceMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(CheckStartupSmoke())return;
     using namespace RagingRacer;
     const auto* PC = GetWorld()->GetFirstPlayerController();
     if(bSelectingDriver) { PollDriverSelection(PC); return; }
