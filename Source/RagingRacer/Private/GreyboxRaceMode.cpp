@@ -403,6 +403,11 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
     if(!PlayerProgress || RivalIds.Num()!=3)return Fail(TEXT("Missing race progress"));
     if(SmokeCompletedCycles>0 && (RaceId==SmokePreviousRaceId || PlayerId==SmokePreviousPlayerId))
         return Fail(TEXT("Restart reused race or player identity"));
+    if(!PlayerRacer->GetActorEnableCollision())
+        return Fail(TEXT("Player collision not restored"));
+    for(const auto& Rival:Rivals)
+        if(!IsValid(Rival.Get()) || !Rival->GetActorEnableCollision())
+            return Fail(TEXT("Rival collision not enabled"));
     int32 Moved=0,Advanced=0;
     for(int32 I=0;I<Rivals.Num();++I)
     {
@@ -460,6 +465,11 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
     {
         SmokePreviousRaceId=RaceId;
         SmokePreviousPlayerId=PlayerId;
+        // Test the same retirement consumer used by the finished-rival path.
+        auto* Retired=Rivals[0].Get();
+        Retired->EndCombat();
+        if(Retired->IsDriveEligible() || Retired->GetActorEnableCollision() || Retired->IsRaceBodyVisible())
+            return Fail(TEXT("Retired rival still active in traffic"));
         Director.Abort();
         ResetFixture();
         if(Director.GetPhase()!=ERacePhase::Idle || !Rivals.IsEmpty() || !RivalIds.IsEmpty() ||
@@ -475,7 +485,7 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         return true;
     }
     bStartupSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1"),Moved,Advanced,Elapsed);
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1 Retire=1"),Moved,Advanced,Elapsed);
     FPlatformMisc::RequestExit(false);
     return true;
 }
