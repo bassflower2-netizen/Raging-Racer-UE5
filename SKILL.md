@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.51
+# GameBlamer UE5 Developer Skill v0.1.52
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -107,3 +107,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Merge pickup and checkpoint events on the same normalized race-time timeline. Gate events win exact ties; stop processing at player finish. Revalidate pickup eligibility after each gate. Disable finished rivals before post-motion combat. Projectile/hazard timing still separate; runtime unverified.
 
 - Development restart is allowed only after finish/abort and requires a fresh input edge. Close old ledger and transient weapon/pickup actors, destroy old rivals, reset identities, clocks and director. Reuse track and player pawn, initialize new resources and random layout. Never transfer development rewards to career. Engine verification required.
+
+- Career prototype requires explicit launch option and separate Saved profile. P01/V01 only, no free world selection. Confirmed race rewards route exclusively to career session or development ledger. Settle once on finish, abort without payout, block restart on failed persistence and retry pending finish explicitly. No final career UI or engine verification.

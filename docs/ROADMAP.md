@@ -108,3 +108,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.49: unified gate/pickup timing; combat event timeline and engine verification remain open.
 
 - [x] 0.0.50: repeatable development race lifecycle; career settlement and UE smoke tests pending.
+
+- [x] 0.0.51: opt-in P01 career settlement integration; menu, later worlds, upgrades and runtime verification pending.

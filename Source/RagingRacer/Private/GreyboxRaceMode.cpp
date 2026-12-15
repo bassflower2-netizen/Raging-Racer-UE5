@@ -11,6 +11,8 @@
 #include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 
 AGreyboxRaceMode::AGreyboxRaceMode()
 {
@@ -22,13 +24,24 @@ AGreyboxRaceMode::AGreyboxRaceMode()
 void AGreyboxRaceMode::BeginPlay()
 {
     Super::BeginPlay();
+    // Explicit opt-in local P01 career test, never default development mode.
+    bCareerFixture = OptionsString.Contains(TEXT("?CareerPrototype=1"),ESearchCase::CaseSensitive);
+    if (bCareerFixture)
+    {
+        const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("CareerPrototype"));
+        IFileManager::Get().MakeDirectory(*Directory,true);
+        Career = MakeUnique<RagingRacer::FCareerTransactions>(FPaths::Combine(Directory,TEXT("profile.bin")));
+        auto Status = Career->Load();
+        if (Status == RagingRacer::ESaveStatus::Missing) Status = Career->CreateNew();
+        bCareerSaveBlocked = Status != RagingRacer::ESaveStatus::Valid || !Career->IsReady();
+    }
 }
 
 bool AGreyboxRaceMode::StartFixture()
 {
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
-    if (!PC) return false;
+    if (!PC || bCareerSaveBlocked) return false;
     // Empty development levels may have no PlayerStart. Explicit fallback
     // uses the same grid position as the fixture; no camera spectator required.
     if (!Pawn && !PC->GetPawn())
@@ -102,7 +115,15 @@ bool AGreyboxRaceMode::StartFixture()
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
     RaceId = FGuid::NewGuid();
-    if (!Ledger.Begin(RaceId, PlayerId, ERaceMode::Development))
+    bool bRewardReady = false;
+    if (bCareerFixture)
+    {
+        bRewardReady = Career && Career->IsReady() &&
+            CareerSession.Begin(Career->GetProgress(),TEXT("P01"),TEXT("V01"),PlayerId);
+        if (bRewardReady) RaceId = CareerSession.GetRaceId();
+    }
+    else bRewardReady = Ledger.Begin(RaceId,PlayerId,ERaceMode::Development);
+    if (!bRewardReady)
     {
         Director.Abort();
         CloseFixture();
@@ -262,7 +283,8 @@ void AGreyboxRaceMode::HandleConfirmedKill(ARacerPawn* Source, ARacerPawn* Targe
     {
         if (Rivals[I].Get() == Target)
         {
-            Ledger.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20);
+            if (bCareerFixture) CareerSession.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20);
+            else Ledger.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20);
             return;
         }
     }
@@ -271,7 +293,15 @@ void AGreyboxRaceMode::HandleConfirmedKill(ARacerPawn* Source, ARacerPawn* Targe
 void AGreyboxRaceMode::CloseFixture()
 {
     using namespace RagingRacer;
-    if (Director.GetPhase() == ERacePhase::Finished)
+    if (bFixtureClosed) return;
+    bFixtureClosed = true;
+    if (bCareerFixture)
+    {
+        if (Director.GetPhase() == ERacePhase::Finished && Career)
+            bCareerSaveBlocked = Career->FinishRace(CareerSession,RaceId,Director.GetRank(PlayerId)) != ESaveStatus::Valid;
+        else CareerSession.Abort();
+    }
+    else if (Director.GetPhase() == ERacePhase::Finished)
     {
         FRaceReward Unused;
         Ledger.Finish(RaceId,Director.GetRank(PlayerId),Unused);
@@ -356,7 +386,7 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
         {
             case EPickupKind::Value:
                 bConsume = Contact.Racer != PlayerId ||
-                    Ledger.RecordValuePickup(RaceId,PlayerId,Pickup->GetId(),15);
+                    RecordPickup(Pickup->GetId());
                 break;
             case EPickupKind::Repair: bConsume = Racer->ApplyRepairPickup(); break;
             case EPickupKind::Recharge: bConsume = Racer->ApplyRechargePickup(); break;
@@ -370,6 +400,12 @@ void AGreyboxRaceMode::ResetFixture()
     using namespace RagingRacer;
     if (Director.GetPhase() != ERacePhase::Finished && Director.GetPhase() != ERacePhase::Aborted) return;
     CloseFixture();
+    if (bCareerSaveBlocked)
+    {
+        if (!Career || !Career->HasPendingFinish() ||
+            Career->RetryPendingFinish(CareerSession) != ESaveStatus::Valid) return;
+        bCareerSaveBlocked = false;
+    }
     for (const auto& Rival : Rivals)
         if (IsValid(Rival.Get())) Rival->Destroy();
     Rivals.Reset();
@@ -381,9 +417,17 @@ void AGreyboxRaceMode::ResetFixture()
     PlayerRacer = nullptr;
     Director = FRaceDirectorState{};
     Ledger = FRaceLedger{};
+    CareerSession = FCareerRaceSession{};
+    bFixtureClosed = false;
     Accumulator = 0;
     AICombatElapsed = 0;
     PickupSeed = 0;
     // Keep the generated track and possessed pawn; StartFixture initializes
     // fresh combat resources, grid, race identities and randomized pickups.
+}
+
+bool AGreyboxRaceMode::RecordPickup(const FGuid& PickupId)
+{
+    return bCareerFixture ? CareerSession.RecordValuePickup(RaceId,PlayerId,PickupId,15) :
+        Ledger.RecordValuePickup(RaceId,PlayerId,PickupId,15);
 }

@@ -3,6 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "RaceMotionBatch.h"
 #include "RaceLedger.h"
+#include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
 #include "GreyboxRaceMode.generated.h"
 
@@ -18,7 +19,10 @@ public:
     AGreyboxRaceMode();
     virtual void Tick(float DeltaSeconds) override;
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
-    int64 GetTestCredits() const { return Ledger.GetCredits(); }
+    int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
+    bool IsCareerFixture() const { return bCareerFixture; }
+    bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
+    int64 GetCareerBalance() const { return Career ? Career->GetProgress().GetCredits() : 0; }
     int32 GetPlayerRank() const { return Director.GetRank(PlayerId); }
     int32 GetParticipantCount() const { return PlayerId.IsValid() ? Rivals.Num()+1 : 0; }
     int32 GetPlayerLap() const
@@ -42,6 +46,12 @@ private:
     RagingRacer::FRaceLedger Ledger;
     FGuid RaceId;
     bool StartFixture();
+    bool bCareerFixture = false;
+    bool bCareerSaveBlocked = false;
+    bool bFixtureClosed = false;
+    TUniquePtr<RagingRacer::FCareerTransactions> Career;
+    RagingRacer::FCareerRaceSession CareerSession;
+    bool RecordPickup(const FGuid& PickupId);
     void ResetFixture();
     bool bRestartHeld = false;
     bool SpawnPickups();

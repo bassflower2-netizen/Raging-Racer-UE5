@@ -25,13 +25,13 @@ void AGreyboxHUD::DrawHUD()
         Y += 24;
     };
     DrawRect(FLinearColor(0,0,0,0.65f),12,12,390,248);
-    Line(TEXT("RAGING RACER | DEVELOPMENT"));
+    Line(Mode->IsCareerFixture() ? TEXT("RAGING RACER | P01 CAREER TEST") : TEXT("RAGING RACER | DEVELOPMENT"));
     Line(FString::Printf(TEXT("Position %d / %d   Lap %d / 3"),
         Mode->GetPlayerRank(),Mode->GetParticipantCount(),Mode->GetPlayerLap()));
     Line(FString::Printf(TEXT("Time %.2f s   Speed %.0f km/h"),
         Race.GetElapsed(),Pawn->GetVelocity().Size()*0.036));
     Line(FString::Printf(TEXT("Health %.0f / 100"),Pawn->GetRaceHealth()));
-    Line(FString::Printf(TEXT("Test credits %lld"),static_cast<long long>(Mode->GetTestCredits())));
+    Line(FString::Printf(Mode->IsCareerFixture() ? TEXT("Race credits %lld") : TEXT("Test credits %lld"),static_cast<long long>(Mode->GetTestCredits())));
     const EActionSlot Slots[] = {EActionSlot::Forward,EActionSlot::Rear,EActionSlot::Special,EActionSlot::Defense};
     const TCHAR* Labels[] = {TEXT("X / 1 FRONT"),TEXT("B / 2 REAR"),TEXT("Y / 3 BOOST"),TEXT("A / 4 GUARD")};
     for (int32 I=0; I<4; ++I)
@@ -49,6 +49,7 @@ void AGreyboxHUD::DrawHUD()
         case ERacePhase::Aborted: Status = TEXT("RACE ABORTED | R / MENU: RESTART"); break;
         case ERacePhase::Running: if (!Pawn->IsDriveEligible()) Status = TEXT("RESPAWNING"); break;
     }
+    if (Mode->IsCareerSaveBlocked()) Status = TEXT("CAREER SAVE BLOCKED - CHECK PROFILE / R TO RETRY FINISH");
     if (!Status.IsEmpty())
         DrawText(Status,FLinearColor::Yellow,Canvas->ClipX*0.4f,Canvas->ClipY*0.15f,Font,2.0f,false);
 }

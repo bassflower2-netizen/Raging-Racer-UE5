@@ -201,3 +201,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.50
 - Source CI 0.0.49 passed (49542554039).
 - Added development race restart after finish/abort via R or Xbox Menu, with fresh ledger, rival grid, race IDs, timers and randomized pickups. HUD restart hint. Runtime verification pending.
+
+## 0.0.51
+- Source CI 0.0.50 passed (49543109447).
+- Opt-in P01/V01 career fixture routes confirmed credits and finish rank into existing transactional career persistence with separate profile; no payout on abort, blocked restart on failed save, pending retry. Development remains default. No planet progression UI, shop, final world assets or UE runtime verification.
