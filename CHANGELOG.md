@@ -314,3 +314,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.85
 - Source CI 0.0.84 passed (49573968726). V09 cutting laser, spore trap, timed cloak and VineGuard; tagged root obstacle damage and AI targeting changes. Regression authored; P09 routing and UE execution pending.
+
+## 0.0.86
+- Source CI 0.0.85 passed (49574586077). Fixed V08 projectile call arity and V09 rear hazard flag. Integrated Mycelia and Spore-Stalker in eligibility, dealer, garage cycling, HUD and P09 rival grid. Extended career regression. UE compilation and execution pending.

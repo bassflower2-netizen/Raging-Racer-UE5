@@ -8,23 +8,23 @@ namespace RagingRacer
     inline bool CanEnterGreyboxCareer(const FCareerProgress& Career, const FString& World, const FString& Vehicle)
     {
         FGreyboxCourse Course;
-        return World != TEXT("P09") && FGreyboxCourse::Resolve(World,Course) &&
-            (Vehicle == TEXT("V01") || Vehicle == TEXT("V02") || Vehicle == TEXT("V03") || Vehicle == TEXT("V04") || Vehicle == TEXT("V05") || Vehicle == TEXT("V06") || Vehicle == TEXT("V07") || Vehicle == TEXT("V08")) &&
+        return FGreyboxCourse::Resolve(World,Course) &&
+            (Vehicle == TEXT("V01") || Vehicle == TEXT("V02") || Vehicle == TEXT("V03") || Vehicle == TEXT("V04") || Vehicle == TEXT("V05") || Vehicle == TEXT("V06") || Vehicle == TEXT("V07") || Vehicle == TEXT("V08") || Vehicle == TEXT("V09")) &&
             Career.CanEnterRace(World,Vehicle);
     }
     inline FString NextGreyboxSelection(const FCareerProgress& Career, const FString& World,
         const FString& Vehicle, bool bWorld)
     {
-        const TCHAR* Worlds[] = {TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04"),TEXT("P05"),TEXT("P06"),TEXT("P07"),TEXT("P08")};
-        const TCHAR* Vehicles[] = {TEXT("V01"),TEXT("V02"),TEXT("V03"),TEXT("V04"),TEXT("V05"),TEXT("V06"),TEXT("V07"),TEXT("V08")};
+        const TCHAR* Worlds[] = {TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04"),TEXT("P05"),TEXT("P06"),TEXT("P07"),TEXT("P08"),TEXT("P09")};
+        const TCHAR* Vehicles[] = {TEXT("V01"),TEXT("V02"),TEXT("V03"),TEXT("V04"),TEXT("V05"),TEXT("V06"),TEXT("V07"),TEXT("V08"),TEXT("V09")};
         const auto* Options = bWorld ? Worlds : Vehicles;
         const FString& Current = bWorld ? World : Vehicle;
         int32 Index = INDEX_NONE;
-        for (int32 I=0; I<8; ++I) if (Current == Options[I]) Index=I;
+        for (int32 I=0; I<9; ++I) if (Current == Options[I]) Index=I;
         if (Index == INDEX_NONE) return Current;
-        for (int32 Offset=1; Offset<8; ++Offset)
+        for (int32 Offset=1; Offset<9; ++Offset)
         {
-            const FString Candidate=Options[(Index+Offset)%8];
+            const FString Candidate=Options[(Index+Offset)%9];
             if (CanEnterGreyboxCareer(Career,bWorld ? Candidate : World,bWorld ? Vehicle : Candidate))
                 return Candidate;
         }

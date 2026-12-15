@@ -139,7 +139,27 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Baryon start"),Baryon.Begin(Career,TEXT("P08"),TEXT("V08"),Player));
     TestTrue(TEXT("Baryon finish"),Baryon.Finish(Career,Baryon.GetRaceId(),3));
     TestEqual(TEXT("Baryon points"),Career.GetPoints(TEXT("P08")),int64(8));
-    TestFalse(TEXT("P09 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P09"),TEXT("V08")));
+    TestFalse(TEXT("P09 initially locked"),CanEnterGreyboxCareer(Career,TEXT("P09"),TEXT("V08")));
+    for (int32 I=0; I<5; ++I)
+    {
+        FCareerRaceSession Race;
+        if (!TestTrue(TEXT("Baryon start"),Race.Begin(Career,TEXT("P08"),TEXT("V08"),Player))) return false;
+        for (int32 J=0; J<6; ++J)
+            TestTrue(TEXT("Value pickup"),Race.RecordValuePickup(Race.GetRaceId(),Player,FGuid::NewGuid(),15));
+        TestTrue(TEXT("Baryon win"),Race.Finish(Career,Race.GetRaceId(),1));
+    }
+    TestTrue(TEXT("Mycelia starter eligible"),CanEnterGreyboxCareer(Career,TEXT("P09"),TEXT("V01")));
+    TestFalse(TEXT("Unowned Spore"),CanEnterGreyboxCareer(Career,TEXT("P09"),TEXT("V09")));
+    TestEqual(TEXT("Baryon to Mycelia"),NextGreyboxSelection(Career,TEXT("P08"),TEXT("V01"),true),FString(TEXT("P09")));
+    TestEqual(TEXT("Mycelia to starter"),NextGreyboxSelection(Career,TEXT("P09"),TEXT("V01"),true),FString(TEXT("P01")));
+    TestTrue(TEXT("Buy Spore"),Career.PurchaseVehicle(TEXT("P09"),TEXT("V09")));
+    TestTrue(TEXT("Spore eligible"),CanEnterGreyboxCareer(Career,TEXT("P09"),TEXT("V09")));
+    TestEqual(TEXT("Titan to Spore"),NextGreyboxSelection(Career,TEXT("P09"),TEXT("V08"),false),FString(TEXT("V09")));
+    FCareerRaceSession Mycelia;
+    TestTrue(TEXT("Mycelia start"),Mycelia.Begin(Career,TEXT("P09"),TEXT("V09"),Player));
+    TestTrue(TEXT("Mycelia finish"),Mycelia.Finish(Career,Mycelia.GetRaceId(),2));
+    TestEqual(TEXT("Mycelia points"),Career.GetPoints(TEXT("P09")),int64(9));
+    TestFalse(TEXT("P10 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P10"),TEXT("V09")));
     return true;
 }
 #endif

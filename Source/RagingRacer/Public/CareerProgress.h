@@ -40,8 +40,8 @@ namespace RagingRacer
         {
             if (!IsUnlocked(World) || OwnsVehicle(Vehicle)) return 0;
             const int32 Index=WorldIndex(World);
-            // Only implemented dealer offers through P08; later prices not decided.
-            return Index>=1 && Index<8 && CanonicalCareerIndex(Vehicle,TEXT('V'))==Index ? 50*(Index+1) : 0;
+            // Only implemented dealer offers through P09; later prices not decided.
+            return Index>=1 && Index<9 && CanonicalCareerIndex(Vehicle,TEXT('V'))==Index ? 50*(Index+1) : 0;
         }
         bool PurchaseVehicle(const FString& World, const FString& Vehicle)
         {

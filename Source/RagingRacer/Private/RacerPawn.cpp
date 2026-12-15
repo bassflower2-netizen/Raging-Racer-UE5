@@ -420,7 +420,7 @@ bool ARacerPawn::RequestForwardWeapon()
         Shot->Destroy();
         return false;
     }
-    Shot->Initialize(this,IsValid(Target) && Target->CanBeGuidedTarget()?Target:nullptr,ActiveVehicleId == TEXT("V03"),false,false,false,false,ActiveVehicleId == TEXT("V08"),ActiveVehicleId == TEXT("V09"));
+    Shot->Initialize(this,IsValid(Target) && Target->CanBeGuidedTarget()?Target:nullptr,ActiveVehicleId == TEXT("V03"),false,false,false,false,ActiveVehicleId == TEXT("V08"));
     return true;
 }
 
@@ -541,7 +541,7 @@ bool ARacerPawn::RequestRearWeapon()
         Hazard->Destroy();
         return false;
     }
-    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"),ActiveVehicleId == TEXT("V03"),ActiveVehicleId == TEXT("V04"),ActiveVehicleId == TEXT("V05"),ActiveVehicleId == TEXT("V07"),ActiveVehicleId == TEXT("V08"));
+    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"),ActiveVehicleId == TEXT("V03"),ActiveVehicleId == TEXT("V04"),ActiveVehicleId == TEXT("V05"),ActiveVehicleId == TEXT("V07"),ActiveVehicleId == TEXT("V08"),ActiveVehicleId == TEXT("V09"));
     return true;
 }
 

@@ -36,3 +36,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.80: twelfth garage row purchases Acid-Runner after P07 qualification (350 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test pool/mist, corrosion warning, purge and P07 settlement in UE; no engine run yet.
 
 0.0.83: thirteenth garage row purchases Gravity-Titan after P08 qualification (400 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test gravity zones, mine status, anchor and P08 settlement in UE; no engine run yet.
+
+0.0.86: fourteenth garage row purchases Spore-Stalker after P09 qualification (450 provisional credits). Test spore hazard, cloak, root protection and P09 settlement in UE; no engine run yet. Garage layout still provisional and needs viewport testing.

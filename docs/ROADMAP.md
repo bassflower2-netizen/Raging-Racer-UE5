@@ -178,3 +178,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.84: Mycelia organic terrain and spore impairment foundation; V09 actions pending.
 
 - [x] 0.0.85: Spore-Stalker four prototype action consumers; P09 career integration pending.
+
+- [x] 0.0.86: nine-world career and V09 garage/HUD, corrected projectile/hazard wiring; P10 canyon foundation pending.
