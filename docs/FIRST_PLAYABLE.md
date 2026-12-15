@@ -297,3 +297,16 @@ cues, race results, menu/settings and original PCM audio. Missing or unfinished
 required tests fail the gate; this minimum list does not claim exhaustive
 coverage. Simulated report-validation tests run on GitHub-hosted Windows
 without Unreal. A real compiled-engine automation pass is still mandatory.
+
+### Native portable logic regression (without Unreal)
+
+The hosted portable-logic workflow compiles the original DemoMenuState,
+VehicleActionState, VehicleLoadouts, RaceCheckpointState and CombatHUDReadout
+headers with GCC C++20, strict warnings and a small independent test-only
+value-type adapter. The adapter lives outside Source; never add it to the
+Unreal include path. Tests exercise all 48 action identities and resource
+cycles, ordered checkpoint and lap sequences, menu navigation, all 144
+supported settings combinations and invalid settings, plus HUD status bounds.
+A green result means these selected logic cases passed against the adapter;
+it does not validate real Unreal types, UHT, actor code, rendering, audio,
+engine ABI, packaging or a complete race. Native UE remains the next gate.
