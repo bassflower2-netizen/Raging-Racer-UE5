@@ -33,7 +33,9 @@ namespace RagingRacer
         FPendingRaceRecord Verify;
         const auto Status = ReadRecord(Path, Verify, Existing);
         if (Status == ESaveStatus::Valid)
-            return Existing == Candidate ? ESaveStatus::Valid : ESaveStatus::Conflict;
+            return Verify.Race==Record.Race && Verify.Profile==Record.Profile && Verify.World==Record.World &&
+                Verify.Vehicle==Record.Vehicle && Verify.Rank==Record.Rank && Verify.Credits==Record.Credits
+                ? ESaveStatus::Valid : ESaveStatus::Conflict;
         if (Status != ESaveStatus::Missing) return Status;
         auto& FM = IFileManager::Get();
         const FString Dir = FPaths::GetPath(Path);

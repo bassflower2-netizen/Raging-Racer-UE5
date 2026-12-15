@@ -21,3 +21,10 @@ Remaining: engine compilation and tests, actual collision geometry and elevated 
 - Increased fixture walls from 300 to 600 cm to contain elevated vehicles; final track design remains separate.
 - Corner fill lights previously used fixed 5000 cm coordinates; now scale to course dimensions.
 - Negative corner indices normalized. Authored 12-world, 32-seed regression (384 layouts); not executed in UE.
+
+## 0.0.100 — persistence
+- Backup recovery previously marked ready without replaying an existing pending settlement; now replays before returning success.
+- Equivalent journal records from old schemas previously conflicted on byte comparison; now compare decoded fields.
+- Settled race IDs sorted before encoding to make equivalent snapshots deterministic.
+- CRC verified before decoding variable race count. Existing schema and single-process assumption unchanged.
+- Authored combined backup/journal regression; no UE execution.

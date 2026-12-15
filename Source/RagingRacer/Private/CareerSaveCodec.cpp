@@ -21,7 +21,15 @@ namespace RagingRacer
             if (Ar.IsError() || Count < 0 || Count > FCareerSaveCodec::MaxRaces) return false;
             if (Ar.IsSaving())
             {
-                for (auto Id : S.SettledRaces) Ar << Id;
+                auto Ordered=S.SettledRaces.Array();
+                Ordered.Sort([](const FGuid& A,const FGuid& B)
+                {
+                    if(A.A!=B.A) return A.A<B.A;
+                    if(A.B!=B.B) return A.B<B.B;
+                    if(A.C!=B.C) return A.C<B.C;
+                    return A.D<B.D;
+                });
+                for (auto Id : Ordered) Ar << Id;
             }
             else
             {
@@ -79,6 +87,12 @@ namespace RagingRacer
         if (Bytes.Num() < 4 || Bytes.Num() > MaxBytes) return false;
         FMemoryReader Reader(Bytes, true);
         FCareerSnapshot Snapshot;
+        // Reject corrupt data before parsing records or allocating the race set.
+        uint32 Expected=0;
+        Reader.Seek(Bytes.Num()-4);
+        Reader << Expected;
+        if (Reader.IsError() || Expected!=FCrc::MemCrc32(Bytes.GetData(),Bytes.Num()-4)) return false;
+        Reader.Seek(0);
         if (!Transfer(Reader, Snapshot) || Reader.Tell() != Bytes.Num() - 4) return false;
         uint32 Stored = 0;
         Reader << Stored;

@@ -356,3 +356,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.99
 - Source CI 0.0.98 passed (49583276649). Added obstacle-aware pickup placement and bounded sampling, full-layout validation, taller containment walls, scaled corner lighting and safe negative corner indexing. Authored all-world geometry and pickup regression cases. Engine validation pending.
+
+## 0.0.100
+- Source CI 0.0.99 passed (49583954537). Backup recovery now replays journal, legacy-equivalent journal staging is idempotent, save serialization deterministic, checksum checked before parsing. Added backup+journal recovery regression. Engine validation pending.

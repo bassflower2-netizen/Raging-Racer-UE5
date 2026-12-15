@@ -129,6 +129,7 @@ namespace RagingRacer
             Revision = MoveTemp(Bytes);
             bLoaded = true;
             bBlocked = false;
+            return ReplayJournal();
         }
         else bBlocked = true;
         return Status;
