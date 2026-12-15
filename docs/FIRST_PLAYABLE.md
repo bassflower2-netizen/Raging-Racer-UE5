@@ -153,3 +153,13 @@ world-aligned overhead view and a higher, vehicle-heading-aligned overhead
 view. The four combat buttons remain unchanged. These are provisional
 presentation choices, not final authored vehicle models. Manually verify
 camera orientation, visibility, labels and action mapping in the real demo.
+
+Development pickups now have distinct nonblocking primitive silhouettes:
+repair cross, twin ammunition blocks and credit sphere. Their existing
+collection rules and random placement are unchanged. The local development
+HUD labels available pickups FIX / AMMO / CR with green, blue and gold text.
+It highlights the next required checkpoint with a gold projected line when
+both endpoints are visible, a checkpoint number and direct distance in metres.
+The target advances using the real ordered gate state; consumed pickups are
+not labelled. Verify readability, correct ordering, collection and camera
+changes in the actual UE session. These are provisional visuals, not final art.
