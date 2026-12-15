@@ -36,11 +36,8 @@ $ArgsUAT = @(
     '-map=/Game/Maps/FirstPlayableGenerated', "-archivedirectory=$Archive"
 )
 Write-Host "Packaging Win64 Development into $Archive"
-& $UAT @ArgsUAT
-$Exit = $LASTEXITCODE
-if ($Exit -ne 0) {
-    throw "Unreal Automation Tool failed ($Exit). Inspect the UAT console and log paths. Partial output: $Archive"
-}
+. (Join-Path $PSScriptRoot 'NativeBuildLog.ps1')
+Invoke-RRLoggedNative -Executable $UAT -Arguments $ArgsUAT -LogPath (Join-Path $Run 'PackageConsole.log')
 $Launchers = @(Get-ChildItem -LiteralPath $Archive -Filter 'RagingRacer.exe' -File -Recurse |
     Where-Object { $_.Directory.Name -in @('Windows','WindowsNoEditor') -or $_.Directory.FullName -eq $Archive })
 if ($Launchers.Count -ne 1 -or $Launchers[0].Length -le 0) {
