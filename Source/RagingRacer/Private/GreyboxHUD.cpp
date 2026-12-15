@@ -39,6 +39,57 @@ void AGreyboxHUD::DrawHUD()
         TextAt(Text,Color,24,Y,Font,1.0f,false);
         Y += 24;
     };
+    if(Mode->IsDemoMenuOpen())
+    {
+        const auto& Menu=Mode->GetDemoMenu();
+        const float CX=static_cast<float>(Layout.Width)*.5f;
+        const float CY=static_cast<float>(Layout.Height)*.5f;
+        const FLinearColor Background(.025f,.035f,.055f,1);
+        const FLinearColor Accent(1,.58f,.16f,1);
+        Panel(Background,0,0,Layout.Width,Layout.Height);
+        Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
+        Panel(Accent,CX-310,CY-270,620,5);
+        TextAt(TEXT("RAGING RACER"),FLinearColor::White,CX-268,CY-235,Font,2.1f);
+        TextAt(TEXT("FIRST PLAYABLE | DESERT"),Accent,CX-265,CY-180,Font,1.05f);
+        if(Menu.Page==EDemoMenuPage::Main)
+        {
+            const TCHAR* Rows[]={TEXT("START RACE"),TEXT("CONTROLS"),TEXT("SETTINGS"),TEXT("QUIT GAME")};
+            for(int32 I=0;I<4;++I)
+            {
+                const float RY=CY-110+I*65;
+                const bool Chosen=Menu.Selected==I;
+                Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,51);
+                if(Chosen)Panel(Accent,CX-265,RY,5,51);
+                TextAt(Rows[I],Chosen?Accent:FLinearColor::White,CX-245,RY+13,Font,1.15f);
+            }
+            TextAt(TEXT("UP / DOWN or D-PAD     ENTER / A: SELECT"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+195,Font,.9f);
+        }
+        else if(Menu.Page==EDemoMenuPage::Controls)
+        {
+            const TCHAR* Rows[]={
+                TEXT("W / S  or  RT / LT   -   Accelerate / reverse"),
+                TEXT("A / D  or  Left stick   -   Steer"),
+                TEXT("Space / RB   -   Brake"),
+                TEXT("1 / X   -   Forward weapon"),
+                TEXT("2 / B   -   Rear weapon"),
+                TEXT("3 / Y   -   Special ability"),
+                TEXT("4 / A   -   Active defense"),
+                TEXT("Esc / View   -   Return to menu")
+            };
+            for(int32 I=0;I<8;++I)TextAt(Rows[I],FLinearColor::White,CX-265,CY-112+I*34,Font,.95f);
+            TextAt(TEXT("ENTER / A or ESC / B: BACK"),Accent,CX-265,CY+195,Font,.95f);
+        }
+        else
+        {
+            TextAt(TEXT("SETTINGS"),FLinearColor::White,CX-265,CY-108,Font,1.3f);
+            Panel(FLinearColor(.10f,.14f,.20f,1),CX-265,CY-55,530,65);
+            TextAt(TEXT("RACE AUDIO"),FLinearColor::White,CX-245,CY-35,Font,1.1f);
+            TextAt(Menu.bAudio?TEXT("ON"):TEXT("OFF"),Accent,CX+165,CY-35,Font,1.1f);
+            TextAt(TEXT("Session setting; no career data is modified."),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+45,Font,.9f);
+            TextAt(TEXT("ENTER / A: TOGGLE     ESC / B: BACK"),Accent,CX-265,CY+195,Font,.9f);
+        }
+        return;
+    }
     if (Mode->IsCareerSaveBlocked() && Race.GetPhase() == ERacePhase::Idle)
     {
         Line(TEXT("CAREER PROFILE UNAVAILABLE"),FLinearColor::Yellow);
