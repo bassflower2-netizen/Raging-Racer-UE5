@@ -7,6 +7,7 @@
 #include "CareerUpgrades.h"
 #include "FreezeState.h"
 #include "MireCombatRules.h"
+#include "HydroCombatRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -54,6 +55,8 @@ public:
     double GetActionCooldown(RagingRacer::EActionSlot Slot) const;
     bool ApplyFreeze(double Seconds);
     bool ApplyOilSlip(double Seconds);
+    bool ApplyEMP(double Seconds);
+    bool CanBeGuidedTarget() const;
     bool IsFrozen() const { return Freeze.IsActive(); }
     bool ApplyRepairPickup();
     bool ApplyRechargePickup();
@@ -87,6 +90,7 @@ private:
     double MaxRaceHealth = 100;
     RagingRacer::FFreezeState Freeze;
     RagingRacer::FOilSlipState OilSlip;
+    RagingRacer::FEMPState EMP;
     RagingRacer::FDamageEvent PendingCollision;
     double CollisionCooldown = 0;
 };

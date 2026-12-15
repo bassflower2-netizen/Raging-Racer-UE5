@@ -36,7 +36,7 @@ void AGreyboxProjectile::Step(double Seconds)
     Age += Seconds;
     if (Age >= (bPlasmaShot ? FMirePlasmaProfile::Lifetime : 2.0)) { Destroy(); return; }
     const FVector Start = GetActorLocation();
-    if (auto* Target = TargetRacer.Get(); IsValid(Target) && Target->IsDriveEligible())
+    if (auto* Target = TargetRacer.Get(); IsValid(Target) && Target->CanBeGuidedTarget())
     {
         const FVector Delta = Target->GetActorLocation()-Start;
         const double DesiredYaw = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y,Delta.X));

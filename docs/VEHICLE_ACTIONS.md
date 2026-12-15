@@ -84,3 +84,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.65: collision damage from blocking sweeps uses closing planar speed above 700 cm/s, capped at 30, 0.35 s per-pawn cooldown. Apply after motion events only while running, no credits or reciprocal impact damage. SplitterGuard halves typed collision damage via existing resolver. Provisional values, no debris producer or UE test execution.
 
 0.0.69: V04 X three unguided rockets, one charge per salvo, 18 prototype damage each; B magnetic proximity mine, obstruction-checked single-target blast 40; Y ThermalOverdrive 3 s, acceleration x1.65 and speed x1.1; A CeramicBarrier 4 s, halves heat/energy. Shared AI and player validation. No final visuals or engine execution; career access still blocked.
+
+0.0.73: V05 X twin offset pulse beams (14 damage each, same-target hits aggregated), B non-damaging EMP proximity mine (2.5 s new action lockout), Y HydroJet (2 s wet-only acceleration x1.8, speed x1.3), A WaterCurtain (3 s guided-lock disruption, no direct damage immunity). Existing effects continue through EMP. Values provisional, UE execution pending.

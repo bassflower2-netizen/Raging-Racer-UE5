@@ -275,3 +275,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.72
 - Source CI 0.0.71 passed (49565361122). Added Pelagia 90x65 m course, shallow/deep water boxes and 25 world/chassis profiles. Local water modifiers feed shared effective drive tuning; dry exit restores baseline. Regression authored; no buoyancy, final visuals, P05 launch or UE execution.
+
+## 0.0.73
+- Source CI 0.0.72 passed (49566011841). Added V05 twin pulse, EMP mine and action lockout, water propulsion and guided-lock disruption. Shared AI requests and regression authored. Career routing, visual effects and UE execution pending.

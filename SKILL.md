@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.73
+# GameBlamer UE5 Developer Skill v0.1.74
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -151,3 +151,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Career schema 3 reserves all twelve canonical world/chassis slots, reads schema 1 (3 slots) and 2 (4 slots), validates exact IDs and qualification, writes only schema 3. Journal width unchanged; version-specific slot limits. Later dealer prices remain undefined; fixture access independently limited to P01-P04. Sequential qualification provisional.
 
 - Pelagia uses shared shallow/deep planar water zones, frozen race course and location-dependent surface composition for both player and AI. No physical buoyancy or water rendering yet. Hydro-Dart has relative water advantage; P05/V05 launch remains blocked pending actions and routing.
+
+- V05 twin offset energy traces aggregate same-target simultaneous hits, EMP mine disables new action requests without consuming charges or stopping steering; clear impairment on life/race transitions. HydroJet requires water and applies only while wet. WaterCurtain drops existing guided target and prevents acquisition, never direct-hit immunity. P05 launch still blocked pending career routing; engine tests pending.
