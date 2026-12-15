@@ -810,3 +810,13 @@ chronological pickup dispatcher. Relocations do not generate gate or
 reward events; normal races and the full-race smoke are unchanged.
 The positions are test-only fixtures, not a balance change. Native
 execution is still required to validate the controlled checks.
+
+### Participant validation at countdown
+
+Source run 396 (49663280276) passed. The coordinator now validates all
+four parallel rival arrays and the three rival actors/progress records
+before countdown activation or indexed simulation. Lost actors and
+inconsistent roster state use the existing runtime failure/teardown
+path instead of unchecked dereferences or array accesses. The expected
+three-rival fixture size is unchanged. Native UE verification remains
+pending.
