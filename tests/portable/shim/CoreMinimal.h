@@ -13,6 +13,7 @@
 #include <set>
 #include <limits>
 #include <random>
+#include <functional>
 #include <cctype>
 using int32=std::int32_t;
 inline constexpr int32 INDEX_NONE=-1;
@@ -22,6 +23,7 @@ using uint64=std::uint64_t;
 inline constexpr int64 MAX_int64=std::numeric_limits<int64>::max();
 template<class T> constexpr auto MoveTemp(T& V){return std::move(V); }
 using TCHAR=char;
+template<class T> using TFunction=std::function<T>;
 #define TEXT(x) x
 template<class T> struct TArray : std::vector<T> {
     using std::vector<T>::vector;
@@ -31,6 +33,7 @@ template<class T> struct TArray : std::vector<T> {
     const T& Last() const {return this->back();}
     bool IsValidIndex(int32 I) const {return I>=0&&I<Num();}
     void Append(const TArray& V){this->insert(this->end(),V.begin(),V.end());}
+    template<class P> void Sort(P Pred){std::sort(this->begin(),this->end(),Pred);}
     void Swap(int32 A,int32 B){std::swap((*this)[A],(*this)[B]);}
     void RemoveAtSwap(int32 I){(*this)[I]=this->back();this->pop_back();}
     bool Contains(const T& V) const { return IndexOfByKey(V)>=0; }
