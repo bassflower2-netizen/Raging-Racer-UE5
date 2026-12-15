@@ -37,7 +37,12 @@ $ArgsUAT = @(
 )
 Write-Host "Packaging Win64 Development into $Archive"
 . (Join-Path $PSScriptRoot 'NativeBuildLog.ps1')
+. (Join-Path $PSScriptRoot 'SourceFingerprint.ps1')
+$SourceBefore = Get-RRSourceFingerprint -ProjectRoot $Root
+$SourceBefore | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Run 'SourceFingerprint.json') -Encoding UTF8
 Invoke-RRLoggedNative -Executable $UAT -Arguments $ArgsUAT -LogPath (Join-Path $Run 'PackageConsole.log')
+$SourceAfter = Get-RRSourceFingerprint -ProjectRoot $Root
+if ($SourceBefore.sha256 -ne $SourceAfter.sha256) { throw 'Native build inputs changed during packaging; repeat the package.' }
 $Launchers = @(Get-ChildItem -LiteralPath $Archive -Filter 'RagingRacer.exe' -File -Recurse |
     Where-Object { $_.Directory.Name -in @('Windows','WindowsNoEditor') -or $_.Directory.FullName -eq $Archive })
 if ($Launchers.Count -ne 1 -or $Launchers[0].Length -le 0) {
@@ -57,6 +62,7 @@ if ($GameBinaries.Count -lt 1 -or $Paks.Count -lt 1) {
     throw 'Missing nonempty game executable or cooked pak file.'
 }
 $Manifest = [ordered]@{
+    sourceFingerprint = $SourceAfter
     configuration = 'Development'
     platform = 'Win64'
     map = '/Game/Maps/FirstPlayableGenerated'
