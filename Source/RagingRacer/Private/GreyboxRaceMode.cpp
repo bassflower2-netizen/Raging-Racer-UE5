@@ -983,7 +983,17 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
     constexpr double FixedStep = 1.0 / 120.0;
     Accumulator = FMath::Min(Accumulator + double(DeltaSeconds), 0.25);
-    if(!bStartupSmoke&&!bFullRaceSmoke)PlayerRacer->PollLocalActions();
+    if(!bStartupSmoke&&!bFullRaceSmoke)
+    {
+        PlayerRacer->PollLocalActions();
+        // Keep the live camera toggle and saved menu setting synchronized.
+        // Persist only when the mode actually changes, never every frame.
+        if(bUseDemoMenu && DemoMenu.bHeading!=PlayerRacer->IsHeadingCamera())
+        {
+            DemoMenu.bHeading=PlayerRacer->IsHeadingCamera();
+            SaveDemoSettings();
+        }
+    }
     auto Input = PlayerRacer->GetLocalDriveInput();
     if(bStartupSmoke)
     {
