@@ -18,6 +18,7 @@
 #include "Engine/World.h"
 #include "UObject/Package.h"
 #include "CollisionQueryParams.h"
+#include "Components/PrimitiveComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "InputCoreTypes.h"
@@ -467,6 +468,40 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         SmokePreviousPlayerId=PlayerId;
         // Test the same retirement consumer used by the finished-rival path.
         auto* Retired=Rivals[0].Get();
+        // Inject a controlled hit through the real actor damage consumer.
+        // Advance only this pawn's active combat clock to isolate the
+        // respawn boundary from frame timing and unrelated collisions.
+        const auto* Hull=Cast<UPrimitiveComponent>(Retired->GetRootComponent());
+        if(!Hull || !Retired->IsDriveEligible())return Fail(TEXT("Respawn test target unavailable"));
+        const auto Pose=Retired->GetActorTransform();
+        const auto ProgressBefore=Director.Find(RivalIds[0])->Checkpoints.GetProgress();
+        const auto CreditsBefore=Ledger.GetCredits();
+        const auto KillsBefore=Ledger.GetConfirmedDestructions();
+        const FDamageEvent Hit{10000.0,EDamageKind::Projectile,EHitDirection::Front};
+        if(Retired->ReceiveRaceDamage(Hit,Pawn)!=EHealthChange::Destroyed ||
+           Retired->IsDriveEligible() || Retired->IsRaceBodyVisible() ||
+           Hull->GetCollisionEnabled()!=ECollisionEnabled::NoCollision ||
+           Retired->GetRaceHealth()!=0 ||
+           Ledger.GetCredits()!=CreditsBefore+20 ||
+           Ledger.GetConfirmedDestructions()!=KillsBefore+1)
+            return Fail(TEXT("Destruction state or confirmed reward"));
+        if(Retired->ReceiveRaceDamage(Hit,Pawn)!=EHealthChange::Ignored ||
+           Ledger.GetCredits()!=CreditsBefore+20 || Retired->ApplyRepairPickup() ||
+           Retired->RequestForwardWeapon())
+            return Fail(TEXT("Destroyed vehicle accepted action or duplicate reward"));
+        constexpr double CombatStep=1.0/120.0;
+        for(int32 I=0;I<119;++I)Retired->AdvanceCombat(CombatStep);
+        if(Retired->IsDriveEligible() || Retired->GetRaceHealth()!=0)
+            return Fail(TEXT("Respawn occurred before one second"));
+        Retired->AdvanceCombat(CombatStep);
+        if(!Retired->IsDriveEligible() || !Retired->IsRaceBodyVisible() ||
+           Hull->GetCollisionEnabled()!=ECollisionEnabled::QueryAndPhysics ||
+           !Retired->GetActorTransform().Equals(Pose,.01) ||
+           !FMath::IsNearlyEqual(Retired->GetRaceHealth(),Retired->GetMaxRaceHealth(),.01) ||
+           Director.Find(RivalIds[0])->Checkpoints.GetProgress()!=ProgressBefore ||
+           Ledger.GetCredits()!=CreditsBefore+20)
+            return Fail(TEXT("Respawn transform, health, progress or collision"));
+        UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_RESPAWN_READY Steps=120 Seconds=1.000 Credits=20"));
         Retired->EndCombat();
         if(Retired->IsDriveEligible() || Retired->GetActorEnableCollision() || Retired->IsRaceBodyVisible())
             return Fail(TEXT("Retired rival still active in traffic"));
@@ -485,7 +520,7 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         return true;
     }
     bStartupSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1 Retire=1"),Moved,Advanced,Elapsed);
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1 Retire=1 Respawn=1"),Moved,Advanced,Elapsed);
     FPlatformMisc::RequestExit(false);
     return true;
 }
