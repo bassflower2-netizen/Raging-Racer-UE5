@@ -46,3 +46,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.5: typed C++ effect profiles for all 48 actions, provisional active durations and pure context checks for grounded jump, airborne return, water propulsion and impairment purge. Hazard lifetime and damage remain unspecified; no effect execution, projectiles, movement modifiers or component integration yet. Unreal tests authored but unrun.
 
 0.0.6: timed self-effect state and component integration, context checked before charge consumption, same-slot stacking prevented, single-hit defense consumption, expiry and clear on race disable. Caller still supplies authoritative context and consumer readiness. No physical damage/drive/projectile effects or UE compilation yet.
+
+0.0.7: typed incoming-damage resolver implements matching directional/type-specific active defense modifiers (provisional 50% reduction), V02 one valid weapon hit absorbed, V05 targeting disruption left for targeting consumer. Authority adapter validates amount and race enablement. No health pool, collision/hit dispatch, effects visuals or actual UE runtime tested yet.

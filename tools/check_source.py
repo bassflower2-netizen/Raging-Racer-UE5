@@ -31,3 +31,6 @@ print("PASS: 48 effect profiles (source only)")
 
 assert (root / 'Source/RagingRacer/Public/VehicleEffectState.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/VehicleEffectStateTest.cpp').is_file()
+
+assert (root / 'Source/RagingRacer/Public/VehicleDamageRules.h').is_file()
+assert (root / 'Source/RagingRacer/Private/Tests/VehicleDamageRulesTest.cpp').is_file()

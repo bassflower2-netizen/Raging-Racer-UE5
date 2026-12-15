@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "VehicleActionState.h"
-#include "VehicleEffectState.h"
+#include "VehicleDamageRules.h"
 #include "VehicleActionComponent.generated.h"
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FRacerActionActivated, RagingRacer::EActionSlot, FName);
@@ -21,6 +21,7 @@ public:
     const RagingRacer::FVehicleActionState& GetState() const { return State; }
     const RagingRacer::FVehicleEffectState& GetEffects() const { return Effects; }
     bool ConsumeSingleHitGuard();
+    bool TryResolveIncomingDamage(const RagingRacer::FDamageEvent& Event, double& OutDamage);
     FRacerActionActivated OnActionActivated;
 private:
     bool IsAuthoritativeOwner() const;

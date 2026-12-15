@@ -25,3 +25,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.6
 - Source CI 0.0.5 passed (49518579217).
 - Timed self-effect state integrated with action resource component, independent special/defense timers, context validation and one-use guard. UE regression authored; engine build and actual physics/effect consumers pending.
+
+## 0.0.7
+- Source CI 0.0.6 passed (49519744226).
+- Implemented isolated typed active-defense damage rules and authoritative adapter; authored regression for every chassis, expiry, direction, one-use guard and non-immunity of targeting defense. Damage/health integration, targeting consumer and UE compilation pending.

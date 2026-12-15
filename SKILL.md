@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.7
+# GameBlamer UE5 Developer Skill v0.1.8
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -19,3 +19,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Maintain a complete typed effect catalog for all 48 action identities. Validate contextual prerequisites before resource consumption (grounded jump, airborne return, water propulsion, impairment purge). Shared effect families do not erase chassis-specific identities. Provisional durations are not executed effects; no physics or damage claims until integration and tests.
 
 - Integrate context validation into the authoritative action component before charge consumption; track timed self-effects independently, prevent same-slot stacking, expire with active race time and clear on disable/reset. Single-hit guard consumed once. State tracking is not physical effect execution.
+
+- Resolve active defense against typed damage and explicit hit direction; reject invalid amounts before consuming one-hit protection. No directional protection for unknown direction. Apply provisional modifier once, not cumulatively. Lock disruption is targeting, not damage immunity. Authority adapter is not full health or hit integration.

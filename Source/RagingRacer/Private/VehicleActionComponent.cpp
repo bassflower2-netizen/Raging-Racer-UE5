@@ -49,3 +49,11 @@ bool UVehicleActionComponent::ConsumeSingleHitGuard()
 {
     return IsAuthoritativeOwner() && bRaceEnabled && Effects.ConsumeSingleHitGuard();
 }
+
+bool UVehicleActionComponent::TryResolveIncomingDamage(const RagingRacer::FDamageEvent& Event, double& OutDamage)
+{
+    OutDamage = 0.0;
+    if (!IsAuthoritativeOwner() || !bRaceEnabled || !FMath::IsFinite(Event.Amount) || Event.Amount <= 0.0) return false;
+    OutDamage = RagingRacer::ResolveVehicleDamage(Effects, Event);
+    return true;
+}
