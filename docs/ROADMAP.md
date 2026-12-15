@@ -38,3 +38,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.14: isolated validated career race session and in-memory ledger settlement; driver/profile identity, race director and durable save pending.
 
 - [x] 0.0.15: profile identity and validated in-memory career snapshots; disk encoding and recovery pending.
+
+- [x] 0.0.16: bounded binary save codec; disk transaction, recovery and engine verification pending.

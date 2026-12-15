@@ -57,3 +57,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/CareerRaceSessionTest.cpp').is_
 
 assert (root / 'Source/RagingRacer/Public/CareerSnapshot.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/CareerSnapshotTest.cpp').is_file()
+
+for p in ('Public/CareerSaveCodec.h','Private/CareerSaveCodec.cpp','Private/Tests/CareerSaveCodecTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

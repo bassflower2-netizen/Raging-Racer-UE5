@@ -10,3 +10,5 @@
 0.0.14: validated single-use career session freezes world, vehicle and upgrades, generates a unique race ID and rejects mismatched events. Finish prepares ledger and progress copies and commits both in memory only if settlement succeeds; abort produces no career reward. Caller must supply the same career profile and trusted confirmed events/rank; profile identity, driver, race director, persistent transaction and engine verification remain open.
 
 0.0.15: profile GUID bound at race start and preserved through snapshots; mismatched profile settlement rejected. Snapshot schema 1 validates balances, provisional world progression, ownership, upgrades and settled IDs before mutation. Snapshot is not a disk save; encoding, stale-write protection and recovery remain pending. No legacy Godot save compatibility claimed.
+
+0.0.16: binary codec with magic, schema 1, exact integer balances, fixed three test-car slots, maximum 200000 settled races and 8 MiB payload, CRC32 corruption detection (not tamper resistance). Reject malformed data and preserve live progress. Disk operations and migration remain open; UE tests authored only.

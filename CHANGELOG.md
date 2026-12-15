@@ -61,3 +61,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.15
 - Source CI 0.0.14 passed (49524051375).
 - Added stable profile identity, cross-profile settlement guard and validated versioned in-memory career snapshot with regression tests. No disk save, migration or Unreal compilation yet.
+
+## 0.0.16
+- Source CI 0.0.15 passed (49524619349).
+- Bounded binary career snapshot encoding and decoding with CRC, exact integer preservation and authored corruption/roundtrip regression. No actual disk writes, recovery, legacy migration or UE compilation yet.
