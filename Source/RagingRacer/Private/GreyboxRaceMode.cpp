@@ -201,6 +201,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         FRacerMotion Motion;
         Motion.Racer = PlayerId;
         const bool bPlayerEligible = PlayerRacer->IsDriveEligible();
+        PlayerRacer->SetEnvironmentTime(Director.GetElapsed());
         PlayerRacer->AdvanceCombat(RunningTime);
         if (bPlayerEligible && !PlayerRacer->StepDrive(Input, RunningTime, Motion.Previous,
             Motion.Current, Motion.MotionFraction))
@@ -220,6 +221,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             if (!IsValid(Rival) || !Progress) { bFailed = true; break; }
             if (Progress->Checkpoints.IsFinished()) { Rival->EndCombat(); continue; }
             const bool bEligible = Rival->IsDriveEligible();
+            Rival->SetEnvironmentTime(Director.GetElapsed());
             Rival->AdvanceCombat(RunningTime);
             if (!bEligible) continue;
             // Sphere probes match the approximate pawn hull, ignore self and

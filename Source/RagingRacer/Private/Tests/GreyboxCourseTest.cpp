@@ -6,13 +6,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGreyboxCourseTest,"RagingRacer.Race.Course",EA
 bool FGreyboxCourseTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
-    FGreyboxCourse A,B,C,D,E;
+    FGreyboxCourse A,B,C,D,E,F;
     TestTrue(TEXT("P01"),FGreyboxCourse::Resolve(TEXT("P01"),A));
     TestTrue(TEXT("P02"),FGreyboxCourse::Resolve(TEXT("P02"),B));
     TestTrue(TEXT("P03"),FGreyboxCourse::Resolve(TEXT("P03"),C));
     TestTrue(TEXT("P04"),FGreyboxCourse::Resolve(TEXT("P04"),D));
     TestTrue(TEXT("P05"),FGreyboxCourse::Resolve(TEXT("P05"),E));
-    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P06"),B));
+    TestTrue(TEXT("P06"),FGreyboxCourse::Resolve(TEXT("P06"),F));
+    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P07"),B));
+    TestEqual(TEXT("Two wind zones"),F.WindZones().Num(),2);
     TestEqual(TEXT("Two water zones"),E.WaterZones().Num(),2);
     TestEqual(TEXT("Dry start"),E.WaterDepthAt(FVector(1600,0,120)),0);
     for (int32 I=0; I<E.WaterZones().Num(); ++I) TestEqual(TEXT("Water depth"),E.WaterDepthAt(E.WaterZones()[I].GetCenter()),I+1);

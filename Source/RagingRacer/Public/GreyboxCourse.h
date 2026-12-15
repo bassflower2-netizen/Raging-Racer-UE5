@@ -10,6 +10,7 @@ namespace RagingRacer
         double Height = 5000;
         bool bVolcanic = false;
         bool bAquatic = false;
+        bool bWindy = false;
         static bool Resolve(const FString& World, FGreyboxCourse& Out)
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
@@ -17,6 +18,7 @@ namespace RagingRacer
             if (World == TEXT("P03")) { Out = {6000,8000}; return true; }
             if (World == TEXT("P04")) { Out = {8500,5500,true}; return true; }
             if (World == TEXT("P05")) { Out = {9000,6500,false,true}; return true; }
+            if (World == TEXT("P06")) { Out = {10000,7500,false,false,true}; return true; }
             return false;
         }
         // Full-width heat strips on two straights, away from grid and corners.
@@ -44,6 +46,14 @@ namespace RagingRacer
             for (int32 I=0; I<Zones.Num(); ++I)
                 if (Zones[I].IsInsideOrOn(Position)) return I+1;
             return 0;
+        }
+        TArray<FBox> WindZones() const
+        {
+            if (!bWindy) return {};
+            return {
+                FBox(FVector(Width*0.35,-650,0),FVector(Width*0.80,650,300)),
+                FBox(FVector(Width-650,Height*0.22,0),FVector(Width+650,Height*0.75,300))
+            };
         }
         TArray<FRaceGateGeometry> Gates() const
         {

@@ -2,6 +2,7 @@
 #include "CollisionDamageRules.h"
 #include "VolcanicHeatRules.h"
 #include "MagmaCombatRules.h"
+#include "AeolusWindRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -69,7 +70,7 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
     FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
 {
-    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,GetEffectiveDriveTuning(),Seconds)) return false;
+    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,GetEffectiveDriveTuning(),Seconds,RagingRacer::WindAcceleration(RaceCourse,GetActorLocation(),EnvironmentTime,Surface.WindExposure))) return false;
     DiscardPendingCollisionDamage();
     UpdateRespawnCollision();
     OutPrevious = GetActorLocation();
@@ -128,6 +129,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
     RaceCourse = CandidateCourse;
+    EnvironmentTime = 0;
     ActiveVehicleId = VehicleId;
     bPawnCollisionDeferred = false;
     Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);

@@ -32,11 +32,11 @@ namespace RagingRacer
             Velocity = FVector::ZeroVector;
             Yaw = FMath::IsFinite(Heading) ? FMath::UnwindDegrees(Heading) : 0;
         }
-        bool Step(const FArcadeDriveInput& Input, const FArcadeDriveTuning& T, double Dt)
+        bool Step(const FArcadeDriveInput& Input, const FArcadeDriveTuning& T, double Dt, const FVector& ExternalAcceleration = FVector::ZeroVector)
         {
             if (!FMath::IsFinite(Dt) || Dt <= 0 || Dt > 0.05 ||
                 !FMath::IsFinite(Input.Throttle) || !FMath::IsFinite(Input.Steering) ||
-                !FMath::IsFinite(Input.Brake)) return false;
+                !FMath::IsFinite(Input.Brake) || ExternalAcceleration.ContainsNaN() || ExternalAcceleration.SizeSquared()>4000000.0) return false;
             const double Values[] = {T.MaxSpeed,T.ReverseSpeed,T.Acceleration,T.Brake,T.Coast,T.Grip,T.TurnDegrees};
             for (double V : Values) if (!FMath::IsFinite(V) || V <= 0 || V > 100000) return false;
             const FVector OldForward = FRotator(0,Yaw,0).Vector();
@@ -60,7 +60,8 @@ namespace RagingRacer
                     Opposite ? T.Brake : (Throttle == 0 ? T.Coast : T.Acceleration));
             Long = FMath::Clamp(Long,-T.ReverseSpeed,T.MaxSpeed);
             Lateral *= FMath::Exp(-T.Grip*Dt);
-            Velocity = (Forward*Long + Right*Lateral).GetClampedToMaxSize(T.MaxSpeed);
+            const FVector Wind(ExternalAcceleration.X,ExternalAcceleration.Y,0);
+            Velocity = (Forward*Long + Right*Lateral + Wind*Dt).GetClampedToMaxSize(T.MaxSpeed);
             return true;
         }
         // Collision consumer supplies a verified blocking normal from the world sweep.

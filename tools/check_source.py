@@ -147,3 +147,6 @@ for p in ('Public/MagmaCombatRules.h','Private/Tests/MagmaCombatRulesTest.cpp'):
 
 for p in ('Public/HydroCombatRules.h','Private/Tests/HydroCombatRulesTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/AeolusWindRules.h','Private/Tests/AeolusWindRulesTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

@@ -52,7 +52,16 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
     if (!HasAuthority() || !Cube || !Pieces.IsEmpty()) return false;
     const double W = Course.Width, H = Course.Height;
     if (!FMath::IsFinite(W) || !FMath::IsFinite(H) || W < 4000 || H < 4000) return false;
-    bool Ok = AddPiece(FVector(W/2,H/2,-25), FVector(W+1500,H+1500,50), true);
+    bool Ok = true;
+    if (Course.bWindy)
+    {
+        // Elevated-looking floating ring, continuous collision deck retained.
+        Ok &= AddPiece(FVector(W/2,0,-25),FVector(W+1500,1500,50),true);
+        Ok &= AddPiece(FVector(W/2,H,-25),FVector(W+1500,1500,50),true);
+        Ok &= AddPiece(FVector(0,H/2,-25),FVector(1500,H-1500,50),true);
+        Ok &= AddPiece(FVector(W,H/2,-25),FVector(1500,H-1500,50),true);
+    }
+    else Ok &= AddPiece(FVector(W/2,H/2,-25), FVector(W+1500,H+1500,50), true);
     Ok &= AddPiece(FVector(W/2,-700,150), FVector(W+1500,100,300), true);
     Ok &= AddPiece(FVector(W/2,H+700,150), FVector(W+1500,100,300), true);
     Ok &= AddPiece(FVector(-700,H/2,150), FVector(100,H+1500,300), true);
@@ -68,6 +77,11 @@ bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)
         Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
     }
     for (const auto& Zone : Course.WaterZones())
+    {
+        const FVector Center=Zone.GetCenter(), Size=Zone.GetSize();
+        Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);
+    }
+    for (const auto& Zone : Course.WindZones())
     {
         const FVector Center=Zone.GetCenter(), Size=Zone.GetSize();
         Ok &= AddPiece(FVector(Center.X,Center.Y,3),FVector(Size.X,Size.Y,6),false);

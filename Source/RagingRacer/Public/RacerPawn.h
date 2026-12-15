@@ -30,6 +30,7 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
     void ResolvePendingCollisionDamage();
@@ -94,4 +95,5 @@ private:
     RagingRacer::FEMPState EMP;
     RagingRacer::FDamageEvent PendingCollision;
     double CollisionCooldown = 0;
+    double EnvironmentTime = 0;
 };

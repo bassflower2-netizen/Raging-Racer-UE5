@@ -281,3 +281,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.74
 - Source CI 0.0.73 passed (49566668030). Pelagia career routing, Hydro-Dart dealer/garage/HUD, water depth and EMP status, P05 rival grid and expanded regression. No UE execution yet.
+
+## 0.0.75
+- Source CI 0.0.74 passed (49567314227). Aeolus 100x75 m floating-ring fixture, two dynamic wind zones, shared active-race gust sampling and 36 world/chassis profiles. Added wind regression. Vertical lift, actual gaps, V06 actions, career routing and UE execution pending.
