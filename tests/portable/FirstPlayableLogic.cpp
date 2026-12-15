@@ -11,6 +11,8 @@
 #include "DefinedWorldCatalog.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
+#include "DefinedRouteRecovery.h"
+#include "RaceMotionBatch.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -423,9 +425,87 @@ void CheckRivals()
     CHECK(I.Brake==1 && I.Throttle==0);
 }
 
+// Closed-loop single-car trial: actual production route, brain, drive and timing.
+void CheckClosedLoop()
+{
+    constexpr double Dt=.02;
+    for(const char* World:{"P01","P02","P03"})
+    {
+        FTrackDefinition D;
+        FTrackRoadPlan Road;
+        TArray<FVector> Grid;
+        CHECK(ResolveDefinedWorld(World,D));
+        CHECK(BuildTrackRoadPlan(D,Road));
+        CHECK(BuildDefinedStartGrid(D,Road,Grid));
+        const auto Gates=D.Gates();
+        FGreyboxCourse Course;
+        CHECK(FGreyboxCourse::Resolve(World,Course));
+        const auto Driver=FindDriver("D01");
+        FWorldDriveProfile Surface;
+        CHECK(ResolveWorldDrive(World,"V01",Surface));
+        const auto T=ApplyDriverDrive(ComposeDriveTuning({},Surface,{}),Driver);
+        const auto Id=FGuid::NewGuid();
+        FRaceDirectorState Race;
+        CHECK(Race.Begin({Id},Id,Gates.Num(),3,0));
+        FGreyboxRivalBrain Brain;
+        Brain.Initialize(0,.7,Course,ResolveDriverTactics("D01"));
+        FArcadeDriveState Drive;
+        FVector P=Grid[0];
+        Drive.Reset();
+        int Blocks=0;
+        int Recoveries=0;
+        // Conservative planar road probes, not Unreal sphere sweeps.
+        const auto Probe=[&](double Angle)
+        {
+            const auto F=FRotator(0,Drive.GetYaw()+Angle,0).Vector();
+            for(double Dist=50;Dist<=3000;Dist+=50)
+                if(!IsInsideRoad(Road,P+F*Dist,160))return Dist-50;
+            return 3000.;
+        };
+        bool Valid=true;
+        for(int Step=0;Step<45000 && Race.GetPhase()==ERacePhase::Running;++Step)
+        {
+            const auto* Progress=Race.Find(Id);
+            const double Speed=Drive.GetVelocity().Size2D();
+            FVector Aim=P;
+            bool Recovering=true;
+            const bool Found=ResolveDefinedRoute(D,Road,Progress->Checkpoints.GetNextGate(),
+                Progress->Checkpoints.GetProgress(),P,Speed,Brain.IsRouteRecovering(),Aim,Recovering);
+            Brain.SetDefinedRouteTarget(Aim,Recovering);
+            if(Recovering)++Recoveries;
+            const double Forward=Probe(0);
+            const double Lateral=FVector::DotProduct(Drive.GetVelocity(),FRotator(0,Drive.GetYaw()+90,0).Vector());
+            auto Input=Brain.Update(P,Drive.GetYaw(),Speed,Dt,Forward,Probe(-35),Probe(35),
+                Brain.NeedsRearProbe(Speed,Forward)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,T,Lateral);
+            if(!Found||FVector::DistSquared2D(P,Aim)<1)Input={0,0,1};
+            if(!Drive.Step(Input,T,Dt)){Valid=false;break;}
+            const FVector Candidate=P+Drive.GetVelocity()*Dt;
+            FVector Next=Candidate;
+            double Fraction=1;
+            if(!IsInsideRoad(Road,Candidate,160))
+            {
+                ++Blocks;
+                Next=P;Fraction=0;
+                Drive.ResolveWall(Drive.GetVelocity().GetSafeNormal()*-1);
+            }
+            if(!FRaceMotionBatch::Advance(Race,Gates,{{Id,P,Next,true,true,Fraction}},Dt)){Valid=false;break;}
+            P=Next;
+        }
+        const auto* Result=Race.Find(Id);
+        std::cout << "Closed loop " << World << " laps=" << Result->Checkpoints.GetCompletedLaps()
+            << " progress=" << Result->Checkpoints.GetProgress() << " elapsed=" << Race.GetElapsed()
+            << " blocks=" << Blocks << " recovery ticks=" << Recoveries << " pos=" << P.X << "," << P.Y
+            << " yaw=" << Drive.GetYaw() << std::endl;
+        CHECK(Valid);
+        CHECK(Race.GetPhase()==ERacePhase::Finished);
+        CHECK(Result->LapTimes.Num()==3);
+        CHECK(Result->FinishRank==1);
+    }
+}
+
 int main()
 {
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);
