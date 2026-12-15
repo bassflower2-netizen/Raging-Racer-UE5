@@ -24,7 +24,10 @@ namespace RagingRacer
             if(!Parameter.IsNone())break;
         }
         if(Parameter.IsNone())return false;
-        auto* MID=Mesh->CreateDynamicMaterialInstance(Slot,Base);
+        // Reuse a component's existing dynamic instance on race restart
+        // instead of creating a chain of dynamic material parents.
+        auto* MID=Parent?nullptr:Cast<UMaterialInstanceDynamic>(Base);
+        if(!MID)MID=Mesh->CreateDynamicMaterialInstance(Slot,Base);
         if(!IsValid(MID))return false;
         MID->SetVectorParameterValue(Parameter,Color);
         return true;
