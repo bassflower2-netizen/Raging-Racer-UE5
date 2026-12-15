@@ -174,3 +174,13 @@ are omitted rather than clamped to misleading locations. Projection regression
 cases cover scale, orientation, bounds and P01/P02/P03 road geometry.
 Verify readability and correct updating while driving and changing cameras.
 The map is a prototype display, not a navigation or collision authority.
+
+The development combat HUD displays bounded health, four color-coded action
+cards, actual charge capacity, and cooldown recovery using the action state's
+fire-rate-adjusted duration. Resource availability distinguishes countdown or
+respawn inactivity, EMP, empty resources and cooling. AVAILABLE indicates
+resources only: contextual ability restrictions can still prevent activation.
+Career HUD and action bindings remain unchanged. Automation covers bounded
+fractions, state precedence and adjusted cooldown progress. Manually check
+readability at different window sizes and with live damage, recharge, EMP,
+respawn and abilities. No real Unreal render has been verified yet.
