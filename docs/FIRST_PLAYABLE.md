@@ -798,3 +798,15 @@ ResetFixture for an idle director only when a latched startup error exists.
 This allows the normal teardown to run for partial starts while preserving
 the existing active-race and career-save guards. Native execution remains
 unverified; no new gameplay features were added.
+
+### Isolated startup action checks
+
+After the live player acceleration/braking and rival checkpoint checks,
+the startup smoke now places the eligible cars at validated, separated
+P01 straight-section poses. The controlled action/pickup sequence no
+longer depends on incidental traffic positions from the movement test.
+The subsequent pickup sweep still uses the real pawn collision and
+chronological pickup dispatcher. Relocations do not generate gate or
+reward events; normal races and the full-race smoke are unchanged.
+The positions are test-only fixtures, not a balance change. Native
+execution is still required to validate the controlled checks.
