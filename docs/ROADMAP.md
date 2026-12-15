@@ -236,3 +236,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.113: defensive rival line selection; integration audit, AI planning cost and route recovery next.
 
 - [x] 0.0.114: AI planning cost and lifecycle audit; route recovery and integration checks next.
+
+- [x] 0.0.115: checkpoint-aware route recovery foundation; corner transition and integration audit next.

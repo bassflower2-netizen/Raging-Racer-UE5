@@ -255,3 +255,6 @@ assert (module / 'Public/RivalDefensePolicy.h').is_file()
 assert (module / 'Private/Tests/RivalDefensePolicyTest.cpp').is_file()
 
 assert (module / 'Private/Tests/RivalPlanningTest.cpp').is_file()
+
+assert (module / 'Public/RivalRouteRecovery.h').is_file()
+assert (module / 'Private/Tests/RivalRouteRecoveryTest.cpp').is_file()

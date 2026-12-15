@@ -401,3 +401,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.114
 - Source CI 0.0.113 passed (49593296649). Added race-owned pickup registry, bounded AI target scans and per-step cached target safety checks, frozen course reuse, conditional rear probes, transient maneuver reset on ineligibility and recovery. Authored planning regression. CPU cost not measured, UE untested.
+
+## 0.0.115
+- Source CI 0.0.114 passed (49594001577). Added checkpoint-aware rival navigation, missed-gate approach recovery, wrong-leg corner routing, tactical suppression and bounded recovery speed. Authored route regression. UE execution pending.

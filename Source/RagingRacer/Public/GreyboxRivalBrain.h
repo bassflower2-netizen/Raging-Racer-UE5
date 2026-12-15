@@ -7,6 +7,7 @@
 #include "RivalPassingPolicy.h"
 #include "RivalRaceStrategy.h"
 #include "RivalDefensePolicy.h"
+#include "RivalRouteRecovery.h"
 
 namespace RagingRacer
 {
@@ -24,6 +25,9 @@ namespace RagingRacer
         FRivalPassingState Passing;
         FRivalDefenseState Defense;
         double PickupScanRemaining=0;
+        bool bCheckpointRoute=false;
+        bool bRouteRecovering=false;
+        FVector RouteTarget=FVector::ZeroVector;
     public:
         void Initialize(double LaneOffset, double Throttle, const FGreyboxCourse& InCourse = {}, const FDriverTactics& InTactics = {})
         {
@@ -33,6 +37,7 @@ namespace RagingRacer
             PickupScanRemaining=0;
             Tactics=InTactics;
             NextCorner = 0;
+            bCheckpointRoute=bRouteRecovering=false;
             StuckSeconds = RecoverySeconds = RecoverySteer = 0;
             Lane = FMath::Clamp(LaneOffset,-200.0,200.0);
             Cruise = FMath::Clamp(Throttle,0.3,0.85);
@@ -58,7 +63,16 @@ namespace RagingRacer
         const FGreyboxCourse& GetCourse() const {return Course;}
         FRivalDefenseState& GetDefenseState(){return Defense;}
         FRivalPassingState& GetPassingState(){return Passing;}
-        FVector GetRouteCorner() const { return Course.Corner(NextCorner,Lane); }
+        void SynchronizeRoute(int32 NextGate,const FVector& Position)
+        {
+            const auto Route=ResolveRivalRoute(Course,NextGate,Position,Lane);
+            bCheckpointRoute=true;
+            bRouteRecovering=Route.bRecovering;
+            RouteTarget=Route.Point;
+            if(bRouteRecovering){Passing.Stop();Defense.Stop();}
+        }
+        bool IsRouteRecovering() const{return bRouteRecovering;}
+        FVector GetRouteCorner() const { return bCheckpointRoute?RouteTarget:Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
             double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr)
@@ -97,17 +111,17 @@ namespace RagingRacer
                 StuckSeconds = 0;
                 return {-0.25, RecoverySteer, 0};
             }
-            FVector Delta = Course.Corner(NextCorner,Lane)-Position;
+            FVector Delta = GetRouteCorner()-Position;
             Delta.Z = 0;
-            if (Delta.SizeSquared() < FMath::Square(350.0))
+            if (!bCheckpointRoute && Delta.SizeSquared() < FMath::Square(350.0))
             {
                 NextCorner = (NextCorner+1)%4;
                 Delta = Course.Corner(NextCorner,Lane)-Position;
                 Delta.Z = 0;
             }
-            const bool bPassing=PassTarget && !PassTarget->ContainsNaN() && Delta.Size2D()>1800;
-            const bool bPickup=PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0;
-            const bool bDefending=DefenseTarget && !DefenseTarget->ContainsNaN() && Delta.Size2D()>2200;
+            const bool bPassing=!bRouteRecovering && PassTarget && !PassTarget->ContainsNaN() && Delta.Size2D()>1800;
+            const bool bPickup=!bRouteRecovering && PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0;
+            const bool bDefending=!bRouteRecovering && DefenseTarget && !DefenseTarget->ContainsNaN() && Delta.Size2D()>2200;
             const FVector Aim=bPassing ? *PassTarget-Position : bPickup ? *PickupTarget-Position : bDefending ? *DefenseTarget-Position : Delta;
             const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Aim.Y,Aim.X));
             const double Error = FMath::FindDeltaAngleDegrees(Yaw,TargetYaw);
@@ -119,7 +133,7 @@ namespace RagingRacer
             const double ApproachSpeed = FMath::Sqrt(FMath::Square(CornerSpeed)+2.0*Tuning.Brake*0.65*BrakeDistance/(Tactics.BrakeMargin*Strategy.BrakeMargin));
             const double HeadingSpeed = FMath::Lerp(CruiseSpeed,CornerSpeed,
                 FMath::Clamp(FMath::Abs(Error)/65.0,0.0,1.0));
-            const double DesiredSpeed = FMath::Min(HeadingSpeed,ApproachSpeed);
+            const double DesiredSpeed = FMath::Min(bRouteRecovering?FMath::Min(HeadingSpeed,650.0):HeadingSpeed,ApproachSpeed);
             FArcadeDriveInput Input;
             // Steer toward the route while damping sideways velocity on low grip.
             const double DriftCorrection = FMath::Clamp(LateralSpeed/900.0,-0.35,0.35) * FMath::Clamp(1.0-GripFactor,0.0,1.0);

@@ -291,6 +291,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
             Objects.AddObjectTypesToQuery(ECC_Pawn);
             const FVector Start = Rival->GetActorLocation();
+            RivalBrains[I].SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start);
+            const bool bRecoveringRoute=RivalBrains[I].IsRouteRecovering();
             const auto Probe = [&](double Angle)
             {
                 const FVector Direction = FRotator(0,Rival->GetActorRotation().Yaw+Angle,0).Vector();
@@ -325,7 +327,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 PickupTarget=P;
                 CachedPickup=Pickup;
             };
-            if(ForwardClearance>350&&(HealthFraction<.75||AmmoFraction<.55))
+            if(!bRecoveringRoute&&ForwardClearance>350&&(HealthFraction<.75||AmmoFraction<.55))
             {
                 if(Scan)
                 {
@@ -359,7 +361,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const double Remaining=FVector::Dist2D(Corner,Start);
             const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
             const auto& PassCourse=ActiveCourse;
-            if(Lead&&Remaining>1800)
+            if(!bRecoveringRoute&&Lead&&Remaining>1800)
             {
                 const auto TrySide=[&](int32 Side)
                 {
@@ -386,7 +388,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Defense.Advance(RunningTime);
             FVector DefenseTarget;
             bool bDefend=false;
-            if(!bPass && BestPickupScore<=0 && ForwardClearance>1200 && Remaining>=2600 &&
+            if(!bRecoveringRoute && !bPass && BestPickupScore<=0 && ForwardClearance>1200 && Remaining>=2600 &&
                 HealthFraction>=.45 && Director.GetRank(RivalIds[I])==1)
             {
                 ARacerPawn* Pursuer=nullptr;

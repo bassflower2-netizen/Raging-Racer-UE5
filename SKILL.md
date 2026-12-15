@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.115
+# GameBlamer UE5 Developer Skill v0.1.116
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -235,3 +235,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Leading rival may choose a bounded early defensive line against a closing lateral pursuer, only with clearance, no alongside racer, no gate diversion, no pass or pickup target. One .65s side commitment and 2s cooldown; normal obstacle braking stays active. Provisional and UE unverified.
 
 - AI planning audit: race-owned weak pickup registry replaces repeated global pickup discovery; full target search limited to ~10 Hz with cached target revalidation each fixed step. Frozen course reused; rear probes only during stuck/recovery, maneuvers reset when ineligible. No measured performance or UE run yet.
+
+- Rival route synchronization now uses the next validated checkpoint and rectangular leg projection. Missed gates target the approach side; wrong-leg recovery uses ring corners. Recovery suppresses tactical diversions and reduces requested speed, never teleports or awards gates. UE unverified; corner transition behavior requires practical tuning.
