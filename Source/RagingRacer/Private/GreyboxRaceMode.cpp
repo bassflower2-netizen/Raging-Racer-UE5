@@ -48,6 +48,7 @@ void AGreyboxRaceMode::BeginPlay()
     bDefinedPrototype=!DefinedWorld.IsEmpty();
 #if !UE_BUILD_SHIPPING
     bStartupSmoke=FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"));
+    bFullRaceSmoke=FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke"));
 #endif
     if(bStartupSmoke && (bCareerFixture || DefinedWorld!=TEXT("P01")))
     {
@@ -56,7 +57,14 @@ void AGreyboxRaceMode::BeginPlay()
         FPlatformMisc::RequestExit(false);
         return;
     }
-    bUseDemoMenu=!bCareerFixture && !bStartupSmoke &&
+    if(bFullRaceSmoke && (bStartupSmoke || bCareerFixture || DefinedWorld!=TEXT("P01")))
+    {
+        bFullRaceSmokeDone=true;
+        UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_FULL_RACE_FAILED Invalid launch mode"));
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
+    bUseDemoMenu=!bCareerFixture && !bStartupSmoke && !bFullRaceSmoke &&
         DefinedWorld==TEXT("P01") &&
         GetWorld()->GetOutermost()->GetName()==TEXT("/Game/Maps/FirstPlayableGenerated") &&
         !FParse::Param(FCommandLine::Get(),TEXT("RRDirectRace"));
@@ -333,6 +341,7 @@ bool AGreyboxRaceMode::StartFixture()
     }
     ActiveWorld = SelectedWorld;
     ActiveCourse=Course;
+    if(bFullRaceSmoke){SmokePlayerBrain.Initialize(0,.70,Course);SmokePlayerPickup.Reset();}
     ActiveTrackDefinition=Definition;
     ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
     RivalPickupTargets.SetNum(Rivals.Num());
@@ -665,10 +674,227 @@ const AGreyboxPickup* AGreyboxRaceMode::GetPickupAt(int32 Index) const
     return RacePickups.IsValidIndex(Index)?RacePickups[Index].Get():nullptr;
 }
 
+RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Rival,const FGuid& RacerId,
+    const RagingRacer::FRacerProgress* Progress,RagingRacer::FGreyboxRivalBrain& Brain,
+    TWeakObjectPtr<AGreyboxPickup>& CachedPickup,double RunningTime)
+{
+    using namespace RagingRacer;
+    // Sphere probes match the approximate pawn hull, ignore self and
+    // nonblocking checkpoint markers, and see walls plus other racers.
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalObstacle), false, Rival);
+    FCollisionObjectQueryParams Objects;
+    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+    Objects.AddObjectTypesToQuery(ECC_Pawn);
+    const FVector Start = Rival->GetActorLocation();
+    if(bDefinedPrototype)
+    {
+        FVector Aim=Start;
+        bool Recovering=true;
+        if(!ResolveDefinedRoute(ActiveTrackDefinition,ActiveRoadPlan,Progress->Checkpoints.GetNextGate(),
+            Progress->Checkpoints.GetProgress(),Start,Rival->GetVelocity().Size2D(),Brain.IsRouteRecovering(),Aim,Recovering))
+            Aim=Start;
+        Brain.SetDefinedRouteTarget(Aim,Recovering);
+    }
+    else Brain.SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
+    FVector DefinedForward=FVector::ZeroVector;
+    double DefinedRemaining=0;
+    const bool bDefinedTactics=bDefinedPrototype&&!Brain.IsRouteRecovering()&&
+        FVector::DistSquared2D(Start,Brain.GetRouteCorner())>1&&
+        DefinedStraightHorizon(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
+            Progress->Checkpoints.GetProgress(),Start,DefinedForward,DefinedRemaining);
+    const bool bRecoveringRoute=Brain.IsRouteRecovering()||(bDefinedPrototype&&!bDefinedTactics);
+    const auto Probe = [&](double Angle)
+    {
+        const FVector Direction = FRotator(0,Rival->GetActorRotation().Yaw+Angle,0).Vector();
+        FHitResult Hit;
+        constexpr double Range = 3000;
+        return GetWorld()->SweepSingleByObjectType(Hit,Start,Start+Direction*Range,
+            FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)
+            ? FMath::Clamp(double(Hit.Distance),0.0,Range) : Range;
+    };
+    const double ForwardClearance = Probe(0);
+    const double LeftClearance=Probe(-35),RightClearance=Probe(35);
+    FVector PickupTarget;
+    double BestPickupScore=0;
+    const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
+    const auto Strategy=ResolveRaceStrategy(Director.GetRank(RacerId),GetParticipantCount(),
+        Progress->Checkpoints.GetCompletedLaps(),3,HealthFraction);
+    const double AmmoFraction=double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/
+        (DefaultActionConfigs[0].Capacity+DefaultActionConfigs[1].Capacity);
+    const auto& PickupCourse=Brain.GetCourse();
+    const bool Scan=Brain.ShouldScanPickups(RunningTime);
+    const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
+    {
+        if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
+        const FVector P=Pickup->GetActorLocation();
+        const double Need=PickupNeed(Pickup->GetKind(),HealthFraction,AmmoFraction);
+        const double Score=(bDefinedPrototype?DefinedPickupScore(ActiveRoadPlan,Start,DefinedForward,DefinedRemaining,P,Need):
+            PickupRouteScore(PickupCourse,Start,Brain.GetRouteCorner(),P,Need))*Strategy.PickupWeight;
+        if(Score<=BestPickupScore||Score<.22) return;
+        FHitResult Hit;
+        if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
+        BestPickupScore=Score;
+        PickupTarget=P;
+        CachedPickup=Pickup;
+    };
+    if(!bRecoveringRoute&&ForwardClearance>350&&(HealthFraction<.75||AmmoFraction<.55))
+    {
+        if(Scan)
+        {
+            CachedPickup.Reset();
+            for(const auto& Entry:RacePickups) EvaluatePickup(Entry.Get());
+        }
+        else EvaluatePickup(CachedPickup.Get());
+    }
+    if(BestPickupScore<=0) CachedPickup.Reset();
+    // Track the nearest slower racer ahead on this straight. Maintain a
+    // selected side briefly to prevent oscillation between lanes.
+    auto& Passing=Brain.GetPassingState();
+    Passing.Advance(RunningTime);
+    FVector PassTarget;
+    bool bPass=false;
+    const FVector Corner=Brain.GetRouteCorner();
+    const FVector Along=bDefinedTactics?DefinedForward:(Corner-Start).GetSafeNormal2D();
+    const FVector Across=FVector::CrossProduct(FVector::UpVector,Along);
+    ARacerPawn* Lead=nullptr;
+    double Gap=1401;
+    const auto CheckLead=[&](ARacerPawn* Other)
+    {
+        if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
+        const FVector Offset=Other->GetActorLocation()-Start;
+        const double G=FVector::DotProduct(Offset,Along);
+        if(G>0&&G<Gap&&FMath::Abs(FVector::DotProduct(Offset,Across))<270&&FMath::Abs(Offset.Z)<180)
+        {Gap=G;Lead=Other;}
+    };
+    CheckLead(PlayerRacer.Get());
+    for(const auto& Other:Rivals) CheckLead(Other.Get());
+    const double Remaining=bDefinedTactics?DefinedRemaining:FVector::Dist2D(Corner,Start);
+    const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
+    const auto& PassCourse=ActiveCourse;
+    if(!bRecoveringRoute&&Lead&&Remaining>1800)
+    {
+        const auto TrySide=[&](int32 Side)
+        {
+            if((Side<0?LeftClearance:RightClearance)<550) return false;
+            FVector Target;
+            if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
+            FHitResult Hit;
+            if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
+            PassTarget=Target;
+            return true;
+        };
+        if(Passing.GetSide()!=0)
+            bPass=TrySide(Passing.GetSide());
+        else if(Passing.CanStart()&&CanBeginPass(Gap,Closing,Remaining)&&HealthFraction>Strategy.PassHealth)
+        {
+            const int32 Preferred=LeftClearance>=RightClearance?-1:1;
+            if(TrySide(Preferred)){Passing.Start(Preferred);bPass=true;}
+            else if(TrySide(-Preferred)){Passing.Start(-Preferred);bPass=true;}
+        }
+    }
+    if(!bPass) Passing.Stop();
+    // Early one-move defensive line selection, subordinate to passing and pickups.
+    auto& Defense=Brain.GetDefenseState();
+    Defense.Advance(RunningTime);
+    FVector DefenseTarget;
+    bool bDefend=false;
+    if(!bRecoveringRoute && !bPass && BestPickupScore<=0 && ForwardClearance>1200 && Remaining>=2600 &&
+        HealthFraction>=.45 && Director.GetRank(RacerId)==1)
+    {
+        ARacerPawn* Pursuer=nullptr;
+        double RearGap=1801,RearOffset=0;
+        bool bAlongside=false;
+        const auto InspectRear=[&](ARacerPawn* Other)
+        {
+            if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
+            const FVector Offset=Other->GetActorLocation()-Start;
+            if(FMath::Abs(Offset.Z)>180) return;
+            const double G=-FVector::DotProduct(Offset,Along);
+            const double L=FVector::DotProduct(Offset,Across);
+            if(FMath::Abs(G)<650&&FMath::Abs(L)<650) bAlongside=true;
+            if(G>=650&&G<RearGap&&FMath::Abs(L)<550)
+            {Pursuer=Other;RearGap=G;RearOffset=L;}
+        };
+        InspectRear(PlayerRacer.Get());
+        for(const auto& Other:Rivals) InspectRear(Other.Get());
+        const double RearClosing=Pursuer?FVector::DotProduct(Pursuer->GetVelocity()-Rival->GetVelocity(),Along):0;
+        const auto& DefensiveCourse=ActiveCourse;
+        if(!bAlongside&&Pursuer&&CanDefendLine(1,HealthFraction,RearGap,RearClosing,Remaining))
+        {
+            const int32 Side=Defense.GetSide()!=0?Defense.GetSide():(RearOffset<0?-1:1);
+            // Require a genuine lateral approach before starting a move.
+            if((Defense.GetSide()!=0||(Defense.CanStart()&&FMath::Abs(RearOffset)>=100)) &&
+                (Side<0?LeftClearance:RightClearance)>1000 &&
+                (bDefinedPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
+            {
+                FHitResult Hit;
+                if(!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
+                {Defense.Start(Side);bDefend=true;}
+            }
+        }
+    }
+    if(!bDefend) Defense.Stop();
+    auto Command = Brain.Update(Start,
+        Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
+        ForwardClearance, LeftClearance, RightClearance,
+        Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
+        Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics);
+    if(bDefinedPrototype && FVector::DistSquared2D(Start,Brain.GetRouteCorner())<1) Command={0,0,1};
+    Rival->ConsiderAISpecial(Command,ForwardClearance);
+    if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
+        Rival->RequestSelfAction(EActionSlot::Defense);
+    return Command;
+}
+
+bool AGreyboxRaceMode::CheckFullRaceSmoke()
+{
+    using namespace RagingRacer;
+    if(!bFullRaceSmoke)return false;
+    if(bFullRaceSmokeDone)return true;
+    const auto Fail=[this](const TCHAR* Reason)
+    {
+        bFullRaceSmokeDone=true;
+        UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_FULL_RACE_FAILED %s Elapsed=%.3f"),Reason,Director.GetElapsed());
+        FPlatformMisc::RequestExit(false);
+        return true;
+    };
+    if(!FixtureStartError.IsEmpty())return Fail(*FixtureStartError);
+    if(Director.GetPhase()==ERacePhase::Aborted)return Fail(TEXT("Race aborted"));
+    if(Director.GetPhase()==ERacePhase::Running && Director.GetElapsed()>900)
+        return Fail(TEXT("Simulated race timeout"));
+    if(Director.GetPhase()!=ERacePhase::Finished)return false;
+    const auto* Player=Director.Find(PlayerId);
+    if(!Player || !Player->Checkpoints.IsFinished() || Player->Checkpoints.GetCompletedLaps()!=3 ||
+       Player->LapTimes.Num()!=3 || Player->FinishRank<1 || Player->FinishRank>4 ||
+       Player->FinishTime<=0 || !FMath::IsFinite(Player->FinishTime) || !bFixtureClosed)
+        return Fail(TEXT("Invalid player result or incomplete cleanup"));
+    for(double Lap:Player->LapTimes)
+        if(!FMath::IsFinite(Lap)||Lap<=0)return Fail(TEXT("Invalid lap time"));
+    int32 Advanced=0,Finished=0;
+    for(const auto& Id:RivalIds)
+    {
+        const auto* P=Director.Find(Id);
+        if(!P)return Fail(TEXT("Missing rival result"));
+        if(P->Checkpoints.GetProgress()>0)++Advanced;
+        if(P->Checkpoints.IsFinished())++Finished;
+    }
+    if(RivalIds.Num()!=3||Advanced!=3)return Fail(TEXT("Rival race progress missing"));
+    if(Ledger.GetCredits()!=Ledger.GetDestructionCredits()+Ledger.GetPickupCredits() ||
+       Ledger.GetDestructionCredits()!=20*Ledger.GetConfirmedDestructions() ||
+       Ledger.GetPickupCredits()!=15*Ledger.GetValuePickupCount())
+        return Fail(TEXT("Race reward accounting"));
+    bFullRaceSmokeDone=true;
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_FULL_RACE_PASS Laps=3 RivalsAdvanced=3 Rank=%d RivalsFinished=%d Time=%.3f Credits=%lld"),
+        Player->FinishRank,Finished,Player->FinishTime,static_cast<long long>(Ledger.GetCredits()));
+    FPlatformMisc::RequestExit(false);
+    return true;
+}
+
 void AGreyboxRaceMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if(CheckStartupSmoke())return;
+    if(CheckStartupSmoke()||CheckFullRaceSmoke())return;
     using namespace RagingRacer;
     const auto* PC = GetWorld()->GetFirstPlayerController();
     if(bDemoMenuOpen) { PollDemoMenu(PC); return; }
@@ -728,7 +954,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
     constexpr double FixedStep = 1.0 / 120.0;
     Accumulator = FMath::Min(Accumulator + double(DeltaSeconds), 0.25);
-    if(!bStartupSmoke)PlayerRacer->PollLocalActions();
+    if(!bStartupSmoke&&!bFullRaceSmoke)PlayerRacer->PollLocalActions();
     auto Input = PlayerRacer->GetLocalDriveInput();
     if(bStartupSmoke)
     {
@@ -765,6 +991,20 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         PlayerRacer->SetDefinedIce(bDefinedPrototype&&IsDefinedIce(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,PlayerRacer->GetActorLocation()));
         PlayerRacer->SetDefinedMud(bDefinedPrototype&&IsDefinedMud(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,PlayerRacer->GetActorLocation()));
         PlayerRacer->AdvanceCombat(RunningTime);
+        if(bFullRaceSmoke)
+        {
+            if(bPlayerEligible)
+            {
+                const auto* Progress=Director.Find(PlayerId);
+                if(!Progress){Director.Abort();CloseFixture();break;}
+                Input=BuildAICommand(PlayerRacer.Get(),PlayerId,Progress,SmokePlayerBrain,SmokePlayerPickup,RunningTime);
+            }
+            else
+            {
+                SmokePlayerBrain.ResetTransientManeuvers();
+                SmokePlayerPickup.Reset();
+            }
+        }
         if (bPlayerEligible && !PlayerRacer->StepDrive(Input, RunningTime, Motion.Previous,
             Motion.Current, Motion.MotionFraction))
         {
@@ -772,6 +1012,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             CloseFixture();
             break;
         }
+        if(bFullRaceSmoke&&bPlayerEligible)
+            SmokePlayerBrain.NotifyMotionResult(Motion.MotionFraction,FVector::Dist2D(Motion.Previous,Motion.Current),RunningTime);
         Motion.bContinuous = bPlayerEligible;
         Motion.bEligible = bPlayerEligible;
         TArray<FRacerMotion> Motions = {Motion};
@@ -793,172 +1035,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 RivalPickupTargets[I].Reset();
                 continue;
             }
-            // Sphere probes match the approximate pawn hull, ignore self and
-            // nonblocking checkpoint markers, and see walls plus other racers.
-            FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalObstacle), false, Rival);
-            FCollisionObjectQueryParams Objects;
-            Objects.AddObjectTypesToQuery(ECC_WorldStatic);
-            Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-            Objects.AddObjectTypesToQuery(ECC_Pawn);
-            const FVector Start = Rival->GetActorLocation();
-            if(bDefinedPrototype)
-            {
-                FVector Aim=Start;
-                bool Recovering=true;
-                if(!ResolveDefinedRoute(ActiveTrackDefinition,ActiveRoadPlan,Progress->Checkpoints.GetNextGate(),
-                    Progress->Checkpoints.GetProgress(),Start,Rival->GetVelocity().Size2D(),RivalBrains[I].IsRouteRecovering(),Aim,Recovering))
-                    Aim=Start;
-                RivalBrains[I].SetDefinedRouteTarget(Aim,Recovering);
-            }
-            else RivalBrains[I].SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
-            FVector DefinedForward=FVector::ZeroVector;
-            double DefinedRemaining=0;
-            const bool bDefinedTactics=bDefinedPrototype&&!RivalBrains[I].IsRouteRecovering()&&
-                FVector::DistSquared2D(Start,RivalBrains[I].GetRouteCorner())>1&&
-                DefinedStraightHorizon(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
-                    Progress->Checkpoints.GetProgress(),Start,DefinedForward,DefinedRemaining);
-            const bool bRecoveringRoute=RivalBrains[I].IsRouteRecovering()||(bDefinedPrototype&&!bDefinedTactics);
-            const auto Probe = [&](double Angle)
-            {
-                const FVector Direction = FRotator(0,Rival->GetActorRotation().Yaw+Angle,0).Vector();
-                FHitResult Hit;
-                constexpr double Range = 3000;
-                return GetWorld()->SweepSingleByObjectType(Hit,Start,Start+Direction*Range,
-                    FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)
-                    ? FMath::Clamp(double(Hit.Distance),0.0,Range) : Range;
-            };
-            const double ForwardClearance = Probe(0);
-            const double LeftClearance=Probe(-35),RightClearance=Probe(35);
-            FVector PickupTarget;
-            double BestPickupScore=0;
-            const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
-            const auto Strategy=ResolveRaceStrategy(Director.GetRank(RivalIds[I]),GetParticipantCount(),
-                Progress->Checkpoints.GetCompletedLaps(),3,HealthFraction);
-            const double AmmoFraction=double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/
-                (DefaultActionConfigs[0].Capacity+DefaultActionConfigs[1].Capacity);
-            const auto& PickupCourse=RivalBrains[I].GetCourse();
-            auto& CachedPickup=RivalPickupTargets[I];
-            const bool Scan=RivalBrains[I].ShouldScanPickups(RunningTime);
-            const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
-            {
-                if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
-                const FVector P=Pickup->GetActorLocation();
-                const double Need=PickupNeed(Pickup->GetKind(),HealthFraction,AmmoFraction);
-                const double Score=(bDefinedPrototype?DefinedPickupScore(ActiveRoadPlan,Start,DefinedForward,DefinedRemaining,P,Need):
-                    PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,Need))*Strategy.PickupWeight;
-                if(Score<=BestPickupScore||Score<.22) return;
-                FHitResult Hit;
-                if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
-                BestPickupScore=Score;
-                PickupTarget=P;
-                CachedPickup=Pickup;
-            };
-            if(!bRecoveringRoute&&ForwardClearance>350&&(HealthFraction<.75||AmmoFraction<.55))
-            {
-                if(Scan)
-                {
-                    CachedPickup.Reset();
-                    for(const auto& Entry:RacePickups) EvaluatePickup(Entry.Get());
-                }
-                else EvaluatePickup(CachedPickup.Get());
-            }
-            if(BestPickupScore<=0) CachedPickup.Reset();
-            // Track the nearest slower racer ahead on this straight. Maintain a
-            // selected side briefly to prevent oscillation between lanes.
-            auto& Passing=RivalBrains[I].GetPassingState();
-            Passing.Advance(RunningTime);
-            FVector PassTarget;
-            bool bPass=false;
-            const FVector Corner=RivalBrains[I].GetRouteCorner();
-            const FVector Along=bDefinedTactics?DefinedForward:(Corner-Start).GetSafeNormal2D();
-            const FVector Across=FVector::CrossProduct(FVector::UpVector,Along);
-            ARacerPawn* Lead=nullptr;
-            double Gap=1401;
-            const auto CheckLead=[&](ARacerPawn* Other)
-            {
-                if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
-                const FVector Offset=Other->GetActorLocation()-Start;
-                const double G=FVector::DotProduct(Offset,Along);
-                if(G>0&&G<Gap&&FMath::Abs(FVector::DotProduct(Offset,Across))<270&&FMath::Abs(Offset.Z)<180)
-                {Gap=G;Lead=Other;}
-            };
-            CheckLead(PlayerRacer.Get());
-            for(const auto& Other:Rivals) CheckLead(Other.Get());
-            const double Remaining=bDefinedTactics?DefinedRemaining:FVector::Dist2D(Corner,Start);
-            const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
-            const auto& PassCourse=ActiveCourse;
-            if(!bRecoveringRoute&&Lead&&Remaining>1800)
-            {
-                const auto TrySide=[&](int32 Side)
-                {
-                    if((Side<0?LeftClearance:RightClearance)<550) return false;
-                    FVector Target;
-                    if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
-                    FHitResult Hit;
-                    if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
-                    PassTarget=Target;
-                    return true;
-                };
-                if(Passing.GetSide()!=0)
-                    bPass=TrySide(Passing.GetSide());
-                else if(Passing.CanStart()&&CanBeginPass(Gap,Closing,Remaining)&&HealthFraction>Strategy.PassHealth)
-                {
-                    const int32 Preferred=LeftClearance>=RightClearance?-1:1;
-                    if(TrySide(Preferred)){Passing.Start(Preferred);bPass=true;}
-                    else if(TrySide(-Preferred)){Passing.Start(-Preferred);bPass=true;}
-                }
-            }
-            if(!bPass) Passing.Stop();
-            // Early one-move defensive line selection, subordinate to passing and pickups.
-            auto& Defense=RivalBrains[I].GetDefenseState();
-            Defense.Advance(RunningTime);
-            FVector DefenseTarget;
-            bool bDefend=false;
-            if(!bRecoveringRoute && !bPass && BestPickupScore<=0 && ForwardClearance>1200 && Remaining>=2600 &&
-                HealthFraction>=.45 && Director.GetRank(RivalIds[I])==1)
-            {
-                ARacerPawn* Pursuer=nullptr;
-                double RearGap=1801,RearOffset=0;
-                bool bAlongside=false;
-                const auto InspectRear=[&](ARacerPawn* Other)
-                {
-                    if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
-                    const FVector Offset=Other->GetActorLocation()-Start;
-                    if(FMath::Abs(Offset.Z)>180) return;
-                    const double G=-FVector::DotProduct(Offset,Along);
-                    const double L=FVector::DotProduct(Offset,Across);
-                    if(FMath::Abs(G)<650&&FMath::Abs(L)<650) bAlongside=true;
-                    if(G>=650&&G<RearGap&&FMath::Abs(L)<550)
-                    {Pursuer=Other;RearGap=G;RearOffset=L;}
-                };
-                InspectRear(PlayerRacer.Get());
-                for(const auto& Other:Rivals) InspectRear(Other.Get());
-                const double RearClosing=Pursuer?FVector::DotProduct(Pursuer->GetVelocity()-Rival->GetVelocity(),Along):0;
-                const auto& DefensiveCourse=ActiveCourse;
-                if(!bAlongside&&Pursuer&&CanDefendLine(1,HealthFraction,RearGap,RearClosing,Remaining))
-                {
-                    const int32 Side=Defense.GetSide()!=0?Defense.GetSide():(RearOffset<0?-1:1);
-                    // Require a genuine lateral approach before starting a move.
-                    if((Defense.GetSide()!=0||(Defense.CanStart()&&FMath::Abs(RearOffset)>=100)) &&
-                        (Side<0?LeftClearance:RightClearance)>1000 &&
-                        (bDefinedPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
-                    {
-                        FHitResult Hit;
-                        if(!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
-                        {Defense.Start(Side);bDefend=true;}
-                    }
-                }
-            }
-            if(!bDefend) Defense.Stop();
-            auto Command = RivalBrains[I].Update(Start,
-                Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
-                ForwardClearance, LeftClearance, RightClearance,
-                RivalBrains[I].NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
-                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics);
-            if(bDefinedPrototype && FVector::DistSquared2D(Start,RivalBrains[I].GetRouteCorner())<1) Command={0,0,1};
-            Rival->ConsiderAISpecial(Command,ForwardClearance);
-            if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
-                Rival->RequestSelfAction(EActionSlot::Defense);
+            const auto Command=BuildAICommand(Rival,RivalIds[I],Progress,RivalBrains[I],RivalPickupTargets[I],RunningTime);
             FRacerMotion RM;
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
@@ -1014,6 +1091,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             if (!bStartupSmoke && AICombatElapsed >= 0.2)
             {
                 AICombatElapsed -= 0.2;
+                if(bFullRaceSmoke)PlayerRacer->UpdatePrototypeAICombat();
                 for (int32 I=0; I<Rivals.Num(); ++I)
                 {
                     const auto* Progress = Director.Find(RivalIds[I]);
@@ -1075,7 +1153,7 @@ void AGreyboxRaceMode::CloseFixture()
 bool AGreyboxRaceMode::SpawnPickups()
 {
     using namespace RagingRacer;
-    PickupSeed = bStartupSmoke?173:static_cast<int32>(FGuid::NewGuid().A);
+    PickupSeed = (bStartupSmoke||bFullRaceSmoke)?173:static_cast<int32>(FGuid::NewGuid().A);
     FGreyboxCourse Course;
     if (!FGreyboxCourse::Resolve(ActiveWorld,Course)) return false;
     const auto Layout=bDefinedPrototype?MakeDefinedPickupLayout(ActiveTrackDefinition,PickupSeed):MakeGreyboxPickupLayout(PickupSeed,Course);
