@@ -140,3 +140,16 @@ through the first gate. P01/P02/P03 retain their original initial positions;
 legacy career grids are unchanged. Automation cases cover all three defined
 tracks and an empty-road rejection. These are geometric preconditions, not
 proof of physics collision behavior on the actual Unreal host.
+
+## Prototype presentation
+
+The vehicle shell now includes primitive cabin, nose, rear wing and four
+wheel meshes using existing engine geometry. The collision sphere, vehicle
+statistics and action consumers are unchanged. Visibility propagates to all
+body parts during destruction, respawn and cloaking. The development HUD
+labels visible vehicles YOU / AI 1 / AI 2 / AI 3 in distinct colors.
+Press C or click the right gamepad stick to toggle between the original
+world-aligned overhead view and a higher, vehicle-heading-aligned overhead
+view. The four combat buttons remain unchanged. These are provisional
+presentation choices, not final authored vehicle models. Manually verify
+camera orientation, visibility, labels and action mapping in the real demo.
