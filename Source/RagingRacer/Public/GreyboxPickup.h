@@ -4,6 +4,7 @@
 #include "GreyboxPickupLayout.h"
 #include "GreyboxPickup.generated.h"
 class UStaticMeshComponent;
+class UStaticMesh;
 
 UCLASS()
 class RAGINGRACER_API AGreyboxPickup : public AActor
@@ -18,6 +19,9 @@ public:
     void Consume();
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Accent;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> CubeMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> SphereMesh;
     RagingRacer::EPickupKind Type = RagingRacer::EPickupKind::Value;
     FGuid Id;
     bool bClaimed = false;
