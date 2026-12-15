@@ -81,4 +81,10 @@ if ($Process.ExitCode -ne 0) {
 if (-not (Test-Path -LiteralPath $Log -PathType Leaf)) {
     throw "Standalone session produced no expected log: $Log"
 }
-Write-Host "Process exited normally. This does not certify race playability. Inspect the log and complete the manual smoke test."
+if (-not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_FIXTURE_READY' -SimpleMatch -Quiet)) {
+    throw "Race fixture did not report readiness. Inspect RAGING_RACER_FIXTURE_FAILED in: $Log"
+}
+if (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_FIXTURE_FAILED' -SimpleMatch -Quiet) {
+    throw "Race initialization reported a failure. Inspect: $Log"
+}
+Write-Host "Fixture reported readiness and process exited normally. This does not certify race playability. Complete the manual smoke test."
