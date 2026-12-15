@@ -43,6 +43,16 @@ namespace RagingRacer
         }
         return World;
     }
+    // Only the generated demo map defaults to Desert. Explicit options,
+    // including conflicting selections, retain the previous resolver behavior.
+    inline FString ResolveLaunchWorld(const FString& Options,bool Career,const FString& MapPackage)
+    {
+        if(!Career && MapPackage==TEXT("/Game/Maps/FirstPlayableGenerated")
+            && !Options.Contains(TEXT("DefinedWorld="),ESearchCase::IgnoreCase)
+            && !Options.Contains(TEXT("DesertPrototype="),ESearchCase::IgnoreCase))
+            return TEXT("P01");
+        return ResolveDefinedWorldOption(Options,Career);
+    }
     inline bool ResolveDefinedWorld(const FString& World,FTrackDefinition& Out)
     {
         FTrackDefinition D;
