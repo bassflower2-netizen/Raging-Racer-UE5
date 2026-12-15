@@ -135,6 +135,9 @@ private:
     void ApplyDemoPawnSettings(ARacerPawn* Pawn) const;
     bool bStartupSmoke = false;
     bool bStartupSmokeDone = false;
+    int32 SmokeCompletedCycles = 0;
+    FGuid SmokePreviousRaceId;
+    FGuid SmokePreviousPlayerId;
     TArray<FVector> SmokeGridPositions;
     bool ReportFixtureStartFailure(const TCHAR* Stage);
     FString FixtureStartError;
