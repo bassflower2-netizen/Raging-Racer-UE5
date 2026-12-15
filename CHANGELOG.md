@@ -4,3 +4,6 @@ Initial UE5 source scaffold, pinned design reference, portable career scoring ru
 
 ## Developer Skill v0.1.1
 Recorded mandatory vehicle-specific forward weapon, rear weapon, active special and four face-button action slots. Fourth role and final assignments open. Documentation only; no gameplay version bump.
+
+## Developer Skill v0.1.2
+User confirmed X forward weapon, B rear weapon, Y special ability, A vehicle-specific active defense. All twelve vehicles require four active actions. Individual ability designs and gameplay implementation remain open.

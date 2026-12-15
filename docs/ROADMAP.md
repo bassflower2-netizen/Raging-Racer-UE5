@@ -9,4 +9,4 @@
 - [ ] Network multiplayer, security and performance validation.
 No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
-- [ ] Define all twelve unique action loadouts and fourth face-button role; implement forward/rear/special actions and test independent resources and inputs (docs/VEHICLE_ACTIONS.md).
+- [ ] Define all twelve unique four-action loadouts; implement forward/rear/special/active-defense actions and test independent resources and inputs (docs/VEHICLE_ACTIONS.md).
