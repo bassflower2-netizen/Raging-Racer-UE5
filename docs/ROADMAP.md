@@ -68,3 +68,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.29: chronological motion batch and fractional finish timing; real vehicle movement integration pending.
 
 - [x] 0.0.30: planar arcade driving model; pawn, input, camera and collision integration pending.
+
+- [x] 0.0.31: initial greybox pawn and swept drive/input adapter; race coordinator, test world, action execution and engine verification pending.

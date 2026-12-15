@@ -93,3 +93,6 @@ assert (root / 'Source/RagingRacer/Private/Tests/RaceMotionBatchTest.cpp').is_fi
 
 assert (root / 'Source/RagingRacer/Public/ArcadeDriveState.h').is_file()
 assert (root / 'Source/RagingRacer/Private/Tests/ArcadeDriveStateTest.cpp').is_file()
+
+for p in ('Public/RacerPawn.h','Private/RacerPawn.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p
