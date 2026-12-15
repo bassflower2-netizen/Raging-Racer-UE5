@@ -137,3 +137,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.34
 - Source CI 0.0.33 passed (49534040083).
 - Added three provisional AI rivals with waypoint steering, individual lane/cruise settings and shared drive, collision sweep and race director. Authored controller regression. No verified full laps, obstacle avoidance, AI combat or Unreal execution yet.
+
+## 0.0.35
+- Source CI 0.0.34 passed (49534571763).
+- Added rival forward/diagonal obstacle probes, clearance-based braking and steering, timed reverse recovery. Authored controller regression. Reverse clearance, collision avoidance effectiveness, full laps and engine execution remain unverified.

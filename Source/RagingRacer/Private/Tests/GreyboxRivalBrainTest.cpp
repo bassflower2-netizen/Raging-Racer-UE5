@@ -12,6 +12,16 @@ bool FGreyboxRivalBrainTest::RunTest(const FString& Parameters)
     Input = B.Update(FVector(4800,0,120),0,2000);
     TestTrue(TEXT("Steer toward next leg"), Input.Steering > 0);
     TestTrue(TEXT("Brake for turn"), Input.Brake > 0);
+    B.Initialize(0,0.7);
+    Input = B.Update(FVector(1000,0,120),0,1000,0.01,200,1200,100);
+    TestTrue(TEXT("Avoid toward clear left"), Input.Steering < 0);
+    TestTrue(TEXT("Brake near obstacle"), Input.Brake > 0);
+    for (int32 I=0; I<100; ++I)
+        Input = B.Update(FVector(1000,0,120),0,0,0.01,100,1200,100);
+    TestTrue(TEXT("Stuck recovery reverses"), Input.Throttle < 0);
+    B.Initialize(0,0.7);
+    Input = B.Update(FVector(1000,0,120),0,0);
+    TestTrue(TEXT("Reset clears recovery"), Input.Throttle > 0);
     return true;
 }
 #endif

@@ -2,6 +2,7 @@
 #include "RacerPawn.h"
 #include "GreyboxTrack.h"
 #include "Engine/World.h"
+#include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
 
 AGreyboxRaceMode::AGreyboxRaceMode()
@@ -118,8 +119,26 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const auto* Progress = Director.Find(RivalIds[I]);
             if (!IsValid(Rival) || !Progress) { bFailed = true; break; }
             if (Progress->Checkpoints.IsFinished()) continue;
-            const auto Command = RivalBrains[I].Update(Rival->GetActorLocation(),
-                Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size());
+            // Sphere probes match the approximate pawn hull, ignore self and
+            // nonblocking checkpoint markers, and see walls plus other racers.
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalObstacle), false, Rival);
+            FCollisionObjectQueryParams Objects;
+            Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+            Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+            Objects.AddObjectTypesToQuery(ECC_Pawn);
+            const FVector Start = Rival->GetActorLocation();
+            const auto Probe = [&](double Angle)
+            {
+                const FVector Direction = FRotator(0,Rival->GetActorRotation().Yaw+Angle,0).Vector();
+                FHitResult Hit;
+                constexpr double Range = 1500;
+                return GetWorld()->SweepSingleByObjectType(Hit,Start,Start+Direction*Range,
+                    FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)
+                    ? FMath::Clamp(double(Hit.Distance),0.0,Range) : Range;
+            };
+            const auto Command = RivalBrains[I].Update(Start,
+                Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
+                Probe(0), Probe(-35), Probe(35));
             FRacerMotion RM;
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
