@@ -9,7 +9,7 @@ bool FVehicleDamageRulesTest::RunTest(const FString& Parameters)
     FEffectContext Context;
     auto Damage = [&](EDamageKind Kind, EHitDirection Direction = EHitDirection::Unknown)
     {
-        return ResolveVehicleDamage(State, FDamageEvent{20.0, Kind, Direction});
+        return ResolveVehicleDamage(State, RagingRacer::FDamageEvent{20.0, Kind, Direction});
     };
     State.Initialize(TEXT("V01"));
     TestEqual(TEXT("No protection before activation"), Damage(EDamageKind::Projectile, EHitDirection::Rear), 20.0);
@@ -21,7 +21,7 @@ bool FVehicleDamageRulesTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Expired guard"), Damage(EDamageKind::Projectile, EHitDirection::Rear), 20.0);
     State.Initialize(TEXT("V02"));
     State.Start(EActionSlot::Defense, Context);
-    TestEqual(TEXT("Invalid damage not consumed"), ResolveVehicleDamage(State, FDamageEvent{-1.0, EDamageKind::Projectile}), 0.0);
+    TestEqual(TEXT("Invalid damage not consumed"), ResolveVehicleDamage(State, RagingRacer::FDamageEvent{-1.0, EDamageKind::Projectile}), 0.0);
     TestEqual(TEXT("Heat does not consume reactive guard"), Damage(EDamageKind::Heat), 20.0);
     TestEqual(TEXT("One weapon hit absorbed"), Damage(EDamageKind::Energy), 0.0);
     TestEqual(TEXT("Second weapon hit not absorbed"), Damage(EDamageKind::Energy), 20.0);
