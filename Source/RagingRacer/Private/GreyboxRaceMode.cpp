@@ -279,6 +279,7 @@ bool AGreyboxRaceMode::StartFixture()
     Pawn->ResetDrive();
     if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return ReportFixtureStartFailure(TEXT("Player combat initialization"));
     if (bCareerFixture && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
+    Pawn->ApplyPrototypeLivery(0);
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
     {
@@ -327,6 +328,7 @@ bool AGreyboxRaceMode::StartFixture()
             Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
             return ReportFixtureStartFailure(TEXT("Rival driver initialization"));
         }
+        Rival->ApplyPrototypeLivery(I+1);
         Rivals.Add(Rival);
         RivalIds.Add(FGuid::NewGuid());
         Grid.Add(RivalIds.Last());
