@@ -41,9 +41,26 @@ for failures. A normal process exit is not evidence that these passed.
 ## C. Before calling the build a Windows demo
 - [ ] Resolve all blockers from A/B. Re-run after fixes.
 - [ ] Create and verify a reproducible project-owned startup map for cooking.
-- [ ] Package Development Win64, launch the executable outside the editor on the test host, repeat section B.
+- [ ] Run packaging command below; confirm package manifest and root launcher.
+- [ ] Launch the generated executable outside the editor on the test host with no map arguments; verify Desert loads and repeat section B.
 - [ ] Document exact build commit, known limitations, controls and tested hardware.
 - [ ] Keep unlicensed art, credentials and engine binaries out of public Git. Public distribution is a separate decision.
+
+### Packaging command
+
+```powershell
+powershell -NoProfile -File tools/Package-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
+```
+
+The package script builds the editor, prepares the generated map, optionally
+runs Unreal regressions, and invokes UAT BuildCookRun for Win64 Development
+with that map explicitly cooked. Default game map points to the generated
+map; only that map defaults to Desert without launch options. Career and
+other map options retain their previous behavior. The output is a fresh
+Saved/FirstPlayablePackages/<run>/Archive directory. The manifest records
+the launcher checksum and runtimeVerified=false. Retain the whole packaged
+directory, not only the EXE. UAT output is not proof of playability.
+No packaging has been executed in Unreal yet.
 
 Career points, dealer, saves, twelve-world progression and final assets are
 not acceptance requirements for this first isolated race. They must be
