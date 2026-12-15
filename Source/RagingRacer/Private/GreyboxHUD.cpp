@@ -43,7 +43,7 @@ void AGreyboxHUD::DrawHUD()
     {
         Line(FString::Printf(TEXT("Saved balance: %lld"),static_cast<long long>(Mode->GetCareerBalance())));
         Line(FString::Printf(TEXT("%s points: %lld / %d"),*Mode->GetActiveWorld(),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold));
-        Line(Mode->GetActiveWorld()==TEXT("P06") ? TEXT("Final prototype world (P07 pending)") : Mode->GetActiveWorld()==TEXT("P05") ? (Mode->IsSixthWorldUnlocked() ? TEXT("P06 Aeolus unlocked") : TEXT("P06 locked")) : Mode->GetActiveWorld()==TEXT("P04") ? (Mode->IsFifthWorldUnlocked() ? TEXT("P05 Pelagia unlocked") : TEXT("P05 locked")) : Mode->GetActiveWorld()==TEXT("P03") ? (Mode->IsFourthWorldUnlocked() ? TEXT("P04 Vulcanis unlocked") : TEXT("P04 locked")) : Mode->GetActiveWorld()==TEXT("P02") ?
+        Line(Mode->GetActiveWorld()==TEXT("P07") ? TEXT("Final prototype world (P08 pending)") : Mode->GetActiveWorld()==TEXT("P06") ? (Mode->IsSeventhWorldUnlocked() ? TEXT("P07 Corrosia unlocked") : TEXT("P07 locked")) : Mode->GetActiveWorld()==TEXT("P05") ? (Mode->IsSixthWorldUnlocked() ? TEXT("P06 Aeolus unlocked") : TEXT("P06 locked")) : Mode->GetActiveWorld()==TEXT("P04") ? (Mode->IsFifthWorldUnlocked() ? TEXT("P05 Pelagia unlocked") : TEXT("P05 locked")) : Mode->GetActiveWorld()==TEXT("P03") ? (Mode->IsFourthWorldUnlocked() ? TEXT("P04 Vulcanis unlocked") : TEXT("P04 locked")) : Mode->GetActiveWorld()==TEXT("P02") ?
             (Mode->IsThirdWorldUnlocked() ? TEXT("P03 Bog-Prime unlocked") : TEXT("P03 locked")) :
             (Mode->IsNextWorldUnlocked() ? TEXT("P02 Glacies unlocked") : TEXT("P02 locked")));
     }
@@ -53,7 +53,8 @@ void AGreyboxHUD::DrawHUD()
     const bool Magma = Pawn->GetVehicleId() == TEXT("V04");
     const bool Hydro = Pawn->GetVehicleId() == TEXT("V05");
     const bool Gale = Pawn->GetVehicleId() == TEXT("V06");
-    const TCHAR* Labels[] = {Gale ? TEXT("X / 1 ROTARY PLASMA") : Hydro ? TEXT("X / 1 TWIN PULSE") : Magma ? TEXT("X / 1 ROCKET SALVO") : Mire ? TEXT("X / 1 PLASMA") : Cryo ? TEXT("X / 1 CRYOPULSE") : TEXT("X / 1 ROCKET"),Gale ? TEXT("B / 2 KINETIC NAIL") : Hydro ? TEXT("B / 2 EMP MINE") : Magma ? TEXT("B / 2 MAGNETIC MINE") : Mire ? TEXT("B / 2 OIL SPRAY") : Cryo ? TEXT("B / 2 NITROGEN") : TEXT("B / 2 CALTROPS"),Gale ? TEXT("Y / 3 HOVERLIFT") : Hydro ? TEXT("Y / 3 HYDROJET") : Magma ? TEXT("Y / 3 THERMAL OVERDRIVE") : Mire ? TEXT("Y / 3 MUD SURGE") : Cryo ? TEXT("Y / 3 ICE ANCHOR") : TEXT("Y / 3 BOOST"),Gale ? TEXT("A / 4 WING SHIELD") : Hydro ? TEXT("A / 4 WATER CURTAIN") : Magma ? TEXT("A / 4 CERAMIC BARRIER") : Mire ? TEXT("A / 4 SPLITTER GUARD") : Cryo ? TEXT("A / 4 REACTIVE") : TEXT("A / 4 GUARD")};
+    const bool Acid = Pawn->GetVehicleId() == TEXT("V07");
+    const TCHAR* Labels[] = {Acid ? TEXT("X / 1 ACID PROJECTILE") : Gale ? TEXT("X / 1 ROTARY PLASMA") : Hydro ? TEXT("X / 1 TWIN PULSE") : Magma ? TEXT("X / 1 ROCKET SALVO") : Mire ? TEXT("X / 1 PLASMA") : Cryo ? TEXT("X / 1 CRYOPULSE") : TEXT("X / 1 ROCKET"),Acid ? TEXT("B / 2 ACID TRAP") : Gale ? TEXT("B / 2 KINETIC NAIL") : Hydro ? TEXT("B / 2 EMP MINE") : Magma ? TEXT("B / 2 MAGNETIC MINE") : Mire ? TEXT("B / 2 OIL SPRAY") : Cryo ? TEXT("B / 2 NITROGEN") : TEXT("B / 2 CALTROPS"),Acid ? TEXT("Y / 3 PURGE DRIVE") : Gale ? TEXT("Y / 3 HOVERLIFT") : Hydro ? TEXT("Y / 3 HYDROJET") : Magma ? TEXT("Y / 3 THERMAL OVERDRIVE") : Mire ? TEXT("Y / 3 MUD SURGE") : Cryo ? TEXT("Y / 3 ICE ANCHOR") : TEXT("Y / 3 BOOST"),Acid ? TEXT("A / 4 SACRIFICIAL ARMOR") : Gale ? TEXT("A / 4 WING SHIELD") : Hydro ? TEXT("A / 4 WATER CURTAIN") : Magma ? TEXT("A / 4 CERAMIC BARRIER") : Mire ? TEXT("A / 4 SPLITTER GUARD") : Cryo ? TEXT("A / 4 REACTIVE") : TEXT("A / 4 GUARD")};
     for (int32 I=0; I<4; ++I)
     {
         const double Cooldown = Pawn->GetActionCooldown(Slots[I]);
@@ -64,6 +65,7 @@ void AGreyboxHUD::DrawHUD()
         DrawText(Pawn->GetWaterDepth()==2 ? TEXT("DEEP WATER") : Pawn->GetWaterDepth()==1 ? TEXT("SHALLOW WATER") : TEXT("LAND"),FLinearColor::Cyan,470,24,Font);
     if (Gale) DrawText(FString::Printf(TEXT("LIFT: %.2f m"),FMath::Max(0.0,Pawn->GetActorLocation().Z-GaleDeckZ)/100.0),FLinearColor::Cyan,470,72,Font);
     if (Pawn->IsEMPActive()) DrawText(TEXT("EMP - ACTIONS DISABLED"),FLinearColor::Yellow,470,48,Font);
+    if (Pawn->IsCorroding()) DrawText(TEXT("CORROSION - SPEED REDUCED"),FLinearColor::Yellow,470,96,Font);
     FString Status;
     switch (Race.GetPhase())
     {
@@ -81,7 +83,7 @@ void AGreyboxHUD::DrawHUD()
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
         Y = 335;
-        DrawRect(FLinearColor(0,0,0,0.65f),12,327,550,372);
+        DrawRect(FLinearColor(0,0,0,0.65f),12,327,550,396);
         Line(FString::Printf(TEXT("%s GARAGE | PROTOTYPE"),*Mode->GetSelectedVehicle()));
         Line(TEXT("D-pad / arrows: select | A / Enter: buy"));
         for (int32 I=0; I<4; ++I)
@@ -121,6 +123,11 @@ void AGreyboxHUD::DrawHUD()
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetSixthVehiclePrice()));
         Line(FString::Printf(TEXT("%s V06 Gale-Phantom GT: %s"),Mode->GetGarageSelection()==10 ? TEXT(">") : TEXT(" "),*GaleStatus),
             Mode->GetGarageSelection()==10 ? FLinearColor::Yellow : FLinearColor::White);
+        const FString AcidStatus = Mode->OwnsSeventhVehicle() ? TEXT("OWNED") :
+            !Mode->IsSeventhWorldUnlocked() ? TEXT("LOCKED / qualify P07") :
+            FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetSeventhVehiclePrice()));
+        Line(FString::Printf(TEXT("%s V07 Acid-Runner K2: %s"),Mode->GetGarageSelection()==11 ? TEXT(">") : TEXT(" "),*AcidStatus),
+            Mode->GetGarageSelection()==11 ? FLinearColor::Yellow : FLinearColor::White);
         Line(Mode->GetGarageFeedback());
     }
     if (!Status.IsEmpty())

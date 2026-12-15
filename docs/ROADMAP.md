@@ -166,3 +166,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.78: Corrosia environmental corrosion and Acid-Runner drive foundation; lingering corrosion and V07 actions pending.
 
 - [x] 0.0.79: Acid-Runner four prototype action consumers; P07 career integration pending.
+
+- [x] 0.0.80: seven-world career and V07 garage/HUD; P08 gravity foundation pending.

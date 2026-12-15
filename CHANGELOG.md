@@ -296,3 +296,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.79
 - Source CI 0.0.78 passed (49569892161). Added V07 acid projectile, acid trap, bounded lingering damage with weak source attribution, PurgeDrive and armor action requests. Regression authored; P07 routing and UE execution pending.
+
+## 0.0.80
+- Source CI 0.0.79 passed (49570562021). Integrated Corrosia and Acid-Runner in eligibility, dealer, garage cycling, HUD and P07 rival grid. Extended career regression. UE compilation and execution pending.

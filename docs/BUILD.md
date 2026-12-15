@@ -32,3 +32,5 @@ Open the project in Unreal Editor, create an Empty Level, save locally as /Game/
 0.0.74: tenth garage row purchases Hydro-Dart for provisional 250 credits after P05 qualification. Cycle eligible worlds/chassis and R/Menu. Check wet/dry HUD, EMP indicator, V05 actions and P05 settlement in UE; no engine run yet.
 
 0.0.77: eleventh garage row purchases Gale-Phantom after P06 qualification (300 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test wind, swept lift, gates, burst and P06 settlement in UE; no engine run yet.
+
+0.0.80: twelfth garage row purchases Acid-Runner after P07 qualification (350 provisional credits). Cycle eligible worlds/chassis and R/Menu. Test pool/mist, corrosion warning, purge and P07 settlement in UE; no engine run yet.

@@ -99,7 +99,27 @@ bool FGreyboxCareerAccessTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Aeolus start"),Aeolus.Begin(Career,TEXT("P06"),TEXT("V06"),Player));
     TestTrue(TEXT("Aeolus finish"),Aeolus.Finish(Career,Aeolus.GetRaceId(),1));
     TestEqual(TEXT("Aeolus points"),Career.GetPoints(TEXT("P06")),int64(10));
-    TestFalse(TEXT("P07 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P07"),TEXT("V06")));
+    TestFalse(TEXT("P07 initially locked"),CanEnterGreyboxCareer(Career,TEXT("P07"),TEXT("V06")));
+    for (int32 I=0; I<5; ++I)
+    {
+        FCareerRaceSession Race;
+        if (!TestTrue(TEXT("Aeolus start"),Race.Begin(Career,TEXT("P06"),TEXT("V06"),Player))) return false;
+        for (int32 J=0; J<5; ++J)
+            TestTrue(TEXT("Value pickup"),Race.RecordValuePickup(Race.GetRaceId(),Player,FGuid::NewGuid(),15));
+        TestTrue(TEXT("Aeolus win"),Race.Finish(Career,Race.GetRaceId(),1));
+    }
+    TestTrue(TEXT("Corrosia starter eligible"),CanEnterGreyboxCareer(Career,TEXT("P07"),TEXT("V01")));
+    TestFalse(TEXT("Unowned Acid"),CanEnterGreyboxCareer(Career,TEXT("P07"),TEXT("V07")));
+    TestEqual(TEXT("Aeolus to Corrosia"),NextGreyboxSelection(Career,TEXT("P06"),TEXT("V01"),true),FString(TEXT("P07")));
+    TestEqual(TEXT("Corrosia to starter"),NextGreyboxSelection(Career,TEXT("P07"),TEXT("V01"),true),FString(TEXT("P01")));
+    TestTrue(TEXT("Buy Acid"),Career.PurchaseVehicle(TEXT("P07"),TEXT("V07")));
+    TestTrue(TEXT("Acid eligible"),CanEnterGreyboxCareer(Career,TEXT("P07"),TEXT("V07")));
+    TestEqual(TEXT("Gale to Acid"),NextGreyboxSelection(Career,TEXT("P07"),TEXT("V06"),false),FString(TEXT("V07")));
+    FCareerRaceSession Corrosia;
+    TestTrue(TEXT("Corrosia start"),Corrosia.Begin(Career,TEXT("P07"),TEXT("V07"),Player));
+    TestTrue(TEXT("Corrosia finish"),Corrosia.Finish(Career,Corrosia.GetRaceId(),2));
+    TestEqual(TEXT("Corrosia points"),Career.GetPoints(TEXT("P07")),int64(9));
+    TestFalse(TEXT("P08 unsupported"),CanEnterGreyboxCareer(Career,TEXT("P08"),TEXT("V07")));
     return true;
 }
 #endif

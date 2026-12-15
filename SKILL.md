@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.80
+# GameBlamer UE5 Developer Skill v0.1.81
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -165,3 +165,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - P07 shared pool/mist zone geometry, post-motion typed corrosion damage without kill attribution, chassis exposure coefficients. Pool altitude limit 180 cm, mist 450 cm. P07/V07 launch blocked until action consumers and routing. No final acid rendering or lingering debuff yet; UE tests pending.
 
 - V07 acid impact and rear trap apply bounded latest-source corrosion and slow, no stacking; delayed damage resolves after motion while eligible, clears on life/race transitions. Purge clears freeze/oil/acid only after successful action request, not EMP. SacrificialArmor uses typed damage resolver; P07 career still blocked. Engine tests pending.
+
+- Career fixture now exposes qualified P07 and owned V07 via dealer (350 provisional credits), P07 rivals V05/V06/V07. HUD displays lingering corrosion status. P08 remains blocked; schema 3 unchanged. Runtime unverified.
