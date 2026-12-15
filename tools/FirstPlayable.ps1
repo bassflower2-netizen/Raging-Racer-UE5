@@ -3,7 +3,7 @@
 Local first-playable build assistant. No downloads or system changes.
 #>
 param(
-    [ValidateSet('Menu','Check','Race','Tests','Package','PackageAndPlay','Build')]
+    [ValidateSet('Menu','Check','Race','Tests','Package','PackageAndPlay','Build','ValidateAndPlay')]
     [string]$Mode = 'Menu',
     [string]$EngineRoot
 )
@@ -74,6 +74,7 @@ try {
         Write-Host '4 - Windows-EXE erstellen'
         Write-Host '5 - Windows-EXE erstellen und starten'
         Write-Host '6 - Nur C++ kompilieren (ohne Map und Tests)'
+        Write-Host '7 - Kompilieren, alle Tests ausfuehren und erstes Rennen starten'
         Write-Host '0 - Beenden'
         $Choice = Read-Host 'Auswahl'
         switch ($Choice) {
@@ -83,6 +84,7 @@ try {
             '4' { $Mode = 'Package' }
             '5' { $Mode = 'PackageAndPlay' }
             '6' { $Mode = 'Build' }
+            '7' { $Mode = 'ValidateAndPlay' }
             '0' { return }
             default { throw 'Invalid menu selection.' }
         }
@@ -126,6 +128,7 @@ try {
         'Build' { & (Join-Path $PSScriptRoot 'Build-Editor.ps1') -EngineRoot $EngineRoot }
         'Race' { & (Join-Path $PSScriptRoot 'Start-FirstPlayable.ps1') -EngineRoot $EngineRoot }
         'Tests' { & (Join-Path $PSScriptRoot 'Start-FirstPlayable.ps1') -EngineRoot $EngineRoot -PrepareOnly -RunTests }
+        'ValidateAndPlay' { & (Join-Path $PSScriptRoot 'Start-FirstPlayable.ps1') -EngineRoot $EngineRoot -RunTests }
         'Package' { & (Join-Path $PSScriptRoot 'Package-FirstPlayable.ps1') -EngineRoot $EngineRoot -RunTests }
         'PackageAndPlay' { & (Join-Path $PSScriptRoot 'Package-FirstPlayable.ps1') -EngineRoot $EngineRoot -RunTests -LaunchAfterPackage }
     }
