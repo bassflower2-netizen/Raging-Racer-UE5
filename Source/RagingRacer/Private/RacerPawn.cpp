@@ -101,9 +101,15 @@ void ARacerPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Super::EndPlay(EndPlayReason);
 }
 
+void ARacerPawn::SetRaceAudioEnabled(bool bEnabled)
+{
+    bRaceAudioEnabled=bEnabled;
+    if(!bEnabled)StopEngineAudio();
+}
+
 bool ARacerPawn::CanPlayRaceAudio() const
 {
-    return IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
+    return bRaceAudioEnabled && IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
         GetNetMode()!=NM_DedicatedServer &&
         !FParse::Param(FCommandLine::Get(),TEXT("nosound")) &&
         !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"));
