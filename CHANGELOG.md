@@ -217,3 +217,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.54
 - Source CI 0.0.53 passed (49544810682).
 - Added controller and keyboard garage navigation, selection highlight and explicit purchase confirmation. Preserved transaction safeguards and in-race action mapping. Actual input and visuals unverified in UE.
+
+## 0.0.55
+- Source CI 0.0.54 passed (49545330895).
+- Added qualification-gated Cryo-Fang X7 dealer entry to garage navigation, transactional purchase and saved ownership feedback. Existing provisional 100 credit price retained. V02 driving and P02 track not implemented; UE execution pending.

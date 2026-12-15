@@ -465,7 +465,7 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
     const bool Ready = bCareerFixture && !bCareerSaveBlocked && Career &&
         Career->IsReady() && Director.GetPhase() == ERacePhase::Finished;
     if (Ready && UpEdge != DownEdge)
-        GarageSelection = (GarageSelection + (UpEdge ? 3 : 1)) % 4;
+        GarageSelection = (GarageSelection + (UpEdge ? 4 : 1)) % 5;
     const FKey Keys[] = {EKeys::F1,EKeys::F2,EKeys::F3,EKeys::F4};
     int32 Shortcut = INDEX_NONE;
     for (int32 I=0; I<4; ++I)
@@ -486,10 +486,19 @@ void AGreyboxRaceMode::PollGarage(const APlayerController* PC)
 void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
 {
     using namespace RagingRacer;
-    if (Index < 0 || Index >= 4 || !bCareerFixture || bCareerSaveBlocked ||
+    if (Index < 0 || Index >= 5 || !bCareerFixture || bCareerSaveBlocked ||
         !Career || !Career->IsReady() || Director.GetPhase() != ERacePhase::Finished) return;
-    const auto Status = Career->PurchaseUpgrade(TEXT("P01"),TEXT("V01"),static_cast<EUpgradeCategory>(Index));
-    if (Status == ESaveStatus::Valid) GarageFeedback = TEXT("Upgrade purchased and saved");
+    // The next chassis can only be purchased after qualification; it cannot
+    // be raced until its unique four action consumers are implemented.
+    if (Index == 4 && (!IsNextWorldUnlocked() || OwnsNextVehicle()))
+    {
+        GarageFeedback = OwnsNextVehicle() ? TEXT("Cryo-Fang already owned") : TEXT("Qualify for P02 first");
+        return;
+    }
+    const auto Status = Index == 4 ?
+        Career->PurchaseVehicle(TEXT("P02"),TEXT("V02")) :
+        Career->PurchaseUpgrade(TEXT("P01"),TEXT("V01"),static_cast<EUpgradeCategory>(Index));
+    if (Status == ESaveStatus::Valid) GarageFeedback = Index == 4 ? TEXT("Cryo-Fang purchased and saved; driving not yet available") : TEXT("Upgrade purchased and saved");
     else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
     else
     {

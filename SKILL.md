@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.55
+# GameBlamer UE5 Developer Skill v0.1.56
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -115,3 +115,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Prototype V01 post-finish garage buys upgrades only through transactional persistence; no mid-race purchases or development mutations. Freeze upgrade snapshot at next race start. Provisional +10% engine speed/acceleration, grip, weapon damage (captured at deployment), defense divisor. Keyboard-only test garage; engine compilation and balance unverified.
 
 - Post-finish garage supports D-pad/arrows and explicit A/Enter purchase edge, retains F1-F4 shortcuts. Track held input even outside garage; navigation and confirmation in same frame cannot buy unexpectedly. One purchase per frame, transactional checks preserved. No change to in-race action mapping. Runtime verification pending.
+
+- Next vehicle dealer offer uses persisted qualification, ownership and transactional purchase checks. V02 Cryo-Fang X7 purchase at P02 qualification, provisional 100 credits. Ownership does not imply drivable implementation; prevent launching unsupported chassis. Keep P01/V01 race unchanged. Runtime verification pending.

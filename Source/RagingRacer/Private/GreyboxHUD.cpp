@@ -70,7 +70,7 @@ void AGreyboxHUD::DrawHUD()
     {
         const TCHAR* Names[] = {TEXT("Engine"),TEXT("Traction"),TEXT("Offense"),TEXT("Defense")};
         Y = 335;
-        DrawRect(FLinearColor(0,0,0,0.65f),12,327,430,179);
+        DrawRect(FLinearColor(0,0,0,0.65f),12,327,510,227);
         Line(TEXT("V01 GARAGE | PROTOTYPE"));
         Line(TEXT("D-pad / arrows: select | A / Enter: buy"));
         for (int32 I=0; I<4; ++I)
@@ -82,6 +82,12 @@ void AGreyboxHUD::DrawHUD()
             Line(FString::Printf(TEXT("%s F%d %s: %s"),Selected ? TEXT(">") : TEXT(" "),I+1,Names[I],*Price),
                 Selected ? FLinearColor::Yellow : FLinearColor::White);
         }
+        const FString VehicleStatus = Mode->OwnsNextVehicle() ? TEXT("OWNED / driving pending") :
+            !Mode->IsNextWorldUnlocked() ? TEXT("LOCKED / qualify P02") :
+            FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GetNextVehiclePrice()));
+        const bool VehicleSelected = Mode->GetGarageSelection() == 4;
+        Line(FString::Printf(TEXT("%s V02 Cryo-Fang X7: %s"),VehicleSelected ? TEXT(">") : TEXT(" "),*VehicleStatus),
+            VehicleSelected ? FLinearColor::Yellow : FLinearColor::White);
         Line(Mode->GetGarageFeedback());
     }
     if (!Status.IsEmpty())

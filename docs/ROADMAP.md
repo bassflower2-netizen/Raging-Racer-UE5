@@ -116,3 +116,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.53: P01 V01 post-finish upgrade purchases and prototype runtime modifiers; controller UI, world progression and runtime verification pending.
 
 - [x] 0.0.54: controller garage selection and purchase confirmation; further worlds and engine verification pending.
+
+- [x] 0.0.55: V02 dealer purchase and ownership display after P02 qualification; V02 action consumers and P02 track pending.
