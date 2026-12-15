@@ -455,12 +455,82 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
     if(!FMath::IsNearlyEqual(BoostTuning.Acceleration,BeforeTuning.Acceleration*1.5,.01)||
        !FMath::IsNearlyEqual(BoostTuning.MaxSpeed,BeforeTuning.MaxSpeed*1.2,.01))
         return Fail(TEXT("Dune-Viper boost did not affect drive tuning"));
-    if(!Pawn->ApplyRechargePickup()||Pawn->ApplyRechargePickup()||
+    // Isolate a controlled contact fixture after validating the regular
+    // twelve-pickup layout at startup. Use real collision-resolved pawn
+    // motion and the normal chronological pickup dispatcher.
+    for(const auto& Entry:RacePickups)if(IsValid(Entry.Get()))Entry->Destroy();
+    RacePickups.Reset();
+    const double HealthCapacity=Pawn->GetMaxRaceHealth();
+    const double HealthBefore=Pawn->GetRaceHealth();
+    if(HealthBefore>HealthCapacity-20)
+    {
+        if(Pawn->ReceiveRaceDamage({20.0,EDamageKind::Projectile,EHitDirection::Front},nullptr)!=EHealthChange::Damaged)
+            return Fail(TEXT("Repair test damage setup"));
+    }
+    const double DamagedHealth=Pawn->GetRaceHealth();
+    if(DamagedHealth<=0||DamagedHealth>=HealthCapacity)
+        return Fail(TEXT("Repair test health setup"));
+    const auto CreditsAtContact=Ledger.GetCredits();
+    const auto ValuesAtContact=Ledger.GetValuePickupCount();
+    FRacerMotion ContactMotion;
+    ContactMotion.Racer=PlayerId;
+    ContactMotion.bContinuous=ContactMotion.bEligible=true;
+    FArcadeDriveInput ContactInput;
+    ContactInput.Throttle=.6;
+    constexpr double ContactStep=.05;
+    if(!Pawn->StepDrive(ContactInput,ContactStep,ContactMotion.Previous,ContactMotion.Current,ContactMotion.MotionFraction))
+        return Fail(TEXT("Pickup contact drive step"));
+    const FVector Delta=ContactMotion.Current-ContactMotion.Previous;
+    const double Distance=Delta.Size();
+    if(Distance<.01 || ContactMotion.MotionFraction<=0)
+        return Fail(TEXT("Pickup contact motion blocked"));
+    // Place actors at the entry boundary of the observed sweep, before
+    // settling its events. The start must be outside and the end inside.
+    const FVector ContactCenter=ContactMotion.Current+Delta/Distance*(170.0-FMath::Min(Distance*.5,1.0));
+    double ContactAlpha=0;
+    if(!FindPickupContact(ContactMotion,ContactCenter,170,ContactAlpha)||ContactAlpha<=0)
+        return Fail(TEXT("Pickup sweep did not enter sphere"));
+    const auto SpawnContactPickup=[&](EPickupKind Kind,const FVector& Position)->AGreyboxPickup*
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        auto* Pickup=GetWorld()->SpawnActor<AGreyboxPickup>(Position,FRotator::ZeroRotator,Params);
+        if(!IsValid(Pickup))return nullptr;
+        Pickup->Initialize(Kind);
+        RacePickups.Add(Pickup);
+        return Pickup;
+    };
+    TArray<TWeakObjectPtr<AGreyboxPickup>> ContactItems;
+    for(const auto Kind:{EPickupKind::Repair,EPickupKind::Recharge,EPickupKind::Value})
+    {
+        auto* Item=SpawnContactPickup(Kind,ContactCenter);
+        if(!Item)return Fail(TEXT("Contact pickup spawn"));
+        ContactItems.Add(Item);
+    }
+    const TArray<FRacerMotion> ContactMotions={ContactMotion};
+    if(!AdvanceWithPickups(ContactMotions,ContactStep))
+        return Fail(TEXT("Pickup contact dispatch"));
+    for(const auto& Item:ContactItems)
+        if(IsValid(Item.Get())&&Item->IsAvailable())return Fail(TEXT("Contact pickup not consumed"));
+    const double ExpectedHealth=FMath::Min(HealthCapacity,DamagedHealth+35.0);
+    if(!FMath::IsNearlyEqual(Pawn->GetRaceHealth(),ExpectedHealth,.01)||
        Pawn->GetActionCharges(EActionSlot::Forward)!=Pawn->GetActionCapacity(EActionSlot::Forward)||
        Pawn->GetActionCharges(EActionSlot::Rear)!=Pawn->GetActionCapacity(EActionSlot::Rear)||
        Pawn->GetActionCharges(EActionSlot::Special)!=Pawn->GetActionCapacity(EActionSlot::Special)-1||
-       Pawn->GetActionCharges(EActionSlot::Defense)!=Pawn->GetActionCapacity(EActionSlot::Defense)-1)
-        return Fail(TEXT("Recharge resource accounting"));
+       Pawn->GetActionCharges(EActionSlot::Defense)!=Pawn->GetActionCapacity(EActionSlot::Defense)-1||
+       Ledger.GetCredits()!=CreditsAtContact+15||Ledger.GetValuePickupCount()!=ValuesAtContact+1)
+        return Fail(TEXT("Pickup contact health, resources or credits"));
+    FRacerMotion Stationary=ContactMotion;
+    Stationary.Previous=Stationary.Current;
+    Stationary.MotionFraction=1;
+    auto* FullAmmo=SpawnContactPickup(EPickupKind::Recharge,Stationary.Current);
+    if(!FullAmmo)return Fail(TEXT("Full ammo pickup spawn"));
+    // A second pass over the consumed value must not credit it again.
+    if(!AdvanceWithPickups(TArray<FRacerMotion>{Stationary},ContactStep)||
+       !IsValid(FullAmmo)||!FullAmmo->IsAvailable()||Ledger.GetCredits()!=CreditsAtContact+15)
+        return Fail(TEXT("Full ammo pickup or duplicate credit"));
+    Pawn->DiscardPendingCollisionDamage();
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PICKUPS_READY Types=3 Credits=15 FullAmmoRejected=1"));
     ++SmokeCompletedCycles;
     if(SmokeCompletedCycles==1)
     {
@@ -520,7 +590,7 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
         return true;
     }
     bStartupSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1 Retire=1 Respawn=1"),Moved,Advanced,Elapsed);
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_SMOKE_PASS Racers=4 Gates=5 PlayerCrossed=1 PlayerBraked=1 MovedRivals=%d AdvancedRivals=%d Elapsed=%.2f Actions=4 Cooldown=1 Boost=1 Recharge=1 Cycles=2 Restart=1 Retire=1 Respawn=1 Pickups=3"),Moved,Advanced,Elapsed);
     FPlatformMisc::RequestExit(false);
     return true;
 }
