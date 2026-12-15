@@ -18,7 +18,15 @@ bool FTrackDefinitionTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Original east checkpoint"),G[1].Center.Equals(FVector(C.Width,C.Height*.4,120)));
         TestTrue(TEXT("Original north checkpoint"),G[2].Center.Equals(FVector(C.Width*.6,C.Height,120)));
         TestTrue(TEXT("Original west checkpoint"),G[3].Center.Equals(FVector(0,C.Height*.6,120)));
-        for(const auto& Gate:G)TestTrue(TEXT("Gate valid and original width"),Gate.IsValid()&&Gate.HalfWidth==600);
+        // Gate widths are computed from mitred road geometry using floating-point arithmetic.
+        // Match the geometric intent, not bit-exact equality, while keeping a sub-micron tolerance.
+        for(int32 GateIndex=0;GateIndex<G.Num();++GateIndex)
+        {
+            const auto& Gate=G[GateIndex];
+            TestTrue(FString::Printf(TEXT("P%02d gate %d valid"),I,GateIndex),Gate.IsValid());
+            TestTrue(FString::Printf(TEXT("P%02d gate %d original half-width 600 cm (actual %.12f)"),I,GateIndex,Gate.HalfWidth),
+                FMath::IsNearlyEqual(Gate.HalfWidth,600.0,1.e-6));
+        }
     }
     FTrackDefinition D;
     const TArray<FVector> Nodes={FVector(0,0,120),FVector(4000,0,120),FVector(6000,2000,120),FVector(4000,4000,120),FVector(0,4000,120)};
