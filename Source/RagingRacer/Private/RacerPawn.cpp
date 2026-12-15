@@ -462,6 +462,18 @@ bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
     return true;
 }
 
+void ARacerPawn::SynchronizeLocalActionButtons()
+{
+    const auto* PC=Cast<APlayerController>(GetController());
+    if(!PC || !PC->IsLocalController())return;
+    const FKey Keyboard[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+    const FKey Controller[]={EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
+        EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Bottom};
+    for(int32 I=0;I<4;++I)
+        PreviousButtons[I]=PC->IsInputKeyDown(Keyboard[I])||PC->IsInputKeyDown(Controller[I]);
+    bCameraButtonHeld=PC->IsInputKeyDown(EKeys::C)||PC->IsInputKeyDown(EKeys::Gamepad_RightThumbstick);
+}
+
 void ARacerPawn::PollLocalActions()
 {
     using namespace RagingRacer;
