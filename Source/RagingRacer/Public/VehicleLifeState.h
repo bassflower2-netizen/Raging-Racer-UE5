@@ -64,7 +64,10 @@ namespace RagingRacer
             if (Phase != ELifePhase::Destroyed || !FMath::IsFinite(ActiveRaceSeconds) || ActiveRaceSeconds <= 0.0)
                 return false;
             Elapsed += ActiveRaceSeconds;
-            if (Elapsed < RespawnSeconds) return false;
+            // A sequence of fixed simulation steps can sum just below one second
+            // in double precision (e.g. ten 0.1 s steps). Do not defer by a tick.
+            constexpr double RespawnRoundingTolerance = 1.e-12;
+            if (Elapsed < RespawnSeconds - RespawnRoundingTolerance) return false;
             OutRespawn = DestructionTransform;
             Health = Capacity;
             ++LifeId;
