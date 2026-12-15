@@ -11,7 +11,7 @@ class RAGINGRACER_API AGreyboxProjectile : public AActor
     GENERATED_BODY()
 public:
     AGreyboxProjectile();
-    void Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma = false, bool bSalvo = false, bool bRotary = false, bool bRearNail = false, bool bAcid = false);
+    void Initialize(ARacerPawn* Source, ARacerPawn* Target, bool bPlasma = false, bool bSalvo = false, bool bRotary = false, bool bRearNail = false, bool bAcid = false, bool bHeavy = false);
     void Step(double Seconds);
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
@@ -24,5 +24,6 @@ private:
     bool bRotaryShot = false;
     bool bNailShot = false;
     bool bAcidShot = false;
+    bool bHeavyShot = false;
     double AcidRate = 0;
 };

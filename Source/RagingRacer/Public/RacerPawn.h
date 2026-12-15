@@ -10,6 +10,7 @@
 #include "HydroCombatRules.h"
 #include "GaleCombatRules.h"
 #include "AcidCombatRules.h"
+#include "TitanCombatRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -61,6 +62,8 @@ public:
     bool ApplyFreeze(double Seconds);
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
+    bool ApplyGravityImpairment(double Seconds);
+    bool IsGravityImpaired() const { return GravityImpairment.IsActive(); }
     bool ApplyAcid(double Seconds,double Rate,ARacerPawn* Source);
     bool IsCorroding() const { return Acid.IsActive(); }
     bool CanBeGuidedTarget() const;
@@ -105,5 +108,6 @@ private:
     RagingRacer::FGaleBurst GaleBurst;
     void SpawnGaleFollowup();
     RagingRacer::FAcidStatus Acid;
+    RagingRacer::FGravityImpairment GravityImpairment;
     TWeakObjectPtr<ARacerPawn> AcidSource;
 };

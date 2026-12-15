@@ -302,3 +302,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.81
 - Source CI 0.0.80 passed (49571214192). Baryon 110x80 m fixture, 2.5g/0.35g strips, shared gravity-dependent traction/acceleration/braking/speed and 64 profiles. Added regression. Actual vertical gravity, V08 actions, routing and UE execution pending.
+
+## 0.0.82
+- Source CI 0.0.81 passed (49571902239). V08 heavy guided rocket, gravity mine, GravityAnchor and ReactiveTiles consumers; AI requests and regression authored. P08 routing and UE execution pending.

@@ -90,3 +90,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.76: V06 X four plasma shots per charge, 9 damage each, 75 ms followup interval; B unguided rear kinetic nail, 16 damage; Y HoverLift 1 s active, bounded +200 cm swept altitude and 600 cm/s rise/return; A WingShield 3 s, side weapon damage half. Burst clears at destruction/race end, already committed followups continue through EMP. Provisional values and continuous deck only; UE unverified.
 
 0.0.79: V07 X acid impact 18 plus 6/s for 3 s, B acid trap 8/s for 3 s, lingering slow x0.8; latest exposure replaces prior source/rate. Y PurgeDrive removes freeze/oil/acid, not EMP; A SacrificialArmor halves corrosion/projectile/energy for 4 s. Provisional values; UE untested.
+
+0.0.82: V08 X heavy guided rocket 48 blast damage, B gravity mine 20 blast damage plus 3 s local gravity impairment (at least 2.5g before chassis exposure), Y GravityAnchor neutralizes gravity deviation for 4 s, A ReactiveTiles halves blast damage for 3 s. Purge clears mine status; all values provisional, UE untested.

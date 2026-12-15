@@ -170,3 +170,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.80: seven-world career and V07 garage/HUD; P08 gravity foundation pending.
 
 - [x] 0.0.81: Baryon variable gravity surface foundation and Gravity-Titan profiles; V08 action consumers pending.
+
+- [x] 0.0.82: Gravity-Titan four prototype actions; P08 career integration pending.
