@@ -1,0 +1,2 @@
+# Race progress
+Initial grid before gate 0. Only expected gate, forward direction and eligible racer accepted. First gate 0 starts lap one; each subsequent gate 0 after a full ordered circuit increments completed laps. Finish freezes progress. Integer gate progress for ranking, continuous sector projection later. Three laps/four gates in test fixture are provisional. Physical gate sweep, trusted eligibility, countdown, clock, finish ordering and race actor integration are not implemented. Respawn must never synthesize gate crossings. UE regression authored, not executed.

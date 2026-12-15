@@ -101,3 +101,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.25
 - Source CI 0.0.24 passed (49529408888).
 - Journal-backed race settlement and automatic replay on career load; duplicate payout prevention after interrupted cleanup. Authored simulated restart regression. No engine execution or power-loss guarantee.
+
+## 0.0.26
+- Source CI 0.0.25 passed (49529922969).
+- Added ordered directed checkpoint and lap state, monotonic gate progress and finish freeze; authored three-lap regression. Direction and eligibility are trusted inputs, not physical gate detection. Race director, actual track geometry and UE execution pending.
