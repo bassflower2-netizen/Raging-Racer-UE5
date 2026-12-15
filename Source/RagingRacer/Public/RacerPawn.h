@@ -13,6 +13,7 @@
 #include "TitanCombatRules.h"
 #include "MyceliaRules.h"
 #include "SporeCombatRules.h"
+#include "RubiconRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -41,6 +42,7 @@ public:
     void ApplyEnvironmentalSpores();
     bool ApplySporeTrap(double Seconds);
     bool IsCloaked() const;
+    bool IsJumping() const { return Jump.IsAirborne(); }
     bool IsSporeAffected() const { return Spores.IsActive(); }
     void ApplyEnvironmentalCorrosion(double Seconds);
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
@@ -111,6 +113,8 @@ private:
     RagingRacer::FEMPState EMP;
     RagingRacer::FDamageEvent PendingCollision;
     double CollisionCooldown = 0;
+    RagingRacer::FArcadeJump Jump;
+    double PendingLandingDamage=0;
     double EnvironmentTime = 0;
     RagingRacer::FGaleBurst GaleBurst;
     void SpawnGaleFollowup();

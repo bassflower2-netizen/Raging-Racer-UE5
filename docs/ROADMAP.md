@@ -182,3 +182,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.86: nine-world career and V09 garage/HUD, corrected projectile/hazard wiring; P10 canyon foundation pending.
 
 - [x] 0.0.87: Rubicon terrain and pure jump/landing foundation; V10 action and swept movement integration pending.
+
+- [x] 0.0.88: Canyon-Wraith action consumers and swept jump integration; P10 career routing pending.

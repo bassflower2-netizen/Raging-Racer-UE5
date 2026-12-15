@@ -27,6 +27,17 @@ namespace RagingRacer
             if (bAirborne || !FMath::IsFinite(Speed) || Speed<=0 || Speed>700) return false;
             Velocity=Speed; bAirborne=true; return true;
         }
+        void Reconcile(double ActualHeight,bool bBlocked)
+        {
+            if (!FMath::IsFinite(ActualHeight)) {Clear(); return;}
+            Height=FMath::Clamp(ActualHeight,0.0,250.0);
+            if (Height>0.5)
+            {
+                bAirborne=true;
+                if (bBlocked) Velocity=FMath::Min(0.0,Velocity);
+            }
+            else if (bBlocked || !bAirborne) Clear();
+        }
         double Advance(double Dt,double& LandingSpeed)
         {
             LandingSpeed=0;

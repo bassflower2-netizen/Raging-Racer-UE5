@@ -320,3 +320,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.87
 - Source CI 0.0.86 passed (49575238606). Rubicon 120x70 m fixture, gravel, side rocks, 100 profiles, pure bounded jump and landing rules and regression. Jump action/sweep integration, V10 combat and career pending.
+
+## 0.0.88
+- Source CI 0.0.87 passed (49575950707). Canyon-Wraith rapid salvo, drift nail trap, swept suspension jump, deferred landing damage and RollCageBrace. Regression authored; P10 routing and engine verification pending.

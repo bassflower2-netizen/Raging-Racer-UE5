@@ -5,6 +5,7 @@
 #include "AcidCombatRules.h"
 #include "TitanCombatRules.h"
 #include "SporeCombatRules.h"
+#include "CanyonCombatRules.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "Components/StaticMeshComponent.h"
@@ -21,7 +22,7 @@ AGreyboxHazard::AGreyboxHazard()
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch, bool bProximity, bool bEMP, bool bAcid, bool bGravity, bool bSpore)
+void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilPatch, bool bProximity, bool bEMP, bool bAcid, bool bGravity, bool bSpore, bool bDrift)
 {
     OwnerRacer = Source;
     Age = 0;
@@ -29,6 +30,8 @@ void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilP
     bAcidTrap = bAcid;
     bGravityMine = bGravity;
     bSporeTrap = bSpore;
+    bDriftNails = bDrift;
+    if (bDriftNails) Marker->SetRelativeScale3D(FVector(2.1,2.1,0.10));
     if (bSporeTrap) Marker->SetRelativeScale3D(FVector(2.6,2.6,0.2));
     if (bGravityMine) Marker->SetRelativeScale3D(FVector(1.4,1.4,0.5));
     AcidRate = RagingRacer::AcidTrapRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
@@ -40,7 +43,7 @@ void AGreyboxHazard::Initialize(ARacerPawn* Source, bool bFreezeMine, bool bOilP
     bFreezing = bFreezeMine && !bOil;
     if (bOil) Marker->SetRelativeScale3D(FVector(2.2,2.2,0.06));
     if (bFreezing) Marker->SetRelativeScale3D(FVector(0.9,0.9,0.6));
-    Damage = ((bFreezing || bOil || bElectronic || bAcidTrap || bSporeTrap) ? 0.0 : bGravityMine ? RagingRacer::TitanMineDamage : bMagnetic ? RagingRacer::MagmaMineDamage : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = ((bFreezing || bOil || bElectronic || bAcidTrap || bSporeTrap) ? 0.0 : bDriftNails ? RagingRacer::DriftNailDamage : bGravityMine ? RagingRacer::TitanMineDamage : bMagnetic ? RagingRacer::MagmaMineDamage : 25.0) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -54,7 +57,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
     {
         if (!IsValid(Racer) || Racer == OwnerRacer.Get() || !Racer->IsDriveEligible()) continue;
         const FVector Delta = GetActorLocation() - Racer->GetActorLocation();
-        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bSporeTrap ? SporeTrapRadius : bGravityMine ? 280.0 : bMagnetic ? MagmaMineRadius : bElectronic ? 240.0 : (bOil || bAcidTrap) ? 220.0 : 170.0)) continue;
+        if (FMath::Abs(Delta.Z) > 160 || Delta.SizeSquared2D() > FMath::Square(bDriftNails ? DriftNailRadius : bSporeTrap ? SporeTrapRadius : bGravityMine ? 280.0 : bMagnetic ? MagmaMineRadius : bElectronic ? 240.0 : (bOil || bAcidTrap) ? 220.0 : 170.0)) continue;
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             Alignment > 0.5 ? EHitDirection::Front : Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
@@ -73,6 +76,11 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
                 Racer->ReceiveRaceDamage({Damage,EDamageKind::Blast,Direction},OwnerRacer.Get());
                 if (bGravityMine && Racer->IsDriveEligible()) Racer->ApplyGravityImpairment(TitanMineDuration);
             }
+        }
+        else if (bDriftNails)
+        {
+            Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
+            if (Racer->IsDriveEligible()) Racer->ApplyOilSlip(DriftNailDuration);
         }
         else if (bSporeTrap) Racer->ApplySporeTrap(SporeTrapDuration);
         else if (bAcidTrap) Racer->ApplyAcid(AcidDuration,AcidRate,OwnerRacer.Get());

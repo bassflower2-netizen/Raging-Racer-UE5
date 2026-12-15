@@ -94,3 +94,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.82: V08 X heavy guided rocket 48 blast damage, B gravity mine 20 blast damage plus 3 s local gravity impairment (at least 2.5g before chassis exposure), Y GravityAnchor neutralizes gravity deviation for 4 s, A ReactiveTiles halves blast damage for 3 s. Purge clears mine status; all values provisional, UE untested.
 
 0.0.85: V09 X cutting laser 26 energy damage, 24 m range; B single-use spore trap, 2.5 s movement impairment; Y SporeCloak 3 s suppresses rival mesh visibility and guided lock/AI attack selection, not direct hit or collision; A VineGuard 3 s halves obstacle damage, including tagged roots. Local player's body stays visible. Values provisional; UE untested.
+
+0.0.88: V10 X two unguided rapid rockets (15 damage each), B drift nails (16 obstacle damage, 2 s grip impairment), Y grounded suspension jump, A brace halves landing/side collision damage for 3 s. Provisional, continuous deck only, runtime untested.

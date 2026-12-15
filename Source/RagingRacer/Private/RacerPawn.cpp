@@ -6,6 +6,7 @@
 #include "CorrosiaRules.h"
 #include "BaryonGravityRules.h"
 #include "RubiconRules.h"
+#include "CanyonCombatRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -87,7 +88,20 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     FVector Delta=Drive.GetVelocity()*Seconds;
     if (ActiveVehicleId==TEXT("V06"))
         Delta.Z=RagingRacer::GaleVerticalDelta(GetActorLocation().Z,Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::VerticalLift),Seconds);
+    double LandingSpeed=0;
+    const bool bJumping=ActiveVehicleId==TEXT("V10") && Jump.IsAirborne();
+    if (bJumping)
+    {
+        Jump.Advance(Seconds,LandingSpeed);
+        Delta.Z=RagingRacer::GaleDeckZ+Jump.GetHeight()-GetActorLocation().Z;
+    }
     AddActorWorldOffset(Delta,true,&Hit);
+    if (bJumping)
+    {
+        Jump.Reconcile(GetActorLocation().Z-RagingRacer::GaleDeckZ,Hit.bBlockingHit);
+        if (!Jump.IsAirborne() && LandingSpeed>0)
+            PendingLandingDamage=RagingRacer::LandingDamage(LandingSpeed,0.4);
+    }
     OutCurrent = GetActorLocation();
     OutMotionFraction = Hit.bBlockingHit ? FMath::Clamp(double(Hit.Time),0.0,1.0) : 1.0;
     if (Hit.bBlockingHit)
@@ -135,6 +149,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     OilSlip.Clear();
     EMP.Clear();
     GaleBurst.Clear();
+    Jump.Clear(); PendingLandingDamage=0;
     GravityImpairment.Clear();
     Spores.Clear();
     Acid.Clear();
@@ -173,6 +188,7 @@ void ARacerPawn::EndCombat()
     OilSlip.Clear();
     EMP.Clear();
     GaleBurst.Clear();
+    Jump.Clear(); PendingLandingDamage=0;
     GravityImpairment.Clear();
     Spores.Clear();
     Acid.Clear();
@@ -211,6 +227,7 @@ void ARacerPawn::HandleDestroyed(uint64 LifeId)
     OilSlip.Clear();
     EMP.Clear();
     GaleBurst.Clear();
+    Jump.Clear(); PendingLandingDamage=0;
     GravityImpairment.Clear();
     Spores.Clear();
     Acid.Clear();
@@ -246,15 +263,17 @@ void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
 bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09"))) return false;
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10"))) return false;
     if (EMP.IsActive()) return false;
     // Do not spend charges on weapons or other chassis effects without a consumer.
     if (Slot != EActionSlot::Special && Slot != EActionSlot::Defense) return false;
     if (ActiveVehicleId == TEXT("V03") && Slot == EActionSlot::Special && !Surface.bMud) return false;
     FEffectContext Context;
+    Context.bGrounded=!Jump.IsAirborne() && FMath::Abs(GetActorLocation().Z-RagingRacer::GaleDeckZ)<1;
     Context.bInWater=GetWaterDepth()>0;
     Context.bHasMovementImpairment=Freeze.IsActive() || OilSlip.GripMultiplier()<1 || Acid.IsActive() || GravityImpairment.IsActive() || Spores.IsActive();
     if (!Actions->RequestAction(Slot,Context,true)) return false;
+    if (ActiveVehicleId==TEXT("V10") && Slot==EActionSlot::Special) Jump.Start();
     if (ActiveVehicleId==TEXT("V09") && Slot==EActionSlot::Special)
         Body->SetVisibility(IsPlayerControlled());
     if (ActiveVehicleId==TEXT("V07") && Slot==EActionSlot::Special)
@@ -291,6 +310,22 @@ bool ARacerPawn::RequestForwardWeapon()
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || !GetWorld()) return false;
     if (EMP.IsActive() || !Actions->GetState().CanActivate(EActionSlot::Forward)) return false;
+    if (ActiveVehicleId == TEXT("V10"))
+    {
+        TArray<AGreyboxProjectile*> Shots;
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        for (double Angle:RapidRocketAngles)
+        {
+            auto* Shot=GetWorld()->SpawnActor<AGreyboxProjectile>(GetActorLocation(),FRotator(0,GetActorRotation().Yaw+Angle,0),Params);
+            if (!IsValid(Shot)) {for (auto* S:Shots) S->Destroy(); return false;}
+            Shots.Add(Shot);
+        }
+        if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true))
+        {for (auto* S:Shots) S->Destroy(); return false;}
+        for (auto* S:Shots) S->Initialize(this,nullptr,false,false,false,false,false,false,true);
+        return true;
+    }
     if (ActiveVehicleId == TEXT("V09"))
     {
         if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true)) return false;
@@ -458,6 +493,13 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
         return;
     }
+    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V10"))
+    {
+        if (Jump.IsAirborne()) RequestSelfAction(EActionSlot::Defense);
+        else if (ForwardClearance>300 && ForwardClearance<800 && GetVelocity().Size()>700)
+            RequestSelfAction(EActionSlot::Special);
+        return;
+    }
     if (!HasAuthority() || !bDriveEligible || IsFrozen() || Command.Throttle <= 0 ||
         Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
     const double Lateral = FMath::Abs(FVector::DotProduct(GetVelocity(),GetActorRightVector()));
@@ -477,7 +519,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
 void ARacerPawn::UpdatePrototypeAICombat()
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09"))) return;
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10"))) return;
     FVector Endpoint;
     // Use identical resource and effect validation as player actions.
     if (ActiveVehicleId==TEXT("V06") && Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
@@ -510,7 +552,7 @@ void ARacerPawn::UpdatePrototypeAICombat()
 bool ARacerPawn::RequestRearWeapon()
 {
     using namespace RagingRacer;
-    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09")) || !GetWorld() ||
+    if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10")) || !GetWorld() ||
         (EMP.IsActive() || !Actions->GetState().CanActivate(EActionSlot::Rear))) return false;
     if (ActiveVehicleId==TEXT("V06"))
     {
@@ -542,7 +584,7 @@ bool ARacerPawn::RequestRearWeapon()
         Hazard->Destroy();
         return false;
     }
-    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"),ActiveVehicleId == TEXT("V03"),ActiveVehicleId == TEXT("V04"),ActiveVehicleId == TEXT("V05"),ActiveVehicleId == TEXT("V07"),ActiveVehicleId == TEXT("V08"),ActiveVehicleId == TEXT("V09"));
+    Hazard->Initialize(this,ActiveVehicleId == TEXT("V02"),ActiveVehicleId == TEXT("V03"),ActiveVehicleId == TEXT("V04"),ActiveVehicleId == TEXT("V05"),ActiveVehicleId == TEXT("V07"),ActiveVehicleId == TEXT("V08"),ActiveVehicleId == TEXT("V09"),ActiveVehicleId == TEXT("V10"));
     return true;
 }
 
@@ -610,9 +652,16 @@ void ARacerPawn::ResolvePendingCollisionDamage()
 {
     const auto Event = PendingCollision;
     DiscardPendingCollisionDamage();
-    if (!HasAuthority() || !bDriveEligible || CollisionCooldown > 0 || Event.Amount <= 0) return;
-    CollisionCooldown = 0.35;
-    ReceiveRaceDamage(Event,nullptr);
+    const double Landing=PendingLandingDamage;
+    PendingLandingDamage=0;
+    if (!HasAuthority() || !bDriveEligible) return;
+    if (CollisionCooldown<=0 && Event.Amount>0)
+    {
+        CollisionCooldown=0.35;
+        ReceiveRaceDamage(Event,nullptr);
+    }
+    if (bDriveEligible && Landing>0)
+        ReceiveRaceDamage({Landing,RagingRacer::EDamageKind::Landing,RagingRacer::EHitDirection::Unknown},nullptr);
 }
 
 void ARacerPawn::ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds)
