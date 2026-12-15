@@ -10,6 +10,36 @@ namespace RagingRacer
         EDemoMenuPage Page=EDemoMenuPage::Main;
         int32 Selected=0;
         bool bAudio=true;
+        int32 Volume=100;
+        bool bHeading=false;
+        int32 Resolution=1;
+        bool bBorderless=false;
+        int32 SettingsRow=0;
+        static FIntPoint ResolutionSize(int32 Index)
+        {
+            const FIntPoint Sizes[]={FIntPoint(960,540),FIntPoint(1280,720),FIntPoint(1920,1080)};
+            return Sizes[FMath::Clamp(Index,0,2)];
+        }
+        FString EncodeSettings() const
+        {
+            return FString::Printf(TEXT("1,%d,%d,%d,%d,%d"),int32(bAudio),Volume,int32(bHeading),Resolution,int32(bBorderless));
+        }
+        bool DecodeSettings(const FString& Text)
+        {
+            TArray<FString> Parts;
+            Text.ParseIntoArray(Parts,TEXT(","),false);
+            if(Parts.Num()!=6||Parts[0]!=TEXT("1"))return false;
+            int32 V[5]={};
+            for(int32 I=0;I<5;++I)
+            {
+                if(Parts[I+1].Len()>3||Parts[I+1].IsEmpty())return false;
+                for(TCHAR C:Parts[I+1])if(C<TEXT('0')||C>TEXT('9'))return false;
+                V[I]=FCString::Atoi(*Parts[I+1]);
+            }
+            if(V[0]>1||V[1]>100||V[2]>1||V[3]>2||V[4]>1)return false;
+            bAudio=V[0]!=0;Volume=V[1];bHeading=V[2]!=0;Resolution=V[3];bBorderless=V[4]!=0;
+            return true;
+        }
         bool bArmed=false;
         bool bPause=false;
 
@@ -33,7 +63,19 @@ namespace RagingRacer
             if(Page==EDemoMenuPage::Settings)
             {
                 if(Back){Page=EDemoMenuPage::Main;Selected=2;}
-                else if(Confirm)bAudio=!bAudio;
+                else if(Up)SettingsRow=(SettingsRow+4)%5;
+                else if(Down)SettingsRow=(SettingsRow+1)%5;
+                else if(Confirm)
+                {
+                    switch(SettingsRow)
+                    {
+                        case 0:bAudio=!bAudio;break;
+                        case 1:Volume=Volume>=100?0:FMath::Min(100,Volume+20);break;
+                        case 2:bHeading=!bHeading;break;
+                        case 3:Resolution=(Resolution+1)%3;break;
+                        case 4:bBorderless=!bBorderless;break;
+                    }
+                }
                 return EDemoMenuCommand::None;
             }
             if(bPause && Back)return EDemoMenuCommand::Resume;
@@ -45,7 +87,7 @@ namespace RagingRacer
                 {
                     case 0:return bPause?EDemoMenuCommand::Resume:EDemoMenuCommand::StartRace;
                     case 1:if(bPause)return EDemoMenuCommand::Restart;Page=EDemoMenuPage::Controls;break;
-                    case 2:Page=EDemoMenuPage::Settings;break;
+                    case 2:Page=EDemoMenuPage::Settings;SettingsRow=0;break;
                     case 3:return bPause?EDemoMenuCommand::MainMenu:EDemoMenuCommand::Quit;
                 }
             }
