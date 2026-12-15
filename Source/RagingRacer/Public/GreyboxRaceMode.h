@@ -5,6 +5,7 @@
 #include "RaceLedger.h"
 #include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
+#include "DemoMenuState.h"
 #include "TrackRoadGeometry.h"
 #include "DefinedEnvironmentZones.h"
 #include "DriverSelection.h"
@@ -22,6 +23,8 @@ class RAGINGRACER_API AGreyboxRaceMode : public AGameModeBase
 public:
     AGreyboxRaceMode();
     virtual void Tick(float DeltaSeconds) override;
+    bool IsDemoMenuOpen() const { return bDemoMenuOpen; }
+    const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
     const FString& GetFixtureStartError() const { return FixtureStartError; }
@@ -117,6 +120,11 @@ private:
     bool StartFixture();
     bool CheckStartupSmoke();
     int32 LastAudibleCountdown=INDEX_NONE;
+    RagingRacer::FDemoMenuState DemoMenu;
+    bool bUseDemoMenu=false;
+    bool bDemoMenuOpen=false;
+    bool bDemoReturnHeld=false;
+    void PollDemoMenu(const APlayerController* PC);
     bool bStartupSmoke = false;
     bool bStartupSmokeDone = false;
     TArray<FVector> SmokeGridPositions;
