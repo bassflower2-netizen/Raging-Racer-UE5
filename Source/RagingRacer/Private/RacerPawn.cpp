@@ -213,6 +213,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     AcidSource.Reset();
     DiscardPendingCollisionDamage();
     CollisionCooldown = 0;
+    CombatCue.Clear();
     BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
@@ -241,6 +242,7 @@ bool ARacerPawn::ActivateCombat()
 
 void ARacerPawn::EndCombat()
 {
+    CombatCue.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
     Combat->EndRace();
@@ -280,6 +282,8 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
     if (ActiveVehicleId==TEXT("V12") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Collision && Event.Direction==RagingRacer::EHitDirection::Side && Event.Amount>0)
         RequestSelfAction(RagingRacer::EActionSlot::Defense);
     const auto Result = Combat->ReceiveDamage(Adjusted);
+    if(Result==RagingRacer::EHealthChange::Damaged && GetWorld() && IsRaceBodyVisible())
+        CombatCue.Begin(RagingRacer::ECombatCue::Hit,GetActorLocation(),GetWorld()->GetTimeSeconds());
     if (Result == RagingRacer::EHealthChange::Destroyed && IsValid(Source) && Source != this)
         OnConfirmedKill.Broadcast(Source,this,LifeId);
     return Result;
@@ -287,6 +291,9 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
 
 void ARacerPawn::HandleDestroyed(uint64 LifeId)
 {
+    if(GetWorld() && IsRaceBodyVisible())
+        CombatCue.Begin(RagingRacer::ECombatCue::Destruction,GetActorLocation(),GetWorld()->GetTimeSeconds());
+    else CombatCue.Clear();
     Freeze.Clear();
     OilSlip.Clear();
     EMP.Clear();
@@ -319,6 +326,8 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
     Hull->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     UpdateRespawnCollision();
     bDriveEligible = Combat->EnableCombat();
+    if(bDriveEligible && GetWorld())
+        CombatCue.Begin(RagingRacer::ECombatCue::Respawn,GetActorLocation(),GetWorld()->GetTimeSeconds());
 }
 
 void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
