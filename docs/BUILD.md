@@ -96,3 +96,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.124: development URL ?DefinedWorld=P01 or ?DefinedWorld=P02 selects Desert or Glacies defined road; ?DesertPrototype=1 remains an alias. Conflicting choices fall back to default, career overrides. Glacies uses existing whole-world ice handling; no localized ice patches or final art. UE build and driving verification pending.
 
 0.0.125: Glacies defined road has ice intervals at 120–150 m and 300–335 m along centreline. Nonblocking overlay sections generated; vertex colors require suitable material, not guaranteed visible. Zone membership query implemented, localized handling not yet applied; existing world-wide P02 physics unchanged. UE execution pending.
+
+0.0.126: defined Glacies ice zones multiply base grip/brake by .90/.95 for V02 and .70/.80 otherwise; outside zones base values restored. Both player and rivals sampled at step start, no stacking. Career and other tracks unchanged. Coefficients provisional, overlay material and UE tests pending.

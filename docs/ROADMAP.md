@@ -258,3 +258,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.124: Glacies defined-world prototype and shared catalog; surface presentation and world-specific zones integration next.
 
 - [x] 0.0.125: defined environment zone geometry and classification; localized physics integration and surface materials next.
+
+- [x] 0.0.126: localized Glacies ice handling; Bog-Prime defined course and mud integration next.

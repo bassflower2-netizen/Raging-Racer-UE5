@@ -6,6 +6,7 @@
 #include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
 #include "TrackRoadGeometry.h"
+#include "DefinedEnvironmentZones.h"
 #include "DriverSelection.h"
 #include "GreyboxRaceMode.generated.h"
 
@@ -92,6 +93,7 @@ private:
     RagingRacer::FGreyboxCourse ActiveCourse;
     RagingRacer::FTrackDefinition ActiveTrackDefinition;
     RagingRacer::FTrackRoadPlan ActiveRoadPlan;
+    TArray<RagingRacer::FDefinedEnvironmentZone> ActiveZones;
     RagingRacer::FRaceDirectorState Director;
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;

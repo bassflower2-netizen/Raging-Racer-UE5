@@ -287,3 +287,6 @@ assert (module / 'Private/Tests/DefinedWorldCatalogTest.cpp').is_file()
 
 assert (module / 'Public/DefinedEnvironmentZones.h').is_file()
 assert (module / 'Private/Tests/DefinedEnvironmentZonesTest.cpp').is_file()
+
+assert (module / 'Public/DefinedSurfaceTuning.h').is_file()
+assert (module / 'Private/Tests/DefinedSurfaceTuningTest.cpp').is_file()

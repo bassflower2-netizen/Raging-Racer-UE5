@@ -1,5 +1,6 @@
 #include "GreyboxRaceMode.h"
 #include "DefinedWorldCatalog.h"
+#include "DefinedSurfaceTuning.h"
 #include "DefinedRouteRecovery.h"
 #include "DefinedTrackTactics.h"
 #include "GreyboxSectorProgress.h"
@@ -185,6 +186,7 @@ bool AGreyboxRaceMode::StartFixture()
     ActiveWorld = SelectedWorld;
     ActiveCourse=Course;
     ActiveTrackDefinition=Definition;
+    ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
     RivalPickupTargets.SetNum(Rivals.Num());
     PlayerRacer = Pawn;
     PlayerId = Id;
@@ -266,6 +268,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         Motion.Racer = PlayerId;
         const bool bPlayerEligible = PlayerRacer->IsDriveEligible();
         PlayerRacer->SetEnvironmentTime(Director.GetElapsed());
+        PlayerRacer->SetDefinedIce(bDefinedPrototype&&IsDefinedIce(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,PlayerRacer->GetActorLocation()));
         PlayerRacer->AdvanceCombat(RunningTime);
         if (bPlayerEligible && !PlayerRacer->StepDrive(Input, RunningTime, Motion.Previous,
             Motion.Current, Motion.MotionFraction))
@@ -286,6 +289,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             if (Progress->Checkpoints.IsFinished()) { Rival->EndCombat(); continue; }
             const bool bEligible = Rival->IsDriveEligible();
             Rival->SetEnvironmentTime(Director.GetElapsed());
+            Rival->SetDefinedIce(bDefinedPrototype&&IsDefinedIce(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones,Rival->GetActorLocation()));
             Rival->AdvanceCombat(RunningTime);
             if (!bEligible)
             {

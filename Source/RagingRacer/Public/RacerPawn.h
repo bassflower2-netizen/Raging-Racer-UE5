@@ -39,6 +39,7 @@ public:
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
+    void SetDefinedIce(bool bIce){bDefinedIce=bIce;}
     int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
     void ResolveAcidDamage(double Seconds);
     void ApplyEnvironmentalSpores();
@@ -115,6 +116,7 @@ private:
     RagingRacer::FArcadeDriveState Drive;
     RagingRacer::FArcadeDriveTuning Tuning;
     RagingRacer::FWorldDriveProfile Surface;
+    bool bDefinedIce=false;
     RagingRacer::FGreyboxCourse RaceCourse;
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;

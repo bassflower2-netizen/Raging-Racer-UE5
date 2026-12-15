@@ -434,3 +434,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.125
 - Source CI 0.0.124 passed (49600594590). Added generic environment-zone kinds and interval validation, physical membership queries, nonblocking procedural overlay sections and Glacies ice intervals. Authored regression. Localized effects/materials not integrated; UE untested.
+
+## 0.0.126
+- Source CI 0.0.125 passed (49601282394). Connected defined ice membership to player and rival effective handling, preserved base world profiles and reset local state on initialization/end. Authored localized surface regression. Provisional coefficients; UE untested.

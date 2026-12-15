@@ -1,4 +1,5 @@
 #include "RacerPawn.h"
+#include "DefinedSurfaceTuning.h"
 #include "DriverTactics.h"
 #include "CollisionDamageRules.h"
 #include "VolcanicHeatRules.h"
@@ -61,7 +62,7 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
     const bool Anchor=Actions->GetEffects().HasEffect(EEffectKind::GravityStability);
-    const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(Surface,ActiveVehicleId,GetWaterDepth()),
+    const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(ApplyDefinedSurface(Surface,ActiveVehicleId,bDefinedIce),ActiveVehicleId,GetWaterDepth()),
         GravityImpairment.Gravity(RaceCourse.GravityAt(GetActorLocation()),Anchor),Anchor);
     auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyUrbanSurface(ApplyLunarSurface(LocalSurface,RaceCourse.LunarGravityAt(GetActorLocation())),RaceCourse.UrbanZoneAt(GetActorLocation())),RaceCourse.OrganicZoneAt(GetActorLocation())),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
@@ -179,6 +180,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
+    bDefinedIce=false;
     RaceCourse = CandidateCourse;
     EnvironmentTime = 0;
     ActiveVehicleId = VehicleId;
@@ -202,6 +204,7 @@ bool ARacerPawn::ActivateCombat()
 
 void ARacerPawn::EndCombat()
 {
+    bDefinedIce=false;
     Combat->EndRace();
     Body->SetVisibility(true);
     Freeze.Clear();
