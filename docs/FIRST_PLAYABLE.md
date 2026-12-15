@@ -686,3 +686,15 @@ UI/readability decisions, not approved final chassis liveries. No external
 assets or engine content are committed; collision, track geometry and
 balance are unchanged. Material support, shading, actual appearance,
 compilation and frame rate must still be verified in the installed engine.
+
+### Defined track surroundings
+
+The defined-course renderer adds a nonblocking backdrop below the road
+and one instanced mesh component for dashed centerline markings. Dashes
+avoid gates and are checked against the road plan; spacing is bounded to
+approximately 256 instances. The additional geometry is visual-only,
+with collision, overlaps, navigation contribution and shadows disabled.
+Existing dynamic livery materials are reused on restart rather than
+nesting new instances. This provisional visual layer uses engine basic
+shapes only. No race geometry, combat values or steering parameters
+changed. Actual rendering and performance have not been verified in UE.
