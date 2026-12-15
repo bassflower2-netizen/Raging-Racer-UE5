@@ -32,7 +32,7 @@ try {
         -not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_WEAPON_CONTACTS_READY Rocket=1 Caltrop=1 OwnerSafe=1' -SimpleMatch -Quiet) -or
         -not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_PICKUPS_READY Types=3 Credits=15 FullAmmoRejected=1' -SimpleMatch -Quiet) -or
         -not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_RESTART_READY' -SimpleMatch -Quiet) -or
-        (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_FAILED|RAGING_RACER_FIXTURE_FAILED' -Quiet)) {
+        (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_SMOKE_FAILED|RAGING_RACER_FIXTURE_FAILED|RAGING_RACER_RUNTIME_FAILED' -Quiet)) {
         throw "Startup smoke did not pass cleanly. Log: $Log"
     }
     Write-Host "PASS: actual Unreal fixture startup, player acceleration/braking, rival checkpoint progress all four action/resource checks controlled weapon and pickup contacts, a controlled destruction/respawn, and a second clean race startup. Log: $Log"
