@@ -244,3 +244,6 @@ assert (module / 'Private/Tests/RivalPickupPolicyTest.cpp').is_file()
 
 assert (module / 'Public/RivalPassingPolicy.h').is_file()
 assert (module / 'Private/Tests/RivalPassingPolicyTest.cpp').is_file()
+
+assert (module / 'Public/RivalRaceStrategy.h').is_file()
+assert (module / 'Private/Tests/RivalRaceStrategyTest.cpp').is_file()

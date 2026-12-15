@@ -66,3 +66,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.109: rivals may aim toward available repair pickups below 75% health or recharge below 55% combined weapon ammunition; only bounded ahead-of-car straight-line detours, with obstacle and gate checks. Actual pickup consumption remains race-motion based. Verify no missed gates, collection success and CPU cost in UE.
 
 0.0.110: rivals attempt passes on long straights when closing at least 150 cm/s, with 350–1400 cm initial gap, safe side sweep, at most two-second side commitment and .6-second retry cooldown. Passing takes precedence over pickup steering; emergency braking retained. Provisional thresholds and actual success unverified in UE.
+
+0.0.111: AI pace requests, braking, pickup and passing thresholds adapt to checkpoint rank and remaining laps. Critical health overrides final-lap chase. No physical speed/acceleration bonus or teleportation. Checkpoint ties still use grid order; continuous rank refinement pending. UE untested.

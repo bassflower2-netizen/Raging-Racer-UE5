@@ -389,3 +389,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.110
 - Source CI 0.0.109 passed (49590646437). Added active passing policy with side choice, route clearance, swept target validation, bounded side commitment and emergency fallback; authored regression. UE execution pending.
+
+## 0.0.111
+- Source CI 0.0.110 passed (49591305469). Added rank/lap/health-aware rival strategy, integrated decision thresholds and authored regression. Rank still checkpoint based; no engine execution.

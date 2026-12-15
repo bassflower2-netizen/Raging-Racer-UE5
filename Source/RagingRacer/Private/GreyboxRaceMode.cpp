@@ -297,6 +297,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             FVector PickupTarget;
             double BestPickupScore=0;
             const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
+            const auto Strategy=ResolveRaceStrategy(Director.GetRank(RivalIds[I]),GetParticipantCount(),
+                Progress->Checkpoints.GetCompletedLaps(),3,HealthFraction);
             const double AmmoFraction=double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/
                 (DefaultActionConfigs[0].Capacity+DefaultActionConfigs[1].Capacity);
             FGreyboxCourse PickupCourse;
@@ -307,10 +309,10 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     if(!IsValid(*It)||!It->IsAvailable()) continue;
                     const FVector P=It->GetActorLocation();
                     const double Score=PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,PickupNeed(It->GetKind(),HealthFraction,AmmoFraction));
-                    if(Score<=BestPickupScore) continue;
+                    if(Score*Strategy.PickupWeight<=BestPickupScore || Score*Strategy.PickupWeight<.22) continue;
                     FHitResult Hit;
                     if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) continue;
-                    BestPickupScore=Score;
+                    BestPickupScore=Score*Strategy.PickupWeight;
                     PickupTarget=P;
                 }
             }
@@ -352,7 +354,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 };
                 if(Passing.GetSide()!=0)
                     bPass=TrySide(Passing.GetSide());
-                else if(Passing.CanStart()&&CanBeginPass(Gap,Closing,Remaining)&&HealthFraction>.30)
+                else if(Passing.CanStart()&&CanBeginPass(Gap,Closing,Remaining)&&HealthFraction>Strategy.PassHealth)
                 {
                     const int32 Preferred=LeftClearance>=RightClearance?-1:1;
                     if(TrySide(Preferred)){Passing.Start(Preferred);bPass=true;}
@@ -364,7 +366,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
                 ForwardClearance, LeftClearance, RightClearance,
                 FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))),
-                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr);
+                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy);
             Rival->ConsiderAISpecial(Command,ForwardClearance);
             if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
                 Rival->RequestSelfAction(EActionSlot::Defense);

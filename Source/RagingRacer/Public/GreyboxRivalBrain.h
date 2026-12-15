@@ -5,6 +5,7 @@
 #include "DriverTactics.h"
 #include "RivalPickupPolicy.h"
 #include "RivalPassingPolicy.h"
+#include "RivalRaceStrategy.h"
 
 namespace RagingRacer
 {
@@ -35,7 +36,7 @@ namespace RagingRacer
         FVector GetRouteCorner() const { return Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr)
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {})
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -84,9 +85,9 @@ namespace RagingRacer
             const double Distance = Delta.Size();
             const double GripFactor = FMath::Clamp(Tuning.Grip/6.0,0.2,1.5);
             const double CornerSpeed = 450.0*FMath::Sqrt(GripFactor);
-            const double CruiseSpeed = FMath::Min(2200.0*Cruise*Tactics.Pace,Tuning.MaxSpeed*0.85);
+            const double CruiseSpeed = FMath::Min(2200.0*Cruise*Tactics.Pace*Strategy.Pace,Tuning.MaxSpeed*0.85);
             const double BrakeDistance = FMath::Max(0.0,Distance-350.0);
-            const double ApproachSpeed = FMath::Sqrt(FMath::Square(CornerSpeed)+2.0*Tuning.Brake*0.65*BrakeDistance/Tactics.BrakeMargin);
+            const double ApproachSpeed = FMath::Sqrt(FMath::Square(CornerSpeed)+2.0*Tuning.Brake*0.65*BrakeDistance/(Tactics.BrakeMargin*Strategy.BrakeMargin));
             const double HeadingSpeed = FMath::Lerp(CruiseSpeed,CornerSpeed,
                 FMath::Clamp(FMath::Abs(Error)/65.0,0.0,1.0));
             const double DesiredSpeed = FMath::Min(HeadingSpeed,ApproachSpeed);
@@ -97,7 +98,7 @@ namespace RagingRacer
             Input.Throttle = FMath::Abs(Error)>50 ? 0.20 : DesiredSpeed/Tuning.MaxSpeed;
             Input.Brake = Speed > DesiredSpeed+150 ? 0.8 : 0;
             // Prefer a clearer forward diagonal; brake if neither side offers space.
-            const double StoppingDistance = FMath::Square(FMath::Max(0.0,Speed))/(2.0*Tuning.Brake*0.65)*Tactics.BrakeMargin;
+            const double StoppingDistance = FMath::Square(FMath::Max(0.0,Speed))/(2.0*Tuning.Brake*0.65)*Tactics.BrakeMargin*Strategy.BrakeMargin;
             const double LookAhead = FMath::Clamp(FMath::Max(Speed*0.65,StoppingDistance)+250.0,250.0,3000.0);
             // A verified passing lane can preserve pace, but never bypass emergency braking.
             if (ForwardClearance < LookAhead && (!bPassing || ForwardClearance<350))
