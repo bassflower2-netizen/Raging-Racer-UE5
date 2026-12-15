@@ -140,16 +140,7 @@ Write-Host 'PASS: automation report success, missing tests, failure and unfinish
 # Exercise the real default report gate against names declared in C++.
 # Catch a stale required path before a costly local Unreal build.
 $TestSource = Join-Path (Split-Path -Parent $Tools) 'Source\RagingRacer\Private\Tests'
-$Declared = @(
-    foreach ($File in Get-ChildItem -LiteralPath $TestSource -Filter '*.cpp' -File -Recurse) {
-        $Source = Get-Content -LiteralPath $File.FullName -Raw
-        foreach ($Match in [regex]::Matches($Source,'IMPLEMENT_SIMPLE_AUTOMATION_TEST\s*\(\s*\w+\s*,\s*"(?<Path>RagingRacer\.[^"]+)"')) {
-            $Match.Groups['Path'].Value
-        }
-    }
-)
-if ($Declared.Count -lt 7) { throw 'Expected Unreal test declarations not found' }
-if (@($Declared | Sort-Object -Unique).Count -ne $Declared.Count) { throw 'Duplicate Unreal test declarations' }
+$Declared = @(Get-RRDeclaredAutomationPaths -SourceRoot $TestSource)
 $DeclaredReport = @{ tests = @(
     foreach ($Name in $Declared) { @{fullTestPath=$Name;state='Success'} }
 ) }
@@ -157,3 +148,29 @@ if ((Assert-RRAutomationReport -Result $DeclaredReport -ReportPath 'source-decla
     throw 'Default automation gate disagrees with source declarations'
 }
 Write-Host "PASS: default demo report gate matches $($Declared.Count) declared simple automation tests (synthetic report only)"
+
+if ((Assert-RRAutomationReport -Result $DeclaredReport -ReportPath 'source-declarations-only.json' -RequiredPaths $Declared) -ne $Declared.Count) {
+    throw 'Full automation gate disagrees with source declarations'
+}
+# Remove a non-minimum test; the old seven-test gate would not catch this.
+$Omitted = @($Declared | Where-Object { $_ -eq 'RagingRacer.Drive.RivalBrain' })
+if ($Omitted.Count -ne 1) { throw 'Expected rival brain declaration missing' }
+$Incomplete = @{ tests = @($DeclaredReport.tests | Where-Object { $_.fullTestPath -ne $Omitted[0] }) }
+$Rejected = $false
+try {
+    Assert-RRAutomationReport -Result $Incomplete -ReportPath 'incomplete-source.json' -RequiredPaths $Declared | Out-Null
+} catch {
+    if ($_.Exception.Message -notlike '*Required demo tests missing*') { throw }
+    $Rejected = $true
+}
+if (-not $Rejected) { throw 'Full gate accepted an omitted test' }
+$Duplicate = @{ tests = @($DeclaredReport.tests) + @($DeclaredReport.tests[0]) }
+$Rejected = $false
+try {
+    Assert-RRAutomationReport -Result $Duplicate -ReportPath 'duplicate-source.json' -RequiredPaths $Declared | Out-Null
+} catch {
+    if ($_.Exception.Message -notlike '*Duplicate RagingRacer results*') { throw }
+    $Rejected = $true
+}
+if (-not $Rejected) { throw 'Full gate accepted duplicate results' }
+Write-Host "PASS: full $($Declared.Count)-test report gate rejects omitted and duplicate entries (synthetic reports only)"
