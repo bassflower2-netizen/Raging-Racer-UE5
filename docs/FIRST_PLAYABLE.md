@@ -5,6 +5,21 @@ Starting source baseline: 0.0.127. Scope is one Desert development race.
 Suspend additional planet geometry work until a first real Unreal build
 and a completed local race have been observed. Preserve all career canon.
 
+## Quick start on the Windows development host
+
+Extract or clone the trusted repository, install UE 5.7 and the compatible
+Visual Studio C++ toolchain, then double-click FirstPlayable.cmd. The menu
+checks the environment (1), starts a standalone race (2), runs regressions (3),
+packages Windows (4), or packages and launches the exact new EXE (5).
+If more than one matching engine is found, pass -EngineRoot explicitly.
+The assistant does not install software, change PowerShell execution policy,
+terminate processes, or publish builds. If script execution is blocked, review
+the trusted source and your local policy; do not disable security globally.
+Environment checks are advisory; UBT remains the compiler/SDK authority.
+Each assistant run records a transcript in Saved/FirstPlayableAssistant.
+Option 5 requires a clean Desert fixture readiness marker in PackagedGame.log;
+manual acceptance remains mandatory even if the marker is present.
+
 ## A. Local build and setup (Windows x64, UE 5.7)
 - [ ] Install the matching Unreal Engine and compatible VS C++ toolchain.
 - [ ] Clone trusted main; record the exact commit via git rev-parse HEAD.
