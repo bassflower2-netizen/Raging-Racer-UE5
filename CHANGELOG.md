@@ -189,3 +189,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.47
 - Source CI 0.0.46 passed (49540934509).
 - Added provisional occupied-respawn collision handling: exact position retained, pawn blocking deferred until hull clearance, world collision and damage rules retained. Explicit static mesh include. Unreal overlap behavior and compilation unverified.
+
+## 0.0.48
+- Source CI 0.0.47 passed (49541500613).
+- Replaced player-first pickup arbitration with chronological swept entry across pickup contacts; deterministic exact-tie fallback and one-time consumption. Added geometry regression cases. Gate/finish processing still precedes pickups, engine tests unrun.

@@ -102,3 +102,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.46: local editor build/launch preparation and fixture lighting; actual build, map asset and runtime smoke test pending.
 
 - [x] 0.0.47: deferred pawn blocking at occupied respawn; runtime clearance and collision tests pending.
+
+- [x] 0.0.48: chronological pickup contention within motion batch; unified gate/pickup/combat timing and UE execution pending.

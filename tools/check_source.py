@@ -117,3 +117,6 @@ for p in ('Public/GreyboxPickup.h','Private/GreyboxPickup.cpp','Public/GreyboxPi
 
 for p in ('Public/GreyboxHUD.h','Private/GreyboxHUD.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/PickupContact.h','Private/Tests/PickupContactTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

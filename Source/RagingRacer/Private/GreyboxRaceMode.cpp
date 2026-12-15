@@ -5,6 +5,7 @@
 #include "GreyboxHazard.h"
 #include "GreyboxProjectile.h"
 #include "GreyboxPickup.h"
+#include "PickupContact.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
@@ -287,35 +288,58 @@ bool AGreyboxRaceMode::SpawnPickups()
 void AGreyboxRaceMode::ProcessPickups(const TArray<RagingRacer::FRacerMotion>& Motions)
 {
     using namespace RagingRacer;
+    struct FContact
+    {
+        TWeakObjectPtr<AGreyboxPickup> Pickup;
+        FGuid Racer;
+        double Time;
+        int32 InputOrder;
+        int32 PickupOrder;
+    };
+    TArray<FContact> Contacts;
+    int32 PickupOrder = 0;
     for (TActorIterator<AGreyboxPickup> It(GetWorld()); It; ++It)
     {
         auto* Pickup = *It;
         if (!IsValid(Pickup) || !Pickup->IsAvailable()) continue;
-        for (const auto& M : Motions)
+        ++PickupOrder;
+        for (int32 I=0; I<Motions.Num(); ++I)
         {
-            if (!M.bEligible || !M.bContinuous) continue;
-            const auto* Progress = Director.Find(M.Racer);
-            if (!Progress || Progress->Checkpoints.IsFinished()) continue;
-            ARacerPawn* Racer = nullptr;
-            if (M.Racer == PlayerId) Racer = PlayerRacer.Get();
-            else
-            {
-                const int32 Index = RivalIds.IndexOfByKey(M.Racer);
-                if (Rivals.IsValidIndex(Index)) Racer = Rivals[Index].Get();
-            }
-            if (!IsValid(Racer) || !Racer->IsDriveEligible()) continue;
-            const FVector Nearest = FMath::ClosestPointOnSegment(Pickup->GetActorLocation(),M.Previous,M.Current);
-            if (FVector::DistSquared(Nearest,Pickup->GetActorLocation()) > FMath::Square(170.0)) continue;
-            bool bConsume = false;
-            switch (Pickup->GetKind())
-            {
-                case EPickupKind::Value:
-                    bConsume = M.Racer != PlayerId || Ledger.RecordValuePickup(RaceId,PlayerId,Pickup->GetId(),15);
-                    break;
-                case EPickupKind::Repair: bConsume = Racer->ApplyRepairPickup(); break;
-                case EPickupKind::Recharge: bConsume = Racer->ApplyRechargePickup(); break;
-            }
-            if (bConsume) { Pickup->Consume(); break; }
+            double Time;
+            if (FindPickupContact(Motions[I],Pickup->GetActorLocation(),170,Time))
+                Contacts.Add({Pickup,Motions[I].Racer,Time,I,PickupOrder});
         }
+    }
+    Contacts.Sort([](const FContact& A,const FContact& B)
+    {
+        if (A.Time != B.Time) return A.Time < B.Time;
+        if (A.InputOrder != B.InputOrder) return A.InputOrder < B.InputOrder;
+        return A.PickupOrder < B.PickupOrder;
+    });
+    for (const auto& Contact : Contacts)
+    {
+        auto* Pickup = Contact.Pickup.Get();
+        if (!IsValid(Pickup) || !Pickup->IsAvailable()) continue;
+        const auto* Progress = Director.Find(Contact.Racer);
+        if (!Progress || Progress->Checkpoints.IsFinished()) continue;
+        ARacerPawn* Racer = nullptr;
+        if (Contact.Racer == PlayerId) Racer = PlayerRacer.Get();
+        else
+        {
+            const int32 Index = RivalIds.IndexOfByKey(Contact.Racer);
+            if (Rivals.IsValidIndex(Index)) Racer = Rivals[Index].Get();
+        }
+        if (!IsValid(Racer) || !Racer->IsDriveEligible()) continue;
+        bool bConsume = false;
+        switch (Pickup->GetKind())
+        {
+            case EPickupKind::Value:
+                bConsume = Contact.Racer != PlayerId ||
+                    Ledger.RecordValuePickup(RaceId,PlayerId,Pickup->GetId(),15);
+                break;
+            case EPickupKind::Repair: bConsume = Racer->ApplyRepairPickup(); break;
+            case EPickupKind::Recharge: bConsume = Racer->ApplyRechargePickup(); break;
+        }
+        if (bConsume) Pickup->Consume();
     }
 }

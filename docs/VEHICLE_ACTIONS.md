@@ -70,3 +70,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.44: seeded unique corridor pickup positions, four each value/repair/recharge, new seed per fixture. Value 15 development credits, repair 35, refill X/B by 6/3 up to capacity. No Y/A refill. Swept contact in participant order, single consume, full resources leave restoration pickup. All amounts/layout provisional. No career settlement or engine verification.
 
 0.0.47: occupied respawn keeps saved transform and restores combat after one active second; pawn blocking temporarily ignored until clearance query passes. No added immunity, world blocking retained. Provisional collision solution; actual UE overlap and projectile behavior require runtime tests.
+
+0.0.48: pickup entry times derived from collision-resolved motion, sorted across all participants and pickups. Exact ties use participant and pickup iteration order; no preferential player collection except ties. Eligibility and availability rechecked; full repair/recharge remains available. Gate/finish still processed first. Regression authored, engine execution pending.
