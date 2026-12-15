@@ -173,3 +173,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 0.0.43
 - Source CI 0.0.42 passed (49538816269).
 - Connected confirmed projectile/hazard destruction attribution to development race ledger, deduplicated target life IDs, 20 provisional test credits per player-caused rival destruction. Added common finish/abort cleanup. No career payout, pickup rewards or engine verification yet.
+
+## 0.0.44
+- Source CI 0.0.43 passed (49539349833).
+- Added 12 randomized pickups (four each value, repair, weapon recharge), seeded unique slots, visible primitive markers, shared swept collection and capped restoration. Development value pickups grant 15 credits only to player; rivals can consume them. Authored layout regression. No career payout, chronological contact arbitration or UE execution yet.

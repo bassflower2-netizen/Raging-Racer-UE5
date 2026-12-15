@@ -35,6 +35,9 @@ private:
     RagingRacer::FRaceLedger Ledger;
     FGuid RaceId;
     bool StartFixture();
+    bool SpawnPickups();
+    void ProcessPickups(const TArray<RagingRacer::FRacerMotion>& Motions);
+    int32 PickupSeed = 0;
     void HandleConfirmedKill(ARacerPawn* Source, ARacerPawn* Target, uint64 LifeId);
     void CloseFixture();
 };

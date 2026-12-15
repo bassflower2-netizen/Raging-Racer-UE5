@@ -257,3 +257,17 @@ bool ARacerPawn::RequestRearWeapon()
     Hazard->Initialize(this);
     return true;
 }
+
+bool ARacerPawn::ApplyRepairPickup()
+{
+    return HasAuthority() && bDriveEligible && Combat->Repair(35) > 0;
+}
+
+bool ARacerPawn::ApplyRechargePickup()
+{
+    using namespace RagingRacer;
+    if (!HasAuthority() || !bDriveEligible) return false;
+    const int32 Front = Actions->RefillAction(EActionSlot::Forward,6);
+    const int32 Rear = Actions->RefillAction(EActionSlot::Rear,3);
+    return Front+Rear > 0;
+}

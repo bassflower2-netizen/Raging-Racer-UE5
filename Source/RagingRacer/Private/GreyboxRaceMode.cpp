@@ -3,6 +3,7 @@
 #include "GreyboxTrack.h"
 #include "GreyboxHazard.h"
 #include "GreyboxProjectile.h"
+#include "GreyboxPickup.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
@@ -88,6 +89,12 @@ bool AGreyboxRaceMode::StartFixture()
     Gates = MoveTemp(Candidate);
     RaceId = FGuid::NewGuid();
     if (!Ledger.Begin(RaceId, PlayerId, ERaceMode::Development))
+    {
+        Director.Abort();
+        CloseFixture();
+        return false;
+    }
+    if (!SpawnPickups())
     {
         Director.Abort();
         CloseFixture();
@@ -190,6 +197,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         // Combat decisions after all motion events are settled, never during a sweep.
         if (Director.GetPhase() == ERacePhase::Running)
         {
+            ProcessPickups(Motions);
             TArray<ARacerPawn*> Participants = {PlayerRacer.Get()};
             for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Participants.Add(Rival.Get());
             for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
@@ -242,7 +250,60 @@ void AGreyboxRaceMode::CloseFixture()
         if (IsValid(*It)) It->Destroy();
     for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
         if (IsValid(*It)) It->Destroy();
+    for (TActorIterator<AGreyboxPickup> It(GetWorld()); It; ++It)
+        if (IsValid(*It)) It->Destroy();
     if (IsValid(PlayerRacer.Get())) PlayerRacer->EndCombat();
     for (const auto& Rival : Rivals)
         if (IsValid(Rival.Get())) Rival->EndCombat();
+}
+
+bool AGreyboxRaceMode::SpawnPickups()
+{
+    using namespace RagingRacer;
+    PickupSeed = static_cast<int32>(FGuid::NewGuid().A);
+    for (const auto& Slot : MakeGreyboxPickupLayout(PickupSeed))
+    {
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        auto* Pickup = GetWorld()->SpawnActor<AGreyboxPickup>(Slot.Position,FRotator::ZeroRotator,Params);
+        if (!IsValid(Pickup)) return false;
+        Pickup->Initialize(Slot.Kind);
+    }
+    return true;
+}
+
+void AGreyboxRaceMode::ProcessPickups(const TArray<RagingRacer::FRacerMotion>& Motions)
+{
+    using namespace RagingRacer;
+    for (TActorIterator<AGreyboxPickup> It(GetWorld()); It; ++It)
+    {
+        auto* Pickup = *It;
+        if (!IsValid(Pickup) || !Pickup->IsAvailable()) continue;
+        for (const auto& M : Motions)
+        {
+            if (!M.bEligible || !M.bContinuous) continue;
+            const auto* Progress = Director.Find(M.Racer);
+            if (!Progress || Progress->Checkpoints.IsFinished()) continue;
+            ARacerPawn* Racer = nullptr;
+            if (M.Racer == PlayerId) Racer = PlayerRacer.Get();
+            else
+            {
+                const int32 Index = RivalIds.IndexOfByKey(M.Racer);
+                if (Rivals.IsValidIndex(Index)) Racer = Rivals[Index].Get();
+            }
+            if (!IsValid(Racer) || !Racer->IsDriveEligible()) continue;
+            const FVector Nearest = FMath::ClosestPointOnSegment(Pickup->GetActorLocation(),M.Previous,M.Current);
+            if (FVector::DistSquared(Nearest,Pickup->GetActorLocation()) > FMath::Square(170.0)) continue;
+            bool bConsume = false;
+            switch (Pickup->GetKind())
+            {
+                case EPickupKind::Value:
+                    bConsume = M.Racer != PlayerId || Ledger.RecordValuePickup(RaceId,PlayerId,Pickup->GetId(),15);
+                    break;
+                case EPickupKind::Repair: bConsume = Racer->ApplyRepairPickup(); break;
+                case EPickupKind::Recharge: bConsume = Racer->ApplyRechargePickup(); break;
+            }
+            if (bConsume) { Pickup->Consume(); break; }
+        }
+    }
 }
