@@ -6,10 +6,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGreyboxCourseTest,"RagingRacer.Race.Course",EA
 bool FGreyboxCourseTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
-    FGreyboxCourse A,B;
+    FGreyboxCourse A,B,C;
     TestTrue(TEXT("P01"),FGreyboxCourse::Resolve(TEXT("P01"),A));
     TestTrue(TEXT("P02"),FGreyboxCourse::Resolve(TEXT("P02"),B));
-    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P03"),B));
+    TestTrue(TEXT("P03"),FGreyboxCourse::Resolve(TEXT("P03"),C));
+    TestFalse(TEXT("Unknown"),FGreyboxCourse::Resolve(TEXT("P04"),B));
+    TestTrue(TEXT("Bog distinct"),C.Width==6000 && C.Height==8000);
+    TestEqual(TEXT("Bog pickups"),MakeGreyboxPickupLayout(42,C).Num(),12);
     TestEqual(TEXT("P01 square"),A.Width,A.Height);
     TestTrue(TEXT("P02 distinct"),B.Width != B.Height);
     TestEqual(TEXT("Four gates"),B.Gates().Num(),4);

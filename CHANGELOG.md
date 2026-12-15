@@ -245,3 +245,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.62
 - Source CI 0.0.61 passed (49559082312). Surface-aware rival braking, corner speed, lateral correction, expanded obstacle probes and conditional V01/V02 special requests using shared action validation. Authored regression cases. Heuristics provisional, actual driving and engine tests pending.
+
+## 0.0.63
+- Source CI 0.0.62 passed (49559690742). Added provisional Bog-Prime 60x80 m centerline geometry and nine P01-P03/V01-V03 surface combinations, mud drag and speed cap, MudResistance tuning consumer. P03 and V03 remain launch-blocked pending weapon and career integration. Regression cases authored, UE tests unrun.

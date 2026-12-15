@@ -12,6 +12,7 @@ namespace RagingRacer
         {
             if (World == TEXT("P01")) { Out = {5000,5000}; return true; }
             if (World == TEXT("P02")) { Out = {7000,4000}; return true; }
+            if (World == TEXT("P03")) { Out = {6000,8000}; return true; }
             return false;
         }
         TArray<FRaceGateGeometry> Gates() const

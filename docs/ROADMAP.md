@@ -132,3 +132,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.61: initial sand/ice drive coefficients and chassis-specific traction; surface-aware AI driving, visuals, P03 and engine verification pending.
 
 - [x] 0.0.62: surface-aware rival drive planning and contextual special actions; runtime lap verification, P03 and engine build pending.
+
+- [x] 0.0.63: Bog-Prime geometry and mud surface profiles, Mire-Crusher mobility foundation; V03 weapon consumers and P03 routing pending.

@@ -10,8 +10,8 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Sand V02"),ResolveWorldDrive(TEXT("P01"),TEXT("V02"),CryoSand));
     TestTrue(TEXT("Ice V01"),ResolveWorldDrive(TEXT("P02"),TEXT("V01"),Ice));
     TestTrue(TEXT("Ice V02"),ResolveWorldDrive(TEXT("P02"),TEXT("V02"),Cryo));
-    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P03"),TEXT("V01"),Ice));
-    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V03"),Ice));
+    TestFalse(TEXT("Unknown world"),ResolveWorldDrive(TEXT("P04"),TEXT("V01"),Ice));
+    TestFalse(TEXT("Unknown chassis"),ResolveWorldDrive(TEXT("P02"),TEXT("V04"),Ice));
     const FArcadeDriveTuning Base;
     const auto A=ComposeDriveTuning(Base,Sand,{});
     const auto B=ComposeDriveTuning(Base,Ice,{});
@@ -36,6 +36,20 @@ bool FWorldDriveTuningTest::RunTest(const FString& Parameters)
     }
     TestTrue(TEXT("Ice longer braking"),D2.GetVelocity().Size()>D1.GetVelocity().Size());
     TestTrue(TEXT("Cryo brakes better on ice"),D3.GetVelocity().Size()<D2.GetVelocity().Size());
+    FWorldDriveProfile BogViper,BogCryo,BogMire;
+    TestTrue(TEXT("Bog V01"),ResolveWorldDrive(TEXT("P03"),TEXT("V01"),BogViper));
+    TestTrue(TEXT("Bog V02"),ResolveWorldDrive(TEXT("P03"),TEXT("V02"),BogCryo));
+    TestTrue(TEXT("Bog V03"),ResolveWorldDrive(TEXT("P03"),TEXT("V03"),BogMire));
+    const auto M=ComposeDriveTuning(Base,BogMire,{});
+    const auto V=ComposeDriveTuning(Base,BogViper,{});
+    const auto K=ComposeDriveTuning(Base,BogCryo,{});
+    TestTrue(TEXT("Mire traction advantage"),M.Grip>V.Grip && M.Grip>K.Grip);
+    TestTrue(TEXT("Mire speed advantage"),M.MaxSpeed>V.MaxSpeed && M.MaxSpeed>K.MaxSpeed);
+    TestTrue(TEXT("Mud drag"),V.Coast>Base.Coast && V.Acceleration<Base.Acceleration);
+    const auto Boost=ComposeDriveTuning(Base,ApplyMudResistance(BogMire,true),{});
+    TestTrue(TEXT("MudSurge restores mobility"),Boost.MaxSpeed>M.MaxSpeed && Boost.Coast<M.Coast);
+    TestEqual(TEXT("Base profile not mutated"),BogMire.MaxSpeed,0.90);
+    TestEqual(TEXT("No effect off mud"),ApplyMudResistance(Ice,true).Grip,Ice.Grip);
     return true;
 }
 #endif

@@ -48,7 +48,7 @@ void ARacerPawn::ResetDrive()
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
-    auto EffectiveTuning = ComposeDriveTuning(Tuning,Surface,RaceUpgrades);
+    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(Surface,Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
