@@ -1,4 +1,5 @@
 #include "RacerPawn.h"
+#include "PrototypeCombatGeometry.h"
 #include "DefinedSurfaceTuning.h"
 #include "DriverTactics.h"
 #include "CollisionDamageRules.h"
@@ -831,7 +832,7 @@ bool ARacerPawn::RequestRearWeapon()
     }
     EHazardProfile Profile;
     if (!ResolveRearHazard(ActiveVehicleId,Profile)) return false;
-    FVector Position = GetActorLocation() - GetActorForwardVector()*240;
+    FVector Position = GetActorLocation() - GetActorForwardVector()*RearHazardOffset;
     Position.Z=GaleDeckZ;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(RearHazard),false,this);
     FCollisionObjectQueryParams Objects;
