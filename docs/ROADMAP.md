@@ -136,3 +136,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.63: Bog-Prime geometry and mud surface profiles, Mire-Crusher mobility foundation; V03 weapon consumers and P03 routing pending.
 
 - [x] 0.0.64: V03 prototype four action consumers; collision damage producer, P03 career/HUD integration and engine verification pending.
+
+- [x] 0.0.65: deferred collision damage and SplitterGuard integration; P03 career/HUD, debris and runtime verification pending.

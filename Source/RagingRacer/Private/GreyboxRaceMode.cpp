@@ -244,6 +244,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))),
                 Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()));
             Rival->ConsiderAISpecial(Command,ForwardClearance);
+            if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
+                Rival->RequestSelfAction(EActionSlot::Defense);
             FRacerMotion RM;
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
@@ -270,6 +272,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             }
             TArray<ARacerPawn*> Participants = {PlayerRacer.Get()};
             for (const auto& Rival : Rivals) if (IsValid(Rival.Get())) Participants.Add(Rival.Get());
+            for (auto* Participant : Participants)
+                if (IsValid(Participant)) Participant->ResolvePendingCollisionDamage();
             for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
                 if (IsValid(*It)) It->Step(RunningTime,Participants);
             for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)

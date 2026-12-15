@@ -1,4 +1,5 @@
 #include "RacerPawn.h"
+#include "CollisionDamageRules.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -66,6 +67,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
 {
     if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,GetEffectiveDriveTuning(),Seconds)) return false;
+    DiscardPendingCollisionDamage();
     UpdateRespawnCollision();
     OutPrevious = GetActorLocation();
     SetActorRotation(FRotator(0,Drive.GetYaw(),0));
@@ -73,7 +75,18 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     AddActorWorldOffset(Drive.GetVelocity()*Seconds,true,&Hit);
     OutCurrent = GetActorLocation();
     OutMotionFraction = Hit.bBlockingHit ? FMath::Clamp(double(Hit.Time),0.0,1.0) : 1.0;
-    if (Hit.bBlockingHit) Drive.ResolveWall(Hit.Normal);
+    if (Hit.bBlockingHit)
+    {
+        if (!Hit.bStartPenetrating && CollisionCooldown <= 0)
+        {
+            // Damage is deferred until the coordinator settles motion events.
+            // Only the moving pawn is charged, with no opponent credit attribution.
+            const double Amount = RagingRacer::CollisionDamage(Drive.GetVelocity(),Hit.Normal);
+            if (Amount > 0) PendingCollision = {Amount,RagingRacer::EDamageKind::Collision,
+                RagingRacer::CollisionDirection(GetActorForwardVector(),Hit.Normal)};
+        }
+        Drive.ResolveWall(Hit.Normal);
+    }
     return true;
 }
 
@@ -103,6 +116,8 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     RaceUpgrades = {};
     Freeze.Clear();
     OilSlip.Clear();
+    DiscardPendingCollisionDamage();
+    CollisionCooldown = 0;
     MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
@@ -130,6 +145,8 @@ void ARacerPawn::EndCombat()
     Combat->EndRace();
     Freeze.Clear();
     OilSlip.Clear();
+    DiscardPendingCollisionDamage();
+    CollisionCooldown = 0;
     bDriveEligible = false;
     ResetDrive();
 }
@@ -137,7 +154,7 @@ void ARacerPawn::EndCombat()
 bool ARacerPawn::IsDriveEligible() const { return bDriveEligible; }
 void ARacerPawn::AdvanceCombat(double Seconds)
 {
-    if (bDriveEligible) { Freeze.Advance(Seconds); OilSlip.Advance(Seconds); }
+    if (bDriveEligible) { Freeze.Advance(Seconds); OilSlip.Advance(Seconds); CollisionCooldown = FMath::Max(0.0,CollisionCooldown-Seconds); }
     Combat->AdvanceRaceTime(Seconds);
 }
 
@@ -156,6 +173,8 @@ void ARacerPawn::HandleDestroyed(uint64 LifeId)
 {
     Freeze.Clear();
     OilSlip.Clear();
+    DiscardPendingCollisionDamage();
+    CollisionCooldown = 0;
     bDriveEligible = false;
     ResetDrive();
     Body->SetVisibility(false);
@@ -379,4 +398,18 @@ bool ARacerPawn::ApplyOilSlip(double Seconds)
     if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds <= 0) return false;
     OilSlip.Apply(Seconds);
     return true;
+}
+
+void ARacerPawn::DiscardPendingCollisionDamage()
+{
+    PendingCollision = {};
+}
+
+void ARacerPawn::ResolvePendingCollisionDamage()
+{
+    const auto Event = PendingCollision;
+    DiscardPendingCollisionDamage();
+    if (!HasAuthority() || !bDriveEligible || CollisionCooldown > 0 || Event.Amount <= 0) return;
+    CollisionCooldown = 0.35;
+    ReceiveRaceDamage(Event,nullptr);
 }

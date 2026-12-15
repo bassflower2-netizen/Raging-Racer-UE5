@@ -135,3 +135,6 @@ for p in ('Public/WorldDriveTuning.h','Private/Tests/WorldDriveTuningTest.cpp'):
 
 for p in ('Public/MireCombatRules.h','Private/Tests/MireCombatRulesTest.cpp'):
     assert (root / 'Source/RagingRacer' / p).is_file(), p
+
+for p in ('Public/CollisionDamageRules.h','Private/Tests/CollisionDamageRulesTest.cpp'):
+    assert (root / 'Source/RagingRacer' / p).is_file(), p

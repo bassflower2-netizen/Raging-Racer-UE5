@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.65
+# GameBlamer UE5 Developer Skill v0.1.66
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -135,3 +135,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Bog-Prime fixture uses explicit mud profiles with speed, reverse speed, acceleration, grip and coasting resistance; Mire-Crusher has relative mobility advantage. MudResistance restores surface penalties only on mud in a copied profile. V03 and P03 remain launch-blocked until consumers and routing are integrated. Values and geometry provisional.
 
 - V03 prototype forward plasma is unguided swept energy projectile; rear oil patch applies independent nonstacking timed grip impairment, owner excluded, cleared on life/race transitions. MudSurge only spends on mud, SplitterGuard uses typed collision/debris resolver. No physical collision damage producer or final dual cannon/spray visuals yet; V03 remains career-blocked until routing and HUD integration.
+
+- Derive provisional collision damage from closing planar velocity before wall response, reject initial penetration, cap damage and rate-limit repeated contacts per pawn. Defer application until motion/gate/pickup processing completes and only while race is running. Moving pawn only, no collision credits or symmetric impulse claim. Clear pending impacts on life/race transitions. SplitterGuard consumes typed collision damage through shared resolver; debris producer remains separate.

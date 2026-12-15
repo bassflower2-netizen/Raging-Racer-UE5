@@ -80,3 +80,5 @@ These are provisional original game-design decisions, not approved final balance
 0.0.57: V02 B NitrogenMine deploys a distinct non-damaging hazard, slows non-owner target speed/acceleration to 55% for 2 active seconds. Reapplication refreshes remaining time without stacking multipliers. Destruction/end/init clears impairment. V02 AI uses same request paths. Provisional tuning, discrete contact, no final visual or engine verification. V02 race selection pending.
 
 0.0.64: V03 X unguided single plasma energy ball (45 prototype damage), B single-contact oil patch (0.4 grip for 2.5 active seconds), Y MudSurge requires mud, A SplitterGuard reduces typed collision/debris damage; collision/debris producer not yet wired. AI uses shared requests. Dual cannon/spray visuals and final balance pending, career access still blocked.
+
+0.0.65: collision damage from blocking sweeps uses closing planar speed above 700 cm/s, capped at 30, 0.35 s per-pawn cooldown. Apply after motion events only while running, no credits or reciprocal impact damage. SplitterGuard halves typed collision damage via existing resolver. Provisional values, no debris producer or UE test execution.

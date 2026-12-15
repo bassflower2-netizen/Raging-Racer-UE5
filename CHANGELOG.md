@@ -251,3 +251,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.64
 - Source CI 0.0.63 passed (49560278779). V03 prototype plasma projectile, oil grip impairment, MudSurge activation and SplitterGuard request paths, shared AI requests. Authored effect regression. No collision/debris producer, final visuals, career routing or UE execution yet.
+
+## 0.0.65
+- Source CI 0.0.64 passed (49560958907). Added deferred moving-pawn collision damage from swept closing speed, directional classification, per-pawn cooldown and lifecycle cleanup. SplitterGuard now has a collision event producer; AI can request guard near imminent impact. No collision credits, symmetric collision physics, debris producer or UE execution yet.

@@ -28,6 +28,8 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    void ResolvePendingCollisionDamage();
+    void DiscardPendingCollisionDamage();
     RagingRacer::FArcadeDriveTuning GetEffectiveDriveTuning() const;
     void ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance);
     void PollLocalActions();
@@ -81,4 +83,6 @@ private:
     double MaxRaceHealth = 100;
     RagingRacer::FFreezeState Freeze;
     RagingRacer::FOilSlipState OilSlip;
+    RagingRacer::FDamageEvent PendingCollision;
+    double CollisionCooldown = 0;
 };
