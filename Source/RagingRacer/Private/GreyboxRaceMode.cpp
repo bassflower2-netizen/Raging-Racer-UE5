@@ -235,6 +235,9 @@ bool AGreyboxRaceMode::StartFixture()
         if (IsValid(Pawn)) PC->Possess(Pawn);
     }
     if (!IsValid(Pawn) || PC->GetPawn() != Pawn) return ReportFixtureStartFailure(TEXT("Player pawn possession"));
+    // Register the possessed pawn before any fallible setup stage so a
+    // partial fixture can end its combat state even before Director.Begin.
+    PlayerRacer = Pawn;
     using namespace RagingRacer;
     // Original square test course, clockwise in UE XY coordinates.
     // Gates on straight sections, aligned with the visible track markers.
@@ -347,7 +350,6 @@ bool AGreyboxRaceMode::StartFixture()
     ActiveTrackDefinition=Definition;
     ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
     RivalPickupTargets.SetNum(Rivals.Num());
-    PlayerRacer = Pawn;
     if(bUseDemoMenu)ApplyDemoPawnSettings(Pawn);
     Pawn->SynchronizeLocalActionButtons();
     PlayerId = Id;
@@ -1304,7 +1306,9 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
 void AGreyboxRaceMode::ResetFixture()
 {
     using namespace RagingRacer;
-    if (Director.GetPhase() != ERacePhase::Finished && Director.GetPhase() != ERacePhase::Aborted) return;
+    const auto Phase=Director.GetPhase();
+    const bool bPartialStart=Phase==ERacePhase::Idle && !FixtureStartError.IsEmpty();
+    if(Phase!=ERacePhase::Finished && Phase!=ERacePhase::Aborted && !bPartialStart)return;
     CloseFixture();
     if (bCareerSaveBlocked)
     {
