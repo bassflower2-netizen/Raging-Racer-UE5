@@ -1,0 +1,72 @@
+<#
+.SYNOPSIS
+Build a local Win64 Development package of the first-playable candidate.
+.DESCRIPTION
+Requires UE 5.7 and the Windows x64 C++ toolchain. The editor build and
+generated startup map are prepared first. Each package uses a fresh archive
+directory under Saved/FirstPlayablePackages. No upload or release is performed.
+.EXAMPLE
+powershell -NoProfile -File tools/Package-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.7" -RunTests
+#>
+param(
+    [Parameter(Mandatory=$true)][string]$EngineRoot,
+    [switch]$RunTests
+)
+$ErrorActionPreference = 'Stop'
+if ($env:OS -ne 'Windows_NT' -or
+    ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64' -and $env:PROCESSOR_ARCHITEW6432 -ne 'AMD64')) {
+    throw 'Use the Windows x64 development host.'
+}
+$Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$EngineRoot = (Resolve-Path -LiteralPath $EngineRoot).Path
+$Project = Join-Path $Root 'RagingRacer.uproject'
+$UAT = Join-Path $EngineRoot 'Engine\Build\BatchFiles\RunUAT.bat'
+if (-not (Test-Path -LiteralPath $UAT -PathType Leaf)) {
+    throw "RunUAT.bat missing: $UAT"
+}
+& (Join-Path $PSScriptRoot 'Start-FirstPlayable.ps1') -EngineRoot $EngineRoot -PrepareOnly -RunTests:$RunTests
+$Run = Join-Path $Root ('Saved\FirstPlayablePackages\' + [Guid]::NewGuid().ToString('N'))
+$Archive = Join-Path $Run 'Archive'
+New-Item -ItemType Directory -Path $Archive | Out-Null
+$ArgsUAT = @(
+    'BuildCookRun', "-project=$Project", '-noP4','-unattended','-utf8output',
+    '-platform=Win64','-clientconfig=Development',
+    '-build','-cook','-stage','-pak','-package','-prereqs','-archive',
+    '-map=/Game/Maps/FirstPlayableGenerated', "-archivedirectory=$Archive"
+)
+Write-Host "Packaging Win64 Development into $Archive"
+& $UAT @ArgsUAT
+$Exit = $LASTEXITCODE
+if ($Exit -ne 0) {
+    throw "Unreal Automation Tool failed ($Exit). Inspect the UAT console and log paths. Partial output: $Archive"
+}
+$Launchers = @(Get-ChildItem -LiteralPath $Archive -Filter 'RagingRacer.exe' -File -Recurse |
+    Where-Object { $_.Directory.Name -in @('Windows','WindowsNoEditor') -or $_.Directory.FullName -eq $Archive })
+if ($Launchers.Count -ne 1 -or $Launchers[0].Length -le 0) {
+    throw "Expected exactly one nonempty root game launcher in $Archive"
+}
+$Launcher = $Launchers[0]
+$GameRoot = $Launcher.Directory.FullName
+$Binaries = Join-Path $GameRoot 'RagingRacer\Binaries\Win64'
+$Content = Join-Path $GameRoot 'RagingRacer\Content\Paks'
+if (-not (Test-Path -LiteralPath $Binaries -PathType Container) -or
+    -not (Test-Path -LiteralPath $Content -PathType Container)) {
+    throw "Missing packaged binary or cooked content directory: $GameRoot"
+}
+$GameBinaries = @(Get-ChildItem -LiteralPath $Binaries -File -Filter 'RagingRacer*.exe' | Where-Object Length -gt 0)
+$Paks = @(Get-ChildItem -LiteralPath $Content -File -Filter '*.pak' | Where-Object Length -gt 0)
+if ($GameBinaries.Count -lt 1 -or $Paks.Count -lt 1) {
+    throw 'Missing nonempty game executable or cooked pak file.'
+}
+$Manifest = [ordered]@{
+    configuration = 'Development'
+    platform = 'Win64'
+    map = '/Game/Maps/FirstPlayableGenerated'
+    launcher = $Launcher.FullName
+    packagedUtc = [DateTime]::UtcNow.ToString('o')
+    launcherSha256 = (Get-FileHash -LiteralPath $Launcher.FullName -Algorithm SHA256).Hash
+    runtimeVerified = $false
+}
+$Manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Run 'PackageManifest.json') -Encoding UTF8
+Write-Host "Package structure checks passed: $($Launcher.FullName)"
+Write-Host 'Keep the complete packaged directory together. Run the EXE outside the editor and complete docs/FIRST_PLAYABLE.md before marking the demo playable.'
