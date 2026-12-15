@@ -305,6 +305,11 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
     return true;
 }
 
+const ARacerPawn* AGreyboxRaceMode::GetRivalAt(int32 Index) const
+{
+    return Rivals.IsValidIndex(Index)?Rivals[Index].Get():nullptr;
+}
+
 void AGreyboxRaceMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
