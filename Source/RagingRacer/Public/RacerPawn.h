@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
+#include "PrototypeCameraState.h"
 #include "CombatCueState.h"
 #include "RaceAudioSynthesis.h"
 #include "DriverCatalog.h"
@@ -124,6 +125,8 @@ private:
     TArray<int16> EnginePCM;
     bool bDriveEligible = false;
     bool bHeadingCamera = false;
+    RagingRacer::FPrototypeCameraState CameraFraming;
+    void UpdatePrototypeCamera(double Seconds);
     bool bCameraButtonHeld = false;
     bool bPawnCollisionDeferred = false;
     void UpdateRespawnCollision();
