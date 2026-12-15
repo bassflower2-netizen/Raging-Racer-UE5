@@ -3,6 +3,7 @@
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
 #include "CombatCueState.h"
+#include "RaceAudioSynthesis.h"
 #include "DriverCatalog.h"
 #include "WorldDriveTuning.h"
 #include "GreyboxCourse.h"
@@ -26,6 +27,8 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FConfirmedRacerKill, ARacerPawn*, ARacerP
 class USphereComponent;
 class UStaticMeshComponent;
 class UCameraComponent;
+class UAudioComponent;
+class USoundWaveProcedural;
 class UVehicleActionComponent;
 class UVehicleCombatComponent;
 
@@ -39,6 +42,7 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
+    void PlayLocalRaceSound(RagingRacer::ERaceSound Sound);
     void TogglePrototypeCamera();
     bool IsHeadingCamera() const { return bHeadingCamera; }
     bool IsRaceBodyVisible() const;
@@ -104,6 +108,12 @@ private:
     void HandleDestroyed(uint64 LifeId);
     void HandleRespawn(const FTransform& Transform);
     RagingRacer::FCombatCueState CombatCue;
+    void UpdateEngineAudio();
+    void StopEngineAudio();
+    bool CanPlayRaceAudio() const;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> EngineAudio;
+    UPROPERTY(Transient) TObjectPtr<USoundWaveProcedural> EngineWave;
+    TArray<int16> EnginePCM;
     bool bDriveEligible = false;
     bool bHeadingCamera = false;
     bool bCameraButtonHeld = false;
