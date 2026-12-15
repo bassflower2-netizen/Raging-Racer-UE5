@@ -1,6 +1,7 @@
 #include "GreyboxRaceMode.h"
 #include "DesertPrototype.h"
 #include "DefinedRouteRecovery.h"
+#include "DefinedTrackTactics.h"
 #include "GreyboxSectorProgress.h"
 #include "GreyboxHUDLayout.h"
 #include "GreyboxHUD.h"
@@ -308,7 +309,13 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 RivalBrains[I].SetDefinedRouteTarget(Aim,Recovering);
             }
             else RivalBrains[I].SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
-            const bool bRecoveringRoute=bDesertPrototype||RivalBrains[I].IsRouteRecovering();
+            FVector DefinedForward=FVector::ZeroVector;
+            double DefinedRemaining=0;
+            const bool bDefinedTactics=bDesertPrototype&&!RivalBrains[I].IsRouteRecovering()&&
+                FVector::DistSquared2D(Start,RivalBrains[I].GetRouteCorner())>1&&
+                DefinedStraightHorizon(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
+                    Progress->Checkpoints.GetProgress(),Start,DefinedForward,DefinedRemaining);
+            const bool bRecoveringRoute=RivalBrains[I].IsRouteRecovering()||(bDesertPrototype&&!bDefinedTactics);
             const auto Probe = [&](double Angle)
             {
                 const FVector Direction = FRotator(0,Rival->GetActorRotation().Yaw+Angle,0).Vector();
@@ -334,8 +341,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             {
                 if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
                 const FVector P=Pickup->GetActorLocation();
-                const double Score=PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,
-                    PickupNeed(Pickup->GetKind(),HealthFraction,AmmoFraction))*Strategy.PickupWeight;
+                const double Need=PickupNeed(Pickup->GetKind(),HealthFraction,AmmoFraction);
+                const double Score=(bDesertPrototype?DefinedPickupScore(ActiveRoadPlan,Start,DefinedForward,DefinedRemaining,P,Need):
+                    PickupRouteScore(PickupCourse,Start,RivalBrains[I].GetRouteCorner(),P,Need))*Strategy.PickupWeight;
                 if(Score<=BestPickupScore||Score<.22) return;
                 FHitResult Hit;
                 if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
@@ -360,7 +368,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             FVector PassTarget;
             bool bPass=false;
             const FVector Corner=RivalBrains[I].GetRouteCorner();
-            const FVector Along=(Corner-Start).GetSafeNormal2D();
+            const FVector Along=bDefinedTactics?DefinedForward:(Corner-Start).GetSafeNormal2D();
             const FVector Across=FVector::CrossProduct(FVector::UpVector,Along);
             ARacerPawn* Lead=nullptr;
             double Gap=1401;
@@ -374,7 +382,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             };
             CheckLead(PlayerRacer.Get());
             for(const auto& Other:Rivals) CheckLead(Other.Get());
-            const double Remaining=FVector::Dist2D(Corner,Start);
+            const double Remaining=bDefinedTactics?DefinedRemaining:FVector::Dist2D(Corner,Start);
             const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
             const auto& PassCourse=ActiveCourse;
             if(!bRecoveringRoute&&Lead&&Remaining>1800)
@@ -383,7 +391,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 {
                     if((Side<0?LeftClearance:RightClearance)<550) return false;
                     FVector Target;
-                    if(!MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target)) return false;
+                    if(!(bDesertPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
                     FHitResult Hit;
                     if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
                     PassTarget=Target;
@@ -431,7 +439,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     // Require a genuine lateral approach before starting a move.
                     if((Defense.GetSide()!=0||(Defense.CanStart()&&FMath::Abs(RearOffset)>=100)) &&
                         (Side<0?LeftClearance:RightClearance)>1000 &&
-                        MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget))
+                        (bDesertPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
                     {
                         FHitResult Hit;
                         if(!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
@@ -444,7 +452,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
                 ForwardClearance, LeftClearance, RightClearance,
                 RivalBrains[I].NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
-                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr);
+                Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics);
             if(bDesertPrototype && FVector::DistSquared2D(Start,RivalBrains[I].GetRouteCorner())<1) Command={0,0,1};
             Rival->ConsiderAISpecial(Command,ForwardClearance);
             if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)

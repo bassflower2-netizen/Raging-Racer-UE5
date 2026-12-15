@@ -81,7 +81,7 @@ namespace RagingRacer
         FVector GetRouteCorner() const { return bCheckpointRoute?RouteTarget:Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr)
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr,bool bValidatedDefinedTactics=false)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -125,9 +125,9 @@ namespace RagingRacer
                 Delta = Course.Corner(NextCorner,Lane)-Position;
                 Delta.Z = 0;
             }
-            const bool bPassing=!bRouteRecovering && PassTarget && !PassTarget->ContainsNaN() && Delta.Size2D()>1800;
-            const bool bPickup=!bRouteRecovering && PickupTarget && PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0;
-            const bool bDefending=!bRouteRecovering && DefenseTarget && !DefenseTarget->ContainsNaN() && Delta.Size2D()>2200;
+            const bool bPassing=!bRouteRecovering && PassTarget && !PassTarget->ContainsNaN() && (bValidatedDefinedTactics||Delta.Size2D()>1800);
+            const bool bPickup=!bRouteRecovering && PickupTarget && !PickupTarget->ContainsNaN() && (bValidatedDefinedTactics||PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0);
+            const bool bDefending=!bRouteRecovering && DefenseTarget && !DefenseTarget->ContainsNaN() && (bValidatedDefinedTactics||Delta.Size2D()>2200);
             const FVector Aim=bPassing ? *PassTarget-Position : bPickup ? *PickupTarget-Position : bDefending ? *DefenseTarget-Position : Delta;
             const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Aim.Y,Aim.X));
             const double Error = FMath::FindDeltaAngleDegrees(Yaw,TargetYaw);

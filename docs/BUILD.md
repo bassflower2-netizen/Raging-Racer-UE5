@@ -86,3 +86,5 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.119: use ?DesertPrototype=1 on the development map URL to select the six-segment Desert prototype. CareerPrototype=1 takes priority and retains legacy tracks. Basic centerline AI and five gates are integrated; invalid sector samples stop the rival until recovery is implemented. No arbitrary-track tactical diversions. Actual engine build and driving validation pending.
 
 0.0.120: Desert AI attempts physical ring recovery toward the next gate approach using nearest centerline arc-length, conservative road triangle and boundary clearance, and shorter lookahead chords. Invalid targets brake; no automatic relocation or gate credit. Legacy career unaffected. Arbitrary-track tactics and UE execution pending.
+
+0.0.121: Desert optional tactics use up to 3000 cm straight horizon capped by next gate or heading change, road clearance 150 cm, and existing collision sweeps. Tactical maneuvers suppressed during recovery. Legacy career unchanged. Practical AI and UE tests pending.

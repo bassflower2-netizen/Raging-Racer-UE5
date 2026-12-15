@@ -273,3 +273,6 @@ assert (module / 'Private/Tests/DesertPrototypeTest.cpp').is_file()
 
 assert (module / 'Public/DefinedRouteRecovery.h').is_file()
 assert (module / 'Private/Tests/DefinedRouteRecoveryTest.cpp').is_file()
+
+assert (module / 'Public/DefinedTrackTactics.h').is_file()
+assert (module / 'Private/Tests/DefinedTrackTacticsTest.cpp').is_file()

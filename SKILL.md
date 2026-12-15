@@ -1,4 +1,4 @@
-# GameBlamer UE5 Developer Skill v0.1.121
+# GameBlamer UE5 Developer Skill v0.1.122
 Port from Godot reference skill v0.1.75, not a claim of equivalent functionality.
 - C++ first; Blueprint/asset integration only where valuable. Separate pure gameplay rules, UObject integration, UI, rendering and network authority.
 - Read frozen reference documentation and source at pinned SHA before each subsystem port; keep testable behavioral equivalence, not line-by-line translation.
@@ -247,3 +247,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Optional development-only ?DesertPrototype=1 selects a six-segment planar Desert course, five gates, procedural road and centerline pickup layout, generic sector ranking and basic lookahead navigation. Career unchanged. Rectangular tactical diversions disabled in this mode; missed-gate recovery and arbitrary-track clearance pending. UE unverified.
 
 - Defined-road navigation uses nearest arc-length projection, validated sector bounds, shortest ring return toward required gate approach and clearance-checked shortening of lookahead chords. Physical road triangle/boundary checks also constrain Desert live ranking. Invalid targets brake; tactical diversions still disabled. UE unverified.
+
+- Defined-track tactics use separate straight horizon bounded by next gate and heading change, physical road clearance and existing live sweeps. Pickup, pass and defensive targets enabled on opt-in Desert mode; recovery suppresses them. Legacy career unchanged; UE unverified.

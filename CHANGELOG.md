@@ -419,3 +419,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.120
 - Source CI 0.0.119 passed (49597282557). Added defined-road clearance, nearest arc-length projection, missed-gate recovery and bounded safe lookahead, integrated in Desert navigation and ranking. Authored regression; UE untested.
+
+## 0.0.121
+- Source CI 0.0.120 passed (49598073369). Added defined-road tactical horizon and clearance-scored pickup, pass and defense targets, integrated with existing maneuver priority and live sweeps. Authored regression; UE untested.
