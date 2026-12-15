@@ -50,10 +50,10 @@ void AGreyboxHUD::DrawHUD()
         Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
         Panel(Accent,CX-310,CY-270,620,5);
         TextAt(TEXT("RAGING RACER"),FLinearColor::White,CX-268,CY-235,Font,2.1f);
-        TextAt(TEXT("FIRST PLAYABLE | DESERT"),Accent,CX-265,CY-180,Font,1.05f);
+        TextAt(Menu.bPause?TEXT("RACE PAUSED"):TEXT("FIRST PLAYABLE | DESERT"),Accent,CX-265,CY-180,Font,1.05f);
         if(Menu.Page==EDemoMenuPage::Main)
         {
-            const TCHAR* Rows[]={TEXT("START RACE"),TEXT("CONTROLS"),TEXT("SETTINGS"),TEXT("QUIT GAME")};
+            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):TEXT("QUIT GAME")};
             for(int32 I=0;I<4;++I)
             {
                 const float RY=CY-110+I*65;
@@ -74,7 +74,7 @@ void AGreyboxHUD::DrawHUD()
                 TEXT("2 / B   -   Rear weapon"),
                 TEXT("3 / Y   -   Special ability"),
                 TEXT("4 / A   -   Active defense"),
-                TEXT("Esc / View   -   Return to menu")
+                TEXT("Esc / View   -   Pause / return after finish")
             };
             for(int32 I=0;I<8;++I)TextAt(Rows[I],FLinearColor::White,CX-265,CY-112+I*34,Font,.95f);
             TextAt(TEXT("ENTER / A or ESC / B: BACK"),Accent,CX-265,CY+195,Font,.95f);
