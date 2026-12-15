@@ -10,3 +10,5 @@ Development: GitHub-first, C++ gameplay, data-driven catalog, automated tests. S
 **Current milestone: First Playable v0.1.0 (not yet verified).** See [acceptance gates](docs/FIRST_PLAYABLE.md) and [local launcher](tools/Start-FirstPlayable.ps1). New planet geometry is deferred until the initial real Unreal build and completed Desert race. Existing gameplay source baseline remains 0.0.127.
 
 Local Windows Development packaging: [Package-FirstPlayable.ps1](tools/Package-FirstPlayable.ps1). Requires UE 5.7 on Windows x64; generated map and packaged binaries remain local. No Windows package or runtime pass has been verified yet.
+
+**Windows quick start:** double-click `FirstPlayable.cmd` from the extracted or cloned trusted project. Start with option 1 (environment check), then option 2 (editor standalone race). Options 3–5 run automation and/or package the candidate. See [first-playable instructions](docs/FIRST_PLAYABLE.md). The assistant has not been run on Windows yet.
