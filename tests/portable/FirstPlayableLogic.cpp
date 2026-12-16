@@ -309,7 +309,7 @@ void CheckDrive()
 }
 void CheckTracks()
 {
-    for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10"})
+    for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11"})
     {
         std::cout << "Track: " << World << std::endl;
         FTrackDefinition D;
@@ -350,7 +350,7 @@ void CheckTracks()
         const auto Zones=DefinedWorldZones(World);
         TArray<FDefinedTrackObstacle> Obstacles;
         CHECK(BuildDefinedTrackObstacles(D,Road,Zones,Obstacles));
-        CHECK(Obstacles.Num()==(FString(World)==TEXT("P09")?2:FString(World)==TEXT("P10")?3:0));
+        CHECK(Obstacles.Num()==(FString(World)==TEXT("P09")?2:FString(World)==TEXT("P10")?3:FString(World)==TEXT("P11")?4:0));
         CHECK(ValidateDefinedZones(D,Zones));
         for(const auto& Zone:Zones)
         {
@@ -358,6 +358,13 @@ void CheckTracks()
             CHECK(D.Sample((Zone.Start+Zone.End)*.5,P,F,W));
             const auto* Hit=FindDefinedZone(D,Road,Zones,P);
             CHECK(Hit && Hit->Kind==Zone.Kind);
+            if(Zone.Kind==EDefinedZoneKind::Lunar || Zone.Kind==EDefinedZoneKind::ZeroGravity)
+            {
+                const double G=Zone.Kind==EDefinedZoneKind::Lunar?.16:0.0;
+                CHECK(DefinedLunarGravityAt(D,Road,Zones,P)==G);
+                CHECK(DefinedLunarGravityAt(D,Road,Zones,P+FVector(0,0,200))==G);
+                CHECK(DefinedLunarGravityAt(D,Road,Zones,FVector(1600,0,120))==.35);
+            }
             if(Zone.Kind==EDefinedZoneKind::Gravel)
             {
                 CHECK(IsDefinedGravel(D,Road,Zones,P));

@@ -2,7 +2,7 @@
 #include "DefinedRootObstacles.h"
 namespace RagingRacer
 {
-    enum class EDefinedObstacleKind : uint8 { Root, CanyonRock };
+    enum class EDefinedObstacleKind : uint8 { Root, CanyonRock, Meteor };
     struct FDefinedTrackObstacle
     {
         EDefinedObstacleKind Kind;
@@ -21,7 +21,8 @@ namespace RagingRacer
         int32 RockIndex=0;
         for(const auto& Zone:Zones)
         {
-            if(Zone.Kind!=EDefinedZoneKind::Gravel)continue;
+            const bool bMeteor=Zone.Kind==EDefinedZoneKind::Lunar || Zone.Kind==EDefinedZoneKind::ZeroGravity;
+            if(Zone.Kind!=EDefinedZoneKind::Gravel && !bMeteor)continue;
             const double S=Zone.Start+500;
             if(S+250>=Zone.End)return false;
             FVector P,F;double W;
@@ -35,7 +36,9 @@ namespace RagingRacer
                     if(!IsInsideRoad(Road,C+F*A+Side*B,60))return false;
             for(const auto& G:D.Gates())
                 if(FVector::DistSquared2D(C,G.Center)<FMath::Square(900.0))return false;
-            Result.Add({EDefinedObstacleKind::CanyonRock,FVector(C.X,C.Y,50),F,FVector(220,180,100)});
+            const double Height=bMeteor?140.0:100.0;
+            Result.Add({bMeteor?EDefinedObstacleKind::Meteor:EDefinedObstacleKind::CanyonRock,
+                FVector(C.X,C.Y,Height*.5),F,FVector(220,180,Height)});
             ++RockIndex;
         }
         Out=MoveTemp(Result);return true;

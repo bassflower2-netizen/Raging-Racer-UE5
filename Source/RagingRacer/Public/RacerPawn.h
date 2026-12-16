@@ -105,7 +105,7 @@ public:
     bool ApplyEMP(double Seconds);
     bool ApplyGravityImpairment(double Seconds);
     int32 GetUrbanZone() const { return RaceCourse.UrbanZoneAt(GetActorLocation()); }
-    double GetLunarGravity() const { return RaceCourse.LunarGravityAt(GetActorLocation()); }
+    double GetLunarGravity() const;
     double GetLocalGravity() const;
     bool IsGravityImpaired() const { return GravityImpairment.IsActive(); }
     bool ApplyAcid(double Seconds,double Rate,ARacerPawn* Source);

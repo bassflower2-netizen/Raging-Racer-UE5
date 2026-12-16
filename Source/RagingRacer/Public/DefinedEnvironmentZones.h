@@ -2,7 +2,7 @@
 #include "TrackRoadGeometry.h"
 namespace RagingRacer
 {
-    enum class EDefinedZoneKind : uint8 { Ice, Mud, Heat, ShallowWater, DeepWater, Wind, Corrosion, HighGravity, LowGravity, Spores, Gravel, Lunar, Urban, CorrosiveMist, OrganicFloor };
+    enum class EDefinedZoneKind : uint8 { Ice, Mud, Heat, ShallowWater, DeepWater, Wind, Corrosion, HighGravity, LowGravity, Spores, Gravel, Lunar, Urban, CorrosiveMist, OrganicFloor, ZeroGravity };
     struct FDefinedEnvironmentZone
     {
         EDefinedZoneKind Kind=EDefinedZoneKind::Ice;
@@ -24,6 +24,7 @@ namespace RagingRacer
     }
     inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
     {
+        if(World==TEXT("P11"))return {{EDefinedZoneKind::Lunar,4500,12000},{EDefinedZoneKind::ZeroGravity,25000,31000},{EDefinedZoneKind::Lunar,66500,74500},{EDefinedZoneKind::ZeroGravity,100000,108000}};
         if(World==TEXT("P10"))return {{EDefinedZoneKind::Gravel,14500,20500},{EDefinedZoneKind::Gravel,33500,38200},{EDefinedZoneKind::Gravel,69000,75000}};
         if(World==TEXT("P09"))return {{EDefinedZoneKind::OrganicFloor,12000,17000},{EDefinedZoneKind::Spores,21000,25000},{EDefinedZoneKind::OrganicFloor,55500,61000},{EDefinedZoneKind::Spores,75000,81000}};
         if(World==TEXT("P08"))return {{EDefinedZoneKind::HighGravity,4500,10500},{EDefinedZoneKind::LowGravity,24000,30000},{EDefinedZoneKind::HighGravity,43500,48000},{EDefinedZoneKind::LowGravity,71500,78000}};
@@ -76,6 +77,20 @@ namespace RagingRacer
     {
         const auto* Zone=FindDefinedZone(D,Road,Zones,Position);
         return Zone && Zone->Kind==EDefinedZoneKind::Gravel && Position.Z>=0 && Position.Z<=180;
+    }
+    // Selene retains its legacy .35g ambient arcade gravity; only these
+    // local zones enable extended flight. Caller must select the lunar world.
+    inline double DefinedLunarGravityAt(const FTrackDefinition& D,const FTrackRoadPlan& Road,
+        const TArray<FDefinedEnvironmentZone>& Zones,const FVector& Position)
+    {
+        if(Position.ContainsNaN())return 1.0;
+        const auto* Zone=FindDefinedZone(D,Road,Zones,Position);
+        if(Zone && Position.Z>=0 && Position.Z<=500)
+        {
+            if(Zone->Kind==EDefinedZoneKind::Lunar)return .16;
+            if(Zone->Kind==EDefinedZoneKind::ZeroGravity)return 0.0;
+        }
+        return .35;
     }
     // Overlay quads on short straight subsegments; never affect collision.
     inline bool BuildDefinedZoneOverlay(const FTrackDefinition& D,const FTrackRoadPlan& Road,

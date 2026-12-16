@@ -285,3 +285,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Mycelia source and portable C++ CI passed (runs 49683180189 / 49683180203); native playtest pending.
 - [ ] Rubicon opt-in defined prototype: eleven segments and gates, three gravel sections and three blocking canyon rocks; shared obstacle/pickup plan and local gravel drive tuning; existing V10 jump/landing/defense and AI probes retained. CI and native testing pending.
+
+- [x] Rubicon source and portable C++ CI passed (runs 49683675027 / 49683675007); native playtest pending.
+- [ ] Selene-V opt-in defined prototype: eleven segments and gates, two .16g and two zero-g zones, ambient .35g, four blocking meteor obstacles, shared local gravity for flight, HUD and drive; existing V11 launch/return and AI retained. CI and native testing pending.

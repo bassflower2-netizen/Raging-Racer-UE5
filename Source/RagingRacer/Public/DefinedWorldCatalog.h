@@ -102,6 +102,18 @@ namespace RagingRacer
             {2000,17900,27100,35500,44050,52450,61350,71450,81550,91300,101250});
         return D;
     }
+    inline FTrackDefinition MakeSelenePrototype()
+    {
+        FTrackDefinition D;
+        // Broad lunar approach, crater rim and offset return through the basin.
+        D.Initialize({FVector(0,0,120),FVector(14000,0,120),FVector(21000,6500,120),
+            FVector(27000,14000,120),FVector(22000,24500,120),FVector(12500,28000,120),
+            FVector(4500,22000,120),FVector(-6500,27500,120),FVector(-16000,22000,120),
+            FVector(-19500,13000,120),FVector(-10500,4500,120)},
+            {1000,950,900,850,900,800,850,950,850,800,900},
+            {2000,18800,28350,39000,49850,59900,71050,82700,93000,104000,115950});
+        return D;
+    }
     inline FString ResolveDefinedWorldOption(const FString& Options,bool Career)
     {
         if(Career)return {};
@@ -122,6 +134,7 @@ namespace RagingRacer
             else if(Part==TEXT("DefinedWorld=P08"))Candidate=TEXT("P08");
             else if(Part==TEXT("DefinedWorld=P09"))Candidate=TEXT("P09");
             else if(Part==TEXT("DefinedWorld=P10"))Candidate=TEXT("P10");
+            else if(Part==TEXT("DefinedWorld=P11"))Candidate=TEXT("P11");
             if(!Candidate.IsEmpty())
             {
                 if(!World.IsEmpty()&&World!=Candidate)return {};
@@ -153,6 +166,7 @@ namespace RagingRacer
         else if(World==TEXT("P08"))D=MakeBaryonPrototype();
         else if(World==TEXT("P09"))D=MakeMyceliaPrototype();
         else if(World==TEXT("P10"))D=MakeRubiconPrototype();
+        else if(World==TEXT("P11"))D=MakeSelenePrototype();
         else return false;
         FTrackRoadPlan Plan;
         if(!BuildTrackRoadPlan(D,Plan))return false;

@@ -97,6 +97,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             Zone.Kind==EDefinedZoneKind::OrganicFloor?FLinearColor(.22,.38,.08,1):
             Zone.Kind==EDefinedZoneKind::Spores?FLinearColor(.80,.48,.72,1):
             Zone.Kind==EDefinedZoneKind::Gravel?FLinearColor(.58,.42,.26,1):
+            Zone.Kind==EDefinedZoneKind::Lunar?FLinearColor(.48,.52,.62,1):
+            Zone.Kind==EDefinedZoneKind::ZeroGravity?FLinearColor(.62,.42,.90,1):
             FLinearColor(.35,.75,1,1);
         for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(ZoneColor);}
         DefinedRoad->CreateMeshSection_LinearColor(Section,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);
@@ -118,8 +120,9 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         if(Added)
         {
             const bool bRoot=Obstacle.Kind==EDefinedObstacleKind::Root;
-            Pieces.Last()->ComponentTags.Add(bRoot?TEXT("OrganicRoot"):TEXT("CanyonRock"));
-            TintPrototypeMesh(Pieces.Last().Get(),0,bRoot?FLinearColor(.30,.19,.09):FLinearColor(.48,.28,.16));
+            const bool bMeteor=Obstacle.Kind==EDefinedObstacleKind::Meteor;
+            Pieces.Last()->ComponentTags.Add(bRoot?TEXT("OrganicRoot"):bMeteor?TEXT("Meteor"):TEXT("CanyonRock"));
+            TintPrototypeMesh(Pieces.Last().Get(),0,bRoot?FLinearColor(.30,.19,.09):bMeteor?FLinearColor(.34,.36,.42):FLinearColor(.48,.28,.16));
         }
     }
     int32 GateIndex=0;
