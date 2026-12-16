@@ -2257,6 +2257,17 @@ void CheckRivalCombatPolicy()
                     (Charges>(T.RearReserve>0?2:1)));
                 CHECK(!ShouldCommitForwardShot(T,Health,Charges,1801,.2,300,true));
                 CHECK(!ShouldCommitForwardShot(T,Health,Charges,1000,0,300,true));
+                for(double Distance:{0.,450.,450.01,700.,1001.})
+                    for(bool Closing:{false,true})
+                        for(bool Final:{false,true})
+                        {
+                            const bool ExpectedRear=Charges>0&&Distance<=T.RearRange&&
+                                (Charges>T.RearReserve||Closing||(Final&&Health>.40&&Distance<=450.));
+                            CHECK(ShouldCommitRearShot(T,Health,Distance,Charges,Closing,Final)==ExpectedRear);
+                        }
+                CHECK(!ShouldCommitRearShot(T,0.,100.,Charges,true,true));
+                CHECK(!ShouldCommitRearShot(T,1.01,100.,Charges,true,true));
+                CHECK(!ShouldCommitRearShot(T,Health,-1.,Charges,true,true));
             }
     }
     CHECK(AllowRivalRearAction(false,500.,false,true));
