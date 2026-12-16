@@ -911,26 +911,34 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
     const auto Strategy=ResolveRaceStrategy(Director.GetRank(RacerId),GetParticipantCount(),
         Progress->Checkpoints.GetCompletedLaps(),3,HealthFraction);
-    const int32 AmmoCapacity=Rival->GetActionCapacity(EActionSlot::Forward)+Rival->GetActionCapacity(EActionSlot::Rear);
-    const double AmmoFraction=AmmoCapacity>0 ?
-        double(Rival->GetActionCharges(EActionSlot::Forward)+Rival->GetActionCharges(EActionSlot::Rear))/AmmoCapacity : 0.0;
+    const auto AmmoFraction=[&](EActionSlot Slot)
+    {
+        const int32 Capacity=Rival->GetActionCapacity(Slot);
+        return Capacity>0?FMath::Clamp(double(Rival->GetActionCharges(Slot))/Capacity,0.,1.):1.;
+    };
+    const double FrontAmmo=AmmoFraction(EActionSlot::Forward),RearAmmo=AmmoFraction(EActionSlot::Rear);
+    const double RepairNeed=RivalResourceNeed(EPickupKind::Repair,HealthFraction,FrontAmmo,RearAmmo);
+    const double RechargeNeed=RivalResourceNeed(EPickupKind::Recharge,HealthFraction,FrontAmmo,RearAmmo);
+    const auto PreviousPickup=CachedPickup;
     const auto& PickupCourse=Brain.GetCourse();
     const bool Scan=Brain.ShouldScanPickups(RunningTime);
     const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
     {
         if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
         const FVector P=Pickup->GetActorLocation();
-        const double Need=PickupNeed(Pickup->GetKind(),HealthFraction,AmmoFraction);
-        const double Score=(bDefinedPrototype?DefinedPickupScore(ActiveRoadPlan,Start,DefinedForward,DefinedRemaining,P,Need):
+        const double Need=Pickup->GetKind()==EPickupKind::Repair?RepairNeed:
+            Pickup->GetKind()==EPickupKind::Recharge?RechargeNeed:0.;
+        const double RawScore=(bDefinedPrototype?DefinedPickupScore(ActiveRoadPlan,Start,DefinedForward,DefinedRemaining,P,Need):
             PickupRouteScore(PickupCourse,Start,Brain.GetRouteCorner(),P,Need))*Strategy.PickupWeight;
-        if(Score<=BestPickupScore||Score<.22) return;
+        const double Score=PickupCommitmentScore(RawScore,PreviousPickup.Get()==Pickup);
+        if(Score<=BestPickupScore) return;
         FHitResult Hit;
         if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
         BestPickupScore=Score;
         PickupTarget=P;
         CachedPickup=Pickup;
     };
-    if(!bRecoveringRoute&&ForwardClearance>350&&(HealthFraction<.75||AmmoFraction<.55))
+    if(!bRecoveringRoute&&ForwardClearance>350&&(RepairNeed>0||RechargeNeed>0))
     {
         if(Scan)
         {

@@ -478,3 +478,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Rival passing traffic prediction — 2026-12-16
 - Rival combat policy source and portable checks passed (49782986186 / 49782986232).
 - Added short-horizon lane occupancy prediction, clearance/lateral-shift preference, and health/clearance/horizon abort rules. Existing geometry validation and passing cooldown remain. Portable traffic harness uses the new policy and regression cases; native race behavior not yet verified.
+
+## Rival pickup resource strategy — 2026-12-16
+- Passing prediction source and portable checks passed (49783485447 / 49783485904).
+- AI separately assesses front and rear ammunition, prioritizes critical repairs and keeps a modest preference for a still-valid selected pickup to avoid target oscillation. Existing race strategy, route and collision gates preserved. Added portable and UE policy checks; no player/economy changes. CI/native verification pending.

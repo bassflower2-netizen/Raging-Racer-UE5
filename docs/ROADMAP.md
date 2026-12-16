@@ -425,3 +425,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Rival combat policy source/portable CI passed (49782986186 / 49782986232); native combat behavior pending.
 - [ ] Passing policy: predict other traffic in candidate lane at 0/.35/.70 seconds, reject approaching/crossing occupancy, prefer more clearance or shorter lateral shift in near ties, abort existing pass when health or forward clearance drops or straight horizon ends. Retain swept collision and road checks, side commitment and retry cooldown. Integrated same policy into portable traffic harness. No physical or driver-stat changes; CI and native balance pending.
+
+- [x] Passing traffic prediction source/portable CI passed (49783485447 / 49783485904); native behavior pending.
+- [ ] Rival resource decisions: independent front/rear ammunition deficits, increased critical repair urgency at <=25% health, existing rank/lap strategy weighting and 12% score preference for a previously selected valid pickup. Raw score threshold and road/sweep validation unchanged; value pickups still not deliberately targeted. Portable full-traffic harness uses independent ammo needs, added policy tests. No changes to pickup quantities, spawn rules, player rewards or vehicle stats. Native behavior/balance pending.

@@ -1523,6 +1523,18 @@ void CheckRivals()
     CHECK(MakeDefensiveTarget(C,P,Corner,1,Target));
     CHECK(PickupNeed(EPickupKind::Repair,.3,1)>0);
     CHECK(PickupNeed(EPickupKind::Value,.3,.3)==0);
+    CHECK(RivalResourceNeed(EPickupKind::Repair,.25,0,0)>RivalResourceNeed(EPickupKind::Recharge,.25,0,0));
+    CHECK(RivalResourceNeed(EPickupKind::Repair,1,0,0)==0);
+    CHECK(RivalResourceNeed(EPickupKind::Recharge,1,0,1)>.8);
+    CHECK(RivalResourceNeed(EPickupKind::Recharge,1,1,0)>.5);
+    CHECK(RivalResourceNeed(EPickupKind::Recharge,1,1,1)==0);
+    CHECK(RivalResourceNeed(EPickupKind::Value,.2,0,0)==0);
+    CHECK(RivalResourceNeed(EPickupKind::Recharge,0,0,0)==0);
+    CHECK(RivalResourceNeed(EPickupKind::Recharge,1,-1,0)==0);
+    CHECK(PickupCommitmentScore(.21,true)==0);
+    CHECK(PickupCommitmentScore(.5,true)>.5);
+    CHECK(PickupCommitmentScore(.5,false)==.5);
+    CHECK(PickupCommitmentScore(std::numeric_limits<double>::quiet_NaN(),true)==0);
     CHECK(PickupRouteScore(C,P,Corner,FVector(3100,100,120),1)>0);
     CHECK(PickupRouteScore(C,P,Corner,FVector(1900,100,120),1)==0);
     CHECK(ResolveRaceStrategy(4,4,2,3,1).Pace>1);
@@ -1941,12 +1953,13 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             double BestPickup=0;
             if(Full&&Tactics&&Front>350)
             {
-                const double Ammo=double(C.Actions.GetCharges(EActionSlot::Forward)+C.Actions.GetCharges(EActionSlot::Rear))/18.;
+                const double FrontAmmo=double(C.Actions.GetCharges(EActionSlot::Forward))/12.;
+                const double RearAmmo=double(C.Actions.GetCharges(EActionSlot::Rear))/6.;
                 for(const auto& Item:Items)
                 {
                     if(Item.Used)continue;
                     const double Score=DefinedPickupScore(Road,C.P,Along,Remaining,Item.P,
-                        PickupNeed(Item.Kind,C.Life.GetHealth()/100.,Ammo))*Strategy.PickupWeight;
+                        RivalResourceNeed(Item.Kind,C.Life.GetHealth()/100.,FrontAmmo,RearAmmo))*Strategy.PickupWeight;
                     if(Score<=BestPickup||Score<.22)continue;
                     bool Clear=true;
                     for(const auto& Other:Cars)
