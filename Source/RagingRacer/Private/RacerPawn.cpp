@@ -977,11 +977,13 @@ void ARacerPawn::ResolvePendingCollisionDamage()
         ReceiveRaceDamage({Landing,RagingRacer::EDamageKind::Landing,RagingRacer::EHitDirection::Unknown},nullptr);
 }
 
-void ARacerPawn::ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds)
+void ARacerPawn::ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds,
+    bool bDefinedTrack,bool bInDefinedHeat)
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible) return;
-    const double Amount=HeatDamage(Course,GetActorLocation(),Surface.HeatExposure,Seconds);
+    const double Amount=bDefinedTrack?HeatDamageInZone(bInDefinedHeat,Surface.HeatExposure,Seconds):
+        HeatDamage(Course,GetActorLocation(),Surface.HeatExposure,Seconds);
     if (Amount>0)
     {
         if (ActiveVehicleId == TEXT("V04") && !IsPlayerControlled() && Actions->GetState().CanActivate(EActionSlot::Defense))

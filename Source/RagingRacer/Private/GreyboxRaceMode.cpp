@@ -1149,7 +1149,13 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 FGreyboxCourse HeatCourse;
                 if (FGreyboxCourse::Resolve(ActiveWorld,HeatCourse))
                     for (auto* Participant : Participants)
-                        if (IsValid(Participant)) Participant->ApplyEnvironmentalHeat(HeatCourse,RunningTime);
+                        if (IsValid(Participant))
+                        {
+                            const auto* Zone=bDefinedPrototype?FindDefinedZone(ActiveTrackDefinition,
+                                ActiveRoadPlan,ActiveZones,Participant->GetActorLocation()):nullptr;
+                            Participant->ApplyEnvironmentalHeat(HeatCourse,RunningTime,bDefinedPrototype,
+                                Zone&&Zone->Kind==EDefinedZoneKind::Heat);
+                        }
             }
             for (auto* Participant : Participants)
                 if (IsValid(Participant)) Participant->ResolveAcidDamage(RunningTime);

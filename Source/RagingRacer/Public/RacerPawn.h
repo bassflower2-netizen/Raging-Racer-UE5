@@ -68,7 +68,8 @@ public:
     bool IsJumping() const { return Jump.IsAirborne(); }
     bool IsSporeAffected() const { return Spores.IsActive(); }
     void ApplyEnvironmentalCorrosion(double Seconds);
-    void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds);
+    void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds,
+        bool bDefinedTrack=false,bool bInDefinedHeat=false);
     void ResolvePendingCollisionDamage();
     void DiscardPendingCollisionDamage();
     RagingRacer::FArcadeDriveTuning GetEffectiveDriveTuning() const;

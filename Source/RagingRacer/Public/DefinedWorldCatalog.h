@@ -22,6 +22,16 @@ namespace RagingRacer
             {800,700,550,550,650,650,500,700,800},{2000,9500,15000,19500,24500,31000,36500,42500});
         return D;
     }
+    inline FTrackDefinition MakeVulcanisPrototype()
+    {
+        FTrackDefinition D;
+        // Broad opening straight and an asymmetric volcanic perimeter.
+        D.Initialize({FVector(0,0,120),FVector(9000,0,120),FVector(14500,3500,120),
+            FVector(15500,9500,120),FVector(10000,15000,120),FVector(3000,16000,120),
+            FVector(-4500,11500,120),FVector(-5500,5000,120)},
+            {850,800,650,650,800,700,600,850},{2000,12000,18500,25000,32000,39000,47000,55000});
+        return D;
+    }
     inline FString ResolveDefinedWorldOption(const FString& Options,bool Career)
     {
         if(Career)return {};
@@ -35,6 +45,7 @@ namespace RagingRacer
             else if(Part==TEXT("DefinedWorld=P01"))Candidate=TEXT("P01");
             else if(Part==TEXT("DefinedWorld=P02"))Candidate=TEXT("P02");
             else if(Part==TEXT("DefinedWorld=P03"))Candidate=TEXT("P03");
+            else if(Part==TEXT("DefinedWorld=P04"))Candidate=TEXT("P04");
             if(!Candidate.IsEmpty())
             {
                 if(!World.IsEmpty()&&World!=Candidate)return {};
@@ -59,6 +70,7 @@ namespace RagingRacer
         if(World==TEXT("P01"))D=MakeDesertPrototype();
         else if(World==TEXT("P02"))D=MakeGlaciesPrototype();
         else if(World==TEXT("P03"))D=MakeBogPrototype();
+        else if(World==TEXT("P04"))D=MakeVulcanisPrototype();
         else return false;
         FTrackRoadPlan Plan;
         if(!BuildTrackRoadPlan(D,Plan))return false;

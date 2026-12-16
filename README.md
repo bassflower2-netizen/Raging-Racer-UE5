@@ -7,10 +7,13 @@ UE version 0.0.127: source scaffold, Bog-Prime defined course and mud zones, not
 
 Development: GitHub-first, C++ gameplay, data-driven catalog, automated tests. See AGENTS.md, SKILL.md, docs/ROADMAP.md and docs/BUILD.md. No public game release or project license implied.
 
-**Current milestone: First Playable v0.1.0 (not yet verified).** See [acceptance gates](docs/FIRST_PLAYABLE.md) and [local launcher](tools/Start-FirstPlayable.ps1). New planet geometry is deferred until the initial real Unreal build and completed Desert race. Existing gameplay source baseline remains 0.0.127.
+**Current milestone: First Playable v0.1.0 — owner-reported interactive test successful, 2026-12-16.** See [acceptance gates](docs/FIRST_PLAYABLE.md) and [local launcher](tools/Start-FirstPlayable.ps1). New planet geometry is deferred until the initial real Unreal build and completed Desert race. Existing gameplay source baseline remains 0.0.127.
 
 Local Windows Development packaging: [Package-FirstPlayable.ps1](tools/Package-FirstPlayable.ps1). Requires UE 5.9 on Windows x64; generated map and packaged binaries remain local. No Windows package or runtime pass has been verified yet.
 
 **Windows quick start:** on a trusted Windows x64 machine with UE 5.9 and the compatible C++ toolchain, extract or clone main and double-click `FirstPlayable.cmd`. Option 7 runs the editor build, map generation, native automation and startup smoke, then opens the interactive race. Option 8 runs the optional automated three-lap race instead. For troubleshooting, option 1 checks the environment and option 6 compiles only. Options 4–5 package the candidate. A failed compilation produces a filtered `BuildFailureSummary.txt` alongside `BuildConsole.log` under `Saved/EditorBuilds/<run>`. See [first-playable instructions](docs/FIRST_PLAYABLE.md).
 
 **Verification boundary:** portable C++ run 31 passed 892,803 assertions; source run 383 passed. Windows script checks have passed without Unreal. The current candidate is intentionally feature-frozen pending native compilation. No executable, native UE test pass or actual race has been verified. A provisioned engine host is the next required dependency; do not infer native compatibility from portable test counts.
+
+## Current development update (2026-12-16)
+The owner reports a successful local UE 5.9 launch and multiple driven laps, with the controller, all buttons and lap counter working. This is manual feedback, not a captured native automation log or verified packaged build. Earlier verification statements above describe the pre-test baseline. The next opt-in prototype is Vulcanis (P04) with a new planar circuit and three marked heat zones. The default generated demo remains Desert (P01). New source changes require independent CI and native testing.

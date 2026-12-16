@@ -17,6 +17,10 @@ bool FVolcanicHeatRulesTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("No heat elsewhere"),HeatDamage({},P,1,0.01),0.0);
     TestEqual(TEXT("Invalid delta"),HeatDamage(Course,P,1,1),0.0);
     TestEqual(TEXT("Magma passive protection"),HeatDamage(Course,P,0.25,0.01),Damage*0.25);
+    TestEqual(TEXT("Defined heat matches legacy"),HeatDamageInZone(true,1,0.01),Damage);
+    TestEqual(TEXT("Outside defined heat"),HeatDamageInZone(false,1,0.01),0.0);
+    TestEqual(TEXT("Defined heat invalid delta"),HeatDamageInZone(true,1,1),0.0);
+    TestEqual(TEXT("Defined heat passive protection"),HeatDamageInZone(true,0.25,0.01),Damage*0.25);
     FVehicleEffectState Guard;
     Guard.Initialize(TEXT("V04"));
     Guard.Start(EActionSlot::Defense,{});

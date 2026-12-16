@@ -855,3 +855,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tools\FirstPlayable.p
 ```
 
 This policy applies only to the launched process; the normal launcher does not change policy. Select 7 to build, test and open the race. UE 5.9 is the current required engine baseline. The previous UE 5.7 portable/script results are historical; the first real native build is still required.
+
+## Owner test report — 2026-12-16
+Owner reports successful local UE 5.9 gameplay, multiple driven laps, working controller and all buttons, and working lap counter. Preserve this baseline (last repository commit before report: c4c64bad6bd0f8dffb12c3b52e4aa7f5c37d00e6; exact local source fingerprint not supplied). Full three-lap finish, AI/combat outcomes, native automation logs and packaged build are not independently confirmed. Resume opt-in prototype work without changing default Desert launch. Next regression: complete a race, restart, verify combat/pickups and repeat on the new Vulcanis prototype.

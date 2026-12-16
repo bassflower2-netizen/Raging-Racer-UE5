@@ -18,7 +18,8 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Other maps unchanged"),ResolveLaunchWorld(TEXT(""),false,TEXT("/Game/Maps/Development")).IsEmpty());
     TestTrue(TEXT("Conflict does not default"),ResolveLaunchWorld(TEXT("?DesertPrototype=1?DefinedWorld=P02"),false,DemoMap).IsEmpty());
     TestTrue(TEXT("Unknown explicit world does not default"),ResolveLaunchWorld(TEXT("?DefinedWorld=P99"),false,DemoMap).IsEmpty());
-    for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03")})
+    TestEqual(TEXT("Vulcanis selection"),ResolveLaunchWorld(TEXT("?DefinedWorld=P04"),false,DemoMap),FString(TEXT("P04")));
+    for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04")})
     {
         FTrackDefinition GridDefinition;
         FTrackRoadPlan GridRoad;
@@ -37,7 +38,7 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
     if(!TestTrue(TEXT("Glacies geometry"),ResolveDefinedWorld(TEXT("P02"),D)))return false;
     TestEqual(TEXT("Eight legs"),D.GetNodes().Num(),8);
     TestEqual(TEXT("Seven gates"),D.GetGateCount(),7);
-    TestTrue(TEXT("Unknown world rejected"),!ResolveDefinedWorld(TEXT("P04"),D));
+    TestTrue(TEXT("Unknown world rejected"),!ResolveDefinedWorld(TEXT("P99"),D));
     FTrackRoadPlan Road;
     if(!BuildTrackRoadPlan(D,Road))return false;
     for(int32 Seed=0;Seed<64;++Seed)

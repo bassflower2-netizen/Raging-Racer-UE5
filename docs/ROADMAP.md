@@ -264,3 +264,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] 0.0.127: Bog-Prime defined track and local mud; Vulcanis defined course and heat integration next.
 
 - [x] 2026-12-15: User-approved baseline migration to UE 5.9; project association, native build and test guards, discovery and script fixtures updated. Native build, plugin integration and packaged gameplay still pending.
+
+- [x] 2026-12-16: Owner-reported UE 5.9 local interactive race startup, controller/buttons and lap counter working; native automation/package evidence not supplied.
+- [ ] Vulcanis defined prototype: eight segments and eight gates; three localized heat zones with existing vehicle-specific heat protection, isolated development selection; authored source and tests, native and CI validation pending.

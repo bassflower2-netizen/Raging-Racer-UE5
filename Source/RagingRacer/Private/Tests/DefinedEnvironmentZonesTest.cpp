@@ -25,6 +25,23 @@ bool FDefinedEnvironmentZonesTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Triangles"),T.Num()>0&&T.Num()%3==0);
         for(const auto& Point:V)TestTrue(TEXT("Overlay on deck"),IsInsideRoad(Road,Point,50));
     }
+    const auto Volcano=MakeVulcanisPrototype();
+    const auto Heat=DefinedWorldZones(TEXT("P04"));
+    FTrackRoadPlan VolcanicRoad;
+    if(!TestTrue(TEXT("Vulcanis road"),BuildTrackRoadPlan(Volcano,VolcanicRoad)))return false;
+    TestTrue(TEXT("Valid heat intervals"),ValidateDefinedZones(Volcano,Heat));
+    TestEqual(TEXT("Three heat zones"),Heat.Num(),3);
+    for(const auto& Zone:Heat)
+    {
+        if(!Volcano.Sample((Zone.Start+Zone.End)*.5,P,F,W))return false;
+        const auto* Hit=FindDefinedZone(Volcano,VolcanicRoad,Heat,P);
+        TestTrue(TEXT("Heat classified"),Hit&&Hit->Kind==EDefinedZoneKind::Heat);
+        TArray<FVector> V;TArray<int32> T;
+        TestTrue(TEXT("Heat overlay built"),BuildDefinedZoneOverlay(Volcano,VolcanicRoad,Zone,V,T));
+        for(const auto& Point:V)TestTrue(TEXT("Heat overlay on deck"),IsInsideRoad(VolcanicRoad,Point,50));
+    }
+    if(!Volcano.Sample(2000,P,F,W))return false;
+    TestTrue(TEXT("Vulcanis grid clear"),FindDefinedZone(Volcano,VolcanicRoad,Heat,P)==nullptr);
     return true;
 }
 #endif

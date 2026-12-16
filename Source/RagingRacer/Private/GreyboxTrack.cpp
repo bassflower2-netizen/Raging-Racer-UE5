@@ -82,9 +82,11 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         TArray<FVector> N;N.Init(FVector::UpVector,V.Num());
         TArray<FVector2D> U;
         TArray<FLinearColor> Colors;
-        for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(Zone.Kind==EDefinedZoneKind::Mud?FLinearColor(.26,.17,.08,1):FLinearColor(.35,.75,1,1));}
+        const FLinearColor ZoneColor=Zone.Kind==EDefinedZoneKind::Heat?FLinearColor(1,.20,.025,1):
+            Zone.Kind==EDefinedZoneKind::Mud?FLinearColor(.26,.17,.08,1):FLinearColor(.35,.75,1,1);
+        for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(ZoneColor);}
         DefinedRoad->CreateMeshSection_LinearColor(Section,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);
-        TintPrototypeMesh(DefinedRoad.Get(),Section,Zone.Kind==EDefinedZoneKind::Mud?FLinearColor(.26,.17,.08):FLinearColor(.35,.75,1),PaletteBase);
+        TintPrototypeMesh(DefinedRoad.Get(),Section,ZoneColor,PaletteBase);
         ++Section;
     }
     for(const auto* Edge:{&Plan.LeftEdge,&Plan.RightEdge})
