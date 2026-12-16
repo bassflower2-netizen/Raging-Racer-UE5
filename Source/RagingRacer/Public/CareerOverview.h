@@ -1,5 +1,6 @@
 #pragma once
 #include "CareerPoints.h"
+#include "CareerUpgrades.h"
 namespace RagingRacer
 {
     enum class EWorldProgressStatus : uint8 { Locked, Available, Qualified };
@@ -9,8 +10,9 @@ namespace RagingRacer
         double Fraction=0;
         EWorldProgressStatus Status=EWorldProgressStatus::Locked;
         bool Owned=false;
+        int32 UpgradeTiers=0;
     };
-    inline FCareerOverviewRow MakeCareerOverviewRow(int64 Points,bool Unlocked,bool Owned)
+    inline FCareerOverviewRow MakeCareerOverviewRow(int64 Points,bool Unlocked,bool Owned,const FVehicleUpgrades& Upgrades={})
     {
         FCareerOverviewRow R;
         R.Points=FMath::Max(int64(0),Points);
@@ -18,6 +20,7 @@ namespace RagingRacer
         R.Status=!Unlocked?EWorldProgressStatus::Locked:
             R.Points>=QualificationThreshold?EWorldProgressStatus::Qualified:EWorldProgressStatus::Available;
         R.Owned=Owned;
+        R.UpgradeTiers=Owned?SummarizeUpgrades(Upgrades).Installed:0;
         return R;
     }
     // Read-only page. Require release both on entry and when returning.

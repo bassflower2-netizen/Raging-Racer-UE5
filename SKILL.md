@@ -32,7 +32,7 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 
 - Career owns V01 initially in provisional test campaign; dealer purchase validates unlocked world, offer, nonownership and credits before mutation. V02/P02 100 and V03/P03 150 are inherited test prices only. Race access checks owned chassis and unlocked world; do not require new purchases to advance. No persistent transaction claim before save integration.
 
-- Store upgrades per owned chassis, independently across engine, traction, offense and defense. Validate category, world access, ownership, price and funds before debit; no duplicate purchase beyond prototype single level. Inherited test prices 40/30/50/45 and multiplier 1.1 are provisional; apply to corresponding resolved base stat once after driver modifiers, never mutate canonical driver data. Actual stat application, save and UI remain separate.
+- Store upgrades per owned chassis, independently across engine, traction, offense and defense. Validate category, world access, ownership, price and funds before debit; five sequential tiers per category with approved tier prices in CareerUpgrades.h and additive +10% per level (max +50%); reject sixth purchase; apply to corresponding resolved base stat once after driver modifiers, never mutate canonical driver data. Actual stat application, save and UI remain separate.
 
 - Freeze career world, owned vehicle and upgrade snapshot at validated race start; allocate unique race ID and route confirmed events only to that session. Finish settles copied ledger and career together in memory; failure leaves both unchanged, abort does not award credits. Persistent profile identity, driver selection, trusted director and durable atomic save remain required.
 
@@ -261,3 +261,5 @@ Port from Godot reference skill v0.1.75, not a claim of equivalent functionality
 - Defined Glacies ice intervals apply additional grip/brake multipliers to a copy of the base world profile, sampled for player and rivals each simulation step before drive tuning. V02 native penalty .90/.95 versus other chassis .70/.80. No cumulative degradation or speed bonus. Legacy career unaffected; UE unverified.
 
 - Bog-Prime P03 defined prototype uses nine segments, eight gates and three local mud intervals. Extra mud penalties apply to copied world profile; V03 reduced penalties and existing MudResistance effect applied afterward. Both player and rivals sample zones; career unchanged. Provisional geometry and coefficients, UE unverified.
+
+- Batch owner playtests at substantial milestones or when a native-only blocker prevents meaningful progress. Run available CI each change, keep a known-working revision and record pending native checks. Garage portfolio is read-only and derived from installed tiers and approved prices; no extra rewards or save fields.

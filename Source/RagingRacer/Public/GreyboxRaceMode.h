@@ -103,7 +103,7 @@ public:
         const FString W=FString::Printf(TEXT("P%02d"),Index+1);
         const FString V=FString::Printf(TEXT("V%02d"),Index+1);
         const auto& C=Career->GetProgress();
-        return RagingRacer::MakeCareerOverviewRow(C.GetPoints(W),C.IsUnlocked(W),C.OwnsVehicle(V));
+        return RagingRacer::MakeCareerOverviewRow(C.GetPoints(W),C.IsUnlocked(W),C.OwnsVehicle(V),C.GetUpgrades(V));
     }
     bool IsPreRaceGarage() const { return bPreRaceGarage; }
     const RagingRacer::FCareerGarageMenu& GetPreRaceGarage() const { return PreRaceGarage; }
@@ -111,6 +111,10 @@ public:
     bool GarageVehicleUnlocked() const { return Career && Career->GetProgress().IsUnlocked(PreRaceGarage.HomeWorldId()); }
     int64 GarageVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(PreRaceGarage.HomeWorldId(),PreRaceGarage.VehicleId()) : 0; }
     int32 GarageUpgradeLevel(RagingRacer::EUpgradeCategory C) const { return Career ? Career->GetProgress().GetUpgrades(PreRaceGarage.VehicleId()).GetLevel(C) : 0; }
+    RagingRacer::FUpgradePortfolio GetGarageUpgradePortfolio() const
+    {
+        return GarageVehicleOwned()?RagingRacer::SummarizeUpgrades(Career->GetProgress().GetUpgrades(PreRaceGarage.VehicleId())):RagingRacer::FUpgradePortfolio{};
+    }
     int32 GarageUpgradePrice(RagingRacer::EUpgradeCategory C) const { return Career ? Career->GetProgress().GetUpgradePrice(CareerRaceSetup.WorldId(),PreRaceGarage.VehicleId(),C) : 0; }
     const RagingRacer::FCareerRaceSetup& GetCareerRaceSetup() const { return CareerRaceSetup; }
     int64 GetSetupWorldPoints() const { return Career ? Career->GetProgress().GetPoints(CareerRaceSetup.WorldId()) : 0; }

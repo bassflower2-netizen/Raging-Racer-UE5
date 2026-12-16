@@ -24,6 +24,27 @@ namespace RagingRacer
             return I < 4 ? Levels[I] : 0;
         }
     };
+    inline constexpr int32 MaxChassisUpgradeTiers=4*MaxUpgradeLevel;
+    struct FUpgradePortfolio
+    {
+        int32 Installed=0,Invested=0,Remaining=0;
+    };
+    inline FUpgradePortfolio SummarizeUpgrades(const FVehicleUpgrades& Upgrades)
+    {
+        FUpgradePortfolio Result;
+        for(uint8 I=0;I<4;++I)
+        {
+            const uint8 Level=Upgrades.GetLevel(static_cast<EUpgradeCategory>(I));
+            if(Level>MaxUpgradeLevel)return {};
+            Result.Installed+=Level;
+            for(uint8 Tier=0;Tier<MaxUpgradeLevel;++Tier)
+            {
+                if(Tier<Level)Result.Invested+=UpgradeTierPrices[I][Tier];
+                else Result.Remaining+=UpgradeTierPrices[I][Tier];
+            }
+        }
+        return Result;
+    }
     inline double UpgradeMultiplier(const FVehicleUpgrades& Upgrades, EUpgradeCategory Category)
     {
         const uint8 Level=Upgrades.GetLevel(Category);

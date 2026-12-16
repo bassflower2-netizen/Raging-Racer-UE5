@@ -298,7 +298,8 @@ void AGreyboxHUD::DrawHUD()
         ActionDetails(Garage.VehicleId(),CX+338,CY-112);
         TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),Muted,CX+338,CY+177,Font,.66f);
         TextAt(TEXT("CAREER | GARAGE"),Gold,CX-285,CY-245,Font,1.5f);
-        TextAt(FString::Printf(TEXT("Credits: %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,CX-285,CY-205,Font);
+        const auto Portfolio=Mode->GetGarageUpgradePortfolio();
+        TextAt(FString::Printf(TEXT("Credits: %lld | Upgrades: %d/%d"),static_cast<long long>(Mode->GetCareerBalance()),Portfolio.Installed,MaxChassisUpgradeTiers),Muted,CX-285,CY-205,Font);
         const FString VehicleStatus=Mode->GarageVehicleOwned()?TEXT("OWNED"):
             !Mode->GarageVehicleUnlocked()?TEXT("LOCKED"):
             FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GarageVehiclePrice()));
@@ -321,9 +322,27 @@ void AGreyboxHUD::DrawHUD()
                     FString(TEXT("UNAVAILABLE"));
                 Label=FString::Printf(TEXT("%s %d/%d | %s"),Names[I-1],Level,int32(MaxUpgradeLevel),*Detail);
             }
-            TextAt(Label,Chosen?Gold:FLinearColor::White,CX-270,Y0+12,Font,1);
+            if(I==0)TextAt(Label,Chosen?Gold:FLinearColor::White,CX-270,Y0+12,Font,1);
+            else
+            {
+                const auto Category=static_cast<EUpgradeCategory>(I-1);
+                const int32 Level=Mode->GarageUpgradeLevel(Category);
+                const int32 Cost=Mode->GarageUpgradePrice(Category);
+                const bool Affordable=Cost>0&&Cost<=Mode->GetCareerBalance();
+                const FLinearColor StateColor=Level>=MaxUpgradeLevel?FLinearColor::Green:
+                    Affordable?Gold:Muted;
+                TextAt(Label,Chosen?Gold:FLinearColor::White,CX-270,Y0+4,Font,.9f);
+                for(int32 Tier=0;Tier<MaxUpgradeLevel;++Tier)
+                    Panel(Tier<Level?FLinearColor::Green:FLinearColor(.24f,.28f,.34f,1),
+                        CX-270+Tier*42,Y0+30,38,7);
+                const TCHAR* State=Level>=MaxUpgradeLevel?TEXT("FULLY UPGRADED"):
+                    Cost<=0?TEXT("LOCKED"):Affordable?TEXT("READY TO BUY"):TEXT("NOT ENOUGH CREDITS");
+                TextAt(State,StateColor,CX-42,Y0+28,Font,.75f);
+            }
         }
-        TextAt(Mode->GetGarageFeedback(),Gold,CX-285,CY+128,Font,.95f);
+        if(Mode->GarageVehicleOwned())
+            TextAt(FString::Printf(TEXT("Installed value: %d cr | Remaining: %d cr"),Portfolio.Invested,Portfolio.Remaining),Muted,CX-285,CY+119,Font,.78f);
+        TextAt(Mode->GetGarageFeedback(),Gold,CX-285,CY+139,Font,.9f);
         TextAt(TEXT("LEFT / RIGHT on vehicle: browse | A / ENTER: buy"),Muted,CX-285,CY+164,Font,.9f);
         TextAt(TEXT("UP / DOWN: row | B / Backspace: race selection"),Muted,CX-285,CY+190,Font,.9f);
         return;
@@ -340,10 +359,15 @@ void AGreyboxHUD::DrawHUD()
         Panel(FLinearColor(.025f,.035f,.055f,1),0,0,Layout.Width,Layout.Height);
         Panel(FLinearColor(.07f,.10f,.15f,1),X,Y0,1160,630);
         TextAt(TEXT("CAREER | GALACTIC PROGRESS"),Gold,X+24,Y0+18,Font,1.6f);
-        int32 Owned=0;
-        for(int32 I=0;I<12;++I)if(Mode->GetCareerOverviewRow(I).Owned)++Owned;
-        TextAt(FString::Printf(TEXT("Qualified: %d / 12  |  Vehicles: %d / 12  |  Credits: %lld"),
-            Mode->GetQualifiedWorldCount(),Owned,static_cast<long long>(Mode->GetCareerBalance())),Muted,X+24,Y0+57,Font);
+        int32 Owned=0,InstalledTiers=0;
+        for(int32 I=0;I<12;++I)
+        {
+            const auto R=Mode->GetCareerOverviewRow(I);
+            if(R.Owned)++Owned;
+            InstalledTiers+=R.UpgradeTiers;
+        }
+        TextAt(FString::Printf(TEXT("Qualified: %d/12 | Vehicles: %d/12 | Upgrades: %d/%d | Credits: %lld"),
+            Mode->GetQualifiedWorldCount(),Owned,InstalledTiers,12*MaxChassisUpgradeTiers,static_cast<long long>(Mode->GetCareerBalance())),Muted,X+24,Y0+57,Font,.92f);
         TextAt(TEXT("PLANET"),Muted,X+24,Y0+94,Font,.9f);
         TextAt(TEXT("POINTS"),Muted,X+290,Y0+94,Font,.9f);
         TextAt(TEXT("STATUS"),Muted,X+535,Y0+94,Font,.9f);
@@ -363,7 +387,8 @@ void AGreyboxHUD::DrawHUD()
             if(R.Fraction>0)Panel(Color,X+395,RowY+13,115*float(R.Fraction),8);
             TextAt(Qualified?TEXT("QUALIFIED"):Locked?TEXT("LOCKED"):TEXT("AVAILABLE"),Color,X+535,RowY+5,Font,.9f);
             TextAt(Vehicles[I],FLinearColor::White,X+730,RowY+5,Font,.9f);
-            TextAt(R.Owned?TEXT("OWNED"):TEXT("NOT OWNED"),R.Owned?FLinearColor::Green:Muted,X+990,RowY+5,Font,.85f);
+            const FString UpgradeStatus=R.Owned?FString::Printf(TEXT("%d/%d UPGR"),R.UpgradeTiers,MaxChassisUpgradeTiers):FString(TEXT("NOT OWNED"));
+            TextAt(UpgradeStatus,R.Owned?FLinearColor::Green:Muted,X+990,RowY+5,Font,.85f);
         }
         TextAt(TEXT("A / ENTER or B / Backspace: return to race selection"),Muted,X+24,Y0+582,Font,1);
         return;

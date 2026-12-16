@@ -445,3 +445,8 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 - Owner reported corrected second candidate working; one-level limit confirmed as intentional legacy behavior.
 - Approved tier prices and additive 10% increments, five levels per category per chassis; garage current/next bonus and cost, maximum gating.
 - Schema 5 supports tiers 0–5, retaining schema 1–4 reads; authored price, cap, isolation, migration and save/reload regression tests. Native build and tests not yet executed.
+
+## Garage portfolio and batched validation — 2026-12-16
+- Previous tier candidate source and portable checks passed (49779262425 / 49779262462). Native verification pending.
+- Added garage tier bars, affordability, installed value/remaining cost and campaign-wide upgrade completion, with pure portfolio calculations and portable regression assertions. No changed approved prices, rewards or schema.
+- Updated development policy: batch substantial changes before next owner test; keep automated checks per change. No owner playtest requested for this revision.

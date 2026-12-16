@@ -2198,8 +2198,45 @@ void CheckLocalDriveInput()
     CHECK(Reverse.Throttle==-1);
 }
 
+void CheckUpgradeEconomy()
+{
+    const int32 Expected[4][5]={{40,80,120,180,250},{30,60,90,135,190},{50,100,150,225,315},{45,90,135,200,280}};
+    FVehicleUpgrades U;
+    CHECK(SummarizeUpgrades(U).Remaining==2765);
+    for(uint8 I=0;I<4;++I)
+    {
+        const auto Category=static_cast<EUpgradeCategory>(I);
+        for(uint8 Level=0;Level<MaxUpgradeLevel;++Level)
+        {
+            CHECK(NextUpgradePrice(Category,Level)==Expected[I][Level]);
+            const auto Before=SummarizeUpgrades(U);
+            ++U.Levels[I];
+            const auto After=SummarizeUpgrades(U);
+            CHECK(After.Installed==Before.Installed+1);
+            CHECK(After.Invested-Before.Invested==Expected[I][Level]);
+            CHECK(After.Invested+After.Remaining==2765);
+            CHECK(FMath::Abs(UpgradeMultiplier(U,Category)-(1.+.1*(Level+1)))<1e-12);
+        }
+        CHECK(NextUpgradePrice(Category,MaxUpgradeLevel)==0);
+    }
+    CHECK(NextUpgradePrice(EUpgradeCategory::Count,0)==0);
+    CHECK(NextUpgradePrice(EUpgradeCategory::Engine,255)==0);
+    const auto Maxed=SummarizeUpgrades(U);
+    CHECK(Maxed.Installed==20&&Maxed.Invested==2765&&Maxed.Remaining==0);
+    CHECK(MakeCareerOverviewRow(50,true,true,U).UpgradeTiers==20);
+    CHECK(MakeCareerOverviewRow(0,false,false,U).UpgradeTiers==0);
+    const FArcadeDriveTuning Base;
+    const auto Tuned=ComposeDriveTuning(Base,FWorldDriveProfile{},U);
+    CHECK(Tuned.MaxSpeed==Base.MaxSpeed*1.5);
+    CHECK(Tuned.Acceleration==Base.Acceleration*1.5);
+    CHECK(Tuned.Grip==Base.Grip*1.5);
+    CHECK(Tuned.Brake==Base.Brake&&Tuned.ReverseSpeed==Base.ReverseSpeed);
+    U.Levels[0]=6;
+    CHECK(SummarizeUpgrades(U).Installed==0);
+}
 int main()
 {
+    CheckUpgradeEconomy();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
