@@ -1417,15 +1417,21 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
             Threat->GetActionCharges(EActionSlot::Forward),Threat->GetActionCooldown(EActionSlot::Forward),
             Threat->IsEMPActive(),GetActorLocation().Z-Threat->GetActorLocation().Z);
     };
-    const auto DefendAgainst=[&](const ARacerPawn* Threat,EHitDirection Direction)
+    double BestDefenseThreat=-1.;
+    const auto ConsiderDefense=[&](const ARacerPawn* Threat,EHitDirection Direction)
     {
         if(!CredibleThreat(Threat)||!ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction)||
             !Actions->GetState().CanActivate(EActionSlot::Defense)||IsEMPActive())return false;
         const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
-        if(!CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
-            FVector::DotProduct(Threat->GetActorForwardVector(),Toward),Threat->GetActionCooldown(EActionSlot::Forward),
-            GetActionCharges(EActionSlot::Defense)))return false;
-        return RequestSelfAction(EActionSlot::Defense);
+        const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
+        const double Facing=FVector::DotProduct(Threat->GetActorForwardVector(),Toward);
+        const double Cooldown=Threat->GetActionCooldown(EActionSlot::Forward);
+        if(!CommitThreatDefense(Distance,Facing,Cooldown,GetActionCharges(EActionSlot::Defense)))return false;
+        // Score only compatible, credible threats; prioritize readiness,
+        // alignment and proximity. Activate once after all probes.
+        const double Score=(1.-Distance/1800.)+Facing+(1.-Cooldown/.4);
+        BestDefenseThreat=FMath::Max(BestDefenseThreat,Score);
+        return true;
     };
     if (ActiveVehicleId==TEXT("V06") && Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
     {
@@ -1440,14 +1446,14 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
             if (GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),GetActorLocation()+GetActorRightVector()*Side*900,Objects,Query))
             {
                 auto* Threat=Cast<ARacerPawn>(Hit.GetActor());
-                if(DefendAgainst(Threat,EHitDirection::Side))break;
+                ConsiderDefense(Threat,EHitDirection::Side);
             }
         }
     }
     if (auto* RearThreat=FindPrototypeTarget(true,Endpoint); IsValid(RearThreat) && !RearThreat->IsCloaked())
     {
         if (ActiveVehicleId==TEXT("V09")&&CredibleThreat(RearThreat)) RequestSelfAction(EActionSlot::Special);
-        DefendAgainst(RearThreat,EHitDirection::Rear);
+        ConsiderDefense(RearThreat,EHitDirection::Rear);
         const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
         const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
         const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
@@ -1460,7 +1466,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
     }
     if (auto* Threat=FindPrototypeTarget(false,Endpoint); IsValid(Threat) && !Threat->IsCloaked())
     {
-        DefendAgainst(Threat,EHitDirection::Front);
+        ConsiderDefense(Threat,EHitDirection::Front);
         const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
         const FVector Toward=(Threat->GetActorLocation()-GetActorLocation()).GetSafeNormal2D();
         const double Closing=FVector::DotProduct(GetVelocity()-Threat->GetVelocity(),Toward);
@@ -1469,6 +1475,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
         if(ShouldCommitForwardShot(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
             Distance,TargetHealth,Closing)&&Actions->GetState().CanActivate(EActionSlot::Forward))RequestForwardWeapon();
     }
+    if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
 }
 
 bool ARacerPawn::RequestRearWeapon(bool* PlacementBlocked)
