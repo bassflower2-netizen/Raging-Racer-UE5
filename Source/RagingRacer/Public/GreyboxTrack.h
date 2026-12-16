@@ -3,11 +3,13 @@
 #include "GameFramework/Actor.h"
 #include "GreyboxCourse.h"
 #include "DefinedEnvironmentZones.h"
+#include "PrototypeWeather.h"
 #include "GreyboxTrack.generated.h"
 
 class UStaticMesh;
 class UProceduralMeshComponent;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 class UExponentialHeightFogComponent;
 
 UCLASS()
@@ -18,7 +20,11 @@ public:
     AGreyboxTrack();
     bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones = {},const FString& World=TEXT("P01"));
     bool Build(const RagingRacer::FGreyboxCourse& Course = {});
+    void UpdatePrototypeWeather(double Seconds,const FVector& Focus);
 private:
+    UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> WeatherMesh;
+    RagingRacer::FWeatherProfile WeatherProfile{};
+    double WeatherTime=0,WeatherAccumulator=0;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UExponentialHeightFogComponent> WorldFog;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> ScenerySphere;

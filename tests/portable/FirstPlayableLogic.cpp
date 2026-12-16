@@ -8,6 +8,7 @@
 #include "PrototypeChassisVisual.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
+#include "PrototypeWeather.h"
 #include "CombatHUDReadout.h"
 #include "RaceCheckpointState.h"
 #include "RaceDirectorState.h"
@@ -43,6 +44,32 @@ using namespace RagingRacer;
 int Checks=0;
 #define CHECK(Expr) do { ++Checks; if(!(Expr)) { std::cerr << __FILE__ << ':' << __LINE__ << ": " << #Expr << '\n'; std::exit(1); } } while(false)
 
+void CheckPrototypeWeather()
+{
+    for(int32 I=0;I<12;++I)
+    {
+        FWeatherProfile P;CHECK(ResolvePrototypeWeather(FString::Printf(TEXT("P%02d"),I+1),P));
+        CHECK(P.Count>=0&&P.Count<=WeatherLimit);
+        CHECK((P.Count==0)==(I==10));
+        CHECK(P.Size.X>0&&P.Size.Y>0&&P.Size.Z>0);
+        for(int32 J=0;J<P.Count;++J)
+            for(double Time:{0.,.05,10.,1234.,100000.})
+            {
+                const FVector Focus{-12345,67890,120};
+                FVector A,B;
+                CHECK(SampleWeatherParticle(P,J,Time,Focus,A));
+                CHECK(SampleWeatherParticle(P,J,Time,Focus,B));
+                CHECK(FMath::Abs(A.X-Focus.X)<=WeatherSpan*.5&&FMath::Abs(A.Y-Focus.Y)<=WeatherSpan*.5);
+                CHECK(A.Z>=160&&A.Z<160+WeatherHeight);
+                CHECK(A.X==B.X&&A.Y==B.Y&&A.Z==B.Z);
+            }
+        FVector A{1,2,3};
+        CHECK(!SampleWeatherParticle(P,P.Count,0,FVector::ZeroVector,A));
+        CHECK(!SampleWeatherParticle(P,0,-1,FVector::ZeroVector,A));
+        CHECK(A.X==1&&A.Y==2&&A.Z==3);
+        CHECK(!ResolvePrototypeWeather(TEXT("P13"),P));
+    }
+}
 void CheckWorldLighting()
 {
     for(int32 I=0;I<12;++I)
@@ -1815,7 +1842,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckPrototypeScenery();CheckWorldLighting();
+    CheckPrototypeChassis();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

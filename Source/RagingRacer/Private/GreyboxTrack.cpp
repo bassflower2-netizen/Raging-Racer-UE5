@@ -234,6 +234,25 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                 if(IsValid(Mesh))Mesh->AddInstance(FTransform(FRotator(0,P.Yaw,0),P.Center,P.Size/100.0));
             }
         }
+        // One nonblocking mesh group for local ambient particles. No work
+        // in headless smoke runs; allocation occurs only once per track.
+        if(GetNetMode()!=NM_DedicatedServer &&
+            ResolvePrototypeWeather(World,WeatherProfile)&&WeatherProfile.Count>0)
+        {
+            WeatherMesh=MakeMarkings(RGB(WeatherProfile.Color),
+                WeatherProfile.Kind==EWeatherKind::Snow||WeatherProfile.Kind==EWeatherKind::Spores?ScenerySphere.Get():Cube.Get());
+            if(IsValid(WeatherMesh.Get()))
+            {
+                const auto& Nodes=Definition.GetNodes();
+                for(int32 I=0;I<WeatherProfile.Count;++I)
+                {
+                    FVector P;
+                    if(SampleWeatherParticle(WeatherProfile,I,0,Nodes[0],P))
+                        WeatherMesh->AddInstance(FTransform(FRotator::ZeroRotator,P,WeatherProfile.Size/100.0));
+                }
+                WeatherMesh->SetVisibility(false);
+            }
+        }
         auto* Markings=MakeMarkings(FLinearColor(.91,.73,.36));
         if(IsValid(Markings))
         {
@@ -311,6 +330,27 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         }
     }
     return Ok;
+}
+
+void AGreyboxTrack::UpdatePrototypeWeather(double Seconds,const FVector& Focus)
+{
+    using namespace RagingRacer;
+    if(!IsValid(WeatherMesh.Get())||!FMath::IsFinite(Seconds)||Seconds<=0||Focus.ContainsNaN())return;
+    WeatherTime+=FMath::Min(Seconds,.25);
+    WeatherAccumulator+=FMath::Min(Seconds,.25);
+    if(WeatherAccumulator<.05)return;
+    WeatherAccumulator=0;
+    const int32 Count=WeatherMesh->GetInstanceCount();
+    if(Count!=WeatherProfile.Count)return;
+    const double Yaw=WeatherProfile.Velocity.Rotation().Yaw;
+    for(int32 I=0;I<Count;++I)
+    {
+        FVector P;
+        if(SampleWeatherParticle(WeatherProfile,I,WeatherTime,Focus,P))
+            WeatherMesh->UpdateInstanceTransform(I,FTransform(FRotator(0,Yaw,0),P,WeatherProfile.Size/100.0),
+                false,I==Count-1,true);
+    }
+    if(!WeatherMesh->IsVisible())WeatherMesh->SetVisibility(true);
 }
 
 bool AGreyboxTrack::Build(const RagingRacer::FGreyboxCourse& Course)

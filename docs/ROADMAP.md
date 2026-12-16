@@ -350,3 +350,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] World scenery portable/source checks passed (7,539,835 assertions; runs 49693944728 / 49693944754; 58–128 parts per world).
 - [ ] Twelve distinct provisional world lighting profiles: directional light, four track-distributed unshadowed fill lights, capped low-opacity distance fog (none on Selene-V). No additional per-frame updates, geometry or gameplay changes. Portable parameter and fill-placement regression authored. Native appearance, exposure, fog API compilation and GPU performance pending; no claim of validated visibility or actual weather.
+
+- [x] Lighting profile portable/source checks passed (7,540,147 assertions; runs 49694349176 / 49694349211).
+- [ ] Prototype ambient particles for eleven atmospheric worlds; Selene-V has none. Bounded deterministic wrapped field near player (maximum 96 instances, one mesh group, updates capped at 20 Hz), race coordinator only updates during active simulation and skips smoke modes. No collision, no gameplay events or damage changes. Portable bounds/determinism tests authored; actual appearance and CPU/GPU cost pending. Not Niagara or final weather.

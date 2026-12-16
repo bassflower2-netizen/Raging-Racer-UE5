@@ -1238,6 +1238,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     }
     if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0) return;
     // Limit catch-up to avoid an unbounded physics loop after a hitch.
+    if(!bStartupSmoke&&!bFullRaceSmoke&&IsValid(Track))
+        Track->UpdatePrototypeWeather(DeltaSeconds,PlayerRacer->GetActorLocation());
     constexpr double FixedStep = 1.0 / 120.0;
     Accumulator = FMath::Min(Accumulator + double(DeltaSeconds), 0.25);
     if(!bStartupSmoke&&!bFullRaceSmoke)
