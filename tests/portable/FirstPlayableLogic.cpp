@@ -2934,7 +2934,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     TArray<FTrap> Traps;
     int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
-    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
+    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,LiftUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
@@ -3323,6 +3323,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));++HydroUses;
                 }
             }
+            if(Full&&C.Vehicle==TEXT("V06")&&!Recovering&&Input.Brake<=0&&Input.Throttle>.3&&
+                FMath::Abs(Input.Steering)<.20&&Front>300.&&Front<800.&&
+                FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>700.&&
+                !C.Effects.HasEffect(EEffectKind::VerticalLift)&&
+                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+            {
+                CHECK(C.Effects.Start(EActionSlot::Special,{}));++LiftUses;
+            }
             // The portable boost fixture covers only acceleration effects,
             // not jumps, cleansing, cloak or other context-specific specials.
             const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
@@ -3336,6 +3344,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             if(Full&&C.Effects.HasEffect(EEffectKind::Acceleration))++BoostTicks;
             CHECK(C.Drive.Step(Input,Effective(),Dt,Wind));
             C.Next=C.P+C.Drive.GetVelocity()*Dt;C.Fraction=1;
+            // Track vertical motion independently of planar road collision.
+            if(Full&&C.Vehicle==TEXT("V06"))
+                C.Next.Z=C.P.Z+GaleVerticalDelta(C.P.Z,C.Effects.HasEffect(EEffectKind::VerticalLift),Dt);
         }
         // Approximate sequential swept pawn movement. Stop at contact, remove
         // only inward velocity. The previous all-or-nothing mutual rejection
@@ -3585,7 +3596,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses+LiftUses);
         CHECK(Kills>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
