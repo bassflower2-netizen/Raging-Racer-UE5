@@ -2872,6 +2872,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         FGuid Id=FGuid::NewGuid();
         FArcadeDriveState Drive;
         FArcadeJump Jump;
+        FGaleBurst Burst;
         bool LunarLaunchUsed=false,RCSReturn=false;
         double PendingLandingSpeed=0.,PendingLandingDamage=0.;
         FGreyboxRivalBrain Brain;
@@ -2971,7 +2972,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         CHECK(Step-C.DestroyedStep==50);
                         CHECK(C.View.Find(C.Id)->Checkpoints.GetProgress()==C.DestructionProgress);
                         CHECK(C.P.Equals(FVector(Spawn.X,Spawn.Y,Spawn.Z)));
-                        C.Drive.Reset(Spawn.Yaw);C.Jump=FArcadeJump{};C.LunarLaunchUsed=false;C.RCSReturn=false;C.Brain.ResetTransientManeuvers();C.Actions.SetActive(true);
+                        C.Drive.Reset(Spawn.Yaw);C.Jump=FArcadeJump{};C.Burst.Clear();C.LunarLaunchUsed=false;C.RCSReturn=false;C.Brain.ResetTransientManeuvers();C.Actions.SetActive(true);
                         C.Deferred=true;++Respawns;
                         if(EnvironmentalDamage)++C.EnvironmentalRespawns;
                     }
@@ -3034,7 +3035,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     CHECK(S.Ledger.RecordDestruction(RaceId,S.Id,T.Id,Life,20));
                     CHECK(!S.Ledger.RecordDestruction(RaceId,S.Id,T.Id,Life,20));
                     T.DestroyedStep=Step;T.DestructionProgress=T.View.Find(T.Id)->Checkpoints.GetProgress();
-                    T.Actions.SetActive(false);T.Effects.Clear();T.Drive.Reset(T.Drive.GetYaw());
+                    T.Actions.SetActive(false);T.Effects.Clear();T.Burst.Clear();T.Drive.Reset(T.Drive.GetYaw());
                 }
             };
             for(int Source=0;Source<4;++Source)
@@ -3095,7 +3096,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         CHECK(Shooter.Effects.Start(EActionSlot::Special,{}));++CloakUses;
                     }
                 }
-                if(Front>=0&&!IsCloaked(Cars[Front].Effects)&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
+                if(Shooter.Vehicle==TEXT("V06")&&Shooter.Burst.Advance(Dt))
+                {
+                    Shots.Add({Source,-1,Shooter.P,Shooter.Drive.GetYaw()});++ProjectilesSpawned;
+                }
+                if(Front>=0&&!Shooter.Burst.IsActive()&&!IsCloaked(Cars[Front].Effects)&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
                     FVector::Dist2D(Shooter.P,Cars[Front].P),Cars[Front].Life.GetHealth()/100.,
                     FVector::DotProduct(Shooter.Drive.GetVelocity()-Cars[Front].Drive.GetVelocity(),
                         (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
@@ -3111,7 +3116,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         for(double Angle:MagmaSalvoAngles)SpawnShot(Angle);
                     else if(Shooter.Vehicle==TEXT("V10"))
                         for(double Angle:RapidRocketAngles)SpawnShot(Angle);
-                    else SpawnShot(0.);
+                    else
+                    {
+                        SpawnShot(0.);
+                        if(Shooter.Vehicle==TEXT("V06"))CHECK(Shooter.Burst.Start());
+                    }
                     ++Fired;
                 }
                 if(Rear>=0)
@@ -3576,7 +3585,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     ++LandingDeaths;C.DestroyedStep=Step;
                     C.DestructionProgress=C.View.Find(C.Id)->Checkpoints.GetProgress();
                     C.Actions.SetActive(false);C.Effects.Clear();C.Spores.Clear();
-                    C.Jump.Clear();C.RCSReturn=false;C.Drive.Reset(C.Drive.GetYaw());C.Brain.ResetTransientManeuvers();
+                    C.Jump.Clear();C.Burst.Clear();C.RCSReturn=false;C.Drive.Reset(C.Drive.GetYaw());C.Brain.ResetTransientManeuvers();
                 }
             }
         // Environment damage is resolved only after committed movement and
@@ -3683,7 +3692,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             << " defense uses=" << DefenseUses << " mitigated hits=" << MitigatedHits << std::endl;
         CHECK(Fired>0&&ShotHits>0);
         CHECK(Deployed>0&&TrapHits>0);
-        CHECK(ProjectilesSpawned>=Fired&&ProjectilesSpawned<=3*Fired);
+        CHECK(ProjectilesSpawned>=Fired&&ProjectilesSpawned<=GaleBurstShots*Fired);
         CHECK(ShotHits<=ProjectilesSpawned&&TrapHits<=Deployed);
         int SpentFront=0,SpentRear=0,SpentDefense=0,SpentSpecial=0;
         int64 TotalCredits=0;
