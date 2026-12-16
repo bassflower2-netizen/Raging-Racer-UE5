@@ -216,7 +216,28 @@ void CheckTrackGuidance()
         CHECK(Edges==2*D.GetNodes().Num());
         CHECK(Corners==4*D.GetNodes().Num());
         CHECK(Grid>0&&Grid<=8);
+        TArray<FGateAccent> Accents,Repeat;
+        CHECK(BuildGateAccents(D,Road,Accents)&&BuildGateAccents(D,Road,Repeat));
+        CHECK(Accents.Num()==Repeat.Num()&&Accents.Num()<=GateAccentLimit);
+        const auto Gates=D.Gates();
+        int32 Counts[64]={};
+        for(int32 K=0;K<Accents.Num();++K)
+        {
+            const auto& M=Accents[K];
+            CHECK(M.GateIndex>=0&&M.GateIndex<Gates.Num());
+            ++Counts[M.GateIndex];
+            const auto& G=Gates[M.GateIndex];
+            CHECK(M.GateIndex==Repeat[K].GateIndex&&(M.Center-Repeat[K].Center).SizeSquared()==0);
+            CHECK(M.Size.X==50.&&M.Size.Y>0&&M.Size.Y<=85.&&M.Size.Z==2.);
+            CHECK((M.Forward-G.Forward).SizeSquared()==0.);
+            const auto Side=FVector::CrossProduct(FVector::UpVector,M.Forward);
+            for(double X:{-1.,1.})for(double Y:{-1.,1.})
+                CHECK(IsInsideRoad(Road,M.Center+M.Forward*(X*M.Size.X*.5)+Side*(Y*M.Size.Y*.5),30.));
+        }
+        for(int32 K=0;K<Gates.Num();++K)CHECK(Counts[K]>=1&&Counts[K]<=4);
     }
+    TArray<FGateAccent> BadAccents;
+    CHECK(!BuildGateAccents(FTrackDefinition{},FTrackRoadPlan{},BadAccents));
     TArray<FTrackGuideMark> Marks;
     CHECK(!BuildPrototypeTrackGuidance(FTrackDefinition{},FTrackRoadPlan{},Marks));
 }

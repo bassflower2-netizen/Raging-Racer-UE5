@@ -360,6 +360,21 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                     }
             }
         }
+        // Gate-specific contrasting brackets remain above the surface and
+        // use the shared noncolliding instanced factory. No gate-state changes.
+        TArray<FGateAccent> GateAccents;
+        if(BuildGateAccents(Definition,Plan,GateAccents))
+        {
+            UInstancedStaticMeshComponent* AccentGroups[2]={};
+            for(const auto& Accent:GateAccents)
+            {
+                const int32 Group=Accent.GateIndex==0?0:1;
+                auto*& Mesh=AccentGroups[Group];
+                if(!Mesh)Mesh=MakeMarkings(Group==0?FLinearColor(.18f,.85f,.95f):FLinearColor(1.f,.48f,.075f));
+                if(IsValid(Mesh))
+                    Mesh->AddInstance(FTransform(Accent.Forward.Rotation(),Accent.Center,Accent.Size/100.0));
+            }
+        }
         // Forward-facing chevrons before each non-start checkpoint, offset
         // from the center dashes. Validate all four corners of each arm.
         auto* Arrows=MakeMarkings(FLinearColor(.95,.83,.47));

@@ -10,6 +10,39 @@ namespace RagingRacer
         FVector Center,Forward,Size;
     };
     inline constexpr int32 TrackGuideLimit=160;
+    struct FGateAccent
+    {
+        int32 GateIndex=INDEX_NONE;
+        FVector Center,Forward,Size;
+    };
+    inline constexpr int32 GateAccentLimit=256;
+    // Low-profile contrasting brackets around the actual gate plane.
+    // Every corner must fit the physical road; never add collision or move a gate.
+    inline bool BuildGateAccents(const FTrackDefinition& Track,const FTrackRoadPlan& Road,TArray<FGateAccent>& Out)
+    {
+        const auto Gates=Track.Gates();
+        if(Gates.Num()<2||Gates.Num()>64||Road.LeftEdge.Num()!=Track.GetNodes().Num()||
+            Road.RightEdge.Num()!=Track.GetNodes().Num())return false;
+        TArray<FGateAccent> Marks;
+        for(int32 I=0;I<Gates.Num();++I)
+        {
+            const auto& G=Gates[I];
+            if(!G.IsValid())return false;
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,G.Forward);
+            const double Width=FMath::Min(85.,G.HalfWidth*.20);
+            for(double Lateral:{-1.,1.})
+                for(double Along:{-1.,1.})
+                {
+                    const FVector Center=G.Center+Side*(Lateral*G.HalfWidth*.72)+G.Forward*(Along*100.)-FVector(0,0,112);
+                    bool Fits=true;
+                    for(double X:{-1.,1.})for(double Y:{-1.,1.})
+                        Fits &= IsInsideRoad(Road,Center+G.Forward*(X*25.)+Side*(Y*Width*.5),30.);
+                    if(Fits)Marks.Add({I,Center,G.Forward,FVector(50.,Width,2.)});
+                }
+        }
+        if(Marks.Num()>GateAccentLimit)return false;
+        Out=MoveTemp(Marks);return true;
+    }
     // Cosmetic markers only. Wall markers follow the existing wall centreline;
     // grid strips are checked against the actual road polygon.
     inline bool BuildPrototypeTrackGuidance(const FTrackDefinition& Track,

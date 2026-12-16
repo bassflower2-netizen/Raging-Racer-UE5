@@ -609,3 +609,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Finish camera pullback — 2026-12-16
 - Confirmed podium source/portable CI passed (49817472129 / 49817472233).
 - Add 2.5-second smooth overhead pullback from frozen driving camera framing, bounded +650 cm lift, reduced lookahead and FOV interpolation to 88 degrees. Local player only, successful career/free finish only, real-time clock, hold final pose; restore original driving camera before fixture disposal. No rotation change, pawn movement, replay, reward delay or input changes. Blocked save does not initiate camera motion. Result panels remain readable with slightly reduced opacity. Portable/native-value tests authored; CI/native camera integration and appearance pending.
+
+## Track gate accents — 2026-12-16
+- Finish camera source/portable CI passed (49818139145 / 49818139117); native camera unverified.
+- Added low-profile cyan start/finish and amber checkpoint brackets derived from actual gate geometry, all corners checked against the road polygon. Maximum four marks per gate, two shared noncolliding instanced groups on defined tracks, original checkerboard and arrows retained. No gate, collision, physics or save changes. Portable and native geometry tests authored for all twelve worlds; CI/native material and viewport pending.

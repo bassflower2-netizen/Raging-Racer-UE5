@@ -524,3 +524,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Confirmed podium source/portable CI passed (49817472129 / 49817472233); native appearance pending.
 - [ ] Finish camera pullback: 2.5-second smooth bounded overhead camera move, local player, no camera actor or control rotation change, real-time presentation only, restore driving pose on successful reset. Save-blocked finish skips animation. Portable/native-value tests authored; CI/native camera integration pending. Not replay or physical ceremony.
+
+- [x] Finish camera source/portable CI passed (49818139145 / 49818139117); native integration pending.
+- [ ] Gate decoration: cyan start/finish brackets, amber checkpoint brackets, bounded and deterministic, actual gate geometry and all-corner road clearance. Two noncolliding instanced groups on defined tracks, no race logic changes. Portable/native tests authored for twelve worlds; CI/native appearance pending.
