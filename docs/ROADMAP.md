@@ -475,3 +475,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Animated vehicle action visuals source/portable CI passed (49791954214 / 49791954095); native appearance pending.
 - [ ] Nine projectile visual profiles with bounded core pulse and phase-offset trail width, preserving three existing trail segments and explicit independent sweep radius. Confirmed destruction cue gains two delayed fading world-projected shockwaves (24 sides each) within its existing .8-second lifetime. Existing cloak/event/cleanup rules retained; rename nested HUD Y to avoid shadowing. Portable/native-value tests authored; CI/native appearance pending.
+
+- [x] Projectile and destruction presentation source/portable CI passed (49792549751 / 49792549122); native appearance pending.
+- [ ] Eleven rear hazard appearance profiles using existing marker sizes, differentiated basic shape/color and one decorative noncolliding accent. Accent rotates and pulses after existing arming threshold, capped at 20 Hz and suppressed in dedicated/smoke runs. Root remains stationary at original spawn location; damage, lifetime, owner immunity, trigger radius, obstruction trace and single-use semantics unchanged. Portable/native-value tests authored; CI/native appearance pending.

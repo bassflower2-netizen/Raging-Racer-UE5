@@ -11,6 +11,7 @@
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
 #include "PrototypeCombatVisual.h"
+#include "PrototypeHazardVisual.h"
 #include "PrototypeGroundVisual.h"
 #include "PrototypeVehicleAudio.h"
 #include "PrototypeWorldAudio.h"
@@ -465,6 +466,31 @@ void CheckGroundVisual()
         S.Advance(Smoke.Lifetime);
         CHECK(!S.Get(0));
     }
+}
+void CheckHazardVisual()
+{
+    for(int32 I=0;I<11;++I)
+    {
+        FHazardVisualProfile P;
+        CHECK(ResolveHazardVisual(static_cast<EHazardProfile>(I),P));
+        CHECK(!P.Size.ContainsNaN()&&!P.Color.ContainsNaN()&&!P.AccentColor.ContainsNaN());
+        CHECK(P.Size.X>0&&P.Size.Y>0&&P.Size.Z>0&&P.AccentWidth>0);
+        FHazardVisualPose Before,After;
+        CHECK(SampleHazardVisual(P,0.,.5,Before)&&SampleHazardVisual(P,.5,.5,After));
+        CHECK(Before.AccentSize.X<After.AccentSize.X);
+        for(double Time:{0.,.25,.5,1.,2.,50.})
+        {
+            FHazardVisualPose A,B;
+            CHECK(SampleHazardVisual(P,Time,.5,A)&&SampleHazardVisual(P,Time,.5,B));
+            CHECK((A.AccentSize-B.AccentSize).SizeSquared()==0);
+            CHECK(A.AccentSize.X>=P.AccentWidth*.55-.000001&&A.AccentSize.X<=P.AccentWidth*1.12+.000001);
+            CHECK(A.AccentOffset.X==0&&A.AccentOffset.Y==0&&A.AccentOffset.Z>P.Size.Z*.5);
+            CHECK(A.AccentYaw>=0&&A.AccentYaw<360);
+        }
+        CHECK(!SampleHazardVisual(P,-1.,.5,After));
+    }
+    FHazardVisualProfile P;
+    CHECK(!ResolveHazardVisual(static_cast<EHazardProfile>(99),P));
 }
 void CheckCombatVisual()
 {
@@ -2797,7 +2823,7 @@ void CheckUpgradeEconomy()
 int main()
 {
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

@@ -1,4 +1,8 @@
 #include "GreyboxHazard.h"
+#include "PrototypeVisualPalette.h"
+#include "Components/SceneComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "PrototypeCombatGeometry.h"
 #include "RacerPawn.h"
 #include "MagmaCombatRules.h"
@@ -17,12 +21,28 @@
 AGreyboxHazard::AGreyboxHazard()
 {
     PrimaryActorTick.bCanEverTick = false;
-    Marker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Marker"));
-    SetRootComponent(Marker);
+    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+    Marker=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Marker"));
+    Accent=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Accent"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    if (Cube.Succeeded()) Marker->SetStaticMesh(Cube.Object);
-    Marker->SetRelativeScale3D(FVector(1.2,1.2,0.12));
-    Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cone(TEXT("/Engine/BasicShapes/Cone.Cone"));
+    if(Cube.Succeeded())BoxMesh=Cube.Object;
+    if(Sphere.Succeeded())SphereMesh=Sphere.Object;
+    if(Cylinder.Succeeded())CylinderMesh=Cylinder.Object;
+    if(Cone.Succeeded())ConeMesh=Cone.Object;
+    for(auto* Part:{Marker.Get(),Accent.Get()})
+    {
+        Part->SetupAttachment(GetRootComponent());
+        Part->SetStaticMesh(BoxMesh.Get());
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetCanEverAffectNavigation(false);
+        Part->SetCastShadow(false);
+    }
+    Marker->SetRelativeScale3D(FVector(1.2,1.2,.12));
+    Accent->SetVisibility(false);
 }
 
 void AGreyboxHazard::Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile Profile)
@@ -47,21 +67,44 @@ void AGreyboxHazard::Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile 
     bDriftNails = bDrift;
     bAdhesionMine = bAdhesion;
     bFireOilMine = bFireOil;
-    if (bFireOilMine) Marker->SetRelativeScale3D(FVector(2.5,2.5,0.18));
-    if (bAdhesionMine) Marker->SetRelativeScale3D(FVector(1.6,1.6,0.35));
-    if (bDriftNails) Marker->SetRelativeScale3D(FVector(2.1,2.1,0.10));
-    if (bSporeTrap) Marker->SetRelativeScale3D(FVector(2.6,2.6,0.2));
-    if (bGravityMine) Marker->SetRelativeScale3D(FVector(1.4,1.4,0.5));
     AcidRate = RagingRacer::AcidTrapRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
-    if (bAcidTrap) Marker->SetRelativeScale3D(FVector(2,2,0.08));
     bMagnetic = bProximity;
-    if (bElectronic) Marker->SetRelativeScale3D(FVector(1.0,1.0,0.25));
     bOil = bOilPatch;
-    if (bMagnetic) Marker->SetRelativeScale3D(FVector(1.0,1.0,0.5));
     bFreezing = bFreezeMine && !bOil;
-    if (bOil) Marker->SetRelativeScale3D(FVector(2.2,2.2,0.06));
-    if (bFreezing) Marker->SetRelativeScale3D(FVector(0.9,0.9,0.6));
+    if(ResolveHazardVisual(Profile,VisualProfile))
+    {
+        using S=EHazardVisualShape;
+        auto* Shape=VisualProfile.Shape==S::Sphere?SphereMesh.Get():
+            VisualProfile.Shape==S::Cylinder?CylinderMesh.Get():
+            VisualProfile.Shape==S::Cone?ConeMesh.Get():BoxMesh.Get();
+        Marker->SetStaticMesh(Shape?Shape:BoxMesh.Get());
+        Marker->SetRelativeScale3D(VisualProfile.Size/100.);
+        const auto C=VisualProfile.Color,A=VisualProfile.AccentColor;
+        TintPrototypeMesh(Marker.Get(),0,FLinearColor(float(C.X),float(C.Y),float(C.Z)));
+        bAnimateVisual=GetNetMode()!=NM_DedicatedServer&&
+            !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
+            !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke"));
+        if(bAnimateVisual)
+        {
+            TintPrototypeMesh(Accent.Get(),0,FLinearColor(float(A.X),float(A.Y),float(A.Z)));
+            LastVisualAge=-1.;
+            UpdatePresentation();
+        }
+    }
     Damage = ((bFreezing || bOil || bElectronic || bAcidTrap || bSporeTrap) ? 0.0 : bFireOilMine ? RagingRacer::FireOilDamage : bAdhesionMine ? RagingRacer::MagneticAdhesionDamage : bDriftNails ? RagingRacer::DriftNailDamage : bGravityMine ? RagingRacer::TitanMineDamage : bMagnetic ? RagingRacer::MagmaMineDamage : CaltropDamage) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+}
+
+void AGreyboxHazard::UpdatePresentation()
+{
+    using namespace RagingRacer;
+    if(!bAnimateVisual||(LastVisualAge>=0&&Age-LastVisualAge<.05))return;
+    FHazardVisualPose Pose;
+    if(!SampleHazardVisual(VisualProfile,Age,HazardArmSeconds,Pose))return;
+    LastVisualAge=Age;
+    Accent->SetRelativeLocation(Pose.AccentOffset);
+    Accent->SetRelativeScale3D(Pose.AccentSize/100.);
+    Accent->SetRelativeRotation(FRotator(0,Pose.AccentYaw,0));
+    Accent->SetVisibility(true);
 }
 
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
@@ -70,6 +113,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
     if (!HasAuthority() || !FMath::IsFinite(Seconds) || Seconds <= 0) return;
     Age += Seconds;
     if (Age >= HazardLifetime) { Destroy(); return; }
+    UpdatePresentation();
     if (Age < HazardArmSeconds) return;
     for (auto* Racer : Racers)
     {

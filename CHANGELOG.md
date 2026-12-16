@@ -545,3 +545,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Projectile and destruction presentation — 2026-12-16
 - Animated vehicle action visuals source and portable checks passed (49791954214 / 49791954095).
 - Added distinct bounded core and trail animation envelopes for nine projectile profiles, two delayed world-projected destruction shockwaves and a HUD local-name shadowing fix. No changes to projectile sweeps, hit damage, action values, or respawn timing. Existing mesh count and combat cue lifecycle retained; native appearance pending.
+
+## Rear hazard visual profiles — 2026-12-16
+- Projectile/destruction source and portable checks passed (49792549751 / 49792549122).
+- Added eleven distinct basic-shape/color profiles for rear hazards and a bounded arming accent. Cosmetic components only; original gameplay distances, timing and damage unchanged. Added portable and UE value tests; native rendering pending.

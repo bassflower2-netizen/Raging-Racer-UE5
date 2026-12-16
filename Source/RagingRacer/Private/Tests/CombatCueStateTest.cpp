@@ -1,5 +1,6 @@
 #include "CombatCueState.h"
 #include "PrototypeCombatVisual.h"
+#include "PrototypeHazardVisual.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatCueStateTest,"RagingRacer.UI.CombatCueState",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -33,6 +34,16 @@ bool FCombatCueStateTest::RunTest(const FString& Parameters)
         {
             const double Pulse=ProjectileVisualPulse(P,.11);
             TestTrue(TEXT("Bounded core pulse"),Pulse>=.82-.000001&&Pulse<=1.18+.000001);
+        }
+    }
+    for(int32 I=0;I<11;++I)
+    {
+        FHazardVisualProfile P;
+        if(TestTrue(TEXT("Hazard profile"),ResolveHazardVisual(static_cast<EHazardProfile>(I),P)))
+        {
+            FHazardVisualPose Before,After;
+            TestTrue(TEXT("Arming cue"),SampleHazardVisual(P,0.,.5,Before)&&SampleHazardVisual(P,.5,.5,After)&&Before.AccentSize.X<After.AccentSize.X);
+            TestTrue(TEXT("Finite cosmetic pose"),!After.AccentSize.ContainsNaN()&&!After.AccentOffset.ContainsNaN());
         }
     }
     return true;
