@@ -2491,6 +2491,21 @@ void CheckRivals()
                 CHECK(!PassState.CanStart());
                 for(int Tick=0;Tick<4;++Tick)PassState.Advance(.05);
                 CHECK(PassState.CanStart());
+                // Defensive commitment must yield to emergency braking too.
+                auto& DefenseState=B.GetDefenseState();
+                DefenseState.Start(-1);
+                CHECK(DefenseState.GetSide()==-1);
+                const FVector DefenseAim(2600,-180,120);
+                const auto DefensiveEmergency=B.Update(PassPosition,0,1800,.02,500,3000,3000,3000,
+                    Drive,0,nullptr,nullptr,{},&DefenseAim,true);
+                CHECK(DefensiveEmergency.Brake>=.85);
+                CHECK(DefenseState.GetSide()==0&&!DefenseState.CanStart());
+                const auto DefensiveRejoin=B.Update(PassPosition,0,300,.02,10000,10000,10000,10000,Drive);
+                CHECK(std::abs(DefensiveRejoin.Steering)<1.e-6);
+                for(int Tick=0;Tick<39;++Tick)DefenseState.Advance(.05);
+                CHECK(!DefenseState.CanStart());
+                for(int Tick=0;Tick<3;++Tick)DefenseState.Advance(.05);
+                CHECK(DefenseState.CanStart());
 
             }
         }
