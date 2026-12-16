@@ -2271,6 +2271,18 @@ void CheckRivalCombatPolicy()
             }
     }
     CHECK(AllowRivalRearAction(false,500.,false,true));
+    // Hazard contact already uses a vertical tolerance in production.
+    // Verify that lifting over a trap changes contact without changing
+    // horizontal distance, and that landing restores contact.
+    for(double X:{0.,85.,170.,170.01})
+        for(double Z:{-200.,-160.,0.,160.,160.01,200.})
+            CHECK(HazardInRange(FVector(X,0,Z),CaltropRadius)==
+                (X<=CaltropRadius&&FMath::Abs(Z)<=160.));
+    double LiftZ=GaleDeckZ;
+    for(int I=0;I<50;++I)LiftZ+=GaleVerticalDelta(LiftZ,true,.02);
+    CHECK(!HazardInRange(FVector(0,0,GaleDeckZ-LiftZ),CaltropRadius));
+    for(int I=0;I<50;++I)LiftZ+=GaleVerticalDelta(LiftZ,false,.02);
+    CHECK(HazardInRange(FVector(0,0,GaleDeckZ-LiftZ),CaltropRadius));
     CHECK(!AllowRivalRearAction(true,500.,false,true));
     CHECK(!AllowRivalRearAction(false,-300.,false,true));
     CHECK(!AllowRivalRearAction(false,99.,false,true));
