@@ -180,6 +180,7 @@ void AGreyboxRaceMode::PollDemoMenu(const APlayerController* PC)
         if(IsValid(PlayerRacer.Get()))
         {
             ApplyDemoPawnSettings(PlayerRacer.Get());
+            for(const auto& Rival:Rivals)if(IsValid(Rival.Get()))Rival->SetRaceAudioEnabled(DemoMenu.bAudio);
             PlayerRacer->SynchronizeLocalActionButtons();
         }
     }
@@ -1126,6 +1127,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             DemoMenu.Open(true,true);
             bDemoMenuOpen=true;
             if(IsValid(PlayerRacer.Get()))PlayerRacer->SetRaceAudioEnabled(false);
+            for(const auto& Rival:Rivals)if(IsValid(Rival.Get()))Rival->SetRaceAudioEnabled(false);
             return;
         }
         // Leave only outside a live race, and never interrupt a pending
@@ -1154,6 +1156,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             DemoMenu.Open(true);
             bDemoMenuOpen=true;
             if(IsValid(PlayerRacer.Get()))PlayerRacer->SetRaceAudioEnabled(false);
+            for(const auto& Rival:Rivals)if(IsValid(Rival.Get()))Rival->SetRaceAudioEnabled(false);
             return;
         }
         Director.Abort();

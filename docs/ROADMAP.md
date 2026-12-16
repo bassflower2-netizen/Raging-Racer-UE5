@@ -371,3 +371,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Vehicle sound source and portable checks passed (7,562,348 assertions; runs 49696973492 / 49696973603).
 - [ ] Original procedural world ambience: eleven bounded deterministic two-second PCM noise/rumble textures, silent atmospheric layer on Selene-V. One local ambient stream independent of the engine, follows master audio settings, stops on pause/race end/world change, survives vehicle respawn, no additional rival streams. Cache per world, no external recordings. PCM identity, levels, seam endpoints and silence checks authored; native listening, mixing, pause and stream performance pending.
+
+- [x] World ambience source and portable checks passed (7,562,469 assertions; runs 49697396667 / 49697396693).
+- [ ] Local rival audio: attached spatialized engine and accepted action streams, planar gain falloff to zero at 35 m, hidden/cloaked/dead rivals suppressed, one engine and up to four one-shot components per racer. Pause stops all racer streams and resume reapplies local master setting; no new rival ambience. Distance gain regression authored. Native spatialization API, actual pan/mix, cleanup and performance pending; not networked audio or full acoustic occlusion.

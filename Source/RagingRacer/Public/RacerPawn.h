@@ -131,10 +131,14 @@ private:
     void StopEngineAudio();
     void UpdateAmbientAudio();
     void StopAmbientAudio();
+    void StopOneShotAudio();
+    double GetRaceAudioGain() const;
+    UAudioComponent* SpawnRaceAudio(USoundWaveProcedural* Wave,float Volume);
     bool CanPlayRaceAudio() const;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> EngineAudio;
     UPROPERTY(Transient) TObjectPtr<USoundWaveProcedural> EngineWave;
     TArray<int16> EnginePCM;
+    UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> OneShotAudio;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> AmbientAudio;
     UPROPERTY(Transient) TObjectPtr<USoundWaveProcedural> AmbientWave;
     TArray<int16> AmbientPCM;

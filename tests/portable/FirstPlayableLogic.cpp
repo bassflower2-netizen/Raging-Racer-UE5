@@ -12,6 +12,7 @@
 #include "PrototypeGroundVisual.h"
 #include "PrototypeVehicleAudio.h"
 #include "PrototypeWorldAudio.h"
+#include "PrototypeSpatialAudio.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -132,6 +133,24 @@ void CheckPrototypeScenery()
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
     }
+}
+void CheckSpatialAudio()
+{
+    CHECK(RivalAudioGain(0,true)==1);
+    CHECK(RivalAudioGain(300,true)==1);
+    CHECK(RivalAudioGain(1900,true)==.25);
+    CHECK(RivalAudioGain(RivalAudioRange,true)==0);
+    CHECK(RivalAudioGain(0,false)==0);
+    CHECK(RivalAudioGain(-1,true)==0);
+    CHECK(RivalAudioGain(std::numeric_limits<double>::quiet_NaN(),true)==0);
+    double Last=1;
+    for(int32 I=0;I<=4000;++I)
+    {
+        const double Gain=RivalAudioGain(I,true);
+        CHECK(Gain>=0&&Gain<=Last);
+        Last=Gain;
+    }
+    CHECK(RaceOneShotLimit==4);
 }
 void CheckWorldAudio()
 {
@@ -2030,7 +2049,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
