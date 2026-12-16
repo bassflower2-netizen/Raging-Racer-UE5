@@ -31,3 +31,13 @@ If a build, automation test or race launch fails, run from the project root:
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/Collect-PlaytestDiagnostics.ps1
 ``
 The script creates a local ZIP in `Saved/Diagnostics/` with the latest allowlisted logs and evidence per stage (which may be from different sessions), plus a manifest. It excludes music, career saves and unrelated files; logs above 64 MiB are listed but not copied. Review the archive before sharing because logs can include machine and local path information. Nothing is uploaded automatically. The gameplay source for the previous candidate 0063a89 is unchanged by this diagnostic-only revision.
+
+## Frozen second playtest candidate
+**Source revision:** `efa1f1eb6cb2955bc50a9baf5f5ab98cbf7d86b9` (2026-12-16).
+- Source checks: [passed](https://github.com/bassflower2-netizen/Raging-Racer-UE5/actions/runs/49702344567).
+- Portable C++: [passed](https://github.com/bassflower2-netizen/Raging-Racer-UE5/actions/runs/49702344670), 7,570,700 assertions.
+- Windows script checks: [passed](https://github.com/bassflower2-netizen/Raging-Racer-UE5/actions/runs/49702344894), including diagnostic archive mock tests and validation of reports against 93 declared native tests.
+- Native Unreal build, 93 native tests, startup smoke and manual acceptance: **not yet run on this revision**.
+- [Exact source ZIP](https://github.com/bassflower2-netizen/Raging-Racer-UE5/archive/efa1f1eb6cb2955bc50a9baf5f5ab98cbf7d86b9.zip). This is not a packaged executable or public release.
+
+Do not change gameplay source until native feedback identifies the next needed work. If the combined validation fails, collect diagnostics; if it succeeds, record the tested world, vehicle, driver, control inputs, race result, visual/audio issues and any measured performance observations. Preserve the previous working build and Saved folder independently. A docs-only follow-up does not change this frozen candidate's source or CI evidence.

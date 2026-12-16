@@ -398,3 +398,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Interactive launch diagnostics source and Windows script checks passed (49701532062 / 49701531976); 93 declared native tests detected, not executed in UE.
 - [ ] Playtest support tooling: local whitelisted diagnostic ZIP with manifest, latest run per stage, explicit exclusion of career/music, 64 MiB per-log limit and reparse-point checks. Mock filesystem regression authored. Private C++ changes now trigger the portable workflow too. No gameplay source changes in this revision; local UE 5.9 playtest remains the release gate.
+
+- [x] Playtest support tooling verified on candidate efa1f1eb6cb2955bc50a9baf5f5ab98cbf7d86b9: source run 49702344567, Windows script run 49702344894 (including diagnostic archive exclusion/selection mock test), portable run 49702344670 (7,570,700 assertions). No native UE build or new practical race confirmed. Freeze this exact source revision for the second local playtest; further gameplay changes require its native build and acceptance feedback.
