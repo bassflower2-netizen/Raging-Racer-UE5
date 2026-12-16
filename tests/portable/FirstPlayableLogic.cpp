@@ -78,7 +78,16 @@ void CheckPrototypeWeather()
                 CHECK(FMath::Abs(A.X-Focus.X)<=WeatherSpan*.5&&FMath::Abs(A.Y-Focus.Y)<=WeatherSpan*.5);
                 CHECK(A.Z>=160&&A.Z<160+WeatherHeight);
                 CHECK(A.X==B.X&&A.Y==B.Y&&A.Z==B.Z);
+                FWeatherParticlePose Pose,Again;
+                CHECK(SampleWeatherPose(P,J,Time,Focus,Pose)&&SampleWeatherPose(P,J,Time,Focus,Again));
+                CHECK((Pose.Position-A).SizeSquared()==0&&(Pose.Size-Again.Size).SizeSquared()==0);
+                CHECK(!Pose.Direction.ContainsNaN()&&!Pose.Size.ContainsNaN());
+                CHECK(Pose.Size.X>0&&Pose.Size.Y>0&&Pose.Size.Z>0&&Pose.Size.X<=55&&Pose.Size.Y<=15&&Pose.Size.Z<=25);
+                if(P.Kind==EWeatherKind::Rain)CHECK(Pose.Direction.Z<0&&Pose.Size.X>Pose.Size.Y*10);
+                if(P.Kind==EWeatherKind::Embers)CHECK(Pose.Direction.Z>0);
             }
+        FWeatherParticlePose Invalid;
+        CHECK(!SampleWeatherPose(P,P.Count,0,FVector::ZeroVector,Invalid));
         FVector A{1,2,3};
         CHECK(!SampleWeatherParticle(P,P.Count,0,FVector::ZeroVector,A));
         CHECK(!SampleWeatherParticle(P,0,-1,FVector::ZeroVector,A));

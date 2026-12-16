@@ -525,3 +525,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## World-specific ambient light accents — 2026-12-16
 - Track finish source and portable checks passed (49789327912 / 49789327822).
 - Added twelve ambient fill-light profiles using the existing four lights. Alternating local color accents and bounded slow modulation, static lunar lighting, no additional lights or changes to fog/sun/physics. Visual updates limited to 10 Hz and disabled in smoke/dedicated runs. Added deterministic light-value tests; native appearance unverified.
+
+## Animated weather detail — 2026-12-16
+- World light accents source and portable checks passed (49789816326 / 49789816291).
+- Added type-specific weather sway, size variation and boundary taper, velocity-aligned rain streaks and animated directional particle poses. Existing instance count and update budget unchanged; Selene-V remains without weather. Presentation-only, no new assets or effects on driving. Added deterministic pose regressions; native rendering pending.

@@ -460,3 +460,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] World track finish source/portable CI passed (49789327912 / 49789327822); native rendering pending.
 - [ ] World light accents: twelve profiles, alternating tint on the existing four fill lights, slowly phased intensity modulation capped at +/-8% (period 16–26 seconds, no flashing); static lunar profile. Existing sun/fog, light placement/radius and physics unchanged. Updates limited to 10 Hz; no additional light components; dynamic updates suppressed in dedicated/smoke runs. Portable and UE value tests authored, CI/native appearance pending.
+
+- [x] World light accents source/portable CI passed (49789816326 / 49789816291); native appearance pending.
+- [ ] Weather motion: deterministic type-specific sway and size modulation, smooth size taper at wrapped XY/height boundaries, rain streaks aligned to falling velocity, dust/gust/ember/spore motion individualized. Existing per-world particle counts (max 96), one noncolliding instance group, 20 Hz updates, smoke/dedicated suppression and no lunar weather retained. No changes to weather gameplay or physics. Portable/native-value pose checks authored; CI/native appearance pending.

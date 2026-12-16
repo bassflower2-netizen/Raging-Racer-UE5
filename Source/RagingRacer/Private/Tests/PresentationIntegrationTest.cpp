@@ -76,6 +76,18 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
                 if(I==10)TestEqual(TEXT("Static lunar lighting"),Intensity,Light.FillIntensity);
             }
         }
+        FWeatherProfile Weather;
+        if(TestTrue(TEXT("World weather profile"),ResolvePrototypeWeather(W,Weather)))
+        {
+            for(int32 J=0;J<Weather.Count;++J)
+            {
+                FWeatherParticlePose Pose;
+                if(TestTrue(TEXT("Weather pose"),SampleWeatherPose(Weather,J,12.5,FVector(1000,2000,120),Pose)))
+                    TestTrue(TEXT("Finite bounded weather shape"),!Pose.Direction.ContainsNaN()&&!Pose.Size.ContainsNaN()&&
+                        Pose.Size.X>0&&Pose.Size.X<=55&&Pose.Size.Y>0&&Pose.Size.Z>0);
+            }
+            if(I==10)TestEqual(TEXT("No lunar weather"),Weather.Count,0);
+        }
         FTrackFinishProfile TrackFinish;
         TArray<FSurfaceAccent> SurfaceAccents;
         TestTrue(TEXT("World surface profile"),ResolveTrackFinish(W,TrackFinish));

@@ -278,9 +278,9 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                 const auto& Nodes=Definition.GetNodes();
                 for(int32 I=0;I<WeatherProfile.Count;++I)
                 {
-                    FVector P;
-                    if(SampleWeatherParticle(WeatherProfile,I,0,Nodes[0],P))
-                        WeatherMesh->AddInstance(FTransform(FRotator::ZeroRotator,P,WeatherProfile.Size/100.0));
+                    FWeatherParticlePose Pose;
+                    if(SampleWeatherPose(WeatherProfile,I,0,Nodes[0],Pose))
+                        WeatherMesh->AddInstance(FTransform(Pose.Direction.Rotation(),Pose.Position,Pose.Size/100.0));
                 }
                 WeatherMesh->SetVisibility(false);
             }
@@ -397,12 +397,11 @@ void AGreyboxTrack::UpdatePrototypeWeather(double Seconds,const FVector& Focus)
     WeatherAccumulator=0;
     const int32 Count=WeatherMesh->GetInstanceCount();
     if(Count!=WeatherProfile.Count)return;
-    const double Yaw=WeatherProfile.Velocity.Rotation().Yaw;
     for(int32 I=0;I<Count;++I)
     {
-        FVector P;
-        if(SampleWeatherParticle(WeatherProfile,I,WeatherTime,Focus,P))
-            WeatherMesh->UpdateInstanceTransform(I,FTransform(FRotator(0,Yaw,0),P,WeatherProfile.Size/100.0),
+        FWeatherParticlePose Pose;
+        if(SampleWeatherPose(WeatherProfile,I,WeatherTime,Focus,Pose))
+            WeatherMesh->UpdateInstanceTransform(I,FTransform(Pose.Direction.Rotation(),Pose.Position,Pose.Size/100.0),
                 false,I==Count-1,true);
     }
     if(!WeatherMesh->IsVisible())WeatherMesh->SetVisibility(true);
