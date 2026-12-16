@@ -2354,6 +2354,21 @@ void CheckBendPlanning()
         TArray<FDefinedTrackObstacle> Blocking;
         Blocking.Add({EDefinedObstacleKind::UrbanBarrier,P,F,FVector(280,180,450)});
         CHECK(!DefinedRouteChord(Road,Blocking,P,P,false));
+        // Obstacle clearance is invariant to authored forward-vector scale
+        // and fails closed for invalid planar geometry.
+        const FVector Side=FVector::CrossProduct(FVector::UpVector,F);
+        CHECK(!ClearsDefinedRouteObstacles(Blocking,P+F*260.));
+        CHECK(ClearsDefinedRouteObstacles(Blocking,P+F*280.));
+        CHECK(!ClearsDefinedRouteObstacles(Blocking,P+Side*210.));
+        CHECK(ClearsDefinedRouteObstacles(Blocking,P+Side*230.));
+        Blocking[0].Forward=F*3.;
+        CHECK(!ClearsDefinedRouteObstacles(Blocking,P+F*260.));
+        CHECK(ClearsDefinedRouteObstacles(Blocking,P+F*280.));
+        Blocking[0].Forward=FVector(0,0,1);
+        CHECK(!ClearsDefinedRouteObstacles(Blocking,P+F*1000.));
+        Blocking[0].Forward=F;
+        Blocking[0].Size.X=0.;
+        CHECK(!ClearsDefinedRouteObstacles(Blocking,P+F*1000.));
         // Route resolution is transactional even when no chord is available.
         FTrackRoadPlan EmptyRoad;
         for(int64 Progress:{int64(0),int64(Gates.Num())})
