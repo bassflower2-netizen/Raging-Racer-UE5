@@ -7,12 +7,12 @@ namespace RagingRacer
     // Provisional resource choices, not a change to the player's weapons or
     // approved driver modifiers. Keep scarce shots for credible opportunities.
     inline bool ShouldCommitForwardShot(const FDriverTactics& T,double Health,int32 Charges,
-        double Distance,double TargetHealth,double Closing)
+        double Distance,double TargetHealth,double Closing,bool bFinalLapChase=false)
     {
         if(!ShouldAttackForward(T,Health,Charges)||!FMath::IsFinite(Distance)||Distance<0||Distance>1800||
             !FMath::IsFinite(TargetHealth)||TargetHealth<=0||TargetHealth>1||
             !FMath::IsFinite(Closing))return false;
-        const int32 Reserve=T.RearReserve>0?2:1;
+        const int32 Reserve=(T.RearReserve>0 && !(bFinalLapChase&&Health>.40))?2:1;
         return Charges>Reserve||Distance<=650||TargetHealth<=.25||Closing>=180;
     }
     // Acceleration abilities are optional. A clear collision probe alone
