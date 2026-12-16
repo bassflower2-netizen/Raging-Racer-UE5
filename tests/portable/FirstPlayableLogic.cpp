@@ -3252,7 +3252,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
                 EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit);
-            if(Full&&AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0)&&
+            // The portable boost fixture covers only acceleration effects,
+            // not jumps, cleansing, cloak or other context-specific specials.
+            const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
+            if(Full&&SpecialProfile&&SpecialProfile->Kind==EEffectKind::Acceleration&&
+                AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0)&&
                 Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&Input.Throttle>.4&&Front>2200&&Speed>600&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
             {
