@@ -572,6 +572,7 @@ bool AGreyboxRaceMode::StartFixture()
     LastAudibleCountdown=INDEX_NONE;
     RaceAnnouncements.Reset();
     PickupNotice.Reset();
+    RewardNotice.Reset();
     FixtureStartError.Reset();
     UE_LOG(LogTemp, Display, TEXT("RAGING_RACER_FIXTURE_READY World=%s Defined=%d Racers=%d Gates=%d"),*ActiveWorld,bDefinedPrototype?1:0,Grid.Num(),Gates.Num());
     return true;
@@ -1477,8 +1478,10 @@ void AGreyboxRaceMode::HandleConfirmedKill(ARacerPawn* Source, ARacerPawn* Targe
     {
         if (Rivals[I].Get() == Target)
         {
-            if (bCareerFixture) CareerSession.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20);
-            else Ledger.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20);
+            const int64 Before=GetTestCredits();
+            const bool Accepted=bCareerFixture?CareerSession.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20):
+                Ledger.RecordDestruction(RaceId,PlayerId,RivalIds[I],LifeId,20);
+            if(Accepted)RewardNotice.Record(RagingRacer::ERewardNoticeKind::Destruction,Before,GetTestCredits(),Director.GetElapsed());
             return;
         }
     }
@@ -1665,6 +1668,7 @@ void AGreyboxRaceMode::ResetFixture()
     FinishCameraStartedAt=-1;
     PlayerRacer = nullptr;
     Director = FRaceDirectorState{};
+    RewardNotice.Reset();
     if(IsValid(Track.Get()))
     {
         Track->UpdateStartZoneLighting(Director);
@@ -1685,8 +1689,11 @@ void AGreyboxRaceMode::ResetFixture()
 
 bool AGreyboxRaceMode::RecordPickup(const FGuid& PickupId)
 {
-    return bCareerFixture ? CareerSession.RecordValuePickup(RaceId,PlayerId,PickupId,15) :
+    const int64 Before=GetTestCredits();
+    const bool Accepted=bCareerFixture?CareerSession.RecordValuePickup(RaceId,PlayerId,PickupId,15):
         Ledger.RecordValuePickup(RaceId,PlayerId,PickupId,15);
+    if(Accepted)RewardNotice.Record(RagingRacer::ERewardNoticeKind::ValuePickup,Before,GetTestCredits(),Director.GetElapsed());
+    return Accepted;
 }
 
 int32 AGreyboxRaceMode::GetUpgradePrice(RagingRacer::EUpgradeCategory Category) const

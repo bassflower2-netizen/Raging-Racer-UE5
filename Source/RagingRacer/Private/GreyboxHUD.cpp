@@ -1155,12 +1155,25 @@ void AGreyboxHUD::DrawHUD()
         Condition(FString::Printf(TEXT("%s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("LIFT"),FMath::Max(0.,Pawn->GetActorLocation().Z-GaleDeckZ)/100.),Muted);
 
     const float RX=float(R.Credits.X);
-    Panel(Dark,RX,R.Credits.Y,R.Credits.W,Mode->IsCareerFixture()?R.Credits.H:44);
+    const auto RewardFeed=Mode->GetRewardNotice();
+    Panel(Dark,RX,R.Credits.Y,R.Credits.W,Mode->IsCareerFixture()?R.Credits.H:RewardFeed.Visible()?66:44);
     TextAt(FString::Printf(TEXT("%s CR  +%lld"),Mode->IsCareerFixture()?TEXT("RACE"):TEXT("TEST"),static_cast<long long>(Mode->GetTestCredits())),Gold,RX+12,350,Font,.95f);
     if(Mode->IsCareerFixture())
     {
         TextAt(FString::Printf(TEXT("BALANCE  %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,RX+12,376,Font,.85f);
         TextAt(FString::Printf(TEXT("WORLD POINTS  %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),Muted,RX+12,400,Font,.85f);
+    }
+    if(RewardFeed.Visible())
+    {
+        FString Earned;
+        if(RewardFeed.Destruction>0)Earned=FString::Printf(TEXT("KO +%lld"),static_cast<long long>(RewardFeed.Destruction));
+        if(RewardFeed.Pickup>0)
+        {
+            if(!Earned.IsEmpty())Earned+=TEXT(" | ");
+            Earned+=FString::Printf(TEXT("PICKUP +%lld"),static_cast<long long>(RewardFeed.Pickup));
+        }
+        const float NoticeY=Mode->IsCareerFixture()?420.f:378.f;
+        TextAt(Earned,FLinearColor(.35f,.95f,.6f),RX+12,NoticeY,Font,.73f);
     }
     TArray<FRaceStandingRow> StandingRows;
     if(BuildHUDStandings(Race,Mode->GetPresentationRacerIds(),3,StandingRows))

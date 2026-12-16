@@ -1,3 +1,4 @@
+#include "RaceRewardNotice.h"
 // Compile the actual production headers, not a second implementation.
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
@@ -3322,6 +3323,21 @@ int main()
     CHECK(FCombatHUDReadout::Status(true,false,1,0.,0.,false)==EActionHUDStatus::ContextBlocked);
     CHECK(FCombatHUDReadout::Status(true,false,1,2.,0.,false)==EActionHUDStatus::Cooling);
     CHECK(FCombatHUDReadout::Status(true,false,0,0.,0.,false)==EActionHUDStatus::Empty);
+    FRaceRewardNotice RewardFeed;
+    CHECK(!RewardFeed.Read(0.).Visible());
+    CHECK(RewardFeed.Record(ERewardNoticeKind::Destruction,0,20,1.));
+    CHECK(!RewardFeed.Record(ERewardNoticeKind::Destruction,20,20,1.1));
+    CHECK(RewardFeed.Record(ERewardNoticeKind::ValuePickup,20,35,1.25));
+    CHECK(RewardFeed.Record(ERewardNoticeKind::Destruction,35,55,1.5));
+    CHECK(RewardFeed.Read(1.5).Destruction==40&&RewardFeed.Read(1.5).Pickup==15);
+    CHECK(RewardFeed.Read(3.125).Destruction==40&&RewardFeed.Read(3.125).Pickup==0);
+    CHECK(!RewardFeed.Read(3.5).Visible());
+    CHECK(RewardFeed.Record(ERewardNoticeKind::Destruction,55,75,4.));
+    CHECK(RewardFeed.Read(4.).Destruction==20);
+    CHECK(!RewardFeed.Record(ERewardNoticeKind::ValuePickup,75,60,4.));
+    CHECK(!RewardFeed.Read(-1.).Visible());
+    RewardFeed.Reset();
+    CHECK(!RewardFeed.Read(4.).Visible());
     FActionRejectAudioCadence RejectAudio;
     ERaceSound RejectSound=ERaceSound::Engine;
     CHECK(!RejectAudio.TryCue(EActionAttemptNotice::Accepted,0.,RejectSound));

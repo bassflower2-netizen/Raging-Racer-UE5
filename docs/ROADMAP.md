@@ -560,3 +560,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Local action attempt feedback source/portable CI passed (49859760083 / 49859760077); native UI pending.
 - [ ] Local rejection audio: distinct empty/blocked synthesized cues, shared cadence, local input only, existing audio settings and one-shot budget. Portable/native tests authored; CI/native audibility pending.
+
+- [x] Local rejection audio source/portable CI passed (49860385844 / 49860385714); native audio pending.
+- [ ] Confirmed credit feedback: independent destruction/value pickup positive ledger deltas, short grouped notifications in existing credits HUD, no reward or save changes. Tests authored; CI/native layout pending.

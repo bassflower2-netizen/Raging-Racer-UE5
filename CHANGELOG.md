@@ -657,3 +657,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Local rejected-action audio — 2026-12-16
 - Local action attempt feedback source/portable CI passed (49859760083 / 49859760077).
 - Add two original short procedural cues for empty resources and other rejected actions. Only actual local rejected input edges, shared 250 ms cadence, existing effects/master mix and one-shot budget, reset with action notices. Existing successful action audio retained, no AI rejection audio or gameplay/resource changes. Extend sound bounds safely so new cues do not index surface noise tables. Portable/native tests authored; CI/native audio balance pending.
+
+## Confirmed credit feedback — 2026-12-16
+- Local rejection audio source/portable CI passed (49860385844 / 49860385714).
+- Add independent short-lived destruction and value-pickup credit notices, using positive actual ledger deltas only after accepted transactions. Group consecutive events of the same kind within 1.8 simulation seconds; career and free-race HUD display KO and PICKUP separately. No new credit sources, reward amounts or persistence changes. Hide outside active race and reset on fixture changes. Portable/native tests authored; CI/native layout pending.

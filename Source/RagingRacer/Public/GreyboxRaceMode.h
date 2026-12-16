@@ -3,6 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "RaceMotionBatch.h"
 #include "RaceLedger.h"
+#include "RaceRewardNotice.h"
 #include "RaceAnnouncementState.h"
 #include "PrototypePickupVisual.h"
 #include "CareerTransactions.h"
@@ -44,6 +45,11 @@ public:
     const RagingRacer::FRacerProgress* GetPlayerRaceProgress() const { return Director.Find(PlayerId); }
     const RagingRacer::FRaceLedger& GetDevelopmentLedger() const { return Ledger; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
+    RagingRacer::FRewardNoticeReadout GetRewardNotice() const
+    {
+        return Director.GetPhase()==RagingRacer::ERacePhase::Running?
+            RewardNotice.Read(Director.GetElapsed()):RagingRacer::FRewardNoticeReadout{};
+    }
     const FString& GetFixtureStartError() const { return FixtureStartError; }
     const ARacerPawn* GetRivalAt(int32 Index) const;
     const AGreyboxPickup* GetPickupAt(int32 Index) const;
@@ -188,6 +194,7 @@ private:
     int32 LastAudibleCountdown=INDEX_NONE;
     RagingRacer::FRaceAnnouncementState RaceAnnouncements;
     RagingRacer::FPickupNotice PickupNotice;
+    RagingRacer::FRaceRewardNotice RewardNotice;
     RagingRacer::FDemoMenuState DemoMenu;
     bool bUseDemoMenu=false;
     bool bDemoMenuOpen=false;
