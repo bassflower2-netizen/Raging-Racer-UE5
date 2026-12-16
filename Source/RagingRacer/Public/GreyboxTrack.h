@@ -15,10 +15,12 @@ class RAGINGRACER_API AGreyboxTrack : public AActor
     GENERATED_BODY()
 public:
     AGreyboxTrack();
-    bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones = {});
+    bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones = {},const FString& World=TEXT("P01"));
     bool Build(const RagingRacer::FGreyboxCourse& Course = {});
 private:
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> ScenerySphere;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> SceneryCone;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> DefinedRoad;
     UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Pieces;
     bool AddPiece(const FVector& Center, const FVector& Size, bool bBlocking,double Yaw=0);

@@ -1,6 +1,7 @@
 #include "GreyboxTrack.h"
 #include "PrototypeVisualPalette.h"
 #include "TrackRoadGeometry.h"
+#include "PrototypeWorldScenery.h"
 #include "DefinedTrackObstacles.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -32,6 +33,9 @@ AGreyboxTrack::AGreyboxTrack()
     }
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Shape(TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (Shape.Succeeded()) Cube = Shape.Object;
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cone(TEXT("/Engine/BasicShapes/Cone.Cone"));
+    ScenerySphere=Sphere.Object;SceneryCone=Cone.Object;
 }
 
 bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bBlocking,double Yaw)
@@ -53,7 +57,7 @@ bool AGreyboxTrack::AddPiece(const FVector& Center, const FVector& Size, bool bB
     return Piece->IsRegistered();
 }
 
-bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
+bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones,const FString& World)
 {
     using namespace RagingRacer;
     if(!HasAuthority()||!Cube||DefinedRoad||!Pieces.IsEmpty())return false;
@@ -61,6 +65,9 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
     if(!BuildTrackRoadPlan(Definition,Plan)||!ValidateDefinedZones(Definition,Zones))return false;
     TArray<FDefinedTrackObstacle> Obstacles;
     if(!BuildDefinedTrackObstacles(Definition,Plan,Zones,Obstacles))return false;
+    FWorldScenery Scenery;
+    const bool HasScenery=BuildPrototypeWorldScenery(World,Definition,Plan,Scenery);
+    const auto RGB=[](const FVector& V){return FLinearColor(float(V.X),float(V.Y),float(V.Z));};
     DefinedRoad=NewObject<UProceduralMeshComponent>(this);
     if(!DefinedRoad)return false;
     AddInstanceComponent(DefinedRoad);
@@ -75,7 +82,7 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         TArray<FLinearColor>{},TArray<FProcMeshTangent>{},true);
     bool Ok=DefinedRoad->IsRegistered();
     UMaterialInterface* PaletteBase=Cube->GetMaterial(0);
-    TintPrototypeMesh(DefinedRoad.Get(),0,FLinearColor(.16,.12,.08),PaletteBase);
+    TintPrototypeMesh(DefinedRoad.Get(),0,HasScenery?RGB(Scenery.Road):FLinearColor(.16,.12,.08),PaletteBase);
     // Distinct nonblocking mesh sections; material styling remains provisional.
     int32 Section=1;
     for(const auto& Zone:Zones)
@@ -113,7 +120,7 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             const FVector A=(*Edge)[I],B=(*Edge)[(I+1)%Edge->Num()],D=B-A;
             const bool Added=AddPiece((A+B)*.5+FVector(0,0,300),FVector(D.Size2D()+100,100,600),true,D.Rotation().Yaw);
             Ok &= Added;
-            if(Added)TintPrototypeMesh(Pieces.Last().Get(),0,FLinearColor(.65,.31,.12));
+            if(Added)TintPrototypeMesh(Pieces.Last().Get(),0,HasScenery?RGB(Scenery.Wall):FLinearColor(.65,.31,.12));
         }
     for(const auto& Obstacle:Obstacles)
     {
@@ -155,16 +162,16 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             auto* Ground=Pieces.Last().Get();
             Ground->SetCastShadow(false);
             Ground->SetCanEverAffectNavigation(false);
-            TintPrototypeMesh(Ground,0,FLinearColor(.57,.34,.15));
+            TintPrototypeMesh(Ground,0,HasScenery?RGB(Scenery.Ground):FLinearColor(.57,.34,.15));
         }
-        const auto MakeMarkings=[&](const FLinearColor& Color)->UInstancedStaticMeshComponent*
+        const auto MakeMarkings=[&](const FLinearColor& Color,UStaticMesh* Shape=nullptr)->UInstancedStaticMeshComponent*
         {
             auto* Mesh=NewObject<UInstancedStaticMeshComponent>(this);
             if(!IsValid(Mesh))return nullptr;
             AddInstanceComponent(Mesh);
             Mesh->SetupAttachment(GetRootComponent());
             Mesh->SetMobility(EComponentMobility::Movable);
-            Mesh->SetStaticMesh(Cube.Get());
+            Mesh->SetStaticMesh(Shape?Shape:Cube.Get());
             Mesh->SetCollisionProfileName(TEXT("NoCollision"));
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Mesh->SetGenerateOverlapEvents(false);
@@ -175,6 +182,23 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             TintPrototypeMesh(Mesh,0,Color);
             return Mesh;
         };
+        // At most nine instanced mesh groups, bounded object count. All
+        // scenery uses the same noncolliding factory as lane markings.
+        if(HasScenery)
+        {
+            UInstancedStaticMeshComponent* Groups[3][3]={};
+            for(const auto& P:Scenery.Parts)
+            {
+                const int32 S=static_cast<int32>(P.Shape);
+                auto*& Mesh=Groups[S][P.Tint];
+                if(!Mesh)
+                {
+                    UStaticMesh* Shape=S==1?ScenerySphere.Get():S==2?SceneryCone.Get():Cube.Get();
+                    Mesh=MakeMarkings(RGB(Scenery.Colors[P.Tint]),Shape);
+                }
+                if(IsValid(Mesh))Mesh->AddInstance(FTransform(FRotator(0,P.Yaw,0),P.Center,P.Size/100.0));
+            }
+        }
         auto* Markings=MakeMarkings(FLinearColor(.91,.73,.36));
         if(IsValid(Markings))
         {

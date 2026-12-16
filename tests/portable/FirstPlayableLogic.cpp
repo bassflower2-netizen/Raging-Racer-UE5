@@ -6,6 +6,7 @@
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
 #include "PrototypeChassisVisual.h"
+#include "PrototypeWorldScenery.h"
 #include "CombatHUDReadout.h"
 #include "RaceCheckpointState.h"
 #include "RaceDirectorState.h"
@@ -41,6 +42,35 @@ using namespace RagingRacer;
 int Checks=0;
 #define CHECK(Expr) do { ++Checks; if(!(Expr)) { std::cerr << __FILE__ << ':' << __LINE__ << ": " << #Expr << '\n'; std::exit(1); } } while(false)
 
+void CheckPrototypeScenery()
+{
+    for(int32 I=0;I<12;++I)
+    {
+        const auto W=FString::Printf(TEXT("P%02d"),I+1);
+        FTrackDefinition D;CHECK(ResolveDefinedWorld(W,D));
+        FTrackRoadPlan Road;CHECK(BuildTrackRoadPlan(D,Road));
+        FWorldScenery A,B;
+        CHECK(BuildPrototypeWorldScenery(W,D,Road,A));
+        CHECK(BuildPrototypeWorldScenery(W,D,Road,B));
+        CHECK(static_cast<int32>(A.Theme)==I);
+        CHECK(A.Parts.Num()>=16&&A.Parts.Num()<=SceneryPartLimit&&A.Parts.Num()==B.Parts.Num());
+        for(int32 K=0;K<A.Parts.Num();++K)
+        {
+            const auto& P=A.Parts[K];
+            CHECK(ClearsSceneryRoad(Road,P));
+            CHECK(P.Tint>=0&&P.Tint<3);
+            CHECK(P.Size.Z<=490);
+            CHECK(FVector::DistSquared2D(P.Center,B.Parts[K].Center)==0);
+            CHECK(P.Center.Z==B.Parts[K].Center.Z&&P.Shape==B.Parts[K].Shape);
+        }
+        FVector Center,Forward;double Width;
+        CHECK(D.Sample(1000,Center,Forward,Width));
+        CHECK(!ClearsSceneryRoad(Road,{ESceneryShape::Box,0,Center,{50,50,50},0}));
+        CHECK(!BuildPrototypeWorldScenery(TEXT("P13"),D,Road,A));
+        CHECK(A.Parts.Num()==B.Parts.Num());
+        std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
+    }
+}
 void CheckPrototypeChassis()
 {
     const int32 Wheels[]={4,2,8,0,4,0,6,0,4,4,4,4};
@@ -1756,7 +1786,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();
+    CheckPrototypeChassis();CheckPrototypeScenery();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
