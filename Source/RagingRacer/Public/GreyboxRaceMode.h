@@ -49,6 +49,7 @@ public:
     bool HasDefinedTrackMap() const { return bDefinedPrototype; }
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
+    bool HasPendingCareerFinish() const { return Career && Career->HasPendingFinish(); }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
     const FString& GetActiveWorld() const { return ActiveWorld; }
     const FString& GetSelectedWorld() const { return SelectedWorld; }

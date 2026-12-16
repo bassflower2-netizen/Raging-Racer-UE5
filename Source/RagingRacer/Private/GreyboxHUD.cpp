@@ -241,6 +241,38 @@ void AGreyboxHUD::DrawHUD()
         if(Mode->HasDemoMenu())Line(TEXT("ESC / VIEW: return to main menu."));
         return;
     }
+    if(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
+    {
+        const auto* Result=Mode->GetPlayerRaceProgress();
+        if(Result && Result->FinishRank>0)
+        {
+            const float X=float(Layout.Width)*.5f-350,Y0=float(Layout.Height)*.5f-275;
+            const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
+            Panel(FLinearColor(.025f,.035f,.055f,.98f),X,Y0,700,550);
+            Panel(Gold,X,Y0,700,5);
+            TextAt(TEXT("CAREER | RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.65f);
+            TextAt(FString::Printf(TEXT("%s | POSITION %d / %d"),*Mode->GetActiveWorld(),Result->FinishRank,Mode->GetParticipantCount()),FLinearColor::White,X+28,Y0+76,Font,1.25f);
+            TextAt(FString::Printf(TEXT("TOTAL TIME  %.3f s"),Result->FinishTime),FLinearColor::White,X+28,Y0+114,Font,1.05f);
+            double Best=MAX_dbl;
+            for(double Time:Result->LapTimes)Best=FMath::Min(Best,Time);
+            for(int32 I=0;I<FMath::Min(3,Result->LapTimes.Num());++I)
+            {
+                const double Time=Result->LapTimes[I];
+                const bool bBest=FMath::IsNearlyEqual(Time,Best,1.e-6);
+                TextAt(FString::Printf(TEXT("LAP %d    %.3f s%s"),I+1,Time,bBest?TEXT("  BEST"):TEXT("")),bBest?Gold:Muted,X+28,Y0+147+I*26,Font,1);
+            }
+            const bool Blocked=Mode->IsCareerSaveBlocked();
+            Panel(FLinearColor(.10f,.14f,.20f,1),X+20,Y0+240,660,164);
+            TextAt(FString::Printf(TEXT("RACE POINTS: +%d   |   RACE CREDITS: +%lld"),PointsForRank(Result->FinishRank),static_cast<long long>(Mode->GetTestCredits())),Gold,X+32,Y0+252,Font,1.1f);
+            TextAt(FString::Printf(TEXT("WORLD POINTS: %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),FLinearColor::White,X+32,Y0+290,Font);
+            TextAt(FString::Printf(TEXT("BALANCE: %lld CR   |   QUALIFIED: %d / 12"),static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,X+32,Y0+322,Font);
+            TextAt(Blocked?TEXT("SAVE NOT CONFIRMED - RETRY REQUIRED"):TEXT("RESULT SAVED"),Blocked?FLinearColor::Red:FLinearColor::Green,X+32,Y0+365,Font,1);
+            if(!Blocked&&Mode->IsCareerComplete())TextAt(TEXT("GALACTIC CHAMPION - CAREER COMPLETE"),Gold,X+28,Y0+421,Font,1.1f);
+            TextAt(Blocked?TEXT("R / MENU: RETRY SAVE"):TEXT("R / MENU: NEXT RACE / GARAGE"),FLinearColor::White,X+28,Y0+470,Font,1.05f);
+            if(!Mode->HasPendingCareerFinish())TextAt(TEXT("ESC / VIEW: MAIN MENU"),Muted,X+28,Y0+505,Font,.95f);
+            return;
+        }
+    }
     if(!Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
     {
         const auto* Result=Mode->GetPlayerRaceProgress();

@@ -1082,7 +1082,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         bDemoReturnHeld=Return;
         // Leave only outside a live race, and never interrupt a pending
         // settlement/recovery transaction. Profile remains on disk.
-        if(Edge && (bSelectingDriver || bSelectingCareerRace || bCareerSaveBlocked ||
+        if(Edge && !HasPendingCareerFinish() && (bSelectingDriver || bSelectingCareerRace || bCareerSaveBlocked ||
             Director.GetPhase()==ERacePhase::Finished || Director.GetPhase()==ERacePhase::Aborted) &&
             (Director.GetPhase()!=ERacePhase::Running && Director.GetPhase()!=ERacePhase::Countdown))
         {
@@ -1096,7 +1096,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     const bool bReturn=bUseDemoMenu && PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left));
     const bool bReturnEdge=bReturn&&!bDemoReturnHeld;
-    bDemoReturnHeld=bReturn;
+    if(!bCareerFixture)bDemoReturnHeld=bReturn;
     if(bReturnEdge)
     {
         if(FixtureStartError.IsEmpty() &&
@@ -1116,7 +1116,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         }
         return;
     }
-    PollGarage(PC);
+    // The pre-race garage is now the sole visible career purchase interface.
     const bool bRestart = PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::R) || PC->IsInputKeyDown(EKeys::Gamepad_Special_Right));
     const bool bRestartPressed = bRestart && !bRestartHeld;
@@ -1128,7 +1128,19 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         // on a fresh user input, disposing any partially started race first.
         if(!FixtureStartError.IsEmpty()) Director.Abort();
         ResetFixture();
-        if(Director.GetPhase()==ERacePhase::Idle) FixtureStartError.Reset();
+        if(Director.GetPhase()==ERacePhase::Idle)
+        {
+            FixtureStartError.Reset();
+            if(bCareerFixture && !bCareerSaveBlocked && Career && Career->IsReady())
+            {
+                const auto Allowed=[this](const FString& W,const FString& V)
+                {return CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
+                CareerRaceSetup.EnableGarage();
+                bSelectingCareerRace=CareerRaceSetup.Resume(SelectedWorld,SelectedVehicle,Allowed);
+                bPreRaceGarage=false;
+                if(!bSelectingCareerRace)bCareerSaveBlocked=true;
+            }
+        }
         return;
     }
     if (!FixtureStartError.IsEmpty()) return;

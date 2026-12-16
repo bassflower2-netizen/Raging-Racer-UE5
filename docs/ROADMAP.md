@@ -327,3 +327,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Pre-race career selector portable and source checks passed (7,530,063 assertions; runs 49690311338 / 49690311347).
 - [ ] Pre-race garage/dealer page browses all twelve chassis and four upgrade categories. Existing transactional purchase API, qualification and ownership rules, explicit confirm with release gate, no new prices or save schema. Returning preserves race selection; newly purchased chassis becomes selectable. Portable menu regressions authored; native UI/persistence execution pending.
+
+- [x] Pre-race garage menu portable/source checks passed (7,530,088 assertions; runs 49690767370 / 49690767590).
+- [ ] Career result page presents rank/lap times/points/credits/save confirmation; R/Menu returns to the shared pre-race selector and garage after cleanup, preserving authorized world/vehicle. No post-finish purchase polling; in-memory pending finish prevents map exit until retried. Added portable resume checks and native isolated disk purchase/reload regression. UE execution pending.

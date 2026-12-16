@@ -29,6 +29,21 @@ namespace RagingRacer
             for(int32 I=1;I<12;++I)if(Allowed(Id(true,I),VehicleId()))World=I;
             return true;
         }
+        // Between races preserve the chosen pair when still authorized.
+        // On invalid state fall back to the normal resume defaults.
+        template<class Gate> bool Resume(const FString& W,const FString& V,const Gate& Allowed)
+        {
+            if(!Initialize(Allowed))return false;
+            if(!Allowed(W,V))return true;
+            int32 WI=INDEX_NONE,VI=INDEX_NONE;
+            for(int32 I=0;I<12;++I)
+            {
+                if(W==Id(true,I))WI=I;
+                if(V==Id(false,I))VI=I;
+            }
+            if(WI!=INDEX_NONE&&VI!=INDEX_NONE){World=WI;Vehicle=VI;}
+            return true;
+        }
         template<class Gate> ECareerSetupCommand Update(bool Up,bool Down,bool Left,bool Right,bool Confirm,bool Back,const Gate& Allowed)
         {
             if(!Up&&!Down&&!Left&&!Right&&!Confirm&&!Back){Armed=true;return ECareerSetupCommand::None;}

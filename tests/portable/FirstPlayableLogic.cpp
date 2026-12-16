@@ -136,6 +136,14 @@ void CheckGarageMenu()
     S.RequireRelease();
     CHECK(S.Update(false,false,false,false,true,false,Allowed)==ECareerSetupCommand::None);
     CHECK(S.WorldId()==TEXT("P12")&&S.VehicleId()==TEXT("V01"));
+    CHECK(S.Resume(TEXT("P04"),TEXT("V07"),Allowed));
+    CHECK(S.WorldId()==TEXT("P04")&&S.VehicleId()==TEXT("V07")&&S.GetRow()==0);
+    CHECK(S.Update(false,false,false,false,true,false,Allowed)==ECareerSetupCommand::None);
+    const auto Limited=[](const FString& W,const FString& V)
+    {return (W==TEXT("P01")||W==TEXT("P02"))&&V==TEXT("V01");};
+    CHECK(S.Resume(TEXT("P04"),TEXT("V07"),Limited));
+    CHECK(S.WorldId()==TEXT("P02")&&S.VehicleId()==TEXT("V01"));
+    CHECK(S.RowCount()==4);
 }
 void CheckCareerSetup()
 {
