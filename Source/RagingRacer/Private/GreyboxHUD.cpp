@@ -6,6 +6,7 @@
 #include "MenuChassisPreview.h"
 #include "MenuLoadoutDetails.h"
 #include "MenuCatalogStrip.h"
+#include "MenuVehiclePerformance.h"
 #include "MinimapProjection.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
@@ -94,6 +95,41 @@ void AGreyboxHUD::DrawHUD()
             if(D.EffectDuration>0)
                 TextAt(FString::Printf(TEXT("%.1fs active"),D.EffectDuration),FLinearColor(.65f,.7f,.8f),X+118,RY+3,Font,.64f);
         }
+    };
+    const auto PerformancePanel=[&](const FString& World,const FString& Vehicle,const FString& Driver,
+        const FVehicleUpgrades& Upgrades,int32 WorldIndex,int32 UpgradeRow,bool Owned,float PX,float PY)
+    {
+        FMenuVehiclePerformance Current,Compare;
+        if(!ReadMenuVehiclePerformance(World,Vehicle,Driver,Upgrades,Current))return;
+        FVehicleUpgrades Next;
+        const bool Preview=Owned&&UpgradeRow>=1&&UpgradeRow<=4&&
+            PreviewNextUpgrade(Upgrades,static_cast<EUpgradeCategory>(UpgradeRow-1),Next);
+        const FString Reference=FString::Printf(TEXT("V%02d"),WorldIndex+1);
+        if(!ReadMenuVehiclePerformance(World,Preview?Vehicle:Reference,Driver,Preview?Next:FVehicleUpgrades{},Compare))return;
+        const FLinearColor Highlight(1.f,.7f,.22f),Quiet(.65f,.7f,.8f);
+        Panel(FLinearColor(.07f,.10f,.15f,1),PX,PY,220,500);
+        Panel(Highlight,PX,PY,220,5);
+        TextAt(TEXT("PERFORMANCE"),Highlight,PX+12,PY+17,Font,1.05f);
+        TextAt(FString::Printf(TEXT("%s | %s"),*World,*Driver),Quiet,PX+12,PY+46,Font,.80f);
+        TextAt(Preview?TEXT("CURRENT / NEXT TIER"):TEXT("CURRENT / STOCK HOME"),Quiet,PX+12,PY+70,Font,.68f);
+        TextAt(Preview?TEXT("Preview only - not purchased"):FString::Printf(TEXT("Reference: %s stock"),*Reference),Quiet,PX+12,PY+88,Font,.68f);
+        const TCHAR* Labels[]={TEXT("SPEED CAP (km/h)"),TEXT("ACCEL (m/s2)"),TEXT("GRIP (1/s)"),
+            TEXT("BRAKE (m/s2)"),TEXT("WEAPON SCALE (%)"),TEXT("INCOMING SCALE (%)")};
+        for(int32 I=0;I<6;++I)
+        {
+            const float RowY=PY+118+I*54;
+            const double A=MenuPerformanceValue(Current,I),B=MenuPerformanceValue(Compare,I);
+            const double Range=FMath::Max(1.,FMath::Max(A,B));
+            const FLinearColor Difference=FMath::IsNearlyEqual(A,B,.00001)?Quiet:
+                (I==5?B<A:B>A)?FLinearColor(.32f,.85f,.48f):FLinearColor(1.f,.43f,.28f);
+            TextAt(Labels[I],Quiet,PX+12,RowY,Font,.72f);
+            TextAt(FString::Printf(TEXT("%.1f / %.1f"),A,B),Difference,PX+12,RowY+16,Font,.93f);
+            Panel(FLinearColor(.2f,.25f,.31f,1),PX+12,RowY+37,196,5);
+            Panel(Highlight,PX+12,RowY+37,float(196*A/Range),3);
+            Panel(FLinearColor(.32f,.72f,1.f),PX+12,RowY+43,float(196*B/Range),3);
+        }
+        TextAt(TEXT("Base surface; no active effects"),Quiet,PX+12,PY+456,Font,.65f);
+        TextAt(TEXT("Incoming: lower is better"),Quiet,PX+12,PY+475,Font,.65f);
     };
     const auto CatalogStrip=[&](EMenuCatalogKind Kind,int32 Selected,float X,float PosY)
     {
@@ -187,6 +223,7 @@ void AGreyboxHUD::DrawHUD()
             WorldPreview(W,CX+474,CY-236,58);
             ChassisPreview(Menu.VehicleId(),CX+346,CY-250,120);
             ActionDetails(Menu.VehicleId(),CX+338,CY-112);
+            PerformancePanel(Menu.WorldId(),Menu.VehicleId(),Menu.DriverId(),{},W,0,false,CX-546,CY-250);
             TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),FLinearColor::White,CX+338,CY+177,Font,.66f);
             CatalogStrip(EMenuCatalogKind::Free,V,CX-275,CY+151);
             TextAt(TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+211,Font,.85f);
@@ -320,6 +357,8 @@ void AGreyboxHUD::DrawHUD()
         ChassisPreview(Garage.VehicleId(),CX+346,CY-250,120);
         WorldPreview(Garage.VehicleIndex(),CX+474,CY-236,58);
         ActionDetails(Garage.VehicleId(),CX+338,CY-112);
+        PerformancePanel(Mode->GetCareerRaceSetup().WorldId(),Garage.VehicleId(),Mode->GetSelectedDriver(),
+            Mode->GetPresentationUpgrades(Garage.VehicleId()),Mode->GetCareerRaceSetup().WorldIndex(),Garage.GetRow(),Mode->GarageVehicleOwned(),CX-546,CY-250);
         TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),Muted,CX+338,CY+177,Font,.66f);
         TextAt(TEXT("CAREER | GARAGE"),Gold,CX-285,CY-245,Font,1.5f);
         const auto Portfolio=Mode->GetGarageUpgradePortfolio();
@@ -435,6 +474,8 @@ void AGreyboxHUD::DrawHUD()
         WorldPreview(Setup.WorldIndex(),CX+474,CY-222,58);
         ChassisPreview(Setup.VehicleId(),CX+346,CY-233,120);
         ActionDetails(Setup.VehicleId(),CX+338,CY-102);
+        PerformancePanel(Setup.WorldId(),Setup.VehicleId(),Mode->GetSelectedDriver(),Mode->GetPresentationUpgrades(Setup.VehicleId()),
+            Setup.WorldIndex(),0,false,CX-546,CY-250);
         TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),Muted,CX+338,CY+187,Font,.66f);
         TextAt(TEXT("CAREER | RACE SELECTION"),Gold,CX-285,CY-225,Font,1.5f);
         TextAt(FString::Printf(TEXT("Credits: %lld   |   Qualified: %d / 12"),

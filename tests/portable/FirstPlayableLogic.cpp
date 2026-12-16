@@ -9,6 +9,7 @@
 #include "MenuChassisPreview.h"
 #include "MenuLoadoutDetails.h"
 #include "MenuCatalogStrip.h"
+#include "MenuVehiclePerformance.h"
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
 #include "PrototypeCombatVisual.h"
@@ -825,6 +826,42 @@ void CheckRaceHUDPresentation()
     for(int32 I=1;I<4;++I)CHECK(!Rows[I].Finished&&Rows[I].FinishTime<0);
     StandingsRace.Advance(100);
     CHECK(BuildHUDStandings(StandingsRace,Grid,3,Rows)&&Rows[0].FinishTime==StandingsRace.GetElapsed());
+}
+void CheckMenuVehiclePerformance()
+{
+    for(int32 W=1;W<=12;++W)for(int32 V=1;V<=12;++V)for(int32 D=1;D<=12;++D)
+    {
+        const auto World=FString::Printf(TEXT("P%02d"),W),Vehicle=FString::Printf(TEXT("V%02d"),V),Driver=FString::Printf(TEXT("D%02d"),D);
+        FMenuVehiclePerformance Current,Next;
+        FVehicleUpgrades U;
+        CHECK(ReadMenuVehiclePerformance(World,Vehicle,Driver,U,Current));
+        for(int32 I=0;I<6;++I)CHECK(MenuPerformanceValue(Current,I)>0);
+        FWorldDriveProfile Surface;CHECK(ResolveWorldDrive(World,Vehicle,Surface));
+        const auto T=ApplyDriverDrive(ComposeDriveTuning({},Surface,U),FindDriver(Driver));
+        CHECK(FMath::IsNearlyEqual(Current.SpeedKmh,T.MaxSpeed*.036,.000001));
+        CHECK(FMath::IsNearlyEqual(Current.Acceleration,T.Acceleration/100.,.000001));
+        CHECK(Current.Grip==T.Grip&&Current.Brake==T.Brake/100.);
+        for(int32 I=0;I<4;++I)
+        {
+            FVehicleUpgrades Preview;
+            CHECK(PreviewNextUpgrade(U,static_cast<EUpgradeCategory>(I),Preview));
+            CHECK(U.Levels[I]==0&&Preview.Levels[I]==1);
+            CHECK(ReadMenuVehiclePerformance(World,Vehicle,Driver,Preview,Next));
+            for(int32 J=0;J<6;++J)
+            {
+                const double Ratio=I==0&&(J==0||J==1)||I==1&&J==2||I==2&&J==4?1.1:I==3&&J==5?1./1.1:1.;
+                CHECK(FMath::IsNearlyEqual(MenuPerformanceValue(Next,J),MenuPerformanceValue(Current,J)*Ratio,.000001));
+            }
+        }
+        U.Levels[3]=5;
+        CHECK(ReadMenuVehiclePerformance(World,Vehicle,Driver,U,Next));
+        CHECK(FMath::IsNearlyEqual(Next.IncomingPercent,100./1.5,.000001));
+        FVehicleUpgrades Preview;
+        CHECK(!PreviewNextUpgrade(U,EUpgradeCategory::Defense,Preview));
+    }
+    FMenuVehiclePerformance Invalid;
+    CHECK(!ReadMenuVehiclePerformance(TEXT("P99"),TEXT("V01"),TEXT("D01"),{},Invalid));
+    CHECK(!ReadMenuVehiclePerformance(TEXT("P01"),TEXT("V01"),TEXT("D99"),{},Invalid));
 }
 void CheckMenuCatalogStrip()
 {
@@ -2847,7 +2884,7 @@ void CheckUpgradeEconomy()
 int main()
 {
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

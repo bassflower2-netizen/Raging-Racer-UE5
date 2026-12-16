@@ -553,3 +553,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Vehicle and world catalog navigation — 2026-12-16
 - Rear hazard source and portable checks passed (49793027393 / 49793027044).
 - Added twelve-cell read-only catalog status strips to free setup, career selection and garage. Actual progression/ownership state drives labels; test mode remains separate. No input, ownership, balance or access-gate changes. Added regression checks; native visual verification pending.
+
+## Vehicle performance and upgrade preview — 2026-12-16
+- Catalog status strip source and portable checks passed (49793557598 / 49793557503).
+- Added calculated performance comparison to free setup, career selection and garage; stock home chassis reference or read-only next-tier preview. Reuses drive and upgrade formulas and driver multipliers, no arbitrary rating or change to gameplay/economy. Base surface only, no temporary effects. Added all-combination portable tests and native value checks; native display pending.

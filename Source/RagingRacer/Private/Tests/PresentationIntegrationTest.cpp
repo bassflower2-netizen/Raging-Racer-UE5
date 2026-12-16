@@ -3,6 +3,7 @@
 #include "MenuChassisPreview.h"
 #include "MenuLoadoutDetails.h"
 #include "MenuCatalogStrip.h"
+#include "MenuVehiclePerformance.h"
 #include "PrototypeVehicleAudio.h"
 #include "PrototypeWorldAudio.h"
 #include "PrototypeSpatialAudio.h"
@@ -22,6 +23,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPresentationIntegrationTest,"RagingRacer.Prese
 bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
+    FMenuVehiclePerformance Stock,Improved;
+    FVehicleUpgrades Current,Next;
+    TestTrue(TEXT("Stock menu values"),ReadMenuVehiclePerformance(TEXT("P02"),TEXT("V02"),TEXT("D02"),Current,Stock));
+    TestTrue(TEXT("Preview next engine tier"),PreviewNextUpgrade(Current,EUpgradeCategory::Engine,Next));
+    TestTrue(TEXT("Next tier menu values"),ReadMenuVehiclePerformance(TEXT("P02"),TEXT("V02"),TEXT("D02"),Next,Improved));
+    TestTrue(TEXT("Engine preview matches simulation"),FMath::IsNearlyEqual(Improved.SpeedKmh,Stock.SpeedKmh*1.1,.000001));
+    TestEqual(TEXT("Preview does not mutate levels"),int32(Current.Levels[0]),0);
     TArray<FCareerOverviewRow> CatalogRows;
     for(int32 I=0;I<12;++I)CatalogRows.Add(MakeCareerOverviewRow(I==0?50:0,I<3,I<2));
     TArray<FMenuCatalogCell> CatalogCells;

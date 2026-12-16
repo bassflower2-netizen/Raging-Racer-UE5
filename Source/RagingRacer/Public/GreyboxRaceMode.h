@@ -121,6 +121,8 @@ public:
     bool GarageVehicleUnlocked() const { return Career && Career->GetProgress().IsUnlocked(PreRaceGarage.HomeWorldId()); }
     int64 GarageVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(PreRaceGarage.HomeWorldId(),PreRaceGarage.VehicleId()) : 0; }
     int32 GarageUpgradeLevel(RagingRacer::EUpgradeCategory C) const { return Career ? Career->GetProgress().GetUpgrades(PreRaceGarage.VehicleId()).GetLevel(C) : 0; }
+    RagingRacer::FVehicleUpgrades GetPresentationUpgrades(const FString& Vehicle)const
+    {return Career&&Career->IsReady()&&Career->GetProgress().OwnsVehicle(Vehicle)?Career->GetProgress().GetUpgrades(Vehicle):RagingRacer::FVehicleUpgrades{};}
     RagingRacer::FUpgradePortfolio GetGarageUpgradePortfolio() const
     {
         return GarageVehicleOwned()?RagingRacer::SummarizeUpgrades(Career->GetProgress().GetUpgrades(PreRaceGarage.VehicleId())):RagingRacer::FUpgradePortfolio{};
