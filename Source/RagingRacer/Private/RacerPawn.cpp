@@ -1,5 +1,6 @@
 #include "RacerPawn.h"
 #include "PrototypeVisualPalette.h"
+#include "PrototypeChassisVisual.h"
 #include "PrototypeCombatGeometry.h"
 #include "DefinedSurfaceTuning.h"
 #include "LocalSurfaceComposition.h"
@@ -51,27 +52,21 @@ ARacerPawn::ARacerPawn()
     Body->SetupAttachment(Hull);
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    if (Cube.Succeeded()) Body->SetStaticMesh(Cube.Object);
-    Body->SetRelativeScale3D(FVector(2.0,1.0,0.65));
-    // Primitive visual shell only; the original collision sphere is unchanged.
-    // All parts inherit visibility from Body when destroyed or cloaked.
-    const auto AddVisual=[&](FName Name,const FVector& Location,const FVector& Scale)
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    ChassisBox=Cube.Object;ChassisCylinder=Cylinder.Object;ChassisSphere=Sphere.Object;
+    // Body is a unit-scale visual parent. Unused pool entries have no mesh,
+    // so recursive visibility changes on respawn cannot reveal old parts.
+    Body->SetGenerateOverlapEvents(false);
+    for(int32 I=0;I<RagingRacer::PrototypeChassisPartLimit;++I)
     {
-        auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(Name);
+        auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("ChassisPart%02d"),I));
         Part->SetupAttachment(Body);
         Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Part->SetGenerateOverlapEvents(false);
-        if(Cube.Succeeded())Part->SetStaticMesh(Cube.Object);
-        Part->SetRelativeLocation(Location);
-        Part->SetRelativeScale3D(Scale);
-    };
-    AddVisual(TEXT("Cabin"),FVector(-12,0,65),FVector(.42,.72,.40));
-    AddVisual(TEXT("Nose"),FVector(38,0,36),FVector(.24,.56,.25));
-    AddVisual(TEXT("RearWing"),FVector(-43,0,63),FVector(.12,1.18,.15));
-    AddVisual(TEXT("WheelFL"),FVector(30,-51,-9),FVector(.23,.22,.62));
-    AddVisual(TEXT("WheelFR"),FVector(30,51,-9),FVector(.23,.22,.62));
-    AddVisual(TEXT("WheelRL"),FVector(-30,-51,-9),FVector(.23,.22,.62));
-    AddVisual(TEXT("WheelRR"),FVector(-30,51,-9),FVector(.23,.22,.62));
+        Part->SetCanEverAffectNavigation(false);
+        ChassisParts.Add(Part);
+    }
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
     Camera->SetupAttachment(Hull);
     Camera->SetAbsolute(false,true,false);
@@ -86,15 +81,28 @@ ARacerPawn::ARacerPawn()
 void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
 {
     using namespace RagingRacer;
-    const auto Color=PrototypeRacerColor(Slot);
-    TArray<UStaticMeshComponent*> Meshes;
-    GetComponents(Meshes);
+    FPrototypeChassis Visual;
+    if(!BuildPrototypeChassis(ActiveVehicleId,Visual))return;
     bool Painted=false;
-    for(auto* Mesh:Meshes)
+    for(int32 I=0;I<ChassisParts.Num();++I)
     {
-        const FString Name=Mesh->GetName();
-        const FLinearColor Tint=Name.StartsWith(TEXT("Wheel"))?FLinearColor(.025,.025,.03):
-            Name==TEXT("Cabin")?FLinearColor(.045,.09,.13):Color;
+        auto* Mesh=ChassisParts[I].Get();
+        if(!IsValid(Mesh))continue;
+        if(I>=Visual.Parts.Num()){Mesh->SetStaticMesh(nullptr);continue;}
+        const auto& P=Visual.Parts[I];
+        UStaticMesh* Shape=P.Shape==EChassisShape::Cylinder?ChassisCylinder.Get():
+            P.Shape==EChassisShape::Sphere?ChassisSphere.Get():ChassisBox.Get();
+        if(!Shape)Shape=ChassisBox.Get();
+        Mesh->SetStaticMesh(Shape);
+        Mesh->SetRelativeLocation(P.Location);
+        Mesh->SetRelativeRotation(FRotator(P.Pitch,P.Yaw,P.Roll));
+        Mesh->SetRelativeScale3D(P.Size/100.0);
+        const auto RGB=[](const FVector& V){return FLinearColor(float(V.X),float(V.Y),float(V.Z));};
+        const FLinearColor Tint=P.Color==EChassisColor::Body?RGB(Visual.MainColor):
+            P.Color==EChassisColor::Accent?RGB(Visual.AccentColor):
+            P.Color==EChassisColor::Dark?FLinearColor(.025,.025,.03):
+            P.Color==EChassisColor::Glass?FLinearColor(.045,.09,.13):
+            P.Color==EChassisColor::Metal?FLinearColor(.55,.58,.60):PrototypeRacerColor(Slot);
         Painted=TintPrototypeMesh(Mesh,0,Tint)||Painted;
     }
     if(!Painted)UE_LOG(LogTemp,Warning,TEXT("Prototype livery unavailable; retaining base material"));

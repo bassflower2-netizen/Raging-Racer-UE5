@@ -5,6 +5,7 @@
 #include "CareerAdvanceNotice.h"
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
+#include "PrototypeChassisVisual.h"
 #include "CombatHUDReadout.h"
 #include "RaceCheckpointState.h"
 #include "RaceDirectorState.h"
@@ -40,6 +41,35 @@ using namespace RagingRacer;
 int Checks=0;
 #define CHECK(Expr) do { ++Checks; if(!(Expr)) { std::cerr << __FILE__ << ':' << __LINE__ << ": " << #Expr << '\n'; std::exit(1); } } while(false)
 
+void CheckPrototypeChassis()
+{
+    const int32 Wheels[]={4,2,8,0,4,0,6,0,4,4,4,4};
+    const int32 Tracks[]={0,0,0,2,0,0,0,6,0,0,0,0};
+    const int32 Thrusters[]={0,0,0,0,2,4,0,0,0,0,12,0};
+    for(int32 I=0;I<12;++I)
+    {
+        FPrototypeChassis P;CHECK(BuildPrototypeChassis(VehicleLoadouts[I].VehicleId,P));
+        CHECK(P.Parts.Num()>6&&P.Parts.Num()<=PrototypeChassisPartLimit);
+        int32 W=0,T=0,J=0,M=0,H=0,C=0,K=0;
+        for(const auto& Part:P.Parts)
+        {
+            CHECK(!Part.Location.ContainsNaN()&&!Part.Size.ContainsNaN());
+            CHECK(Part.Size.X>0&&Part.Size.Y>0&&Part.Size.Z>0);
+            CHECK(FMath::Abs(Part.Location.X)<=110&&FMath::Abs(Part.Location.Y)<=80);
+            CHECK(FMath::Abs(Part.Location.Z)<=100);
+            W+=Part.Role==EChassisRole::Wheel;T+=Part.Role==EChassisRole::Track;
+            J+=Part.Role==EChassisRole::Thruster;M+=Part.Role==EChassisRole::Marker;
+            H+=Part.Role==EChassisRole::Hull;C+=Part.Role==EChassisRole::Cabin;
+            K+=Part.Role==EChassisRole::Skid;
+        }
+        CHECK(W==Wheels[I]&&T==Tracks[I]&&J==Thrusters[I]);
+        CHECK(M==1&&H>=1&&C==1&&K==(I==1?2:0));
+        CHECK(P.MainColor.X>=0&&P.MainColor.X<=1&&P.AccentColor.Y>=0&&P.AccentColor.Y<=1);
+    }
+    FPrototypeChassis P;CHECK(BuildPrototypeChassis(TEXT("V11"),P));
+    const auto Count=P.Parts.Num();
+    CHECK(!BuildPrototypeChassis(TEXT("V13"),P));CHECK(P.Parts.Num()==Count);
+}
 void CheckActions()
 {
     std::set<std::string> Ids;
@@ -1726,6 +1756,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
+    CheckPrototypeChassis();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

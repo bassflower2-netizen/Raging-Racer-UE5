@@ -53,3 +53,5 @@ The mixed planar environment traffic matrix passed all 12 races (48 finishers, 1
 Career and free Race Setup now select three different rival chassis and drivers independently of the player's selection. The home chassis is included if not chosen by the player and starts at the back; direct smoke fixtures are unchanged. The portable roster regression covers all 1,728 player/world combinations, and does not change player ownership or unlocks. New CI pending.
 
 Career pause navigation passed portable checks. A new native full-campaign persistence test covers sixty simulated wins across all twelve worlds, purchases, upgrades, aborts, progression and reload using a separate test profile. The existing Test-Editor script requires all declared native tests to succeed; no native execution is claimed yet.
+
+All twelve chassis now have distinct original primitive visual layouts derived from the textual catalog, including wheel/track/skid/thruster counts and chassis-specific equipment. Physics and weapon origin are unchanged; these are greybox silhouettes, not final approved assets. Native rendering and CI pending.

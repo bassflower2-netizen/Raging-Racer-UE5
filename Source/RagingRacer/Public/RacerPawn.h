@@ -28,6 +28,7 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FConfirmedRacerKill, ARacerPawn*, ARacerP
 
 class USphereComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
 class UCameraComponent;
 class UAudioComponent;
 class USoundWaveProcedural;
@@ -147,6 +148,10 @@ public:
 protected:
     UPROPERTY(VisibleAnywhere) TObjectPtr<USphereComponent> Hull;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ChassisParts;
+    UPROPERTY() TObjectPtr<UStaticMesh> ChassisBox;
+    UPROPERTY() TObjectPtr<UStaticMesh> ChassisCylinder;
+    UPROPERTY() TObjectPtr<UStaticMesh> ChassisSphere;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UVehicleActionComponent> Actions;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UVehicleCombatComponent> Combat;
