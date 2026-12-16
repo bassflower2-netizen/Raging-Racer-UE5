@@ -13,6 +13,13 @@
 #include "DefinedWorldCatalog.h"
 #include "LocalSurfaceComposition.h"
 #include "AeolusWindRules.h"
+#include "VolcanicHeatRules.h"
+#include "CorrosiaRules.h"
+#include "GaleCombatRules.h"
+#include "ZeroGCombatRules.h"
+#include "HydroCombatRules.h"
+#include "NeonCombatRules.h"
+#include "SporeCombatRules.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
 #include "DefinedRouteRecovery.h"
@@ -481,6 +488,150 @@ void CheckLocalSurfaceMatrix()
         }
     }
     std::cout << "Local surface vehicle-driver-position samples=" << Samples << std::endl;
+}
+void CheckEnvironmentalDamage()
+{
+    constexpr double Dt=.02;
+    for(const char* World:{"P04","P07"})
+    {
+        const bool Heat=FString(World)==TEXT("P04");
+        const auto Kind=Heat?EDamageKind::Heat:EDamageKind::Corrosion;
+        FTrackDefinition D;FTrackRoadPlan Road;
+        CHECK(ResolveDefinedWorld(World,D));CHECK(BuildTrackRoadPlan(D,Road));
+        const auto Zones=DefinedWorldZones(World);
+        for(const auto& V:VehicleLoadouts)
+        {
+            FWorldDriveProfile Surface;
+            CHECK(ResolveWorldDrive(World,V.VehicleId,Surface));
+            const bool Native=FString(V.VehicleId)==(Heat?TEXT("V04"):TEXT("V07"));
+            FVehicleEffectState Effects;CHECK(Effects.Initialize(V.VehicleId));
+            FVehicleActionState Actions;CHECK(Actions.Initialize(V.VehicleId));Actions.SetActive(true);
+            const auto DamageAt=[&](const FVector& P,double Seconds)
+            {
+                return Heat?HeatDamageInZone(IsDefinedHeat(D,Road,Zones,P),Surface.HeatExposure,Seconds):
+                    DefinedCorrosionDamage(D,Road,Zones,P,Surface.CorrosionExposure,Seconds);
+            };
+            CHECK(DamageAt(FVector(1600,0,120),Dt)==0);
+            for(const auto& Z:Zones)
+            {
+                FVector P,F;double Width;
+                CHECK(D.Sample((Z.Start+Z.End)*.5,P,F,Width));
+                const double Raw=DamageAt(P,Dt);
+                CHECK(Raw>0);
+                CHECK(DamageAt(P+FVector(0,0,500),Dt)==0);
+                CHECK(DamageAt(P,0)==0&&DamageAt(P,.06)==0);
+                CHECK(FMath::IsNearlyEqual(Raw,(Heat?12*Surface.HeatExposure:
+                    (Z.Kind==EDefinedZoneKind::Corrosion?16:6)*Surface.CorrosionExposure)*Dt));
+                if(Native)
+                {
+                    CHECK(Effects.CanStart(EActionSlot::Defense,{}));
+                    CHECK(Actions.TryActivate(EActionSlot::Defense)!=nullptr);
+                    CHECK(Effects.Start(EActionSlot::Defense,{}));
+                    CHECK(FMath::IsNearlyEqual(ResolveVehicleDamage(Effects,{Raw,Kind,EHitDirection::Unknown}),Raw*.5));
+                    Effects.Advance(6.1);Actions.Advance(6.1);
+                    CHECK(ResolveVehicleDamage(Effects,{Raw,Kind,EHitDirection::Unknown})==Raw);
+                }
+                else CHECK(ResolveVehicleDamage(Effects,{Raw,Kind,EHitDirection::Unknown})==Raw);
+            }
+            // Stationary lethal exposure: no fictional opponent source,
+            // no destruction credit, exact one-second respawn at the impact pose.
+            FVector P,F;double Width;
+            CHECK(D.Sample((Zones[0].Start+Zones[0].End)*.5,P,F,Width));
+            FVehicleLifeState Life;CHECK(Life.Initialize(100));
+            const FTransform At{P.X,P.Y,P.Z,42};
+            for(int I=0;I<12000&&Life.GetPhase()==ELifePhase::Alive;++I)
+                Life.ApplyDamage(DamageAt(P,Dt),At);
+            CHECK(Life.GetPhase()==ELifePhase::Destroyed);
+            FRaceLedger Ledger;const auto Race=FGuid::NewGuid(),Id=FGuid::NewGuid();
+            CHECK(Ledger.Begin(Race,Id,ERaceMode::Career));
+            CHECK(!Ledger.RecordDestruction(Race,FGuid{},Id,Life.GetLifeId(),20));
+            CHECK(Ledger.GetCredits()==0);
+            FTransform Respawn;
+            for(int I=0;I<49;++I)CHECK(!Life.Advance(Dt,Respawn));
+            CHECK(Life.Advance(Dt,Respawn));CHECK(Respawn==At);CHECK(Life.GetHealth()==100);
+        }
+        std::cout << "Environmental exposure " << World << " all 12 chassis verified" << std::endl;
+    }
+}
+void CheckSpecialConsumers()
+{
+    constexpr double Dt=.02;
+    // Controlled scenarios, not a full mixed combat race or swept 3D flight.
+    for(const auto& V:VehicleLoadouts)
+    {
+        FVehicleActionState A;FVehicleEffectState E;
+        CHECK(A.Initialize(V.VehicleId));CHECK(E.Initialize(V.VehicleId));A.SetActive(true);
+        const auto Slot=EActionSlot::Special;
+        const auto* Profile=FindEffect(V.VehicleId,Slot);CHECK(Profile!=nullptr);
+        FEffectContext C;
+        if(Profile->Kind==EEffectKind::WaterPropulsion||Profile->Kind==EEffectKind::AirborneReturn||Profile->Kind==EEffectKind::ClearSlow)
+        {
+            CHECK(!E.CanStart(Slot,C));CHECK(A.GetCharges(Slot)==A.GetCapacity(Slot));
+        }
+        C.bInWater=true;C.bHasMovementImpairment=true;C.bGrounded=Profile->Kind!=EEffectKind::AirborneReturn;
+        CHECK(E.CanStart(Slot,C));CHECK(A.TryActivate(Slot)!=nullptr);CHECK(E.Start(Slot,C));
+        CHECK(A.GetCharges(Slot)==A.GetCapacity(Slot)-1);CHECK(!A.CanActivate(Slot));
+        CHECK(A.GetCharges(EActionSlot::Defense)==A.GetCapacity(EActionSlot::Defense));
+        const FArcadeDriveTuning Base;
+        switch(Profile->Kind)
+        {
+            case EEffectKind::Acceleration:
+            {
+                const auto T=FString(V.VehicleId)==TEXT("V12")?ApplyUrbanDash(Base):ApplyAccelerationAbility(Base,FString(V.VehicleId)==TEXT("V04"));
+                CHECK(T.Acceleration>Base.Acceleration&&T.MaxSpeed>Base.MaxSpeed);break;
+            }
+            case EEffectKind::GripBoost:CHECK(E.HasEffect(EEffectKind::GripBoost));break;
+            case EEffectKind::MudResistance:
+            {
+                FWorldDriveProfile S;CHECK(ResolveWorldDrive(TEXT("P03"),V.VehicleId,S));
+                FLocalSurfaceContext L;L.Mud=true;
+                const auto Normal=ComposeLocalSurface(S,V.VehicleId,L);L.MudResistance=true;
+                CHECK(ComposeLocalSurface(S,V.VehicleId,L).Grip>Normal.Grip);break;
+            }
+            case EEffectKind::WaterPropulsion:
+                CHECK(ApplyHydroJet(Base,2,E.HasEffect(Profile->Kind)).Acceleration>Base.Acceleration);
+                CHECK(ApplyHydroJet(Base,0,true).Acceleration==Base.Acceleration);break;
+            case EEffectKind::VerticalLift:
+            {
+                double Z=GaleDeckZ;
+                for(int I=0;I<50;++I){Z+=GaleVerticalDelta(Z,true,Dt);CHECK(Z<=GaleDeckZ+GaleLiftHeight);}
+                CHECK(Z==GaleDeckZ+GaleLiftHeight);
+                for(int I=0;I<50;++I)Z+=GaleVerticalDelta(Z,false,Dt);
+                CHECK(Z==GaleDeckZ);break;
+            }
+            case EEffectKind::ClearSlow:
+            {
+                FSporeStatus S;S.Apply(1.5,1);CHECK(S.IsActive());S.Clear();CHECK(!S.IsActive());break;
+            }
+            case EEffectKind::GravityStability:
+            {
+                FWorldDriveProfile S;CHECK(ResolveWorldDrive(TEXT("P08"),V.VehicleId,S));
+                FLocalSurfaceContext L;L.Gravity=2.5;L.Anchor=true;
+                CHECK(FMath::IsNearlyEqual(ComposeLocalSurface(S,V.VehicleId,L).Grip,S.Grip));break;
+            }
+            case EEffectKind::TargetCloak:CHECK(IsCloaked(E));CHECK(!CanMaintainGuidance(E));break;
+            case EEffectKind::GroundedJump:
+            case EEffectKind::AirborneReturn:
+            {
+                const bool Lunar=Profile->Kind==EEffectKind::AirborneReturn;
+                FArcadeJump J;
+                if(Lunar)CHECK(CanLunarLaunch(.16,800,false));
+                CHECK(J.Start(Lunar?350:650));CHECK(!J.Start());
+                double Speed=0,Peak=0;
+                for(int I=0;I<400&&J.IsAirborne();++I)
+                {
+                    J.Advance(Dt,Speed,Lunar?.16:1,Lunar&&I>=25);
+                    Peak=FMath::Max(Peak,J.GetHeight());CHECK(J.GetHeight()>=0&&J.GetHeight()<=250);
+                }
+                CHECK(Peak>0&&!J.IsAirborne());CHECK(Speed>0);
+                CHECK(LandingDamage(Speed,.4)>=0);break;
+            }
+            default:CHECK(false);break;
+        }
+        E.Advance(10);A.Advance(10);
+        CHECK(!E.IsActive(Slot));CHECK(A.CanActivate(Slot));
+    }
+    std::cout << "Special action controlled scenarios: 12 chassis" << std::endl;
 }
 void CheckRivals()
 {
@@ -1314,7 +1465,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

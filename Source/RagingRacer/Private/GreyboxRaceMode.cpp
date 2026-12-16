@@ -2,6 +2,7 @@
 #include "DefinedWorldCatalog.h"
 #include "DefinedStartGrid.h"
 #include "DefinedSurfaceTuning.h"
+#include "VolcanicHeatRules.h"
 #include "DefinedRouteRecovery.h"
 #include "DefinedTrackTactics.h"
 #include "GreyboxSectorProgress.h"
@@ -1191,10 +1192,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     for (auto* Participant : Participants)
                         if (IsValid(Participant))
                         {
-                            const auto* Zone=bDefinedPrototype?FindDefinedZone(ActiveTrackDefinition,
-                                ActiveRoadPlan,ActiveZones,Participant->GetActorLocation()):nullptr;
-                            Participant->ApplyEnvironmentalHeat(HeatCourse,RunningTime,bDefinedPrototype,
-                                Zone&&Zone->Kind==EDefinedZoneKind::Heat);
+                            const bool InHeat=bDefinedPrototype&&IsDefinedHeat(ActiveTrackDefinition,
+                                ActiveRoadPlan,ActiveZones,Participant->GetActorLocation());
+                            Participant->ApplyEnvironmentalHeat(HeatCourse,RunningTime,bDefinedPrototype,InHeat);
                         }
             }
             for (auto* Participant : Participants)
