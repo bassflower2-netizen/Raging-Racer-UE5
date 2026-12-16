@@ -367,6 +367,29 @@ void CheckTrackGuidance()
             CHECK(Progress.Cross(Gate,true,true));
         }
         const double End=D.GetLength()+Distances[0];
+        // Last accepted gate: tolerate a small backward projection at its
+        // plane rather than mistakenly wrapping nearly a full lap.
+        CHECK(D.Sample(Distances.Last()-50.,Position,Tangent,W));
+        CHECK(!ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
+        CHECK(!ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
+        CHECK(D.Sample(Distances.Last()-.5,Position,Tangent,W));
+        CHECK(ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
+        CHECK(FMath::IsNearlyEqual(Route,End-Distances.Last(),.01));
+        CHECK(D.Sample(Distances.Last()-200.,Position,Tangent,W));
+        CHECK(ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
+        CHECK(D.Sample(Distances[0]+50.,Position,Tangent,W));
+        CHECK(!ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
+        CHECK(D.Sample(Distances[0]+200.,Position,Tangent,W));
+        CHECK(ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
+        FRaceCheckpointState Initial;
+        CHECK(Initial.Initialize(D.GetGateCount(),1));
+        FTrackNavigationProjection NearSeam{D.GetLength()-50.,FVector::ZeroVector,true};
+        double S0=0,E0=0,Projected=0;
+        CHECK(ResolveNavigationSector(D,Initial,NearSeam,S0,E0,Projected));
+        CHECK(FMath::IsNearlyEqual(Projected,-50.,.001));
+        CHECK(!ReadCheckpointRecovery(D,Road,Initial,NearSeam,Hint));
+        NearSeam.S=std::numeric_limits<double>::quiet_NaN();
+        CHECK(!ResolveNavigationSector(D,Initial,NearSeam,S0,E0,Projected));
         const double MidS=(Distances.Last()+End)*.5;
         CHECK(D.Sample(MidS,Position,Tangent,W));
         CHECK(ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));

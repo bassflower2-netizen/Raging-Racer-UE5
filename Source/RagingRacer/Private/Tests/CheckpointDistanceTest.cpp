@@ -34,6 +34,14 @@ bool FCheckpointDistanceTest::RunTest(const FString& Parameters)
         }
         const double End=Track.GetLength()+Gates[0],Mid=(Gates.Last()+End)*.5;
         FCheckpointRecoveryHint Hint;
+        Track.Sample(Gates.Last()-50.,P,F,Width);
+        TestFalse(TEXT("Grace before closing sector"),ReadCheckpointRecovery(Track,Road,Progress,P,Hint));
+        TestFalse(TEXT("Outside strict distance band"),ReadCheckpointRouteDistance(Track,Road,Progress,P,Distance));
+        Track.Sample(Gates.Last()-.5,P,F,Width);
+        TestTrue(TEXT("Closing sector distance tolerance"),ReadCheckpointRouteDistance(Track,Road,Progress,P,Distance));
+        TestTrue(TEXT("Clamped distance"),FMath::IsNearlyEqual(Distance,End-Gates.Last(),.01));
+        Track.Sample(Gates.Last()-200.,P,F,Width);
+        TestTrue(TEXT("Outside grace requires recovery"),ReadCheckpointRecovery(Track,Road,Progress,P,Hint));
         Track.Sample((Gates[0]+Gates[1])*.5,P,F,Width);
         if(TestTrue(TEXT("Missed wrap gate recovery"),ReadCheckpointRecovery(Track,Road,Progress,P,Hint)))
         {

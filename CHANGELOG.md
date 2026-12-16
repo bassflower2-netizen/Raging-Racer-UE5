@@ -697,3 +697,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## AI defensive threat refinement — 2026-12-16
 - AI rear action context source/portable CI passed (49866097071 / 49866097819).
 - Predict new forward attacks only when opponent is not EMP-disabled and vertical separation is within 180 cm. Preserve existing line-of-sight, weapon family, charge, cooldown and facing checks. Reserve final defensive charge for close or well-aligned ready threats; successful activation determines whether side-threat scanning stops. V09 cloak also benefits from corrected threat eligibility, without final-defense-reserve restriction. Existing damage-event defenses, in-flight projectile behavior and player actions unchanged. Provisional thresholds; portable/native policy tests authored, CI/native behavior pending.
+
+## Checkpoint navigation periodic sector correction — 2026-12-16
+- AI defensive threat refinement source/portable CI passed (49866793006 / 49866792957).
+- Share nearest periodic sector projection between distance and recovery guidance, rather than shifting all positions below the last accepted gate forward a full lap. Preserve strict 1 cm distance tolerance and 100 cm recovery grace, reject invalid projection, keep actual gate order and scoring unchanged. Portable/native regressions cover closing-sector boundaries and initial seam. CI/native UI pending.

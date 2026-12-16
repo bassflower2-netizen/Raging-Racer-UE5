@@ -590,3 +590,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] AI rear action context source/portable CI passed (49866097071 / 49866097819); native balance pending.
 - [ ] AI defensive threat refinement: reject EMP-disabled and vertically separated potential attackers, preserve final charge for credible immediate opportunities, side scan stops only on success. Tests authored; CI/native balance pending.
+
+- [x] AI defensive threat refinement source/portable CI passed (49866793006 / 49866792957); native behavior pending.
+- [ ] Checkpoint navigation periodic sector correction: shared nearest interval mapping, preserve distance/recovery grace and reject invalid projection; tests across twelve worlds. CI/native UI pending.

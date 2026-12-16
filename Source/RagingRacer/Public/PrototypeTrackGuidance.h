@@ -72,22 +72,41 @@ namespace RagingRacer
         R.Valid=Track.ProjectNearest(Position,R.S,Offset)&&Track.Sample(R.S,P,R.Forward,W)&&Offset<=W;
         return R;
     }
-    // Distance along the expected centreline sector, not a shortcut across
-    // corners. If the driver missed a gate or left the sector, fail closed.
-    inline bool ReadCheckpointRouteDistance(const FTrackDefinition& Track,
-        const FRaceCheckpointState& Progress,const FTrackNavigationProjection& Projection,double& OutCm)
+    // Choose the periodic representation nearest the expected sector.
+    // In particular, a point just before its start must not be shifted a
+    // whole lap forward simply because this sector crosses the seam.
+    inline bool ResolveNavigationSector(const FTrackDefinition& Track,
+        const FRaceCheckpointState& Progress,const FTrackNavigationProjection& Projection,
+        double& Start,double& End,double& S)
     {
         const auto& Gates=Track.GetGateDistances();
         const int32 Next=Progress.GetNextGate();
         const double Length=Track.GetLength();
         if(Progress.IsFinished()||Gates.Num()<2||!Gates.IsValidIndex(Next)||
-            !FMath::IsFinite(Length)||Length<=0||!Projection.Valid)return false;
-        const double Start=Progress.GetProgress()==0?0.:Gates[(Next+Gates.Num()-1)%Gates.Num()];
-        double End=Gates[Next];
+            !FMath::IsFinite(Length)||Length<=0||!Projection.Valid||
+            !FMath::IsFinite(Projection.S)||Projection.S<0||Projection.S>Length)return false;
+        Start=Progress.GetProgress()==0?0.:Gates[(Next+Gates.Num()-1)%Gates.Num()];
+        End=Gates[Next];
         if(End<=Start)End+=Length;
-        double S=Projection.S;
-        if(End>Length&&S<Start)S+=Length;
-        if(S<Start-1.||S>End+1.)return false;
+        const auto Gap=[&](double X){return FMath::Max(0.,FMath::Max(Start-X,X-End));};
+        S=Projection.S;
+        double Best=Gap(S);
+        for(double Offset:{-Length,Length})
+        {
+            const double Candidate=Projection.S+Offset;
+            const double Distance=Gap(Candidate);
+            if(Distance<Best){Best=Distance;S=Candidate;}
+        }
+        return true;
+    }
+    // Distance along the expected centreline sector, not a shortcut across
+    // corners. If the driver missed a gate or left the sector, fail closed.
+    inline bool ReadCheckpointRouteDistance(const FTrackDefinition& Track,
+        const FRaceCheckpointState& Progress,const FTrackNavigationProjection& Projection,double& OutCm)
+    {
+        double Start=0,End=0,S=0;
+        if(!ResolveNavigationSector(Track,Progress,Projection,Start,End,S)||
+            S<Start-1.||S>End+1.)return false;
         OutCm=FMath::Clamp(End-S,0.,End-Start);
         return true;
     }
@@ -198,17 +217,10 @@ namespace RagingRacer
         const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
         const FTrackNavigationProjection& Projection,FCheckpointRecoveryHint& Out)
     {
-        const auto& Gates=Track.GetGateDistances();
         const int32 Next=Progress.GetNextGate();
-        const double Length=Track.GetLength();
-        if(Progress.IsFinished()||Gates.Num()<2||!Gates.IsValidIndex(Next)||
-            !FMath::IsFinite(Length)||Length<=0||!Projection.Valid)return false;
-        double S=Projection.S,W=0;
+        double Start=0,End=0,S=0,W=0;
         FVector P,F;
-        const double Start=Progress.GetProgress()==0?0.:Gates[(Next+Gates.Num()-1)%Gates.Num()];
-        double End=Gates[Next];
-        if(End<=Start)End+=Length;
-        if(End>Length&&S<Start)S+=Length;
+        if(!ResolveNavigationSector(Track,Progress,Projection,Start,End,S))return false;
         // A small grace band avoids transient warnings at the gate plane.
         if(S>=Start-100.&&S<=End+100.)return false;
         // Select a point on the preceding centreline sector, keeping away
