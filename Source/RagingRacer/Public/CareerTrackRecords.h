@@ -72,6 +72,61 @@ namespace RagingRacer
             *this=Candidate;return true;
         }
     };
+    // Optional fixed-width reference for one actual completed lap. A layout
+    // revision is mandatory: equal gate counts do not establish compatibility.
+    inline constexpr int32 MaxSavedSplitGates=64;
+    struct FSavedLapSplits
+    {
+        int32 LayoutRevision=0,GateCount=0;
+        int32 CumulativeMs[MaxSavedSplitGates]={};
+        bool IsValid()const
+        {
+            if(GateCount==0)
+            {
+                if(LayoutRevision!=0)return false;
+                for(int32 Ms:CumulativeMs)if(Ms!=0)return false;
+                return true;
+            }
+            if(LayoutRevision<=0||GateCount<2||GateCount>MaxSavedSplitGates)return false;
+            int32 Previous=0;
+            for(int32 I=0;I<MaxSavedSplitGates;++I)
+            {
+                const int32 Ms=CumulativeMs[I];
+                if(I>=GateCount){if(Ms!=0)return false;continue;}
+                if(Ms<Previous||Ms<0||Ms>MaxRecordedRaceMs)return false;
+                Previous=Ms;
+            }
+            return Previous>0;
+        }
+        int32 LapMs()const {return IsValid()&&GateCount>0?CumulativeMs[GateCount-1]:0;}
+        bool Matches(int32 Revision,int32 Gates)const
+        {return GateCount>0&&IsValid()&&LayoutRevision==Revision&&GateCount==Gates;}
+    };
+    inline bool MakeSavedLapSplits(int32 Revision,const TArray<double>& Cumulative,
+        int32 ExpectedLapMs,FSavedLapSplits& Out)
+    {
+        if(Revision<=0||Cumulative.Num()<2||Cumulative.Num()>MaxSavedSplitGates||ExpectedLapMs<=0)return false;
+        FSavedLapSplits Candidate;
+        Candidate.LayoutRevision=Revision;Candidate.GateCount=Cumulative.Num();
+        double Previous=0;
+        for(int32 I=0;I<Cumulative.Num();++I)
+        {
+            const double T=Cumulative[I];
+            if(!FMath::IsFinite(T)||T<Previous||T>86400.)return false;
+            Candidate.CumulativeMs[I]=int32(T*1000.+.5);
+            Previous=T;
+        }
+        if(!Candidate.IsValid()||Candidate.LapMs()!=ExpectedLapMs)return false;
+        Out=Candidate;return true;
+    }
+    inline bool ReadSavedSplitDelta(const FSavedLapSplits& Ref,int32 Revision,int32 Gates,
+        int32 Gate,double CumulativeSeconds,int32& Out)
+    {
+        if(!Ref.Matches(Revision,Gates)||Gate<0||Gate>=Gates||
+            !FMath::IsFinite(CumulativeSeconds)||CumulativeSeconds<0||CumulativeSeconds>86400.)return false;
+        const int32 Index=Gate==0?Gates-1:Gate-1;
+        Out=int32(CumulativeSeconds*1000.+.5)-Ref.CumulativeMs[Index];return true;
+    }
     // Compare completed laps only, using the same rounding as the save codec.
     inline bool SavedLapDeltaMs(const FCareerTrackRecords& Before,double Lap,int32& Out)
     {

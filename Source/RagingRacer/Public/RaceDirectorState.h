@@ -16,18 +16,18 @@ namespace RagingRacer
         void Cross(int32 Gate,int32 Gates,double LapElapsed)
         {
             if(Gates<2||Gates>MaxGates||Gate<0||Gate>=Gates)return;
-            if(Gate==0&&LapElapsed<0){Current.Reset();return;}
+            if(Gate==0&&LapElapsed<0){Current=TArray<double>{};return;}
             if(!FMath::IsFinite(LapElapsed)||LapElapsed<0)return;
             const int32 Index=Gate==0?Gates-1:Gate-1;
             if(Index!=Current.Num()||(!Current.IsEmpty()&&LapElapsed<Current.Last()))
-            {Current.Reset();LastGate=INDEX_NONE;LastTime=-1;HasDelta=false;return;}
+            {Current=TArray<double>{};LastGate=INDEX_NONE;LastTime=-1;HasDelta=false;return;}
             Current.Add(LapElapsed);
             LastGate=Gate;LastTime=LapElapsed;HasDelta=Best.Num()==Gates;
             Delta=HasDelta?LapElapsed-Best[Index]:0.;
             if(Gate==0)
             {
                 if(LapElapsed>0&&(!HasDelta||LapElapsed<Best.Last()))Best=Current;
-                Current.Reset();
+                Current=TArray<double>{};
             }
         }
     };

@@ -581,3 +581,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Checkpoint split timing — 2026-12-16
 - Live personal-best comparison passed source/portable CI (49813206666 / 49813206883).
 - Player-only cumulative split timing reads accepted chronological gate events, excluding the initial grid approach. The HUD compares each checkpoint to the same checkpoint in the fastest completed lap of this race; the first lap shows actual splits. Reference replacement requires a strictly faster completed lap. Reset at new race, max 64 gates; no ranking, rewards, physics or save schema changes. Portable/native regressions authored; CI/native layout pending. Persistent split records are not yet implemented.
+
+## Persistent split reference contract — 2026-12-16
+- Checkpoint split source CI passed (49813756510); portable CI (49813756659) failed because the portable TArray adapter lacks Reset(). Replaced the three new calls with empty-array assignment supported by both environments. Retest pending.
+- Added validated bounded fixed-width cumulative millisecond split reference with mandatory layout revision, gate count, complete-lap agreement and signed comparison. No persistence or live integration in this commit. Portable and native-value tests authored. Existing profile and journal unchanged.

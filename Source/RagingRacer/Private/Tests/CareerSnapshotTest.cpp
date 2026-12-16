@@ -55,6 +55,14 @@ bool FCareerSnapshotTest::RunTest(const FString& Parameters)
     const auto Notice=ReadTrackRecordNotice(Records,Next,Faster,true);
     TestTrue(TEXT("Both saved PBs"),Notice.Race&&Notice.Lap&&!Notice.First);
     TestFalse(TEXT("Blocked save has no notice"),ReadTrackRecordNotice(Records,Next,Faster,false).Race);
+    FSavedLapSplits Split;
+    TestTrue(TEXT("Capture actual lap reference"),MakeSavedLapSplits(1,{5.,11.,19.5},19500,Split));
+    int32 SplitDelta=0;
+    TestTrue(TEXT("Compatible split"),ReadSavedSplitDelta(Split,1,3,2,10.5,SplitDelta));
+    TestEqual(TEXT("Signed split delta"),SplitDelta,-500);
+    TestFalse(TEXT("Changed layout rejected"),ReadSavedSplitDelta(Split,2,3,2,10.5,SplitDelta));
+    TestFalse(TEXT("Lap time mismatch rejected"),MakeSavedLapSplits(1,{5.,11.,19.5},19499,Split));
+    TestEqual(TEXT("Invalid capture preserves reference"),Split.LapMs(),19500);
     return true;
 }
 #endif

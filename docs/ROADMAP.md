@@ -503,3 +503,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Live personal-best timing source/portable CI passed (49813206666 / 49813206883); native viewport pending.
 - [ ] Checkpoint split timing: bounded player-only cumulative gate samples, compare against one actual fastest completed lap in the current race. Invalid gate events never produce split data; first grid crossing excluded, strict faster-lap replacement, fresh race resets history. HUD displays current split or signed session reference delta independently of saved lap PB. No persistent sector history yet. Portable/native tests authored; CI/native pending.
+
+- [ ] Checkpoint split portable CI correction: replace three unsupported TArray Reset calls; source previously passed (49813756510), portable failed (49813756659), retest pending.
+- [ ] Persistent split reference foundation: 64 fixed cumulative millisecond entries, canonical empty state, nondecreasing samples, exact complete-lap time, mandatory layout revision and matching gate count. Invalid input preserves previous reference. Before storage integration, bind explicit track revisions to actual geometry, carry optional reference through atomic settlement/journal/retry/replay, and migrate old saves without inferring splits. No schema or runtime changes in this foundation.
