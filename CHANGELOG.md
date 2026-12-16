@@ -529,3 +529,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Animated weather detail — 2026-12-16
 - World light accents source and portable checks passed (49789816326 / 49789816291).
 - Added type-specific weather sway, size variation and boundary taper, velocity-aligned rain streaks and animated directional particle poses. Existing instance count and update budget unchanged; Selene-V remains without weather. Presentation-only, no new assets or effects on driving. Added deterministic pose regressions; native rendering pending.
+
+## Animated planetary scenery — 2026-12-16
+- Weather motion source and portable checks passed (49790349217 / 49790349121).
+- Added limited procedural vertical animation for existing reeds, lava/acid pools, low ocean shapes and fungal caps on five worlds. Fixed horizontal footprint and base height, at most 12 existing instances per track, 10 Hz, no new mesh groups. Static geological and lunar formations unchanged. Added clearance and deterministic pose regressions; native rendering pending.

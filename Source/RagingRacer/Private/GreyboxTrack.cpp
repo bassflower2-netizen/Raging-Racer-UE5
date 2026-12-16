@@ -237,8 +237,16 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         if(HasScenery)
         {
             UInstancedStaticMeshComponent* Groups[3][3]={};
-            for(const auto& P:Scenery.Parts)
+            TArray<FSceneryMotion> MotionPlan;
+            if(GetNetMode()!=NM_DedicatedServer&&
+                !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
+                !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke")))
+                BuildSceneryMotionPlan(Scenery,MotionPlan);
+            AnimatedSceneryMeshes.Reset();AnimatedSceneryIndices.Reset();AnimatedSceneryMotions.Reset();
+            SceneryTime=SceneryAccumulator=0;
+            for(int32 PartIndex=0;PartIndex<Scenery.Parts.Num();++PartIndex)
             {
+                const auto& P=Scenery.Parts[PartIndex];
                 const int32 S=static_cast<int32>(P.Shape);
                 auto*& Mesh=Groups[S][P.Tint];
                 if(!Mesh)
@@ -246,7 +254,19 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                     UStaticMesh* Shape=S==1?ScenerySphere.Get():S==2?SceneryCone.Get():Cube.Get();
                     Mesh=MakeMarkings(RGB(Scenery.Colors[P.Tint]),Shape);
                 }
-                if(IsValid(Mesh))Mesh->AddInstance(FTransform(FRotator(0,P.Yaw,0),P.Center,P.Size/100.0));
+                if(IsValid(Mesh))
+                {
+                    const int32 Instance=Mesh->AddInstance(FTransform(FRotator(0,P.Yaw,0),P.Center,P.Size/100.0));
+                    if(Instance!=INDEX_NONE)
+                        for(const auto& Motion:MotionPlan)
+                            if(Motion.PartIndex==PartIndex)
+                            {
+                                AnimatedSceneryMeshes.Add(Mesh);
+                                AnimatedSceneryIndices.Add(Instance);
+                                AnimatedSceneryMotions.Add(Motion);
+                                break;
+                            }
+                }
             }
         }
         // Visual guidance uses the same noncolliding instance factory.
@@ -388,6 +408,28 @@ void AGreyboxTrack::UpdatePrototypeWeather(double Seconds,const FVector& Focus)
             for(int32 I=0;I<AnimatedFills.Num();++I)
                 if(IsValid(AnimatedFills[I].Get()))
                     AnimatedFills[I]->SetIntensity(float(WorldFillIntensity(ActiveWorldLight,ActiveLightAccent,I,LightTime)));
+        }
+    }
+    if(!AnimatedSceneryMotions.IsEmpty())
+    {
+        SceneryTime+=FMath::Min(Seconds,.25);
+        SceneryAccumulator+=FMath::Min(Seconds,.25);
+        if(SceneryAccumulator>=.10)
+        {
+            SceneryAccumulator=0;
+            for(int32 I=0;I<AnimatedSceneryMotions.Num();++I)
+            {
+                auto* Mesh=AnimatedSceneryMeshes[I].Get();
+                FSceneryPart Pose;
+                if(IsValid(Mesh)&&SampleSceneryMotion(AnimatedSceneryMotions[I],SceneryTime,Pose))
+                {
+                    bool LastForMesh=true;
+                    for(int32 J=I+1;J<AnimatedSceneryMeshes.Num();++J)
+                        if(AnimatedSceneryMeshes[J].Get()==Mesh){LastForMesh=false;break;}
+                    Mesh->UpdateInstanceTransform(AnimatedSceneryIndices[I],
+                        FTransform(FRotator(0,Pose.Yaw,0),Pose.Center,Pose.Size/100.),false,LastForMesh,true);
+                }
+            }
         }
     }
     if(!IsValid(WeatherMesh.Get()))return;

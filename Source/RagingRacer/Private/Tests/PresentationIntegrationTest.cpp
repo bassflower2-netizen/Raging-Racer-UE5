@@ -10,6 +10,7 @@
 #include "PrototypeWeather.h"
 #include "DefinedWorldCatalog.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeSceneryMotion.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeTrackFinish.h"
 #include "LocalMusicPlaylist.h"
@@ -93,6 +94,15 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("World surface profile"),ResolveTrackFinish(W,TrackFinish));
         TestTrue(TEXT("Bounded surface details"),BuildSurfaceAccents(Definition,Road,DefinedWorldZones(W),TrackFinish,SurfaceAccents)&&
             SurfaceAccents.Num()>0&&SurfaceAccents.Num()<=SurfaceAccentLimit);
+        TArray<FSceneryMotion> SceneryMotion;
+        TestTrue(TEXT("Scenery motion plan"),BuildSceneryMotionPlan(Scenery,SceneryMotion));
+        TestTrue(TEXT("Bounded animated scenery"),SceneryMotion.Num()<=SceneryMotionLimit);
+        for(const auto& Motion:SceneryMotion)
+        {
+            FSceneryPart Pose;
+            if(TestTrue(TEXT("Animated scenery pose"),SampleSceneryMotion(Motion,4.,Pose)))
+                TestTrue(TEXT("Animated footprint remains clear"),ClearsSceneryRoad(Road,Pose));
+        }
         int32 Landmarks=0;
         for(const auto& P:Scenery.Parts)
         {

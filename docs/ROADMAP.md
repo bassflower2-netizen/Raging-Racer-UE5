@@ -463,3 +463,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] World light accents source/portable CI passed (49789816326 / 49789816291); native appearance pending.
 - [ ] Weather motion: deterministic type-specific sway and size modulation, smooth size taper at wrapped XY/height boundaries, rain streaks aligned to falling velocity, dust/gust/ember/spore motion individualized. Existing per-world particle counts (max 96), one noncolliding instance group, 20 Hz updates, smoke/dedicated suppression and no lunar weather retained. No changes to weather gameplay or physics. Portable/native-value pose checks authored; CI/native appearance pending.
+
+- [x] Weather motion source/portable CI passed (49790349217 / 49790349121); native appearance pending.
+- [ ] Animated scenery details on Bog-Prime, Vulcanis, Pelagia, Corrosia and Mycelia: bounded vertical deformation of selected reeds, pools, low islands and fungal caps, anchored bottom and unchanged horizontal footprint. Up to 12 existing instances per track, distributed along candidate list, 10 Hz updates, no extra meshes, collisions, lighting or physics changes. Other worlds retain static landmarks and existing weather. Portable and UE value tests authored; CI/native appearance pending.

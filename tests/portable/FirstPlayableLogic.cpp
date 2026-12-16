@@ -17,6 +17,7 @@
 #include "PrototypeSpatialAudio.h"
 #include "LocalMusicPlaylist.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeSceneryMotion.h"
 #include "PrototypeTrackGuidance.h"
 #include "PrototypeTrackFinish.h"
 #include "PrototypeWorldLighting.h"
@@ -239,6 +240,31 @@ void CheckPrototypeScenery()
             CHECK(P.Landmark==B.Parts[K].Landmark);
         }
         CHECK(Landmarks>0&&Landmarks<=LandmarkPartLimit);
+        TArray<FSceneryMotion> Motion,Again;
+        CHECK(BuildSceneryMotionPlan(A,Motion)&&BuildSceneryMotionPlan(B,Again));
+        CHECK(Motion.Num()<=SceneryMotionLimit&&Motion.Num()==Again.Num());
+        const bool Animated=I==2||I==3||I==4||I==6||I==8;
+        CHECK((Motion.Num()>0)==Animated);
+        int32 PreviousIndex=-1;
+        for(int32 J=0;J<Motion.Num();++J)
+        {
+            const auto& M=Motion[J];
+            CHECK(M.PartIndex>PreviousIndex&&M.PartIndex<A.Parts.Num()&&M.PartIndex==Again[J].PartIndex);
+            PreviousIndex=M.PartIndex;
+            for(double Time:{0.,1.,3.,5.,12.,1000.})
+            {
+                FSceneryPart Pose,Repeat;
+                CHECK(SampleSceneryMotion(M,Time,Pose)&&SampleSceneryMotion(M,Time,Repeat));
+                CHECK(ClearsSceneryRoad(Road,Pose));
+                CHECK(Pose.Size.X==M.Base.Size.X&&Pose.Size.Y==M.Base.Size.Y);
+                CHECK(Pose.Center.X==M.Base.Center.X&&Pose.Center.Y==M.Base.Center.Y&&Pose.Yaw==M.Base.Yaw);
+                CHECK(Pose.Size.Z>=M.Base.Size.Z*.84-.00001&&Pose.Size.Z<=M.Base.Size.Z*1.16+.00001);
+                CHECK(FMath::IsNearlyEqual(Pose.Center.Z-Pose.Size.Z*.5,M.Base.Center.Z-M.Base.Size.Z*.5,.000001));
+                CHECK((Pose.Center-Repeat.Center).SizeSquared()==0);
+            }
+            FSceneryPart Bad;
+            CHECK(!SampleSceneryMotion(M,-1,Bad));
+        }
         FVector Center,Forward;double Width;
         CHECK(D.Sample(1000,Center,Forward,Width));
         CHECK(!ClearsSceneryRoad(Road,{ESceneryShape::Box,0,Center,{50,50,50},0}));

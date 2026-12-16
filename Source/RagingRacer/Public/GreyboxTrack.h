@@ -5,6 +5,7 @@
 #include "DefinedEnvironmentZones.h"
 #include "PrototypeWeather.h"
 #include "PrototypeWorldLighting.h"
+#include "PrototypeSceneryMotion.h"
 #include "GreyboxTrack.generated.h"
 
 class UStaticMesh;
@@ -31,6 +32,10 @@ private:
     RagingRacer::FWorldLightProfile ActiveWorldLight{};
     RagingRacer::FWorldLightAccent ActiveLightAccent{};
     double LightTime=0,LightAccumulator=0;
+    UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> AnimatedSceneryMeshes;
+    TArray<int32> AnimatedSceneryIndices;
+    TArray<RagingRacer::FSceneryMotion> AnimatedSceneryMotions;
+    double SceneryTime=0,SceneryAccumulator=0;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UExponentialHeightFogComponent> WorldFog;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> ScenerySphere;
