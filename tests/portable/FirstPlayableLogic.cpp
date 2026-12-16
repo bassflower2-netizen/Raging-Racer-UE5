@@ -2346,6 +2346,14 @@ void CheckBendPlanning()
             CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,500.,true,Aim,Recovering));
             CHECK(!Recovering);
         }
+        // Clearance sampling must reject oversized chords rather than
+        // silently increasing the 50 cm sampling interval.
+        CHECK(Track.Sample(Gates[0]-450.,P,F,W));
+        CHECK(DefinedRouteChord(Road,{},P,P,false));
+        CHECK(!DefinedRouteChord(Road,{},P,P+FVector(3200.01,0,0),false));
+        TArray<FDefinedTrackObstacle> Blocking;
+        Blocking.Add({EDefinedObstacleKind::UrbanBarrier,P,F,FVector(280,180,450)});
+        CHECK(!DefinedRouteChord(Road,Blocking,P,P,false));
         // Route resolution is transactional even when no chord is available.
         FTrackRoadPlan EmptyRoad;
         for(int64 Progress:{int64(0),int64(Gates.Num())})
