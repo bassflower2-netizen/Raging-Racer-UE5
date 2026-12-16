@@ -653,3 +653,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Local action attempt feedback — 2026-12-16
 - Active-effect HUD source/portable CI passed (49831231922 / 49831231937).
 - Add independent one-second local input-edge feedback for each action card, accepted or rejected based on actual request return. Snapshot readiness before request; report EMP, empty, cooldown, active effect, context, confirmed rear-placement overlap, or generic rejection. Clear on initialization, destruction and finish. AI requests do not create notices; preserve resource accounting, effects and controls. Portable/native value tests authored; CI/native UI pending.
+
+## Local rejected-action audio — 2026-12-16
+- Local action attempt feedback source/portable CI passed (49859760083 / 49859760077).
+- Add two original short procedural cues for empty resources and other rejected actions. Only actual local rejected input edges, shared 250 ms cadence, existing effects/master mix and one-shot budget, reset with action notices. Existing successful action audio retained, no AI rejection audio or gameplay/resource changes. Extend sound bounds safely so new cues do not index surface noise tables. Portable/native tests authored; CI/native audio balance pending.

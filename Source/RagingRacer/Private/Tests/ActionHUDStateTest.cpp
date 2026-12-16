@@ -19,6 +19,17 @@ bool FActionHUDStateTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("No false active"),FCombatHUDReadout::Status(true,false,0,5.,0.)==EActionHUDStatus::Empty);
     TestTrue(TEXT("Context blocked"),FCombatHUDReadout::Status(true,false,1,0.,0.,false)==EActionHUDStatus::ContextBlocked);
     TestTrue(TEXT("Cooldown priority"),FCombatHUDReadout::Status(true,false,1,2.,0.,false)==EActionHUDStatus::Cooling);
+    FActionRejectAudioCadence Cadence;
+    ERaceSound Cue=ERaceSound::Engine;
+    TestFalse(TEXT("Accepted has own audio"),Cadence.TryCue(EActionAttemptNotice::Accepted,0.,Cue));
+    TestTrue(TEXT("Empty cue"),Cadence.TryCue(EActionAttemptNotice::Empty,0.,Cue)&&Cue==ERaceSound::ActionEmpty);
+    TestFalse(TEXT("Simultaneous rejection suppressed"),Cadence.TryCue(EActionAttemptNotice::Placement,0.,Cue));
+    TestTrue(TEXT("Blocked cue"),Cadence.TryCue(EActionAttemptNotice::EMP,.25,Cue)&&Cue==ERaceSound::ActionBlocked);
+    Cadence.Clear();
+    TestTrue(TEXT("Lifecycle reset"),Cadence.TryCue(EActionAttemptNotice::Context,.25,Cue));
+    TArray<int16> Empty,Blocked;
+    TestTrue(TEXT("Synthesize both"),MakeRaceSound(ERaceSound::ActionEmpty,Empty)&&MakeRaceSound(ERaceSound::ActionBlocked,Blocked));
+    TestTrue(TEXT("Distinct finite-length PCM"),Empty.Num()==2400&&Blocked.Num()==3360);
     FActionAttemptNotices Attempts;
     Attempts.Record(EActionSlot::Forward,EActionAttemptNotice::Accepted,2.);
     Attempts.Record(EActionSlot::Rear,EActionAttemptNotice::Placement,2.25);

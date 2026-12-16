@@ -137,6 +137,7 @@ private:
     void HandleRespawn(const FTransform& Transform);
     RagingRacer::FCombatCueState CombatCue;
     RagingRacer::FActionAttemptNotices ActionAttempts;
+    RagingRacer::FActionRejectAudioCadence ActionRejectAudio;
     bool bRaceAudioEnabled=true;
     float RaceAudioVolume=1.f;
     RagingRacer::FRaceAudioMix RaceAudioMix;

@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "VehicleLoadouts.h"
+#include "RaceAudioSynthesis.h"
 
 namespace RagingRacer
 {
@@ -19,6 +20,21 @@ namespace RagingRacer
             default:return PlacementBlocked?EActionAttemptNotice::Placement:EActionAttemptNotice::Rejected;
         }
     }
+    class FActionRejectAudioCadence
+    {
+        double Last=-1.;
+    public:
+        void Clear(){Last=-1.;}
+        bool TryCue(EActionAttemptNotice Notice,double Now,ERaceSound& Out)
+        {
+            if(Notice==EActionAttemptNotice::None||Notice==EActionAttemptNotice::Accepted||
+                !FMath::IsFinite(Now)||Now<0)return false;
+            if(Last>=0&&Now>=Last&&Now-Last<.25)return false;
+            Last=Now;
+            Out=Notice==EActionAttemptNotice::Empty?ERaceSound::ActionEmpty:ERaceSound::ActionBlocked;
+            return true;
+        }
+    };
     class FActionAttemptNotices
     {
         EActionAttemptNotice Notices[4]={};

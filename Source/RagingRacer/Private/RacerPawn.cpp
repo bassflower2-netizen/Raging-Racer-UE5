@@ -859,6 +859,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     ResetMusicPlaylist();
     CombatCue.Clear();
     ActionAttempts.Clear();
+    ActionRejectAudio.Clear();
     BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
@@ -901,6 +902,7 @@ void ARacerPawn::EndCombat()
     ResetMusicPlaylist();
     CombatCue.Clear();
     ActionAttempts.Clear();
+    ActionRejectAudio.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
     bDefinedEnvironment=false;
@@ -975,6 +977,7 @@ void ARacerPawn::HandleDestroyed(uint64 LifeId)
         CombatCue.Begin(RagingRacer::ECombatCue::Destruction,GetActorLocation(),GetWorld()->GetTimeSeconds());
     else CombatCue.Clear();
     ActionAttempts.Clear();
+    ActionRejectAudio.Clear();
     Freeze.Clear();
     OilSlip.Clear();
     EMP.Clear();
@@ -1121,8 +1124,18 @@ void ARacerPawn::PollLocalActions()
             const bool Accepted=Slot==EActionSlot::Forward?RequestForwardWeapon():
                 Slot==EActionSlot::Rear?RequestRearWeapon(&PlacementBlocked):RequestSelfAction(Slot);
             if(bDriveEligible&&GetWorld())
-                ActionAttempts.Record(Slot,Accepted?EActionAttemptNotice::Accepted:
-                    ReadRejectedActionNotice(Before,PlacementBlocked),GetWorld()->GetTimeSeconds());
+            {
+                const auto Notice=Accepted?EActionAttemptNotice::Accepted:
+                    ReadRejectedActionNotice(Before,PlacementBlocked);
+                const double Now=GetWorld()->GetTimeSeconds();
+                ActionAttempts.Record(Slot,Notice,Now);
+                ERaceSound Cue;
+                // Existing successful action sound is already emitted by
+                // HandleAction. Only local rejected edges need this cue.
+                if(CanPlayRaceAudio()&&GetRaceAudioGain(EAudioChannel::Effects)>0.&&
+                    ActionRejectAudio.TryCue(Notice,Now,Cue))
+                    PlayLocalRaceSound(Cue,.55);
+            }
         }
         PreviousButtons[I] = Down;
     }

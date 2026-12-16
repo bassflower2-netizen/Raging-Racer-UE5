@@ -557,3 +557,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Active-effect action HUD source/portable CI passed (49831231922 / 49831231937); native UI pending.
 - [ ] Local action attempt feedback: independent per-slot one-second notice for actual local input edge, confirmed placement overlap and generic fallback, clear on lifecycle transitions. No action/resource changes. Tests authored; CI/native UI pending.
+
+- [x] Local action attempt feedback source/portable CI passed (49859760083 / 49859760077); native UI pending.
+- [ ] Local rejection audio: distinct empty/blocked synthesized cues, shared cadence, local input only, existing audio settings and one-shot budget. Portable/native tests authored; CI/native audibility pending.
