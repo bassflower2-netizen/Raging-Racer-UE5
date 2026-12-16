@@ -7,6 +7,7 @@
 #include "VehicleActionState.h"
 #include "PrototypeChassisVisual.h"
 #include "PrototypeDriveVisual.h"
+#include "PrototypeActionVisual.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -127,6 +128,35 @@ void CheckPrototypeScenery()
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
     }
+}
+void CheckActionVisual()
+{
+    for(const auto& V:VehicleLoadouts)
+        for(int32 I=0;I<4;++I)
+        {
+            const auto Slot=static_cast<EActionSlot>(I);
+            FActionVisualProfile P;
+            CHECK(ResolveActionVisual(V.VehicleId,Slot,P));
+            CHECK(P.Seconds>0&&P.Seconds<=5);
+            CHECK(P.FollowEffect==(FindEffect(V.VehicleId,Slot)->DurationSeconds>0));
+            CHECK(!P.Location.ContainsNaN()&&!P.Size.ContainsNaN());
+            CHECK(P.Size.X>0&&P.Size.Y>0&&P.Size.Z>0);
+            FActionVisualState S;
+            CHECK(!S.IsVisible(Slot,P,true,true));
+            CHECK(S.Begin(Slot,P));
+            CHECK(S.IsVisible(Slot,P,true,true));
+            CHECK(!S.IsVisible(Slot,P,true,false));
+            CHECK(S.IsVisible(Slot,P,false,true)==!P.FollowEffect);
+            S.Advance(P.Seconds*.5);
+            CHECK(S.IsVisible(Slot,P,true,true));
+            S.Advance(P.Seconds);
+            CHECK(!S.IsVisible(Slot,P,true,true));
+            CHECK(S.Begin(Slot,P));S.Clear();
+            CHECK(!S.IsVisible(Slot,P,true,true));
+        }
+    FActionVisualProfile P;
+    CHECK(!ResolveActionVisual(TEXT("V13"),EActionSlot::Forward,P));
+    CHECK(!ResolveActionVisual(TEXT("V01"),EActionSlot::Count,P));
 }
 void CheckDriveVisual()
 {
@@ -1876,7 +1906,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

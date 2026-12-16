@@ -67,6 +67,16 @@ ARacerPawn::ARacerPawn()
         Part->SetCanEverAffectNavigation(false);
         ChassisParts.Add(Part);
     }
+    for(int32 I=0;I<4;++I)
+    {
+        auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("ActionVisual%02d"),I));
+        Part->SetupAttachment(Body);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetCanEverAffectNavigation(false);
+        Part->SetCastShadow(false);
+        ActionVisualParts.Add(Part);
+    }
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
     Camera->SetupAttachment(Hull);
     Camera->SetAbsolute(false,true,false);
@@ -123,6 +133,52 @@ void ARacerPawn::ApplyDriveVisualPose()
             Mesh->SetRelativeRotation(FRotator(Pose.Pitch,Pose.Yaw,Pose.Roll));
             Mesh->SetRelativeScale3D(Pose.Size/100.);
         }
+    }
+}
+
+void ARacerPawn::ClearActionVisuals()
+{
+    ActionVisual.Clear();
+    for(auto& Mesh:ActionVisualParts)if(IsValid(Mesh.Get()))Mesh->SetStaticMesh(nullptr);
+}
+
+void ARacerPawn::BeginActionVisual(RagingRacer::EActionSlot Slot)
+{
+    using namespace RagingRacer;
+    const int32 I=static_cast<int32>(Slot);
+    if(!ActionVisualParts.IsValidIndex(I)||!IsValid(ActionVisualParts[I].Get())||
+        FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))||
+        FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke")))return;
+    if(!ResolveActionVisual(ActiveVehicleId,Slot,ActionVisualProfiles[I]))return;
+    const auto& P=ActionVisualProfiles[I];
+    if(!ActionVisual.Begin(Slot,P))return;
+    // Cloak activation itself must never reveal an AI vehicle.
+    if(!IsRaceBodyVisible()||(!IsPlayerControlled()&&Actions->GetEffects().HasEffect(EEffectKind::TargetCloak)))return;
+    auto* Mesh=ActionVisualParts[I].Get();
+    UStaticMesh* Shape=P.Shape==EActionVisualShape::Sphere?ChassisSphere.Get():
+        P.Shape==EActionVisualShape::Cylinder?ChassisCylinder.Get():ChassisBox.Get();
+    if(!Shape)Shape=ChassisBox.Get();
+    Mesh->SetStaticMesh(Shape);
+    Mesh->SetRelativeLocation(P.Location);
+    Mesh->SetRelativeScale3D(P.Size/100.);
+    TintPrototypeMesh(Mesh,0,FLinearColor(float(P.Color.X),float(P.Color.Y),float(P.Color.Z)));
+}
+
+void ARacerPawn::UpdateActionVisuals(double Seconds)
+{
+    using namespace RagingRacer;
+    ActionVisual.Advance(Seconds);
+    const bool Visible=bDriveEligible&&IsRaceBodyVisible()&&
+        (IsPlayerControlled()||!Actions->GetEffects().HasEffect(EEffectKind::TargetCloak));
+    for(int32 I=0;I<ActionVisualParts.Num();++I)
+    {
+        auto* Mesh=ActionVisualParts[I].Get();
+        if(!IsValid(Mesh)||!Mesh->GetStaticMesh())continue;
+        const auto Slot=static_cast<EActionSlot>(I);
+        // Removing the mesh rather than toggling visibility prevents a
+        // recursive Body visibility update from reviving expired effects.
+        if(!ActionVisual.IsVisible(Slot,ActionVisualProfiles[I],Actions->GetEffects().IsActive(Slot),Visible))
+            Mesh->SetStaticMesh(nullptr);
     }
 }
 
@@ -245,6 +301,7 @@ void ARacerPawn::ResetDrive()
 {
     Drive.Reset(GetActorRotation().Yaw);
     DriveVisual.Reset();DriveVisualAccumulator=0;
+    ClearActionVisuals();
     ApplyDriveVisualPose();
     CameraFraming.Reset();
     if(Camera && IsPlayerControlled())Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
@@ -514,6 +571,7 @@ void ARacerPawn::AdvanceCombat(double Seconds)
     Combat->AdvanceRaceTime(Seconds);
     if(IsPlayerControlled())UpdateEngineAudio();
     if (bDriveEligible) Body->SetVisibility(!IsCloaked() || IsPlayerControlled(),true);
+    UpdateActionVisuals(Seconds);
     if (bDriveEligible && GaleBurst.Advance(Seconds)) SpawnGaleFollowup();
 }
 
@@ -585,6 +643,7 @@ void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
 {
     // Supported self-effects are consumed directly by drive and damage resolution.
     UE_LOG(LogTemp, Verbose, TEXT("Racer action %s"), *ActionId.ToString());
+    BeginActionVisual(Slot);
     using namespace RagingRacer;
     switch(Slot)
     {

@@ -356,3 +356,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Weather portable/source checks passed (7,559,643 assertions; runs 49694787392 / 49694786998).
 - [ ] Cosmetic drivetrain animation: rotating wheel tread markers, sliding track surface markers and speed-dependent thruster nozzle pulse. Signed committed swept displacement drives markings; reverse reverses rotation, no movement means no rotation. Reused bounded component pool, transforms capped at 30 Hz, reset on restart/respawn, skipped in native smoke. Portable pose/invariance tests authored. Native appearance and performance pending; not skeletal suspension, animated full track belts or physical thrust.
+
+- [x] Drivetrain animation portable/source checks passed (7,560,499 assertions; runs 49695240603 / 49695240470).
+- [ ] Prototype action cues for all 48 chassis-slot combinations using existing accepted action broadcast and effect state. Four reusable nonblocking meshes per pawn; short forward/rear flashes, special and defense markers, duration and early consumed guard respected; clear on reset/death, do not reveal cloaked rivals. Portable profile/timing tests authored. Native material, visibility, performance pending. These are local cues, not final projectile trails, full shields, or a change to weapon geometry.

@@ -3,6 +3,7 @@
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
 #include "PrototypeDriveVisual.h"
+#include "PrototypeActionVisual.h"
 #include "PrototypeCameraState.h"
 #include "CombatCueState.h"
 #include "RaceAudioSynthesis.h"
@@ -150,6 +151,7 @@ protected:
     UPROPERTY(VisibleAnywhere) TObjectPtr<USphereComponent> Hull;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ChassisParts;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ActionVisualParts;
     UPROPERTY() TObjectPtr<UStaticMesh> ChassisBox;
     UPROPERTY() TObjectPtr<UStaticMesh> ChassisCylinder;
     UPROPERTY() TObjectPtr<UStaticMesh> ChassisSphere;
@@ -161,6 +163,11 @@ private:
     RagingRacer::FDriveVisualState DriveVisual;
     double DriveVisualAccumulator=0;
     void ApplyDriveVisualPose();
+    RagingRacer::FActionVisualState ActionVisual;
+    RagingRacer::FActionVisualProfile ActionVisualProfiles[4];
+    void ClearActionVisuals();
+    void UpdateActionVisuals(double Seconds);
+    void BeginActionVisual(RagingRacer::EActionSlot Slot);
     RagingRacer::FArcadeDriveState Drive;
     RagingRacer::FArcadeDriveTuning Tuning;
     RagingRacer::FWorldDriveProfile Surface;
