@@ -835,6 +835,24 @@ void CheckRaceHUDPresentation()
         CHECK(FinishRace.Cross(Id,1,true,true));FinishRace.Advance(1.);
         CHECK(FinishRace.Cross(Id,0,true,true));
         CHECK(FinishCue.Sample(Id,FinishRace,FinishRace.Find(Id),104.).Kind==static_cast<EFinishPresentation>(Rank));
+        TArray<FRacePodiumSlot> Podium;
+        CHECK(BuildConfirmedPodium(FinishRace,FinishGrid,1,Podium));
+        CHECK(Podium.Num()==3&&Podium[0].Rank==2&&Podium[1].Rank==1&&Podium[2].Rank==3);
+        int32 Confirmed=0,PlayerSlots=0;
+        for(const auto& Place:Podium)
+        {
+            CHECK(Place.Confirmed()==(Place.Rank<=Rank));
+            if(Place.Confirmed())
+            {
+                ++Confirmed;
+                if(Place.Slot==0)++PlayerSlots;
+                CHECK(Place.FinishTime==FinishRace.Find(FinishGrid[Place.Slot])->FinishTime);
+            }
+            else CHECK(Place.Slot==INDEX_NONE&&Place.FinishTime<0);
+        }
+        CHECK(Confirmed==FMath::Min(Rank,3)&&PlayerSlots==(Rank<=3?1:0));
+        CHECK(!BuildConfirmedPodium(FinishRace,{Id,Id,FinishGrid[2],FinishGrid[3]},1,Podium));
+        CHECK(Podium.Num()==3);
     }
     FRaceHUDRankCue Cue;
     CHECK(Cue.Sample(Id,4,4,1,true)==0);
@@ -871,6 +889,8 @@ void CheckRaceHUDPresentation()
     CHECK(StartRace.Begin({Id},Id,2,3,3.));
     CHECK(ReadStartLights(StartRace).Lit==1);
     CHECK(BuildHUDStandings(StandingsRace,Grid,3,Rows));
+    TArray<FRacePodiumSlot> EarlyPodium;
+    CHECK(!BuildConfirmedPodium(StandingsRace,Grid,3,EarlyPodium)&&EarlyPodium.IsEmpty());
     CHECK(Rows.Num()==4&&Rows[0].Slot==0&&Rows[3].Rank==4);
     CHECK(!BuildHUDStandings(StandingsRace,{Id,Id,RivalB,RivalC},3,Rows));
     StandingsRace.Advance(3);

@@ -59,6 +59,32 @@ namespace RagingRacer
         Rows.Sort([](const FRaceStandingRow& A,const FRaceStandingRow& B){return A.Rank<B.Rank;});
         Out=MoveTemp(Rows);return true;
     }
+    struct FRacePodiumSlot
+    {
+        int32 Rank=0,Slot=INDEX_NONE;
+        double FinishTime=-1;
+        bool Confirmed()const{return Slot>=0&&FinishTime>=0;}
+    };
+    // Empty podium positions remain empty: race closure is not a finish
+    // event for competitors still on the track.
+    inline bool BuildConfirmedPodium(const FRaceDirectorState& Race,const TArray<FGuid>& Ids,
+        int32 LapTarget,TArray<FRacePodiumSlot>& Out)
+    {
+        if(Race.GetPhase()!=ERacePhase::Finished)return false;
+        TArray<FRaceStandingRow> Rows;
+        if(!BuildHUDStandings(Race,Ids,LapTarget,Rows))return false;
+        TArray<FRacePodiumSlot> Podium;
+        for(int32 Rank:{2,1,3})
+        {
+            const auto& Row=Rows[Rank-1];
+            FRacePodiumSlot Place;
+            Place.Rank=Rank;
+            if(Row.Finished&&Row.FinishTime>=0)
+            {Place.Slot=Row.Slot;Place.FinishTime=Row.FinishTime;}
+            Podium.Add(Place);
+        }
+        Out=MoveTemp(Podium);return true;
+    }
     inline const TCHAR* HUDDriverShortName(const FString& Id)
     {
         const TCHAR* Names[]={TEXT("Finan"),TEXT("Conky"),TEXT("Frank"),TEXT("GameBlamer"),

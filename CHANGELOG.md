@@ -601,3 +601,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Finish result presentation — 2026-12-16
 - Start presentation source/portable CI passed (49816163415 / 49816163610).
 - Add rank-specific winner/podium/finished badge and animated checkered reveal to existing career/free result screens. Visual cue uses world real time, keyed by race identity, resets on nonfinish or clock regression; rewards, save status, navigation and standings remain immediately accessible. No camera takeover, no fake finish times or physical podium scene. Native and portable presentation tests authored; CI/native layout pending.
+
+## Confirmed podium presentation — 2026-12-16
+- Finish animation source/portable CI passed (49816805672 / 49816805918).
+- Result classification panel now includes a schematic three-step podium (2/1/3) with confirmed driver names, player highlight and explicit open slots. Compact four-row closure classification retains every actual finish time and unfinished lap status. No synthetic results, physical podium scene, changes to race closure, rewards or controls. Native and portable regression checks authored for all four player ranks and incomplete finishes; CI/native layout pending.

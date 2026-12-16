@@ -140,3 +140,5 @@ Career save v7 retains a fixed-width split reference for the fastest captured co
 
 ### Start and finish presentation
 The HUD uses the existing three-second simulation countdown for sequential red lights and green GO. At confirmed player finish, the career/free result frame shows a rank-specific badge with a short real-time checkered reveal. Input, settlement and the complete results remain accessible during animation. Verify all four placements, restart, save-blocked finish and 16:9/ultrawide readability in the next native batch. This is a HUD animation, not a physical podium or cinematic camera. Native execution pending.
+
+The result classification includes a schematic confirmed podium. If the player wins before rivals finish, the remaining podium slots stay OPEN; the separate closure order still lists all four competitors. Confirmed finishers show actual elapsed times, unfinished competitors show their lap at closure. Verify names and status in all four result ranks; no physical podium sequence is implemented.

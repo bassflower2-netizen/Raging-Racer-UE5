@@ -572,24 +572,44 @@ void AGreyboxHUD::DrawHUD()
         const float SX=float(ResultLayout.Standings.X),SY=float(ResultLayout.Standings.Y);
         const FLinearColor Accent(1.f,.7f,.22f),Quiet(.65f,.7f,.8f);
         Panel(FLinearColor(.07f,.10f,.15f,1),SX,SY,240,518);
-        TextAt(TEXT("RACE CLASSIFICATION"),Accent,SX+10,SY+12,Font,.95f);
-        TextAt(TEXT("Order at race closure"),Quiet,SX+10,SY+38,Font,.74f);
+        TextAt(TEXT("CONFIRMED PODIUM"),Accent,SX+10,SY+10,Font,.93f);
+        TArray<FRacePodiumSlot> Podium;
+        if(BuildConfirmedPodium(Race,Mode->GetPresentationRacerIds(),3,Podium))
+        {
+            for(int32 I=0;I<Podium.Num();++I)
+            {
+                const auto& Place=Podium[I];
+                const float PX=SX+8+I*75;
+                const float Height=Place.Rank==1?42.f:Place.Rank==2?32.f:24.f;
+                const FLinearColor Medal=Place.Rank==1?Accent:Place.Rank==2?
+                    FLinearColor(.74f,.85f,.95f):FLinearColor(.90f,.53f,.29f);
+                const auto* Entrant=Place.Confirmed()?(Place.Slot==0?Pawn:Mode->GetRivalAt(Place.Slot-1)):nullptr;
+                Panel(FLinearColor(.14f,.18f,.24f,1),PX,SY+87-Height,70,Height);
+                if(Place.Confirmed())
+                    Panel(Medal,PX,SY+87-Height,70,3);
+                TextAt(FString::FromInt(Place.Rank),Place.Confirmed()?Medal:Quiet,PX+27,SY+87-Height+5,Font,.85f);
+                TextAt(Place.Confirmed()?(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--")):TEXT("OPEN"),
+                    Place.Confirmed()?Medal:Quiet,PX+3,SY+91,Font,.68f);
+                if(Place.Confirmed()&&Place.Slot==0)Panel(Medal,PX+3,SY+108,64,2);
+            }
+        }
+        TextAt(TEXT("ORDER AT RACE CLOSURE"),Quiet,SX+10,SY+125,Font,.76f);
         for(const auto& Row:Rows)
         {
-            const float RowY=SY+68+(Row.Rank-1)*87;
+            const float RowY=SY+151+(Row.Rank-1)*76;
             const auto* Entrant=Row.Slot==0?Pawn:Mode->GetRivalAt(Row.Slot-1);
             const FLinearColor RowColor=Row.Slot==0?Accent:FLinearColor::White;
-            Panel(Row.Slot==0?FLinearColor(.20f,.15f,.07f,1):FLinearColor(.10f,.14f,.20f,1),SX+8,RowY,224,79);
-            TextAt(FString::Printf(TEXT("%d"),Row.Rank),RowColor,SX+16,RowY+8,Font,1.3f);
-            TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,SX+52,RowY+11,Font,1.f);
-            TextAt(Row.Finished?TEXT("FINISHED"):TEXT("NOT FINISHED"),Quiet,SX+52,RowY+33,Font,.72f);
+            Panel(Row.Slot==0?FLinearColor(.20f,.15f,.07f,1):FLinearColor(.10f,.14f,.20f,1),SX+8,RowY,224,68);
+            TextAt(FString::Printf(TEXT("%d"),Row.Rank),RowColor,SX+16,RowY+5,Font,1.3f);
+            TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,SX+52,RowY+5,Font,1.f);
+            TextAt(Row.Finished?TEXT("FINISHED"):TEXT("NOT FINISHED"),Quiet,SX+52,RowY+27,Font,.72f);
             if(Row.FinishTime>=0)
-                TextAt(FString::Printf(TEXT("%.3f s"),Row.FinishTime),RowColor,SX+52,RowY+52,Font,.85f);
+                TextAt(FString::Printf(TEXT("%.3f s"),Row.FinishTime),RowColor,SX+52,RowY+45,Font,.85f);
             else if(!Row.Finished)
-                TextAt(FString::Printf(TEXT("LAP %d / 3 AT CLOSE"),Row.Lap),Quiet,SX+52,RowY+52,Font,.72f);
+                TextAt(FString::Printf(TEXT("LAP %d / 3 AT CLOSE"),Row.Lap),Quiet,SX+52,RowY+45,Font,.72f);
         }
-        TextAt(TEXT("Unfinished places are"),Quiet,SX+12,SY+430,Font,.76f);
-        TextAt(TEXT("the last recorded order."),Quiet,SX+12,SY+450,Font,.76f);
+        TextAt(TEXT("OPEN = no confirmed finish"),Quiet,SX+12,SY+463,Font,.73f);
+        TextAt(TEXT("Unfinished order is provisional."),Quiet,SX+12,SY+483,Font,.72f);
     };
     if(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
     {

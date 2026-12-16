@@ -518,3 +518,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Start presentation source/portable CI passed (49816163415 / 49816163610); native appearance pending.
 - [ ] Finish presentation: rank-specific 1st/2nd/3rd/4th result badge, animated checkered motif and bounded reveal, both career and free race, keyed to race identity and post-finish presentation time. No gameplay or settlement delay, no fake rival finish results. Native and portable value regressions authored; CI/native viewport pending. Physical podium/cinematic camera not implemented.
+
+- [x] Finish presentation source/portable CI passed (49816805672 / 49816805918); native appearance pending.
+- [ ] Confirmed podium HUD: three-step schematic (2/1/3), actual confirmed finishers only, empty slots marked OPEN, retain full four-racer closure order and unfinished status. Player highlight, shared career/free results, no new rank/settlement logic. Portable/native tests authored; CI/native appearance pending. Not a 3D ceremony.
