@@ -1480,7 +1480,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     const auto* Progress = Director.Find(RivalIds[I]);
                     if (IsValid(Rivals[I].Get()) && Progress && !Progress->Checkpoints.IsFinished())
                         Rivals[I]->UpdatePrototypeAICombat(
-                            RivalBrains[I].IsRouteRecovering()||RivalBrains[I].IsMotionRecovering());
+                            RivalBrains[I].IsRouteRecovering()||RivalBrains[I].IsMotionRecovering(),
+                            Progress->Checkpoints.GetCompletedLaps()==2 && Director.GetRank(RivalIds[I])>1);
                 }
             }
         }
