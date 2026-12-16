@@ -22,6 +22,9 @@ namespace RagingRacer
     {
         if(A.ContainsNaN()||B.ContainsNaN())return false;
         const double Distance=FVector::Dist2D(A,B);
+        // Do not silently coarsen the clearance sampling for oversized chords.
+        // Normal lookahead is below 800 cm; reject unsupported long queries.
+        if(!FMath::IsFinite(Distance)||Distance>3200.)return false;
         const int32 Steps=FMath::Clamp(FMath::CeilToInt(Distance/50),1,64);
         const bool StartClear=IsInsideRoad(Road,A,150);
         for(int32 I=0;I<=Steps;++I)
