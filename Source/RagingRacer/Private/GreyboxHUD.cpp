@@ -3,6 +3,7 @@
 #include "CombatHUDReadout.h"
 #include "PrototypeCombatVisual.h"
 #include "MenuChassisPreview.h"
+#include "MenuLoadoutDetails.h"
 #include "MinimapProjection.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
@@ -73,6 +74,25 @@ void AGreyboxHUD::DrawHUD()
             Panel(RGB(V*Light),X+(Size-W)*.5f,Y+I*Size/24,W,Size/24+.3f);
         }
     };
+    const auto ActionDetails=[&](const FString& Vehicle,float X,float Y)
+    {
+        const FLinearColor SlotColors[]={FLinearColor(.26f,.62f,1),FLinearColor(1,.32f,.25f),FLinearColor(1,.78f,.24f),FLinearColor(.30f,.88f,.43f)};
+        const TCHAR* Roles[]={TEXT("FORWARD"),TEXT("REAR"),TEXT("SPECIAL"),TEXT("DEFENSE")};
+        TextAt(TEXT("BASE LOADOUT"),FLinearColor(.65f,.7f,.8f),X,Y,Font,.8f);
+        for(int32 I=0;I<4;++I)
+        {
+            FMenuActionDetail D;
+            if(!ResolveMenuActionDetail(Vehicle,static_cast<EActionSlot>(I),D))continue;
+            const float RY=Y+23+I*62;
+            Panel(FLinearColor(.10f,.14f,.20f,1),X,RY,196,58);
+            Panel(SlotColors[I],X,RY,3,58);
+            TextAt(FString::Printf(TEXT("%s  %s"),D.Button,Roles[I]),SlotColors[I],X+8,RY+3,Font,.74f);
+            TextAt(D.Name,FLinearColor::White,X+8,RY+19,Font,.76f);
+            TextAt(FString::Printf(TEXT("%d charges | %.1fs CD"),D.BaseCapacity,D.BaseCooldown),FLinearColor(.65f,.7f,.8f),X+8,RY+35,Font,.68f);
+            if(D.EffectDuration>0)
+                TextAt(FString::Printf(TEXT("%.1fs active"),D.EffectDuration),FLinearColor(.65f,.7f,.8f),X+118,RY+3,Font,.64f);
+        }
+    };
     float Y = 20;
     const auto Line = [&](const FString& Text, const FLinearColor& Color = FLinearColor::White)
     {
@@ -140,10 +160,10 @@ void AGreyboxHUD::DrawHUD()
                 if(I<3)TextAt(Values[I],Accent,CX-250,RY+30,Font,1.0f);
             }
             Panel(FLinearColor(.035f,.055f,.08f,1),CX+326,CY-270,220,540);
-            WorldPreview(W,CX+376,CY-235,120);
-            ChassisPreview(Menu.VehicleId(),CX+346,CY-82,180);
-            TextAt(TEXT("CHASSIS SCHEMATIC"),Accent,CX+346,CY+120,Font,.85f);
-            TextAt(TEXT("PROTOTYPE ART"),FLinearColor::White,CX+346,CY+152,Font,.85f);
+            WorldPreview(W,CX+474,CY-236,58);
+            ChassisPreview(Menu.VehicleId(),CX+346,CY-250,120);
+            ActionDetails(Menu.VehicleId(),CX+338,CY-112);
+            TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),FLinearColor::White,CX+338,CY+177,Font,.66f);
             TextAt(TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+170,Font,.9f);
             TextAt(TEXT("ESC / B: BACK   |   No career rewards"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+199,Font,.85f);
         }
@@ -214,32 +234,51 @@ void AGreyboxHUD::DrawHUD()
         const auto& Selection=Mode->GetDriverSelection();
         const auto& P=Selection.GetProfile();
         const auto& D=Selection.GetDisplay();
-        Panel(FLinearColor(0,0,0,.9f),12,12,1248,680);
-        Line(TEXT("CHOOSE YOUR DRIVER"),FLinearColor::Yellow);
-        Line(FString::Printf(TEXT("%02d / 12 | %s | %s"),Selection.GetIndex()+1,P.Id,D.Name));
-        Line(FString::Printf(TEXT("Signature vehicle: %s | Home world: %s"),P.SignatureVehicle,P.HomeWorld));
-        const int32 Values[]={P.Acceleration,P.TopSpeed,P.Handling,P.Offense,P.WeaponStrength,P.Defense};
-        const TCHAR* Names[]={TEXT("Acceleration"),TEXT("Top speed"),TEXT("Handling"),TEXT("Offense"),TEXT("Weapon strength"),TEXT("Defense")};
+        const float X=float(Layout.Width)*.5f-560,Y0=float(Layout.Height)*.5f-310;
+        const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
+        Panel(FLinearColor(.025f,.035f,.055f,1),0,0,Layout.Width,Layout.Height);
+        Panel(FLinearColor(.07f,.10f,.15f,1),X,Y0,1120,620);
+        Panel(Gold,X,Y0,1120,5);
+        TextAt(TEXT("CAREER | CHOOSE YOUR DRIVER"),Gold,X+24,Y0+20,Font,1.3f);
+        TextAt(FString::Printf(TEXT("%02d / 12  |  %s"),Selection.GetIndex()+1,D.Name),FLinearColor::White,X+24,Y0+58,Font,1.55f);
+        TextAt(FString::Printf(TEXT("Signature: %s  |  Home: %s"),P.SignatureVehicle,P.HomeWorld),Muted,X+24,Y0+100,Font,1);
+        const TCHAR* Names[]={TEXT("ACCELERATION"),TEXT("TOP SPEED"),TEXT("HANDLING"),TEXT("OFFENSE"),TEXT("WEAPON STRENGTH"),TEXT("DEFENSE")};
+        TextAt(TEXT("DRIVER MODIFIERS  |  -30% / +30%"),Muted,X+24,Y0+145,Font,.9f);
         for(int32 I=0;I<6;++I)
-            Line(FString::Printf(TEXT("%s: %+d%%"),Names[I],Values[I]),Values[I]<0?FLinearColor::Red:Values[I]>0?FLinearColor::Green:FLinearColor::White);
+        {
+            FDriverAttributeBar B;DriverAttributeAt(P,I,B);
+            const float RY=Y0+180+I*47;
+            Panel(FLinearColor(.10f,.14f,.20f,1),X+24,RY,520,42);
+            TextAt(Names[I],FLinearColor::White,X+34,RY+10,Font,.82f);
+            const FLinearColor Color=B.Percent<0?FLinearColor(1,.35f,.25f):B.Percent>0?FLinearColor(.32f,.85f,.48f):Muted;
+            Panel(FLinearColor(.2f,.25f,.31f,1),X+233,RY+14,200,12);
+            if(B.Width>0)Panel(Color,X+233+float(B.Start)*200,RY+14,float(B.Width)*200,12);
+            Panel(FLinearColor::White,X+332,RY+12,2,16);
+            TextAt(FString::Printf(TEXT("%+d%%"),B.Percent),Color,X+453,RY+10,Font,.95f);
+        }
+        ChassisPreview(P.SignatureVehicle,X+582,Y0+144,150);
+        WorldPreview(Selection.GetIndex(),X+786,Y0+153,112);
+        TextAt(TEXT("SIGNATURE CHASSIS"),Muted,X+582,Y0+297,Font,.78f);
+        TextAt(TEXT("HOME WORLD"),Muted,X+786,Y0+277,Font,.78f);
+        float TY=Y0+335;
         const auto Wrap=[&](const FString& Text)
         {
             FString Current;
-            TArray<FString> Words;
-            Text.ParseIntoArrayWS(Words);
+            TArray<FString> Words;Text.ParseIntoArrayWS(Words);
             for(const auto& Word:Words)
             {
-                if(Current.Len()+Word.Len()+1>85 && !Current.IsEmpty()) { Line(Current); Current.Reset(); }
-                if(!Current.IsEmpty()) Current+=TEXT(" ");
+                if(Current.Len()+Word.Len()+1>64&&!Current.IsEmpty())
+                {TextAt(Current,Muted,X+574,TY,Font,.78f);TY+=17;Current.Reset();}
+                if(!Current.IsEmpty())Current+=TEXT(" ");
                 Current+=Word;
             }
-            if(!Current.IsEmpty()) Line(Current);
+            if(!Current.IsEmpty()){TextAt(Current,Muted,X+574,TY,Font,.78f);TY+=17;}
         };
-        Line(TEXT("Staerken"),FLinearColor::Green); Wrap(D.Strength);
-        Line(TEXT("Schwaechen"),FLinearColor::Yellow); Wrap(D.Weakness);
-        Line(TEXT("Left / Right or D-pad: choose | A / Enter: confirm driver"),FLinearColor::Yellow);
-        Line(TEXT("Driver selection is independent of unlocked vehicles and worlds."));
-        Line(TEXT("ESC / VIEW: main menu (generated map)"));
+        TextAt(TEXT("STRENGTHS"),FLinearColor(.32f,.85f,.48f),X+574,TY,Font,.9f);TY+=21;Wrap(D.Strength);
+        TY+=9;TextAt(TEXT("WEAKNESSES"),Gold,X+574,TY,Font,.9f);TY+=21;Wrap(D.Weakness);
+        TextAt(TEXT("LEFT / RIGHT: choose driver   |   A / ENTER: confirm"),Gold,X+24,Y0+510,Font,1);
+        TextAt(TEXT("All drivers can use any owned chassis. Signature is not a restriction."),Muted,X+24,Y0+550,Font,.9f);
+        TextAt(TEXT("ESC / VIEW: main menu"),Muted,X+24,Y0+581,Font,.9f);
         return;
     }
     if(Mode->IsPreRaceGarage())
@@ -253,10 +292,10 @@ void AGreyboxHUD::DrawHUD()
         Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
         Panel(FLinearColor(.07f,.10f,.15f,1),CX+326,CY-270,220,540);
         Panel(Gold,CX+326,CY-270,220,5);
-        ChassisPreview(Garage.VehicleId(),CX+346,CY-220,180);
-        WorldPreview(Garage.VehicleIndex(),CX+381,CY+5,110);
-        TextAt(TEXT("HOME WORLD"),Muted,CX+346,CY+130,Font,.9f);
-        TextAt(TEXT("CHASSIS SCHEMATIC"),Gold,CX+346,CY-20,Font,.85f);
+        ChassisPreview(Garage.VehicleId(),CX+346,CY-250,120);
+        WorldPreview(Garage.VehicleIndex(),CX+474,CY-236,58);
+        ActionDetails(Garage.VehicleId(),CX+338,CY-112);
+        TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),Muted,CX+338,CY+177,Font,.66f);
         TextAt(TEXT("CAREER | GARAGE"),Gold,CX-285,CY-245,Font,1.5f);
         TextAt(FString::Printf(TEXT("Credits: %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,CX-285,CY-205,Font);
         const FString VehicleStatus=Mode->GarageVehicleOwned()?TEXT("OWNED"):
@@ -339,9 +378,10 @@ void AGreyboxHUD::DrawHUD()
         Panel(Gold,CX-310,CY-250,620,5);
         Panel(FLinearColor(.07f,.10f,.15f,1),CX+326,CY-250,220,500);
         Panel(Gold,CX+326,CY-250,220,5);
-        WorldPreview(Setup.WorldIndex(),CX+376,CY-220,120);
-        ChassisPreview(Setup.VehicleId(),CX+346,CY-65,180);
-        TextAt(TEXT("SELECTED LOADOUT"),Gold,CX+346,CY+134,Font,.9f);
+        WorldPreview(Setup.WorldIndex(),CX+474,CY-222,58);
+        ChassisPreview(Setup.VehicleId(),CX+346,CY-233,120);
+        ActionDetails(Setup.VehicleId(),CX+338,CY-102);
+        TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),Muted,CX+338,CY+187,Font,.66f);
         TextAt(TEXT("CAREER | RACE SELECTION"),Gold,CX-285,CY-225,Font,1.5f);
         TextAt(FString::Printf(TEXT("Credits: %lld   |   Qualified: %d / 12"),
             static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,CX-285,CY-180,Font,1);

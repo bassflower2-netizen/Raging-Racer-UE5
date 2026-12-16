@@ -81,3 +81,5 @@ Settings now include an audio mixer with independent engine, effects, ambience a
 The Music mixer channel now controls a local soundtrack playlist. Place your own authorized PCM16 WAV files in the Git-ignored `Saved/Music/` folder; tracks play alphabetically and repeat, with invalid files skipped. See docs/BUILD.md for format and conversion instructions. No songs are committed or bundled; native playback is not yet verified.
 
 Main menu, race setup and career garage now show original schematic previews derived from the twelve chassis prototypes and planet palettes. The career overview includes planet color discs. Selection rules remain unchanged. Native presentation validation pending.
+
+Driver selection now shows signed attribute bars and signature vehicle/home world schematics. Garage and race setup include all four selected-chassis action identities, base charges, cooldown and timed-effect duration, using the existing catalogs. Gameplay values and selection rules are unchanged; native UI test pending.

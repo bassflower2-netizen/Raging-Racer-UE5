@@ -383,3 +383,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Local WAV playlist source and portable parser/index checks passed (7,568,935 assertions; runs 49698807773 / 49698807886).
 - [ ] Original Canvas menu art: top-down catalog-derived chassis schematics and twelve planet palette discs on main menu, test setup, career selection and garage; planet discs in career overview. No additional image assets, no changed commands, access gates or save data. Portable preview bounds/order tests authored. Native screen layout, text sizes and actual appearance remain pending; not final vehicle portraits or 3D showroom.
+
+- [x] Menu schematic source/portable checks passed (7,569,802 assertions; runs 49699151556 / 49699151525).
+- [ ] Driver menu redesigned with six signed modifier bars (zero center), retained exact 72 canon values and existing strength/weakness text, signature chassis and home palette previews. Four base loadout rows for selected chassis in garage and race selection, sourced directly from action/effect catalog and default resource configuration; actual race cooldowns can differ by driver/upgrades. No altered selection, prices or gameplay. Portable identity/bounds checks authored. Native text fit, menu rendering and final portraits pending.

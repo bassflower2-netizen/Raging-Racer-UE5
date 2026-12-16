@@ -7,6 +7,7 @@
 #include "VehicleActionState.h"
 #include "PrototypeChassisVisual.h"
 #include "MenuChassisPreview.h"
+#include "MenuLoadoutDetails.h"
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
 #include "PrototypeCombatVisual.h"
@@ -373,6 +374,41 @@ void CheckDriveVisual()
         CHECK(S.Travel==0);
         S.Reset();CHECK(S.Time==0&&S.Travel==0&&S.SpeedFraction==0);
     }
+}
+void CheckMenuLoadoutDetails()
+{
+    for(const auto& P:DriverProfiles)
+    {
+        const int32 Values[]={P.Acceleration,P.TopSpeed,P.Handling,P.Offense,P.WeaponStrength,P.Defense};
+        for(int32 I=0;I<6;++I)
+        {
+            FDriverAttributeBar B;
+            CHECK(DriverAttributeAt(P,I,B));
+            CHECK(B.Percent==Values[I]);
+            CHECK(B.Start>=0&&B.Start+B.Width<=1&&B.Width>=0);
+            CHECK(FMath::IsNearlyEqual(B.Width,FMath::Abs(Values[I])/60.,.000001));
+            CHECK(B.Percent<0?B.Start<.5:B.Start==.5);
+        }
+        FDriverAttributeBar B;CHECK(!DriverAttributeAt(P,6,B));
+    }
+    for(const auto& V:VehicleLoadouts)
+    {
+        FVehicleActionState S;CHECK(S.Initialize(V.VehicleId));
+        const TCHAR* Buttons[]={TEXT("X"),TEXT("B"),TEXT("Y"),TEXT("A")};
+        for(int32 I=0;I<4;++I)
+        {
+            const auto Slot=static_cast<EActionSlot>(I);
+            FMenuActionDetail D;CHECK(ResolveMenuActionDetail(V.VehicleId,Slot,D));
+            CHECK(FString(D.Name)==FString(ActionId(V,Slot)));
+            CHECK(FString(D.Button)==FString(Buttons[I]));
+            CHECK(D.BaseCapacity==S.GetCapacity(Slot));
+            CHECK(D.BaseCooldown==S.GetCooldownDuration(Slot));
+            CHECK(D.EffectDuration==FindEffect(V.VehicleId,Slot)->DurationSeconds);
+        }
+    }
+    FMenuActionDetail D;
+    CHECK(!ResolveMenuActionDetail(TEXT("V13"),EActionSlot::Forward,D));
+    CHECK(!ResolveMenuActionDetail(TEXT("V01"),EActionSlot::Count,D));
 }
 void CheckMenuChassisPreview()
 {
@@ -2141,7 +2177,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
