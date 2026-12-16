@@ -5,6 +5,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "PrototypeVisualPalette.h"
 #include "PrototypeChassisVisual.h"
+#include "PrototypeChassisMaterial.h"
 #include "PrototypeCombatGeometry.h"
 #include "DefinedSurfaceTuning.h"
 #include "LocalSurfaceComposition.h"
@@ -111,7 +112,8 @@ void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
 {
     using namespace RagingRacer;
     FPrototypeChassis Visual;
-    if(!BuildPrototypeChassis(ActiveVehicleId,Visual))return;
+    FChassisFinishProfile FinishProfile;
+    if(!BuildPrototypeChassis(ActiveVehicleId,Visual)||!ResolveChassisFinishProfile(ActiveVehicleId,FinishProfile))return;
     ActiveChassisVisual=Visual;
     CachedDamageVisualBand=0;
     DriveVisual.Reset();DriveVisualAccumulator=0;
@@ -129,15 +131,14 @@ void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
         Mesh->SetRelativeLocation(P.Location);
         Mesh->SetRelativeRotation(FRotator(P.Pitch,P.Yaw,P.Roll));
         Mesh->SetRelativeScale3D(P.Size/100.0);
-        const auto RGB=[](const FVector& V){return FLinearColor(float(V.X),float(V.Y),float(V.Z));};
-        const FLinearColor Tint=P.Color==EChassisColor::Body?RGB(Visual.MainColor):
-            P.Color==EChassisColor::Accent?RGB(Visual.AccentColor):
-            P.Color==EChassisColor::Dark?FLinearColor(.025,.025,.03):
-            P.Color==EChassisColor::Glass?FLinearColor(.045,.09,.13):
-            P.Color==EChassisColor::Metal?FLinearColor(.55f,.58f,.60f):
-            P.Color==EChassisColor::Headlamp?FLinearColor(.92f,.96f,1.f):
-            P.Color==EChassisColor::Taillamp?FLinearColor(.95f,.055f,.025f):PrototypeRacerColor(Slot);
-        Painted=TintPrototypeMesh(Mesh,0,Tint)||Painted;
+        const auto Finish=ChassisPartFinish(Visual,FinishProfile,P.Color);
+        const FLinearColor Tint=P.Color==EChassisColor::RaceMarker?PrototypeRacerColor(Slot):
+            FLinearColor(float(Finish.Tint.X),float(Finish.Tint.Y),float(Finish.Tint.Z));
+        if(TintPrototypeMesh(Mesh,0,Tint))
+        {
+            Painted=true;
+            ApplyPrototypeFinishScalars(Mesh,0,Finish.Roughness,Finish.Metallic);
+        }
     }
     if(!Painted)UE_LOG(LogTemp,Warning,TEXT("Prototype livery unavailable; retaining base material"));
 }

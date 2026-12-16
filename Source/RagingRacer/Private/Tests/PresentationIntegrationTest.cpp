@@ -38,9 +38,13 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Preview bounded"),Parts.Num()>0&&Parts.Num()<=PrototypeChassisPartLimit);
         FPrototypeChassis Chassis;
         TestTrue(TEXT("Chassis geometry"),BuildPrototypeChassis(V,Chassis));
+        FChassisFinishProfile Finish;
+        TestTrue(TEXT("Vehicle finish profile"),ResolveChassisFinishProfile(V,Finish));
         int32 Heads=0,Tails=0,Wheels=0,Hubs=0,Tracks=0,Plates=0;
         for(const auto& P:Chassis.Parts)
         {
+            const auto Material=ChassisPartFinish(Chassis,Finish,P.Color);
+            TestTrue(TEXT("Bounded finish"),!Material.Tint.ContainsNaN()&&Material.Roughness>=0&&Material.Roughness<=1&&Material.Metallic>=0&&Material.Metallic<=1);
             Heads+=P.Role==EChassisRole::Headlamp;Tails+=P.Role==EChassisRole::Taillamp;
             Wheels+=P.Role==EChassisRole::Wheel;Hubs+=P.Role==EChassisRole::WheelHub;
             Tracks+=P.Role==EChassisRole::Track;Plates+=P.Role==EChassisRole::TrackPlate;

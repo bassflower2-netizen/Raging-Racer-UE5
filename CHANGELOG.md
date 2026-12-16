@@ -513,3 +513,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Adaptive camera and collision feedback — 2026-12-16
 - Corrected announcement and driving audio source and portable checks passed (49787835477 / 49787835489).
 - Added bounded speed-dependent camera FOV, brake-dependent lookahead and a brief local screen-edge accent after actual collision, obstacle or landing damage. Existing height interpolation, camera modes, physics and input unchanged. Added portable and UE value tests; native visual behavior pending.
+
+## Chassis finish profiles — 2026-12-16
+- Adaptive camera source and portable checks passed (49788275448 / 49788275317).
+- Shared twelve vehicle finish profiles for garage schematic and race meshes; individualized metal/glass/dark tints, optional roughness/metallic parameters on existing dynamic instances. Color-only fallback if unsupported. Existing chassis geometry, main/accent colors, race markers, damage and driving unchanged. No imported assets or runtime shader creation. Added finish-value regressions; native rendering pending.

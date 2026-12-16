@@ -33,6 +33,24 @@ namespace RagingRacer
         return true;
     }
 
+    // Never assume a basic shape material contains PBR scalar parameters.
+    // Reuse the MID created by TintPrototypeMesh; missing parameters are a
+    // supported color-only fallback, not an instruction to create shaders.
+    inline void ApplyPrototypeFinishScalars(UMeshComponent* Mesh,int32 Slot,double Roughness,double Metallic)
+    {
+        if(!IsValid(Mesh))return;
+        auto* MID=Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Slot));
+        if(!IsValid(MID))return;
+        TArray<FMaterialParameterInfo> Infos;
+        TArray<FGuid> Ids;
+        MID->GetAllScalarParameterInfo(Infos,Ids);
+        for(const auto& Info:Infos)
+        {
+            if(Info.Name==FName(TEXT("Roughness")))MID->SetScalarParameterValue(Info.Name,float(Roughness));
+            else if(Info.Name==FName(TEXT("Metallic")))MID->SetScalarParameterValue(Info.Name,float(Metallic));
+        }
+    }
+
     inline FLinearColor PrototypeRacerColor(int32 Slot)
     {
         const FLinearColor Colors[]={FLinearColor(.04,.65,.95),FLinearColor(.95,.12,.04),

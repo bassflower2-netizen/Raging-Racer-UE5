@@ -703,10 +703,16 @@ void CheckPrototypeChassis()
     for(int32 I=0;I<12;++I)
     {
         FPrototypeChassis P;CHECK(BuildPrototypeChassis(VehicleLoadouts[I].VehicleId,P));
+        FChassisFinishProfile Finish;
+        CHECK(ResolveChassisFinishProfile(VehicleLoadouts[I].VehicleId,Finish));
         CHECK(P.Parts.Num()>6&&P.Parts.Num()<=PrototypeChassisPartLimit);
         int32 W=0,T=0,J=0,M=0,H=0,C=0,K=0,Hubs=0,Plates=0,Front=0,Rear=0;
         for(const auto& Part:P.Parts)
         {
+            const auto Material=ChassisPartFinish(P,Finish,Part.Color);
+            CHECK(!Material.Tint.ContainsNaN()&&Material.Tint.X>=0&&Material.Tint.X<=1&&Material.Tint.Y>=0&&Material.Tint.Y<=1&&Material.Tint.Z>=0&&Material.Tint.Z<=1);
+            CHECK(Material.Roughness>=0&&Material.Roughness<=1&&Material.Metallic>=0&&Material.Metallic<=1);
+            if(Part.Color==EChassisColor::Body)CHECK(FVector::DistSquared2D(Material.Tint,P.MainColor)==0&&Material.Tint.Z==P.MainColor.Z);
             CHECK(!Part.Location.ContainsNaN()&&!Part.Size.ContainsNaN());
             CHECK(Part.Size.X>0&&Part.Size.Y>0&&Part.Size.Z>0);
             CHECK(FMath::Abs(Part.Location.X)<=110&&FMath::Abs(Part.Location.Y)<=90);
@@ -724,6 +730,10 @@ void CheckPrototypeChassis()
         CHECK(M==1&&H>=1&&C==1&&K==(I==1?2:0));
         CHECK(P.MainColor.X>=0&&P.MainColor.X<=1&&P.AccentColor.Y>=0&&P.AccentColor.Y<=1);
     }
+    FChassisFinishProfile Sand,Hover,Neon;
+    CHECK(ResolveChassisFinishProfile(TEXT("V01"),Sand)&&ResolveChassisFinishProfile(TEXT("V06"),Hover)&&ResolveChassisFinishProfile(TEXT("V12"),Neon));
+    CHECK(Sand.BodyRoughness>Neon.BodyRoughness&&Hover.BodyMetallic>Sand.BodyMetallic);
+    CHECK(!ResolveChassisFinishProfile(TEXT("V99"),Sand));
     FPrototypeChassis P;CHECK(BuildPrototypeChassis(TEXT("V11"),P));
     const auto Count=P.Parts.Num();
     CHECK(!BuildPrototypeChassis(TEXT("V13"),P));CHECK(P.Parts.Num()==Count);

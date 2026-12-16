@@ -451,3 +451,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Corrected announcement and driving audio source/portable CI passed (49787835477 / 49787835489); native playback pending.
 - [ ] Camera presentation: smooth 90–96 degree FOV based on planar speed, existing speed-dependent lift retained, braking reduces lookahead by up to 25%. Brief bounded viewport-edge collision accent based on actual health loss from collision/obstacle/landing damage, no camera shake. Reset on camera mode/drive reset; both overhead modes and all controls unchanged. Portable camera tests expanded and native-value checks authored; CI/native visual verification pending.
+
+- [x] Adaptive camera source/portable CI passed (49788275448 / 49788275317); native visual verification pending.
+- [ ] Twelve provisional chassis finish profiles with shared menu/race color palette, individualized opaque glass proxy, metal and dark running gear tint, and requested body roughness/metallic values. Apply scalar overrides only if the existing dynamic material exposes exact named parameters, otherwise retain color-only fallback. Canonical body/accent colors, race marker, damage tint, geometry and physics unchanged. No new shaders, textures or actual transparent glass. Portable/native-value tests authored; CI/native material support and appearance pending.

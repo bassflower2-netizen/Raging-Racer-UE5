@@ -1,5 +1,5 @@
 #pragma once
-#include "PrototypeChassisVisual.h"
+#include "PrototypeChassisMaterial.h"
 namespace RagingRacer
 {
     // Top-down schematic projected from the existing chassis catalog.
@@ -13,23 +13,14 @@ namespace RagingRacer
     inline bool BuildMenuChassisPreview(const FString& Vehicle,TArray<FMenuChassisPart>& Out)
     {
         FPrototypeChassis C;
-        if(!BuildPrototypeChassis(Vehicle,C))return false;
+        FChassisFinishProfile FinishProfile;
+        if(!BuildPrototypeChassis(Vehicle,C)||!ResolveChassisFinishProfile(Vehicle,FinishProfile))return false;
         TArray<FMenuChassisPart> Parts;
-        using K=EChassisColor;using R=EChassisRole;
+        using R=EChassisRole;
         for(const auto& P:C.Parts)
         {
             if(P.Role==R::Marker||P.Role==R::WheelStripe||P.Role==R::TrackStripe)continue;
-            FVector Color=C.MainColor;
-            switch(P.Color)
-            {
-                case K::Accent:Color=C.AccentColor;break;
-                case K::Dark:Color={.10,.12,.15};break;
-                case K::Glass:Color={.16,.35,.47};break;
-                case K::Metal:Color={.57,.62,.68};break;
-                case K::Headlamp:Color={.92,.96,1.};break;
-                case K::Taillamp:Color={.95,.055,.025};break;
-                default:break;
-            }
+            const FVector Color=ChassisPartFinish(C,FinishProfile,P.Color).Tint;
             double Length=P.Size.X,Width=P.Size.Y;
             if(FMath::Abs(P.Pitch)>45)Length=P.Size.Z;
             if(FMath::Abs(P.Roll)>45)Width=P.Size.Z;
