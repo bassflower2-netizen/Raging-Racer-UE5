@@ -152,3 +152,5 @@ Start/finish lighting on defined tracks uses two shadow-free point lights: red d
 The next required checkpoint on a defined track is highlighted with green surface brackets. Only accepted forward player crossings advance this overlay; missed gates, ineligible movement and rivals do not. It wraps to the start/finish line and disappears when the race closes. Native rendering and readability pending.
 
 Wrong-way guidance displays WRONG WAY - TURN AROUND after 1.25 continuous simulation seconds of moving against the local track tangent above 250 cm/s. Short reversing, stationary motion, off-road and ambiguous sharp-corner samples suppress the warning. No penalty or control change; verify cornering, drifting, reverse maneuvers, pause, respawn and restart in native play. Thresholds provisional.
+
+The next-checkpoint panel now prefers TRACK DISTANCE along the expected centreline sector on defined tracks; when projection is unavailable, off-road, outside the expected sector or unsupported, it explicitly displays DIRECT DISTANCE instead. Centreline distance is an estimate, not the exact distance driven. Verify lap wrap and missed-checkpoint fallback in native play.

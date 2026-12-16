@@ -536,3 +536,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Active checkpoint highlight source/portable CI passed (49823183921 / 49823183890); native visibility pending.
 - [ ] Wrong-way guidance: actual velocity against track tangent, suppress ambiguous corner/off-road/stationary samples, require 1.25 s continuous reversing, read-only HUD warning. Portable/native tests authored; CI/native driving and false-positive tuning pending.
+
+- [x] Wrong-way guidance source/portable CI passed (49823872611 / 49823872374); native tuning pending.
+- [ ] Checkpoint route distance: expected-sector centreline distance including lap wrap, explicit direct-distance fallback for unavailable projection, no changes to crossing/rewards. Portable/native tests authored; CI/native viewport pending.

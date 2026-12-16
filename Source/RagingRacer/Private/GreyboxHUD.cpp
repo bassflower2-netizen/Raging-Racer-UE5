@@ -950,8 +950,15 @@ void AGreyboxHUD::DrawHUD()
             const float InfoX=static_cast<float>(Layout.Width-260);
             Panel(FLinearColor(0,0,0,.7f),InfoX,12,248,68);
             TextAt(FString::Printf(TEXT("NEXT CP %d / %d"),Next+1,Gates.Num()),Gold,InfoX+12,20,Font);
-            TextAt(FString::Printf(TEXT("Direct distance: %.0f m"),FVector::Dist2D(Pawn->GetActorLocation(),Gate.Center)/100.0),
-                FLinearColor::White,InfoX+12,46,Font,.85f);
+            const auto* PlayerProgress=Mode->GetPlayerRaceProgress();
+            double RouteCm=0;
+            const bool HasRoute=Pawn->IsDriveEligible()&&PlayerProgress&&Mode->HasDefinedTrackMap()&&
+                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
+                ReadCheckpointRouteDistance(Mode->GetPresentationTrackDefinition(),Road,
+                    PlayerProgress->Checkpoints,Pawn->GetActorLocation(),RouteCm);
+            const FString Distance=HasRoute?FString::Printf(TEXT("TRACK DISTANCE: %.0f m"),RouteCm/100.):
+                FString::Printf(TEXT("DIRECT DISTANCE: %.0f m"),FVector::Dist2D(Pawn->GetActorLocation(),Gate.Center)/100.);
+            TextAt(Distance,FLinearColor::White,InfoX+12,46,Font,.85f);
         }
     }
     const auto R=FRaceHUDPresentation::Build(Layout);

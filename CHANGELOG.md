@@ -625,3 +625,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Wrong-way guidance — 2026-12-16
 - Active checkpoint highlight source/portable CI passed (49823183921 / 49823183890).
 - Add read-only wrong-way warning based on actual velocity relative to nearest track tangent; suppress stationary, off-road, ambiguous sharp corners and short reversing. Require 1.25 continuous simulation seconds with bounded sample gaps, reset on eligibility/identity/time changes, prioritize start/respawn/save status. No penalty, physics, checkpoint or reward changes. Twelve-world portable/native value tests authored; CI/native HUD behavior pending. Thresholds provisional.
+
+## Checkpoint route distance — 2026-12-16
+- Wrong-way guidance source/portable CI passed (49823872611 / 49823872374).
+- Next-checkpoint HUD now shows centreline distance along the expected sector on defined tracks, including lap wrap. Reject invalid, off-road, out-of-sector or finished projections and retain explicitly labeled direct-distance fallback. No racing or save changes. Twelve-world portable/native tests authored; CI/native layout pending.

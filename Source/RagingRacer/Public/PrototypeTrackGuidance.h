@@ -55,6 +55,29 @@ namespace RagingRacer
         if(Marks.Num()>GateAccentLimit)return false;
         Out=MoveTemp(Marks);return true;
     }
+    // Distance along the expected centreline sector, not a shortcut across
+    // corners. If the driver missed a gate or left the sector, fail closed.
+    inline bool ReadCheckpointRouteDistance(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
+        const FVector& Position,double& OutCm)
+    {
+        const auto& Gates=Track.GetGateDistances();
+        const int32 Next=Progress.GetNextGate();
+        const double Length=Track.GetLength();
+        if(Progress.IsFinished()||Gates.Num()<2||!Gates.IsValidIndex(Next)||
+            !FMath::IsFinite(Length)||Length<=0||Position.ContainsNaN()||
+            !IsInsideRoad(Road,Position,0.))return false;
+        const double Start=Progress.GetProgress()==0?0.:Gates[(Next+Gates.Num()-1)%Gates.Num()];
+        double End=Gates[Next];
+        if(End<=Start)End+=Length;
+        double S=0,Offset=0,W=0;
+        FVector P,F;
+        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S,P,F,W)||Offset>W)return false;
+        if(End>Length&&S<Start)S+=Length;
+        if(S<Start-1.||S>End+1.)return false;
+        OutCm=FMath::Clamp(End-S,0.,End-Start);
+        return true;
+    }
     enum class ETrackTravelDirection:uint8 { Unknown, Forward, Reverse };
     // Classify actual velocity, not chassis yaw. Suppress ambiguous sharp
     // corners, stationary motion and off-road projections.

@@ -289,6 +289,32 @@ void CheckTrackGuidance()
         CHECK(ReadTrackTravelDirection(D,Road,Mid,Along*(-1000.))==ETrackTravelDirection::Reverse);
         CHECK(ReadTrackTravelDirection(D,Road,Mid,FVector::ZeroVector)==ETrackTravelDirection::Unknown);
         CHECK(ReadTrackTravelDirection(D,Road,Mid+FVector(10000000,0,0),Along*(-1000.))==ETrackTravelDirection::Unknown);
+        const auto& Distances=D.GetGateDistances();
+        FRaceCheckpointState Progress;
+        CHECK(Progress.Initialize(D.GetGateCount(),1));
+        double Route=-1,W=0;
+        FVector Position,Tangent;
+        CHECK(D.Sample(Distances[0]*.5,Position,Tangent,W));
+        CHECK(ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
+        CHECK(FMath::IsNearlyEqual(Route,Distances[0]*.5,.001));
+        CHECK(Progress.Cross(0,true,true));
+        for(int32 Gate=1;Gate<D.GetGateCount();++Gate)
+        {
+            const double MidS=(Distances[Gate-1]+Distances[Gate])*.5;
+            CHECK(D.Sample(MidS,Position,Tangent,W));
+            CHECK(ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
+            CHECK(FMath::IsNearlyEqual(Route,Distances[Gate]-MidS,.001));
+            CHECK(Progress.Cross(Gate,true,true));
+        }
+        const double End=D.GetLength()+Distances[0];
+        const double MidS=(Distances.Last()+End)*.5;
+        CHECK(D.Sample(MidS,Position,Tangent,W));
+        CHECK(ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
+        CHECK(FMath::IsNearlyEqual(Route,End-MidS,.001));
+        const double LastRoute=Route;
+        CHECK(!ReadCheckpointRouteDistance(D,Road,Progress,Position+FVector(10000000,0,0),Route)&&Route==LastRoute);
+        CHECK(Progress.Cross(0,true,true));
+        CHECK(!ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
         TArray<FGateAccent> Accents,Repeat;
         CHECK(BuildGateAccents(D,Road,Accents)&&BuildGateAccents(D,Road,Repeat));
         CHECK(Accents.Num()==Repeat.Num()&&Accents.Num()<=GateAccentLimit);
