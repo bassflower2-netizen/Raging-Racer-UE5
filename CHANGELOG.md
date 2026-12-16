@@ -454,3 +454,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Chassis visual detail pass — 2026-12-16
 - Previous garage portfolio source and portable C++ checks passed (49779754293 / 49779754214).
 - Added chassis-specific lamp geometry, metallic wheel hubs and track side plates to all appropriate prototypes; shared menu preview and race palette. Component pool capped at 40, no added collision or actual light sources. Extended portable and native-value regression coverage; native appearance/performance not verified.
+
+## Steering and braking presentation — 2026-12-16
+- Chassis detail source and portable checks passed (49780258118 / 49780258200).
+- Front wheel/hub/stripe transforms now use common steering pivots and eased input, outside tire markings rotate with signed swept travel; rear lamp geometry expands with braking. No new components, lights, physics or save data. Extended portable regressions; native rendering not yet verified.

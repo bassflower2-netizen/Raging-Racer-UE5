@@ -352,7 +352,7 @@ void CheckDriveVisual()
         CHECK(S.Advance(10,.02));CHECK(S.Travel==10);
         for(const auto& Part:P.Parts)
         {
-            const bool Animated=Part.Role==EChassisRole::WheelStripe||Part.Role==EChassisRole::TrackStripe||Part.Role==EChassisRole::Thruster;
+            const bool Animated=Part.Steerable||Part.Role==EChassisRole::WheelStripe||Part.Role==EChassisRole::TrackStripe||Part.Role==EChassisRole::Thruster||Part.Role==EChassisRole::Taillamp;
             FDriveVisualPose A,B;
             CHECK(SampleDriveVisualPose(Part,S,A)==Animated);
             if(!Animated)continue;
@@ -373,7 +373,29 @@ void CheckDriveVisual()
         CHECK(S.Advance(0,.02)&&S.Travel==0&&S.SpeedFraction==0);
         CHECK(!S.Advance(1001,.02));CHECK(!S.Advance(0,0));
         CHECK(S.Travel==0);
-        S.Reset();CHECK(S.Time==0&&S.Travel==0&&S.SpeedFraction==0);
+        S.Reset();CHECK(S.Time==0&&S.Travel==0&&S.SpeedFraction==0&&S.Steering==0&&S.Braking==0);
+        for(int32 I=0;I<10;++I)CHECK(S.Advance(0,.02,1,1));
+        CHECK(S.Steering==1&&S.Braking==1);
+        for(const auto& Part:P.Parts)
+        {
+            FDriveVisualPose Pose;
+            if(Part.Steerable)
+            {
+                CHECK(SampleDriveVisualPose(Part,S,Pose));
+                CHECK(FMath::IsNearlyEqual(Pose.Yaw,Part.Yaw+28.,.000001));
+                CHECK(FMath::IsNearlyEqual((Pose.Location-Part.Pivot).SizeSquared(),(Part.Location-Part.Pivot).SizeSquared(),.00001));
+            }
+            if(Part.Role==EChassisRole::Taillamp)
+            {
+                CHECK(SampleDriveVisualPose(Part,S,Pose));
+                CHECK(FMath::IsNearlyEqual(Pose.Size.Y,Part.Size.Y*1.45,.000001));
+                CHECK(FMath::IsNearlyEqual(Pose.Size.Z,Part.Size.Z*1.30,.000001));
+            }
+        }
+        for(int32 I=0;I<15;++I)CHECK(S.Advance(0,.02,-1,0));
+        CHECK(S.Steering==-1&&S.Braking==0);
+        CHECK(!S.Advance(0,.02,std::numeric_limits<double>::quiet_NaN(),0));
+        CHECK(S.Steering==-1);
     }
 }
 void CheckRaceHUDPresentation()

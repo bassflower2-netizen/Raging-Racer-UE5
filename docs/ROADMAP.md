@@ -407,3 +407,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Garage portfolio source and portable C++ CI passed (49779754293 / 49779754214); native UI pending.
 - [ ] Chassis detail pass: twelve model-specific front/rear lamp pairs, metallic wheel hubs and tracked side plates. Shared schematic colors, bounded 40-component noncolliding pool, geometry/preview regression assertions. No physics, canonical weapons, collision, active effects or actual dynamic lights changed. Original primitive placeholder art; native visuals and performance pending.
+
+- [x] Chassis detail source and portable C++ CI passed (49780258118 / 49780258200); native presentation pending.
+- [ ] Cosmetic drive animation: front wheel and hub steering with shared pivot and eased input, outside wheel markings follow signed travel and steering, rear lamp geometry expands under braking. Uses existing 30 Hz cosmetic update, no extra components or physical changes. Portable regression covers signed travel, steering bounds, reversals, brake scaling and invalid input; native rendering pending.

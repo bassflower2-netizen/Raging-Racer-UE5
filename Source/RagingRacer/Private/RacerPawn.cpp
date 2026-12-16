@@ -719,7 +719,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     {
         UpdateGroundVisuals(OutPrevious,OutCurrent,Seconds,Input.Brake>.2);
         const double Travel=FVector::DotProduct(OutCurrent-OutPrevious,GetActorForwardVector());
-        if(DriveVisual.Advance(Travel,Seconds))
+        if(DriveVisual.Advance(Travel,Seconds,Input.Steering,Input.Brake))
         {
             DriveVisualAccumulator+=Seconds;
             if(DriveVisualAccumulator>=1./30.)

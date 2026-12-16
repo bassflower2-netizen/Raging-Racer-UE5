@@ -14,6 +14,7 @@ namespace RagingRacer
         double Pitch=0,Yaw=0,Roll=0;
         FVector Pivot=FVector::ZeroVector;
         double TravelRadius=0;
+        bool Steerable=false;
     };
     struct FPrototypeChassis
     {
@@ -40,13 +41,14 @@ namespace RagingRacer
         const auto Cabin=[&](FVector Pos,FVector Size){Add(S::Box,C::Glass,R::Cabin,Pos,Size);};
         const auto Wheel=[&](double X,double Y,double Diameter,double Width)
         {
-            Add(S::Cylinder,C::Dark,R::Wheel,{X,Y,-85},{Diameter,Diameter,Width},0,0,90);
-            const double Outside=Y+(Y<0?-1.:1.)*(Width*.5+1);
-            Add(S::Cylinder,C::Metal,R::WheelHub,{X,Outside,-85},{Diameter*.48,Diameter*.48,4},0,0,90);
+            const bool Steerable=X>40;
             const double Radius=Diameter*.5;
             const FVector Pivot(X,Y,-85);
-            const FVector Stripe(X+Radius*.65,Y,-85+Radius*.65);
-            P.Parts.Add({S::Box,C::Metal,R::WheelStripe,Stripe,{5,Width*.86,5},0,0,0,Pivot,Radius});
+            const double Outside=Y+(Y<0?-1.:1.)*(Width*.5+1);
+            P.Parts.Add({S::Cylinder,C::Dark,R::Wheel,Pivot,{Diameter,Diameter,Width},0,0,90,Pivot,Radius,Steerable});
+            P.Parts.Add({S::Cylinder,C::Metal,R::WheelHub,{X,Outside,-85},{Diameter*.48,Diameter*.48,4},0,0,90,Pivot,Radius,Steerable});
+            const FVector Stripe(X+Radius*.65,Outside,-85+Radius*.65);
+            P.Parts.Add({S::Box,C::Metal,R::WheelStripe,Stripe,{5,5,5},0,0,0,Pivot,Radius,Steerable});
         };
         const auto Wheels=[&](int32 Axles,double Extent,double Side,double Diameter,double Width)
         {for(int32 A=0;A<Axles;++A)for(double Sign:{-1.,1.})Wheel(-Extent+2*Extent*A/(Axles-1),Sign*Side,Diameter,Width);};
