@@ -629,3 +629,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Checkpoint route distance — 2026-12-16
 - Wrong-way guidance source/portable CI passed (49823872611 / 49823872374).
 - Next-checkpoint HUD now shows centreline distance along the expected sector on defined tracks, including lap wrap. Reject invalid, off-road, out-of-sector or finished projections and retain explicitly labeled direct-distance fallback. No racing or save changes. Twelve-world portable/native tests authored; CI/native layout pending.
+
+## Checkpoint recovery guidance — 2026-12-16
+- Checkpoint distance source/portable CI passed (49824439596 / 49824439686).
+- Add read-only return-to-checkpoint hint for valid on-road positions outside the expected sector, 100 cm grace band, geometry-checked approach point on the correct side of the directed gate. Orange minimap return marker and HUD message; suppress contradictory wrong-way warning during recovery. No steering, teleport, route guarantee, checkpoint acceptance or economy changes. Twelve-world portable/native tests authored; CI/native HUD behavior pending.

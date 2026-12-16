@@ -297,7 +297,18 @@ void CheckTrackGuidance()
         CHECK(D.Sample(Distances[0]*.5,Position,Tangent,W));
         CHECK(ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
         CHECK(FMath::IsNearlyEqual(Route,Distances[0]*.5,.001));
+        FCheckpointRecoveryHint Hint;
+        CHECK(!ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
+        // A point well beyond the still-required start gate.
+        const double Beyond=Distances[0]+(Distances[1]-Distances[0])*.5;
+        CHECK(D.Sample(Beyond,Position,Tangent,W));
+        CHECK(ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
+        CHECK(Hint.Gate==0&&IsInsideRoad(Road,Hint.Approach,50.));
+        const auto StartGate=D.Gates()[0];
+        CHECK(FVector::DotProduct(Hint.Approach-StartGate.Center,StartGate.Forward)<-25.);
+        CHECK(!ReadCheckpointRecovery(D,Road,Progress,Position+FVector(10000000,0,0),Hint));
         CHECK(Progress.Cross(0,true,true));
+        CHECK(!ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
         for(int32 Gate=1;Gate<D.GetGateCount();++Gate)
         {
             const double MidS=(Distances[Gate-1]+Distances[Gate])*.5;
@@ -315,6 +326,7 @@ void CheckTrackGuidance()
         CHECK(!ReadCheckpointRouteDistance(D,Road,Progress,Position+FVector(10000000,0,0),Route)&&Route==LastRoute);
         CHECK(Progress.Cross(0,true,true));
         CHECK(!ReadCheckpointRouteDistance(D,Road,Progress,Position,Route));
+        CHECK(!ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
         TArray<FGateAccent> Accents,Repeat;
         CHECK(BuildGateAccents(D,Road,Accents)&&BuildGateAccents(D,Road,Repeat));
         CHECK(Accents.Num()==Repeat.Num()&&Accents.Num()<=GateAccentLimit);

@@ -889,6 +889,24 @@ void AGreyboxHUD::DrawHUD()
                 Loop(Road.LeftEdge,FLinearColor(.68f,.70f,.74f),1);
                 Loop(Road.RightEdge,FLinearColor(.68f,.70f,.74f),1);
             }
+            const auto* NavigationProgress=Mode->GetPlayerRaceProgress();
+            FCheckpointRecoveryHint Recovery;
+            const bool Recovering=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&
+                NavigationProgress&&Mode->HasDefinedTrackMap()&&
+                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
+                ReadCheckpointRecovery(Mode->GetPresentationTrackDefinition(),Road,
+                    NavigationProgress->Checkpoints,Pawn->GetActorLocation(),Recovery);
+            if(Recovering)
+            {
+                FVector2D Target;
+                if(Map.Project(Recovery.Approach,Target))
+                {
+                    const FLinearColor ReturnColor(1.f,.48f,.12f);
+                    Panel(FLinearColor::Black,Target.X-6,Target.Y-6,12,12);
+                    Panel(ReturnColor,Target.X-4,Target.Y-4,8,8);
+                    TextAt(TEXT("RETURN"),ReturnColor,Target.X+7,Target.Y+5,Font,.68f);
+                }
+            }
             const auto& MapGates=Mode->GetRaceGates();
             for(int32 I=0;I<MapGates.Num();++I)
             {
@@ -1123,7 +1141,16 @@ void AGreyboxHUD::DrawHUD()
     const bool DirectionEligible=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&!Mode->IsCareerSaveBlocked();
     const auto Direction=DirectionEligible?ReadTrackTravelDirection(Mode->GetPresentationTrackDefinition(),
         Mode->GetTrackMapRoad(),Pawn->GetActorLocation(),Pawn->GetVelocity()):ETrackTravelDirection::Unknown;
-    const bool WrongWay=WrongWayCue.Sample(Mode->GetPresentationRaceId(),Race.GetElapsed(),DirectionEligible,Direction);
+    const auto* RecoveryProgress=Mode->GetPlayerRaceProgress();
+    FCheckpointRecoveryHint RecoveryHint;
+    const bool ReturnToGate=DirectionEligible&&RecoveryProgress&&Mode->HasDefinedTrackMap()&&
+        Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
+        ReadCheckpointRecovery(Mode->GetPresentationTrackDefinition(),Mode->GetTrackMapRoad(),
+            RecoveryProgress->Checkpoints,Pawn->GetActorLocation(),RecoveryHint);
+    // Deliberate backtracking to re-enter an expected sector must not
+    // compete with the wrong-way banner.
+    const bool WrongWay=WrongWayCue.Sample(Mode->GetPresentationRaceId(),Race.GetElapsed(),
+        DirectionEligible&&!ReturnToGate,Direction);
     switch(Race.GetPhase())
     {
         case ERacePhase::Idle:Status=TEXT("PREPARING RACE");break;
@@ -1131,6 +1158,7 @@ void AGreyboxHUD::DrawHUD()
         case ERacePhase::Running:
             if(!Pawn->IsDriveEligible())Status=TEXT("RESPAWNING");
             else if(Signal==ERaceHUDSignal::Go)Status=TEXT("GO!");
+            else if(ReturnToGate)Status=FString::Printf(TEXT("RETURN TO CHECKPOINT %d"),RecoveryHint.Gate+1);
             else if(WrongWay)Status=TEXT("WRONG WAY - TURN AROUND");
             else if(Signal==ERaceHUDSignal::FinalLap)Status=TEXT("FINAL LAP");
             break;
@@ -1168,6 +1196,13 @@ void AGreyboxHUD::DrawHUD()
             TextAt(Lights.Green?TEXT("RACE LIVE"):FString::FromInt(Lights.Number),Lights.Green?SignalColor:Gold,BannerX+340,18,Font,1.45f);
             Panel(TrackColor,BannerX+172,53,310,4);
             if(Lights.Progress>0)Panel(SignalColor,BannerX+172,53,float(310*Lights.Progress),4);
+        }
+        else if(ReturnToGate&&!Mode->IsCareerSaveBlocked())
+        {
+            const FLinearColor Warning(1.f,.48f,.12f);
+            Panel(Warning,BannerX+5,18,5,45);
+            TextAt(Status,Warning,BannerX+20,20,Font,1.3f);
+            TextAt(TEXT("APPROACH FROM THE CORRECT SIDE"),Muted,BannerX+20,43,Font,.70f);
         }
         else if(WrongWay&&!Mode->IsCareerSaveBlocked())
         {

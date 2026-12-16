@@ -26,9 +26,18 @@ bool FCheckpointDistanceTest::RunTest(const FString& Parameters)
             Progress.Cross(G,true,true);
         }
         const double End=Track.GetLength()+Gates[0],Mid=(Gates.Last()+End)*.5;
+        FCheckpointRecoveryHint Hint;
+        Track.Sample((Gates[0]+Gates[1])*.5,P,F,Width);
+        if(TestTrue(TEXT("Missed wrap gate recovery"),ReadCheckpointRecovery(Track,Road,Progress,P,Hint)))
+        {
+            TestEqual(TEXT("Required gate unchanged"),Hint.Gate,0);
+            const auto Actual=Track.Gates();
+            TestTrue(TEXT("Approach side"),FVector::DotProduct(Hint.Approach-Actual[0].Center,Actual[0].Forward)<-25.);
+        }
         Track.Sample(Mid,P,F,Width);
         TestTrue(TEXT("Wrap"),ReadCheckpointRouteDistance(Track,Road,Progress,P,Distance));
         TestTrue(TEXT("Wrap distance"),FMath::IsNearlyEqual(Distance,End-Mid,.001));
+        TestFalse(TEXT("Valid sector needs no recovery"),ReadCheckpointRecovery(Track,Road,Progress,P,Hint));
         Progress.Cross(0,true,true);
         TestFalse(TEXT("Finished"),ReadCheckpointRouteDistance(Track,Road,Progress,P,Distance));
     }

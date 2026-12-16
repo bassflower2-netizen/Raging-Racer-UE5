@@ -539,3 +539,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Wrong-way guidance source/portable CI passed (49823872611 / 49823872374); native tuning pending.
 - [ ] Checkpoint route distance: expected-sector centreline distance including lap wrap, explicit direct-distance fallback for unavailable projection, no changes to crossing/rewards. Portable/native tests authored; CI/native viewport pending.
+
+- [x] Checkpoint route distance source/portable CI passed (49824439596 / 49824439686); native viewport pending.
+- [ ] Checkpoint recovery guidance: valid on-road projection outside expected sector, return to checked approach point, orange minimap marker and warning precedence over wrong-way. No automatic driving or crossing changes. Tests authored; CI/native pending.

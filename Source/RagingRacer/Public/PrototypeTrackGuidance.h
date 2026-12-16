@@ -78,6 +78,42 @@ namespace RagingRacer
         OutCm=FMath::Clamp(End-S,0.,End-Start);
         return true;
     }
+    struct FCheckpointRecoveryHint
+    {
+        FVector Approach=FVector::ZeroVector;
+        int32 Gate=INDEX_NONE;
+    };
+    // Only offer recovery when on-road projection is valid but outside the
+    // expected sector. The target is on the approach side, not beyond the
+    // directed gate. This is guidance, never automatic steering or teleport.
+    inline bool ReadCheckpointRecovery(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
+        const FVector& Position,FCheckpointRecoveryHint& Out)
+    {
+        const auto& Gates=Track.GetGateDistances();
+        const int32 Next=Progress.GetNextGate();
+        const double Length=Track.GetLength();
+        if(Progress.IsFinished()||Gates.Num()<2||!Gates.IsValidIndex(Next)||
+            !FMath::IsFinite(Length)||Length<=0||Position.ContainsNaN()||
+            !IsInsideRoad(Road,Position,0.))return false;
+        double S=0,Offset=0,W=0;
+        FVector P,F;
+        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S,P,F,W)||Offset>W)return false;
+        const double Start=Progress.GetProgress()==0?0.:Gates[(Next+Gates.Num()-1)%Gates.Num()];
+        double End=Gates[Next];
+        if(End<=Start)End+=Length;
+        if(End>Length&&S<Start)S+=Length;
+        // A small grace band avoids transient warnings at the gate plane.
+        if(S>=Start-100.&&S<=End+100.)return false;
+        // Select a point on the preceding centreline sector, keeping away
+        // from the plane even when the approach contains a bend.
+        const double Back=FMath::Min(300.,(End-Start)*.5);
+        if(Back<50.||!Track.Sample(End-Back,P,F,W)||!IsInsideRoad(Road,P,50.))return false;
+        const auto Actual=Track.Gates();
+        if(!Actual.IsValidIndex(Next)||
+            FVector::DotProduct(P-Actual[Next].Center,Actual[Next].Forward)>=-25.)return false;
+        Out={P,Next};return true;
+    }
     enum class ETrackTravelDirection:uint8 { Unknown, Forward, Reverse };
     // Classify actual velocity, not chassis yaw. Suppress ambiguous sharp
     // corners, stationary motion and off-road projections.
