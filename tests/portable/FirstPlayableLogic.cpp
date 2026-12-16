@@ -1500,6 +1500,19 @@ void CheckRivals()
     CHECK(CanBeginPass(600,200,2500));
     CHECK(!CanBeginPass(600,100,2500));
     CHECK(!CanBeginPass(600,200,2000));
+    CHECK(PassingLaneThreat(-800,340,700,0,600,340));
+    CHECK(!PassingLaneThreat(-1500,340,0,0,600,340));
+    CHECK(PassingLaneThreat(400,700,0,-600,600,340));
+    CHECK(!PassingLaneThreat(400,-340,0,0,600,340));
+    CHECK(PassingLaneThreat(400,340,0,0,600,340));
+    CHECK(!PassingLaneThreat(2000,340,0,0,600,340));
+    CHECK(PreferredPassingSide(1000,1500,200)==1);
+    CHECK(PreferredPassingSide(1000,1050,200)==-1);
+    CHECK(PreferredPassingSide(1050,1000,-200)==1);
+    CHECK(CanContinuePass(2000,.8,.3,400));
+    CHECK(!CanContinuePass(1800,.8,.3,400));
+    CHECK(!CanContinuePass(2000,.2,.3,400));
+    CHECK(!CanContinuePass(2000,.8,.3,349));
     CHECK(MakePassingTarget(C,P,Corner,Lead,-1,Target));
     CHECK(Target.Y<0);
     CHECK(MakePassingTarget(C,P,Corner,Lead,1,Target));
@@ -1961,17 +1974,26 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     if((Side<0?Left:Right)<550||!Lead||
                         !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget)||
                         !ClearObstacleChord(C.P,PassTarget))return false;
+                    const FVector Lane=PassTarget-C.P;
                     for(const auto& Other:Cars)
-                        if(&Other!=&C&&Active(Other)&&!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
+                    {
+                        if(&Other==&C||!Active(Other))continue;
+                        if(!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
+                        if(&Other==Lead)continue;
+                        const FVector Offset=Other.P-C.P,Relative=Other.Drive.GetVelocity()-C.Drive.GetVelocity();
+                        if(PassingLaneThreat(FVector::DotProduct(Offset,Along),FVector::DotProduct(Offset,Across),
+                            FVector::DotProduct(Relative,Along),FVector::DotProduct(Relative,Across),
+                            FVector::DotProduct(Lane,Along),FVector::DotProduct(Lane,Across)))return false;
+                    }
                     return true;
                 };
-                if(Lead)
+                if(Lead&&CanContinuePass(Remaining,Full?C.Life.GetHealth()/100.:1.,Strategy.PassHealth,Front))
                 {
                     if(Passing.GetSide()!=0)Pass=TrySide(Passing.GetSide());
                     else if(Passing.CanStart()&&CanBeginPass(Gap,
                         FVector::DotProduct(C.Drive.GetVelocity()-Lead->Drive.GetVelocity(),Along),Remaining))
                     {
-                        const int Side=Left>=Right?-1:1;
+                        const int Side=PreferredPassingSide(Left,Right,FVector::DotProduct(Lead->P-C.P,Across));
                         if(TrySide(Side)){Passing.Start(Side);Pass=true;}
                         else if(TrySide(-Side)){Passing.Start(-Side);Pass=true;}
                     }

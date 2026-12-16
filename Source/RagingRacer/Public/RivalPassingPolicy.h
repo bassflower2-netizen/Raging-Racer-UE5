@@ -25,6 +25,38 @@ namespace RagingRacer
         Out=Target;
         return true;
     }
+    // A conservative short-horizon traffic check in the proposed lane.
+    // Relative positions/velocities are measured along the actual road.
+    // Existing road validation and physical sweeps remain mandatory.
+    inline bool PassingLaneThreat(double Along,double Across,double RelativeAlong,
+        double RelativeAcross,double TargetAlong,double TargetAcross)
+    {
+        if(!FMath::IsFinite(Along)||!FMath::IsFinite(Across)||
+            !FMath::IsFinite(RelativeAlong)||!FMath::IsFinite(RelativeAcross)||
+            !FMath::IsFinite(TargetAlong)||!FMath::IsFinite(TargetAcross)||
+            TargetAlong<=0)return true;
+        for(double T:{0.,.35,.70})
+        {
+            const double X=Along+RelativeAlong*T,Y=Across+RelativeAcross*T;
+            if(X>=-500.&&X<=TargetAlong+350.&&FMath::Abs(Y-TargetAcross)<270.)return true;
+        }
+        return false;
+    }
+    inline int32 PreferredPassingSide(double LeftClearance,double RightClearance,double LeadOffset)
+    {
+        if(!FMath::IsFinite(LeftClearance)||!FMath::IsFinite(RightClearance)||
+            !FMath::IsFinite(LeadOffset))return -1;
+        // Prefer visibly wider space; in a near tie use the side requiring
+        // less lateral travel from the current driving line.
+        if(FMath::Abs(LeftClearance-RightClearance)>150.)return LeftClearance>RightClearance?-1:1;
+        return LeadOffset>0?-1:LeadOffset<0?1:LeftClearance>=RightClearance?-1:1;
+    }
+    inline bool CanContinuePass(double Remaining,double Health,double MinimumHealth,double ForwardClearance)
+    {
+        return FMath::IsFinite(Remaining)&&Remaining>1800&&FMath::IsFinite(Health)&&
+            FMath::IsFinite(MinimumHealth)&&Health>MinimumHealth&&
+            FMath::IsFinite(ForwardClearance)&&ForwardClearance>=350;
+    }
     class FRivalPassingState
     {
         int32 Side=0;

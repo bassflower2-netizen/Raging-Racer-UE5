@@ -13,6 +13,14 @@ bool FRivalPassingPolicyTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Clear left"),MakePassingTarget(C,FVector(1000,0,120),FVector(5000,0,120),FVector(1800,0,120),-1,Out));
     TestTrue(TEXT("Left offset"),Out.Y<0);
     TestFalse(TEXT("Wall side rejected"),MakePassingTarget(C,FVector(1000,300,120),FVector(5000,300,120),FVector(1800,300,120),1,Out));
+    TestTrue(TEXT("Closing traffic in proposed lane"),PassingLaneThreat(-800,340,700,0,600,340));
+    TestFalse(TEXT("Distant traffic"),PassingLaneThreat(-1500,340,0,0,600,340));
+    TestTrue(TEXT("Crossing traffic"),PassingLaneThreat(400,700,0,-600,600,340));
+    TestFalse(TEXT("Other lane"),PassingLaneThreat(400,-340,0,0,600,340));
+    TestEqual(TEXT("Prefer more space"),PreferredPassingSide(1000,1500,200),1);
+    TestEqual(TEXT("Near tie favors shorter lateral change"),PreferredPassingSide(1000,1050,200),-1);
+    TestFalse(TEXT("Abort when health drops"),CanContinuePass(2500,.2,.3,1000));
+    TestFalse(TEXT("Abort at emergency clearance"),CanContinuePass(2500,1,.3,349));
     FRivalPassingState S;
     S.Start(-1); S.Start(1);
     TestEqual(TEXT("Side stable"),S.GetSide(),-1);

@@ -964,13 +964,26 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double Remaining=bDefinedTactics?DefinedRemaining:FVector::Dist2D(Corner,Start);
     const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
     const auto& PassCourse=ActiveCourse;
-    if(!bRecoveringRoute&&Lead&&Remaining>1800)
+    if(!bRecoveringRoute&&Lead&&CanContinuePass(Remaining,HealthFraction,Strategy.PassHealth,ForwardClearance))
     {
         const auto TrySide=[&](int32 Side)
         {
             if((Side<0?LeftClearance:RightClearance)<550) return false;
             FVector Target;
             if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
+            const FVector Lane=Target-Start;
+            const auto ThreatensLane=[&](const ARacerPawn* Other)
+            {
+                if(!IsValid(Other)||Other==Rival||Other==Lead||!Other->IsDriveEligible())return false;
+                const FVector Offset=Other->GetActorLocation()-Start;
+                if(FMath::Abs(Offset.Z)>=180)return false;
+                const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
+                return PassingLaneThreat(FVector::DotProduct(Offset,Along),FVector::DotProduct(Offset,Across),
+                    FVector::DotProduct(Relative,Along),FVector::DotProduct(Relative,Across),
+                    FVector::DotProduct(Lane,Along),FVector::DotProduct(Lane,Across));
+            };
+            if(ThreatensLane(PlayerRacer.Get()))return false;
+            for(const auto& Other:Rivals)if(ThreatensLane(Other.Get()))return false;
             FHitResult Hit;
             if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
             PassTarget=Target;
@@ -980,7 +993,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             bPass=TrySide(Passing.GetSide());
         else if(Passing.CanStart()&&CanBeginPass(Gap,Closing,Remaining)&&HealthFraction>Strategy.PassHealth)
         {
-            const int32 Preferred=LeftClearance>=RightClearance?-1:1;
+            const int32 Preferred=PreferredPassingSide(LeftClearance,RightClearance,
+                FVector::DotProduct(Lead->GetActorLocation()-Start,Across));
             if(TrySide(Preferred)){Passing.Start(Preferred);bPass=true;}
             else if(TrySide(-Preferred)){Passing.Start(-Preferred);bPass=true;}
         }

@@ -422,3 +422,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Corrected landmark and track guidance source/portable CI passed (49782431670 / 49782431223); native visuals pending.
 - [ ] Rival combat resource policy: reserve last 1–2 forward charges according to existing driver preferences unless close, closing quickly or target hull is critical. Defense checks credible visible forward threat, remaining ammunition, facing, cooldown, direction and existing damage/effect family; environmental and collision defenses retain their separate consumers. No player changes, driver stat changes or bonus AI resources. Portable and native policy regressions authored; actual race behavior and balance pending.
+
+- [x] Rival combat policy source/portable CI passed (49782986186 / 49782986232); native combat behavior pending.
+- [ ] Passing policy: predict other traffic in candidate lane at 0/.35/.70 seconds, reject approaching/crossing occupancy, prefer more clearance or shorter lateral shift in near ties, abort existing pass when health or forward clearance drops or straight horizon ends. Retain swept collision and road checks, side commitment and retry cooldown. Integrated same policy into portable traffic harness. No physical or driver-stat changes; CI and native balance pending.

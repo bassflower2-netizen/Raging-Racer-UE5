@@ -474,3 +474,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Rival combat resource decisions — 2026-12-16
 - Corrected landscape and track guidance CI passed (49782431670 / 49782431223).
 - AI conserves scarce forward ammunition and chooses active defense based on credible visible weapon threat, attack direction and existing damage family. Existing action validation, driver percentages, track rules and player resources unchanged. Added portable and UE policy checks; native race behavior remains unverified.
+
+## Rival passing traffic prediction — 2026-12-16
+- Rival combat policy source and portable checks passed (49782986186 / 49782986232).
+- Added short-horizon lane occupancy prediction, clearance/lateral-shift preference, and health/clearance/horizon abort rules. Existing geometry validation and passing cooldown remain. Portable traffic harness uses the new policy and regression cases; native race behavior not yet verified.
