@@ -348,19 +348,19 @@ void AGreyboxHUD::DrawHUD()
         for(int32 I=0;I<12;++I)
         {
             const auto R=Mode->GetCareerOverviewRow(I);
-            const float Y=Y0+119+I*37;
+            const float RowY=Y0+119+I*37;
             const bool Qualified=R.Status==EWorldProgressStatus::Qualified;
             const bool Locked=R.Status==EWorldProgressStatus::Locked;
             const FLinearColor Color=Qualified?FLinearColor::Green:Locked?Muted:Gold;
-            Panel(FLinearColor(.10f,.14f,.20f,1),X+15,Y,1130,33);
-            WorldPreview(I,X+24,Y+4,25);
-            TextAt(FString::Printf(TEXT("P%02d  %s"),I+1,Worlds[I]),Color,X+58,Y+5,Font,.95f);
-            TextAt(FString::Printf(TEXT("%lld / %d"),static_cast<long long>(R.Points),QualificationThreshold),Color,X+290,Y+4,Font,.85f);
-            Panel(FLinearColor(.20f,.24f,.30f,1),X+395,Y+13,115,8);
-            if(R.Fraction>0)Panel(Color,X+395,Y+13,115*float(R.Fraction),8);
-            TextAt(Qualified?TEXT("QUALIFIED"):Locked?TEXT("LOCKED"):TEXT("AVAILABLE"),Color,X+535,Y+5,Font,.9f);
-            TextAt(Vehicles[I],FLinearColor::White,X+730,Y+5,Font,.9f);
-            TextAt(R.Owned?TEXT("OWNED"):TEXT("NOT OWNED"),R.Owned?FLinearColor::Green:Muted,X+990,Y+5,Font,.85f);
+            Panel(FLinearColor(.10f,.14f,.20f,1),X+15,RowY,1130,33);
+            WorldPreview(I,X+24,RowY+4,25);
+            TextAt(FString::Printf(TEXT("P%02d  %s"),I+1,Worlds[I]),Color,X+58,RowY+5,Font,.95f);
+            TextAt(FString::Printf(TEXT("%lld / %d"),static_cast<long long>(R.Points),QualificationThreshold),Color,X+290,RowY+4,Font,.85f);
+            Panel(FLinearColor(.20f,.24f,.30f,1),X+395,RowY+13,115,8);
+            if(R.Fraction>0)Panel(Color,X+395,RowY+13,115*float(R.Fraction),8);
+            TextAt(Qualified?TEXT("QUALIFIED"):Locked?TEXT("LOCKED"):TEXT("AVAILABLE"),Color,X+535,RowY+5,Font,.9f);
+            TextAt(Vehicles[I],FLinearColor::White,X+730,RowY+5,Font,.9f);
+            TextAt(R.Owned?TEXT("OWNED"):TEXT("NOT OWNED"),R.Owned?FLinearColor::Green:Muted,X+990,RowY+5,Font,.85f);
         }
         TextAt(TEXT("A / ENTER or B / Backspace: return to race selection"),Muted,X+24,Y0+582,Font,1);
         return;
