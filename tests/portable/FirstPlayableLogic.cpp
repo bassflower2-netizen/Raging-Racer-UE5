@@ -3097,7 +3097,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
                     Shooter.Actions.TryActivate(EActionSlot::Forward))
                 {
-                    Shots.Add({Source,Front,Shooter.P,Shooter.Drive.GetYaw()});++Fired;
+                    const bool Guided=Shooter.Vehicle==TEXT("V01")||Shooter.Vehicle==TEXT("V03")||Shooter.Vehicle==TEXT("V08");
+                    Shots.Add({Source,Guided?Front:-1,Shooter.P,Shooter.Drive.GetYaw()});++Fired;
                 }
                 if(Rear>=0)
                 {
@@ -3129,7 +3130,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(Hit>=0)
                 {
                     const auto Dir=ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[Hit].Drive.GetYaw(),0).Vector(),F*-1));
-                    Damage(Shot.Source,Hit,MicroProjectileDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),EDamageKind::Projectile,Dir);
+                    // The single-projectile fixture retains its provisional
+                    // damage magnitude, but uses the actual weapon damage class.
+                    EDamageKind Kind=EDamageKind::Projectile;
+                    CHECK(ForwardThreatDamage(Cars[Shot.Source].Vehicle,Kind));
+                    Damage(Shot.Source,Hit,MicroProjectileDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),Kind,Dir);
                     ++ShotHits;Shot.Used=true;
                 }
                 else if(WallFraction(Shot.P,End,MicroProjectileRadius)<1||Shot.Age>=DefaultProjectileLifetime)Shot.Used=true;
