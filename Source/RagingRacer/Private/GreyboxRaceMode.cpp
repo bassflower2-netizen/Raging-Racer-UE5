@@ -349,7 +349,7 @@ bool AGreyboxRaceMode::StartFixture()
     if(bFullRaceSmoke){SmokePlayerBrain.Initialize(0,.70,Course);SmokePlayerPickup.Reset();}
     ActiveTrackDefinition=Definition;
     ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
-    if(bDefinedPrototype && (ActiveWorld==TEXT("P05") || ActiveWorld==TEXT("P06")))
+    if(bDefinedPrototype && (ActiveWorld==TEXT("P05") || ActiveWorld==TEXT("P06") || ActiveWorld==TEXT("P07")))
     {
         Pawn->ConfigureDefinedEnvironment(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones);
         for(const auto& Rival:Rivals)

@@ -224,7 +224,7 @@ void ARacerPawn::ResetDrive()
 void ARacerPawn::ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
     const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
 {
-    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy))return;
+    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy && !RaceCourse.bCorrosive))return;
     EnvironmentDefinition=Definition;
     EnvironmentRoad=Road;
     EnvironmentZones=Zones;
@@ -1047,7 +1047,10 @@ void ARacerPawn::ApplyEnvironmentalCorrosion(double Seconds)
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible) return;
-    const double Amount=CorrosionDamage(RaceCourse,GetActorLocation(),Surface.CorrosionExposure,Seconds);
+    const double Amount=bDefinedEnvironment?
+        DefinedCorrosionDamage(EnvironmentDefinition,EnvironmentRoad,EnvironmentZones,
+            GetActorLocation(),Surface.CorrosionExposure,Seconds):
+        CorrosionDamage(RaceCourse,GetActorLocation(),Surface.CorrosionExposure,Seconds);
     if (Amount>0)
     {
         if (ActiveVehicleId==TEXT("V07") && !IsPlayerControlled() && Actions->GetState().CanActivate(EActionSlot::Defense))

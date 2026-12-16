@@ -273,3 +273,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Pelagia source and portable C++ CI passed (runs 49681295420 / 49681295273); native playtest pending.
 - [ ] Aeolus opt-in defined prototype: ten segments and gates, four alternating crosswind zones, deterministic gusts and existing chassis exposure; shared live environment data for Pelagia/Aeolus. Planar prototype; CI and native testing pending.
+
+- [x] Aeolus source and portable C++ CI passed (runs 49681742398 / 49681742418); native playtest pending.
+- [ ] Corrosia opt-in defined prototype: ten segments and gates, two acid pool and two corrosive mist sections, existing vehicle-dependent corrosion and active defenses, height limits preserved. CI and native testing pending.

@@ -54,6 +54,18 @@ namespace RagingRacer
             {2000,15400,23350,31550,39600,47600,55500,64400,74100,83600});
         return D;
     }
+    inline FTrackDefinition MakeCorrosiaPrototype()
+    {
+        FTrackDefinition D;
+        // Acid basin perimeter and a recessed industrial return bend.
+        D.Initialize({FVector(0,0,120),FVector(10000,0,120),FVector(16000,4500,120),
+            FVector(17000,12000,120),FVector(12500,17500,120),FVector(5000,15000,120),
+            FVector(0,20500,120),FVector(-8500,18000,120),FVector(-13000,10000,120),
+            FVector(-7000,3500,120)},
+            {900,800,850,750,850,750,800,900,700,850},
+            {2000,13750,21300,28600,36100,43800,51900,61000,70000,78300});
+        return D;
+    }
     inline FString ResolveDefinedWorldOption(const FString& Options,bool Career)
     {
         if(Career)return {};
@@ -70,6 +82,7 @@ namespace RagingRacer
             else if(Part==TEXT("DefinedWorld=P04"))Candidate=TEXT("P04");
             else if(Part==TEXT("DefinedWorld=P05"))Candidate=TEXT("P05");
             else if(Part==TEXT("DefinedWorld=P06"))Candidate=TEXT("P06");
+            else if(Part==TEXT("DefinedWorld=P07"))Candidate=TEXT("P07");
             if(!Candidate.IsEmpty())
             {
                 if(!World.IsEmpty()&&World!=Candidate)return {};
@@ -97,6 +110,7 @@ namespace RagingRacer
         else if(World==TEXT("P04"))D=MakeVulcanisPrototype();
         else if(World==TEXT("P05"))D=MakePelagiaPrototype();
         else if(World==TEXT("P06"))D=MakeAeolusPrototype();
+        else if(World==TEXT("P07"))D=MakeCorrosiaPrototype();
         else return false;
         FTrackRoadPlan Plan;
         if(!BuildTrackRoadPlan(D,Plan))return false;

@@ -2,7 +2,7 @@
 #include "TrackRoadGeometry.h"
 namespace RagingRacer
 {
-    enum class EDefinedZoneKind : uint8 { Ice, Mud, Heat, ShallowWater, DeepWater, Wind, Corrosion, HighGravity, LowGravity, Spores, Gravel, Lunar, Urban };
+    enum class EDefinedZoneKind : uint8 { Ice, Mud, Heat, ShallowWater, DeepWater, Wind, Corrosion, HighGravity, LowGravity, Spores, Gravel, Lunar, Urban, CorrosiveMist };
     struct FDefinedEnvironmentZone
     {
         EDefinedZoneKind Kind=EDefinedZoneKind::Ice;
@@ -24,6 +24,7 @@ namespace RagingRacer
     }
     inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
     {
+        if(World==TEXT("P07"))return {{EDefinedZoneKind::Corrosion,12000,15500},{EDefinedZoneKind::CorrosiveMist,19500,23500},{EDefinedZoneKind::Corrosion,50000,54500},{EDefinedZoneKind::CorrosiveMist,67500,72500}};
         if(World==TEXT("P06"))return {{EDefinedZoneKind::Wind,4000,9500,1},{EDefinedZoneKind::Wind,21000,25000,-1},{EDefinedZoneKind::Wind,38000,42000,1},{EDefinedZoneKind::Wind,62000,67500,-1}};
         if(World==TEXT("P05"))return {{EDefinedZoneKind::ShallowWater,11200,15500},{EDefinedZoneKind::DeepWater,18500,22000},{EDefinedZoneKind::ShallowWater,33000,37000},{EDefinedZoneKind::DeepWater,50000,55000}};
         if(World==TEXT("P04"))return {{EDefinedZoneKind::Heat,13000,14500},{EDefinedZoneKind::Heat,26000,28000},{EDefinedZoneKind::Heat,40500,43000}};
