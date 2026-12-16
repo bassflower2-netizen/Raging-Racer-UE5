@@ -528,11 +528,30 @@ void CheckActionVisual()
             CHECK(!S.IsVisible(Slot,P,true,true));
             CHECK(S.Begin(Slot,P));
             CHECK(S.IsVisible(Slot,P,true,true));
+            FActionVisualPose Initial;
+            CHECK(SampleActionVisualPose(Slot,P,S.GetRemaining(Slot),Initial));
+            for(double Fraction:{1.,.75,.5,.25,.01})
+            {
+                FActionVisualPose A,B;
+                CHECK(SampleActionVisualPose(Slot,P,P.Seconds*Fraction,A));
+                CHECK(SampleActionVisualPose(Slot,P,P.Seconds*Fraction,B));
+                CHECK(!A.Size.ContainsNaN()&&!A.Location.ContainsNaN());
+                CHECK((A.Size-B.Size).SizeSquared()==0);
+                CHECK(A.Size.X>=P.Size.X*.40&&A.Size.X<=P.Size.X*1.16);
+                CHECK(A.Size.Y>=P.Size.Y*.40&&A.Size.Y<=P.Size.Y*1.16);
+                CHECK(A.Size.Z>=P.Size.Z*.40&&A.Size.Z<=P.Size.Z*1.16);
+                CHECK((A.Location-P.Location).SizeSquared()<=900.);
+                if(Slot==EActionSlot::Defense||Slot==EActionSlot::Special)
+                    CHECK((A.Location-P.Location).SizeSquared()==0);
+            }
+            CHECK(!SampleActionVisualPose(Slot,P,0.,Initial));
+            CHECK(!SampleActionVisualPose(Slot,P,P.Seconds+1.,Initial));
             CHECK(!S.IsVisible(Slot,P,true,false));
             CHECK(S.IsVisible(Slot,P,false,true)==!P.FollowEffect);
             S.Advance(P.Seconds*.5);
             CHECK(S.IsVisible(Slot,P,true,true));
             S.Advance(P.Seconds);
+            CHECK(S.GetRemaining(Slot)==0);
             CHECK(!S.IsVisible(Slot,P,true,true));
             CHECK(S.Begin(Slot,P));S.Clear();
             CHECK(!S.IsVisible(Slot,P,true,true));

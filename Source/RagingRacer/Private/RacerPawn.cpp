@@ -257,8 +257,12 @@ void ARacerPawn::BeginActionVisual(RagingRacer::EActionSlot Slot)
         P.Shape==EActionVisualShape::Cylinder?ChassisCylinder.Get():ChassisBox.Get();
     if(!Shape)Shape=ChassisBox.Get();
     Mesh->SetStaticMesh(Shape);
-    Mesh->SetRelativeLocation(P.Location);
-    Mesh->SetRelativeScale3D(P.Size/100.);
+    FActionVisualPose Pose;
+    if(SampleActionVisualPose(Slot,P,ActionVisual.GetRemaining(Slot),Pose))
+    {
+        Mesh->SetRelativeLocation(Pose.Location);
+        Mesh->SetRelativeScale3D(Pose.Size/100.);
+    }
     TintPrototypeMesh(Mesh,0,FLinearColor(float(P.Color.X),float(P.Color.Y),float(P.Color.Z)));
 }
 
@@ -276,7 +280,16 @@ void ARacerPawn::UpdateActionVisuals(double Seconds)
         // Removing the mesh rather than toggling visibility prevents a
         // recursive Body visibility update from reviving expired effects.
         if(!ActionVisual.IsVisible(Slot,ActionVisualProfiles[I],Actions->GetEffects().IsActive(Slot),Visible))
+        {
             Mesh->SetStaticMesh(nullptr);
+            continue;
+        }
+        FActionVisualPose Pose;
+        if(SampleActionVisualPose(Slot,ActionVisualProfiles[I],ActionVisual.GetRemaining(Slot),Pose))
+        {
+            Mesh->SetRelativeLocation(Pose.Location);
+            Mesh->SetRelativeScale3D(Pose.Size/100.);
+        }
     }
 }
 

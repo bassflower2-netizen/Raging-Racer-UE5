@@ -469,3 +469,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Animated planetary scenery source/portable CI passed (49790894698 / 49790894735); native appearance pending.
 - [ ] Pickup presentation: distinguish gold rotating credit token, green cross and blue ammo pair using existing two mesh components; deterministic bounded hover and pulse at up to 20 Hz. Root/contact radius, random layout, collection eligibility and rewards unchanged. Confirmed local player collection notice in existing HUD banner for two simulation seconds, lower priority than race/save/respawn alerts; reset per race. No extra physics or audio changes. Portable/native-value tests authored; CI/native appearance pending.
+
+- [x] Animated pickup presentation source/portable CI passed (49791462998 / 49791463023); native appearance pending.
+- [ ] Animated action visuals: shared bounded temporal poses for all 48 canonical vehicle/slot profiles. Forward muzzle proxy recedes/shrinks, rear deployment proxy moves back/shrinks, specials pulse, defense proxy deploys. Additional cylinder/tint distinctions for single-hit, lock disruption and blast guards. Existing four mesh components, activation durations, effect cancellation, body/cloak visibility and collision unchanged. Portable/native-value tests authored; CI/native appearance pending.

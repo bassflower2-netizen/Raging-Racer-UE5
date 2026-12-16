@@ -58,6 +58,9 @@ namespace RagingRacer
                 if(Kind==K::RearGuard){P.Location={-108,0,12};P.Size={14,148,52};P.Color={1,.52,.18};}
                 else if(Kind==K::FrontalShield){P.Location={108,0,12};P.Size={14,148,52};}
                 else if(Kind==K::SideGuard||Kind==K::LateralShield){P.Location={0,0,-75};P.Size={150,182,12};}
+                else if(Kind==K::SingleHitGuard){P.Shape=S::Cylinder;P.Color={.60,.87,1};P.Size={184,164,9};}
+                else if(Kind==K::LockDisruption){P.Shape=S::Cylinder;P.Color={.72,.38,1};P.Size={172,172,7};}
+                else if(Kind==K::BlastGuard){P.Shape=S::Cylinder;P.Color={.92,.62,.27};P.Size={188,172,10};}
                 else if(Kind==K::ThermalGuard)P.Color={1,.24,.08};
                 else if(Kind==K::CorrosionGuard||Kind==K::ObstacleGuard)P.Color={.40,.95,.24};
                 else if(Kind==K::LandingGuard||Kind==K::CollisionGuard)P.Color={.95,.76,.35};
@@ -65,6 +68,51 @@ namespace RagingRacer
             default:return false;
         }
         Out=P;return true;
+    }
+    struct FActionVisualPose
+    {
+        FVector Location,Size;
+    };
+    // Cosmetic envelopes only: the action state remains the visibility and
+    // duration authority. No hit volume or gameplay effect uses this pose.
+    inline bool SampleActionVisualPose(EActionSlot Slot,const FActionVisualProfile& P,
+        double Remaining,FActionVisualPose& Out)
+    {
+        if(static_cast<uint8>(Slot)>=4||!FMath::IsFinite(P.Seconds)||P.Seconds<=0||
+            !FMath::IsFinite(Remaining)||Remaining<=0||Remaining>P.Seconds||
+            P.Location.ContainsNaN()||P.Size.ContainsNaN()||
+            P.Size.X<=0||P.Size.Y<=0||P.Size.Z<=0)return false;
+        const double Age=P.Seconds-Remaining;
+        const double T=FMath::Clamp(Age/P.Seconds,0.,1.);
+        const double Wave=FMath::Sin(2*PI*FMath::Fmod(Age,1.) );
+        FActionVisualPose Pose{P.Location,P.Size};
+        switch(Slot)
+        {
+            case EActionSlot::Forward:
+                Pose.Size=Pose.Size*(1.15-.70*T);
+                Pose.Location.X+=30.*T;
+                break;
+            case EActionSlot::Rear:
+                Pose.Size=Pose.Size*(1.-.55*T);
+                Pose.Location.X-=25.*T;
+                break;
+            case EActionSlot::Special:
+                if(P.FollowEffect)
+                {
+                    Pose.Size.X*=1.+.14*Wave;
+                    Pose.Size.Z*=1.+.10*Wave;
+                }
+                else Pose.Size=Pose.Size*(.75+.40*FMath::Sin(PI*T));
+                break;
+            case EActionSlot::Defense:
+            {
+                const double Deploy=.75+.25*FMath::Clamp(Age/.15,0.,1.);
+                Pose.Size=Pose.Size*(Deploy*(1.+.06*Wave));
+                break;
+            }
+            default:return false;
+        }
+        Out=Pose;return true;
     }
     class FActionVisualState
     {
@@ -81,6 +129,11 @@ namespace RagingRacer
         {
             if(!FMath::IsFinite(Seconds)||Seconds<=0)return;
             for(double& T:Remaining)T=FMath::Max(0.,T-Seconds);
+        }
+        double GetRemaining(EActionSlot Slot)const
+        {
+            const auto I=static_cast<uint8>(Slot);
+            return I<4?Remaining[I]:0.;
         }
         bool IsVisible(EActionSlot Slot,const FActionVisualProfile& Profile,bool EffectActive,bool BodyVisible)const
         {

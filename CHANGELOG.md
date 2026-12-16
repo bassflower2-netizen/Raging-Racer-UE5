@@ -537,3 +537,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Animated pickup presentation — 2026-12-16
 - Animated scenery source and portable checks passed (49790894698 / 49790894735).
 - Added distinct animated pickup silhouettes using two existing mesh components and a confirmed collection HUD notice. Cosmetic transforms only, original pickup root and contact arbitration unchanged; no changes to credits, repair/ammunition quantities or spawns. Added portable and UE value tests; native rendering pending.
+
+## Animated vehicle action visuals — 2026-12-16
+- Pickup presentation source and portable checks passed (49791462998 / 49791463023).
+- Added bounded time-dependent poses for all 48 action profiles, with distinct front/rear/special/defense envelopes and additional guard silhouettes. Existing four visual components and effect/visibility authority retained; no new gameplay effects, damage, collision or resource changes. Added regression checks for all loadouts, expiration and hidden body visibility. Native rendering pending.
