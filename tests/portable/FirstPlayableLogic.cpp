@@ -11,6 +11,7 @@
 #include "PrototypeCameraState.h"
 #include "LocalDriveInput.h"
 #include "DefinedWorldCatalog.h"
+#include "LocalSurfaceComposition.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
 #include "DefinedRouteRecovery.h"
@@ -427,6 +428,59 @@ void CheckTracks()
     }
 }
 
+void CheckLocalSurfaceMatrix()
+{
+    int Samples=0;
+    for(int32 W=1;W<=12;++W)
+    {
+        const auto World=FString::Printf(TEXT("P%02d"),W);
+        FTrackDefinition D;FTrackRoadPlan Road;
+        CHECK(ResolveDefinedWorld(World,D));CHECK(BuildTrackRoadPlan(D,Road));
+        const auto Zones=DefinedWorldZones(World);
+        TArray<FVector> Points={FVector(1600,0,120)};
+        for(const auto& Z:Zones)
+        {
+            FVector P,F;double Width;
+            CHECK(D.Sample((Z.Start+Z.End)*.5,P,F,Width));
+            Points.Add(P);
+        }
+        for(const auto& Vehicle:VehicleLoadouts)
+        {
+            FWorldDriveProfile Surface;
+            CHECK(ResolveWorldDrive(World,Vehicle.VehicleId,Surface));
+            for(const auto& P:Points)
+            {
+                const auto Context=SampleDefinedLocalSurface(D,Road,Zones,World,P);
+                const auto Local=ComposeLocalSurface(Surface,Vehicle.VehicleId,Context);
+                for(const auto& Driver:DriverProfiles)
+                {
+                    const auto T=ApplyDriverDrive(ComposeDriveTuning({},Local,{}),&Driver);
+                    for(double V:{T.Grip,T.Brake,T.Acceleration,T.MaxSpeed,T.ReverseSpeed,T.Coast,T.TurnDegrees})
+                        CHECK(FMath::IsFinite(V)&&V>0);
+                    FArcadeDriveState Drive;
+                    CHECK(Drive.Step({.6,.1,0},T,.02));
+                    CHECK(!Drive.GetVelocity().ContainsNaN());
+                    ++Samples;
+                }
+                // Repeated evaluation may not mutate or accumulate the base.
+                const auto Again=ComposeLocalSurface(Surface,Vehicle.VehicleId,Context);
+                CHECK(Again.Grip==Local.Grip&&Again.Acceleration==Local.Acceleration&&Again.MaxSpeed==Local.MaxSpeed);
+            }
+        }
+        if(W==2||W==3||W==5||W==9||W==10||W==12)
+        {
+            const auto Vehicle=FString::Printf(TEXT("V%02d"),W);
+            FWorldDriveProfile Native,Foreign;
+            CHECK(ResolveWorldDrive(World,Vehicle,Native));CHECK(ResolveWorldDrive(World,TEXT("V01"),Foreign));
+            // Compare proportional losses, not unrelated absolute base grip.
+            const auto C=SampleDefinedLocalSurface(D,Road,Zones,World,Points.Last());
+            const auto A=ComposeLocalSurface(Native,Vehicle,C);
+            const auto B=ComposeLocalSurface(Foreign,TEXT("V01"),C);
+            if(W!=9)CHECK(A.Grip/Native.Grip>B.Grip/Foreign.Grip);
+        }
+    }
+    std::cout << "Local surface vehicle-driver-position samples=" << Samples << std::endl;
+}
 void CheckRivals()
 {
     for(int32 W=1;W<=12;++W)
@@ -1223,7 +1277,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);

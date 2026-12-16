@@ -303,3 +303,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] All twelve single-car closed-loop trials passed (36 laps, zero blocked motions, zero route-recovery ticks; portable run 49686020141, source run 49686020207).
 - [ ] Extend portable four-car traffic harness to every defined circuit, retain separate P01 combat regressions; authored obstacle-aware probes, passing chord clearance, swept obstacle contact and missing-route recovery. Require all four finishers and unique ranks per circuit. CI pending; no full environment simulation or UE collision claim.
+
+- [x] All twelve four-car traffic trials passed (48 finishers, 144 laps, unique ranks, 3,917,180 assertions across full suite; run 49686467096; source run 49686467474). Rubicon recorded 497 blocked motion ticks across two cars; all recovered and finished.
+- [ ] Extract exact existing local surface composition into production/portable shared helper. Sample grid and zone midpoints for all 12 chassis and 12 drivers on every world; verify finite positive drive parameters, single-step integration, repeatability and specialist proportional grip advantages. CI pending. No new mixed-car full race, wind/status/vertical simulation or final balance claim.

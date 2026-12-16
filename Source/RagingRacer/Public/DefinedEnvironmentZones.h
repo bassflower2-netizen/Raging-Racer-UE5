@@ -7,7 +7,7 @@ namespace RagingRacer
     {
         EDefinedZoneKind Kind=EDefinedZoneKind::Ice;
         double Start=0,End=0;
-        double WindSide=1; // +1 left of forward, -1 opposite, in track XY
+        double WindSide=1; // +1 along Up cross Forward (right in UE XY), -1 opposite
     };
     inline bool ValidateDefinedZones(const FTrackDefinition& D,const TArray<FDefinedEnvironmentZone>& Zones)
     {

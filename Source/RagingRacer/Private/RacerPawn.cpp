@@ -2,6 +2,7 @@
 #include "PrototypeVisualPalette.h"
 #include "PrototypeCombatGeometry.h"
 #include "DefinedSurfaceTuning.h"
+#include "LocalSurfaceComposition.h"
 #include "DriverTactics.h"
 #include "CollisionDamageRules.h"
 #include "VolcanicHeatRules.h"
@@ -273,9 +274,15 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
     const bool Anchor=Actions->GetEffects().HasEffect(EEffectKind::GravityStability);
-    const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(ApplyDefinedSurface(Surface,ActiveVehicleId,bDefinedIce,bDefinedMud),ActiveVehicleId,GetWaterDepth()),
-        GravityImpairment.Gravity(GetLocalGravity(),Anchor),Anchor);
-    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyUrbanSurface(ApplyLunarSurface(LocalSurface,GetLunarGravity()),GetUrbanZone()),GetLocalOrganicZone()),IsLocalGravel()),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
+    FLocalSurfaceContext Local;
+    Local.Ice=bDefinedIce;Local.Mud=bDefinedMud;
+    Local.WaterDepth=GetWaterDepth();
+    Local.Gravity=GravityImpairment.Gravity(GetLocalGravity(),Anchor);
+    Local.LunarGravity=GetLunarGravity();
+    Local.UrbanZone=GetUrbanZone();Local.OrganicZone=GetLocalOrganicZone();
+    Local.Gravel=IsLocalGravel();Local.Anchor=Anchor;
+    Local.MudResistance=Actions->GetEffects().HasEffect(EEffectKind::MudResistance);
+    auto EffectiveTuning=ComposeDriveTuning(Tuning,ComposeLocalSurface(Surface,ActiveVehicleId,Local),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
