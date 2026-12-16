@@ -10,9 +10,15 @@ namespace RagingRacer
         if(P.ContainsNaN()||!FMath::IsFinite(Clearance)||Clearance<0)return false;
         for(const auto& O:Obstacles)
         {
-            const FVector Side=FVector::CrossProduct(FVector::UpVector,O.Forward);
+            // Invalid authored obstacle geometry must not be interpreted as free road.
+            if(O.Center.ContainsNaN()||O.Forward.ContainsNaN()||O.Size.ContainsNaN()||
+                O.Size.X<=0.||O.Size.Y<=0.)return false;
+            const double PlanarLength=FVector::Dist2D(O.Forward,FVector(0,0,0));
+            if(!FMath::IsFinite(PlanarLength)||PlanarLength<.001)return false;
+            const FVector Forward(O.Forward.X/PlanarLength,O.Forward.Y/PlanarLength,0.);
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,Forward);
             const FVector Delta=P-O.Center;
-            if(FMath::Abs(FVector::DotProduct(Delta,O.Forward))<=O.Size.X*.5+Clearance &&
+            if(FMath::Abs(FVector::DotProduct(Delta,Forward))<=O.Size.X*.5+Clearance &&
                 FMath::Abs(FVector::DotProduct(Delta,Side))<=O.Size.Y*.5+Clearance)return false;
         }
         return true;
