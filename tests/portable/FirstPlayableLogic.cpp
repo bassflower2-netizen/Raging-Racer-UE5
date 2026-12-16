@@ -22,6 +22,7 @@
 #include "SporeCombatRules.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
+#include "RivalRoster.h"
 #include "DefinedRouteRecovery.h"
 #include "DefinedTrackTactics.h"
 #include "RaceMotionBatch.h"
@@ -634,6 +635,45 @@ void CheckSpecialConsumers()
         CHECK(!E.IsActive(Slot));CHECK(A.CanActivate(Slot));
     }
     std::cout << "Special action controlled scenarios: 12 chassis" << std::endl;
+}
+void CheckRivalRoster()
+{
+    int Cases=0;
+    for(int32 W=0;W<12;++W)
+    {
+        const auto World=FString::Printf(TEXT("P%02d"),W+1);
+        const auto Home=FString::Printf(TEXT("V%02d"),W+1);
+        for(const auto& V:VehicleLoadouts)
+            for(const auto& D:DriverProfiles)
+            {
+                TArray<FRivalRosterEntry> Roster;
+                CHECK(BuildRivalRoster(World,V.VehicleId,D.Id,Roster));
+                CHECK(Roster.Num()==3);
+                bool HomePresent=false;
+                for(int32 I=0;I<3;++I)
+                {
+                    CHECK(FindLoadout(Roster[I].Vehicle)&&FindDriver(Roster[I].Driver));
+                    CHECK(Roster[I].Vehicle!=V.VehicleId&&Roster[I].Driver!=D.Id);
+                    HomePresent=HomePresent||Roster[I].Vehicle==Home;
+                    for(int32 J=0;J<I;++J)
+                    {
+                        CHECK(Roster[I].Vehicle!=Roster[J].Vehicle);
+                        CHECK(Roster[I].Driver!=Roster[J].Driver);
+                    }
+                }
+                CHECK(HomePresent==(Home!=V.VehicleId));
+                if(Home!=V.VehicleId)CHECK(Roster[2].Vehicle==Home);
+                ++Cases;
+            }
+    }
+    TArray<FRivalRosterEntry> R;
+    CHECK(BuildRivalRoster(TEXT("P01"),TEXT("V01"),TEXT("D01"),R));
+    const auto First=R[0].Vehicle;
+    CHECK(!BuildRivalRoster(TEXT("P13"),TEXT("V01"),TEXT("D01"),R));
+    CHECK(!BuildRivalRoster(TEXT("P01"),TEXT("V13"),TEXT("D01"),R));
+    CHECK(!BuildRivalRoster(TEXT("P01"),TEXT("V01"),TEXT("D00"),R));
+    CHECK(R.Num()==3&&R[0].Vehicle==First);
+    std::cout << "Rival roster cases=" << Cases << std::endl;
 }
 void CheckRivals()
 {
@@ -1528,7 +1568,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

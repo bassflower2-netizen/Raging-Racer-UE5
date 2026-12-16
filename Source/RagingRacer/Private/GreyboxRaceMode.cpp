@@ -1,5 +1,6 @@
 #include "GreyboxRaceMode.h"
 #include "DefinedWorldCatalog.h"
+#include "RivalRoster.h"
 #include "DefinedStartGrid.h"
 #include "DefinedSurfaceTuning.h"
 #include "VolcanicHeatRules.h"
@@ -316,6 +317,10 @@ bool AGreyboxRaceMode::StartFixture()
     if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return ReportFixtureStartFailure(TEXT("Player combat initialization"));
     if ((bCareerFixture || bUseDemoMenu) && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
     Pawn->ApplyPrototypeLivery(0);
+    TArray<FRivalRosterEntry> Roster;
+    const bool bUseCatalogRoster=bCareerFixture||bUseDemoMenu;
+    if(bUseCatalogRoster && !BuildRivalRoster(SelectedWorld,SelectedVehicle,SelectedDriver,Roster))
+        return ReportFixtureStartFailure(TEXT("Rival roster"));
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
     {
@@ -340,24 +345,20 @@ bool AGreyboxRaceMode::StartFixture()
         const TCHAR* CanyonRivals[] = {TEXT("V08"),TEXT("V09"),TEXT("V10")};
         const TCHAR* LunarRivals[] = {TEXT("V09"),TEXT("V10"),TEXT("V11")};
         const TCHAR* UrbanRivals[] = {TEXT("V10"),TEXT("V11"),TEXT("V12")};
-        if (!Rival->InitializeCombat(SelectedWorld == TEXT("P12") ? UrbanRivals[I] : SelectedWorld == TEXT("P11") ? LunarRivals[I] : SelectedWorld == TEXT("P10") ? CanyonRivals[I] : SelectedWorld == TEXT("P09") ? OrganicRivals[I] : SelectedWorld == TEXT("P08") ? GravityRivals[I] : SelectedWorld == TEXT("P07") ? AcidRivals[I] : SelectedWorld == TEXT("P06") ? WindRivals[I] : SelectedWorld == TEXT("P05") ? AquaticRivals[I] : SelectedWorld == TEXT("P04") ? VolcanicRivals[I] : I == 1 ? TEXT("V02") : (I == 2 && SelectedWorld == TEXT("P03") ? TEXT("V03") : TEXT("V01")),100,SelectedWorld))
+        const FString RivalVehicle=bUseCatalogRoster?Roster[I].Vehicle:FString(SelectedWorld == TEXT("P12") ? UrbanRivals[I] : SelectedWorld == TEXT("P11") ? LunarRivals[I] : SelectedWorld == TEXT("P10") ? CanyonRivals[I] : SelectedWorld == TEXT("P09") ? OrganicRivals[I] : SelectedWorld == TEXT("P08") ? GravityRivals[I] : SelectedWorld == TEXT("P07") ? AcidRivals[I] : SelectedWorld == TEXT("P06") ? WindRivals[I] : SelectedWorld == TEXT("P05") ? AquaticRivals[I] : SelectedWorld == TEXT("P04") ? VolcanicRivals[I] : I == 1 ? TEXT("V02") : (I == 2 && SelectedWorld == TEXT("P03") ? TEXT("V03") : TEXT("V01")));
+        if (!Rival->InitializeCombat(RivalVehicle,100,SelectedWorld))
         {
             Rival->Destroy();
             for (const auto& Existing : Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
             Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
             return ReportFixtureStartFailure(TEXT("Rival combat initialization"));
         }
-        // Deterministic independent driver rotation; no chassis ownership restriction.
+        // Keep direct/smoke fixture assignments stable; career and setup
+        // share the independently validated catalog roster.
         const int32 WorldSlot=CanonicalCareerIndex(SelectedWorld,TEXT('P'));
-        int32 DriverSlot=(WorldSlot+I+1)%12+1;
-        const int32 PlayerSlot=CanonicalCareerIndex(SelectedDriver,TEXT('D'))+1;
-        if (bCareerFixture || bUseDemoMenu)
-        {
-            // Rotate the roster excluding the player's driver, without duplicate rivals.
-            DriverSlot=(WorldSlot+I+1)%11+1;
-            if(DriverSlot>=PlayerSlot) ++DriverSlot;
-        }
-        if (!Rival->SetRaceDriver(FString::Printf(TEXT("D%02d"),DriverSlot)))
+        const FString RivalDriver=bUseCatalogRoster?Roster[I].Driver:
+            FString::Printf(TEXT("D%02d"),(WorldSlot+I+1)%12+1);
+        if (!Rival->SetRaceDriver(RivalDriver))
         {
             Rival->Destroy();
             for (const auto& Existing:Rivals) if (IsValid(Existing.Get())) Existing->Destroy();
