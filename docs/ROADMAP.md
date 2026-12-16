@@ -324,3 +324,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Career entry menu source and portable checks passed at 3e1a547fd45414432d70091ec607289e8bba4c3c (49689816774, 49689816746).
 - [ ] Career pre-race selector after driver confirmation. Latest unlocked world as default, owned starter vehicle by default, both independently navigable through the existing access gate, no schema or ownership changes. Portable selection regression across 12 unlock patterns and native actual career progression test authored; UE playtest pending.
+
+- [x] Pre-race career selector portable and source checks passed (7,530,063 assertions; runs 49690311338 / 49690311347).
+- [ ] Pre-race garage/dealer page browses all twelve chassis and four upgrade categories. Existing transactional purchase API, qualification and ownership rules, explicit confirm with release gate, no new prices or save schema. Returning preserves race selection; newly purchased chassis becomes selectable. Portable menu regressions authored; native UI/persistence execution pending.

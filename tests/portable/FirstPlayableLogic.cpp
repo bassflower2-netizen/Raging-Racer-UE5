@@ -1,6 +1,7 @@
 // Compile the actual production headers, not a second implementation.
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
+#include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
 #include "CombatHUDReadout.h"
 #include "RaceCheckpointState.h"
@@ -104,6 +105,37 @@ void CheckCheckpoints()
             CHECK(!C.Cross(1,true,true));
             CHECK(C.GetProgress()==int64(Laps)*Gates+1);
         }
+}
+void CheckGarageMenu()
+{
+    FCareerGarageMenu G;G.Open(0);
+    const auto Press=[&](bool U,bool D,bool L,bool R,bool A,bool B)
+    {G.Update(false,false,false,false,false,false);return G.Update(U,D,L,R,A,B);};
+    CHECK(G.Update(false,false,false,false,true,false)==EGarageMenuCommand::None);
+    CHECK(Press(false,false,true,false,false,false)==EGarageMenuCommand::None);
+    CHECK(G.VehicleId()==TEXT("V12")&&G.HomeWorldId()==TEXT("P12"));
+    CHECK(Press(false,false,false,true,false,false)==EGarageMenuCommand::None);
+    CHECK(G.VehicleId()==TEXT("V01"));
+    CHECK(Press(false,false,false,false,true,false)==EGarageMenuCommand::BuyVehicle);
+    CHECK(G.Update(false,false,false,false,true,false)==EGarageMenuCommand::None);
+    for(int32 I=1;I<=4;++I)
+    {
+        Press(false,true,false,false,false,false);CHECK(G.GetRow()==I);
+        CHECK(Press(false,false,false,false,true,false)==EGarageMenuCommand::BuyUpgrade);
+        Press(false,false,false,true,false,false);CHECK(G.VehicleId()==TEXT("V01"));
+    }
+    CHECK(Press(false,false,false,false,false,true)==EGarageMenuCommand::Back);
+    FCareerRaceSetup S;S.EnableGarage();
+    const auto Allowed=[](const FString&,const FString&){return true;};
+    CHECK(S.Initialize(Allowed));
+    S.Update(false,false,false,false,false,false,Allowed);
+    S.Update(true,false,false,false,false,false,Allowed);
+    CHECK(S.GetRow()==3&&S.RowCount()==4);
+    S.Update(false,false,false,false,false,false,Allowed);
+    CHECK(S.Update(false,false,false,false,true,false,Allowed)==ECareerSetupCommand::Garage);
+    S.RequireRelease();
+    CHECK(S.Update(false,false,false,false,true,false,Allowed)==ECareerSetupCommand::None);
+    CHECK(S.WorldId()==TEXT("P12")&&S.VehicleId()==TEXT("V01"));
 }
 void CheckCareerSetup()
 {
@@ -1613,7 +1645,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckGarageMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

@@ -163,6 +163,43 @@ void AGreyboxHUD::DrawHUD()
         Line(TEXT("ESC / VIEW: main menu (generated map)"));
         return;
     }
+    if(Mode->IsPreRaceGarage())
+    {
+        const auto& Garage=Mode->GetPreRaceGarage();
+        const TCHAR* Vehicles[]={TEXT("Dune-Viper MK-IV"),TEXT("Cryo-Fang X7"),TEXT("Mire-Crusher 8x8"),TEXT("Magma-Breaker V12"),
+            TEXT("Hydro-Dart S9"),TEXT("Gale-Phantom GT"),TEXT("Acid-Runner K2"),TEXT("Gravity-Titan"),TEXT("Spore-Stalker"),TEXT("Canyon-Wraith"),TEXT("Zero-G Striker"),TEXT("Neon-Bastion")};
+        const float CX=float(Layout.Width)*.5f,CY=float(Layout.Height)*.5f;
+        const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
+        Panel(FLinearColor(.025f,.035f,.055f,1),0,0,Layout.Width,Layout.Height);
+        Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
+        TextAt(TEXT("CAREER | GARAGE"),Gold,CX-285,CY-245,Font,1.5f);
+        TextAt(FString::Printf(TEXT("Credits: %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,CX-285,CY-205,Font);
+        const FString VehicleStatus=Mode->GarageVehicleOwned()?TEXT("OWNED"):
+            !Mode->GarageVehicleUnlocked()?TEXT("LOCKED"):
+            FString::Printf(TEXT("%lld credits"),static_cast<long long>(Mode->GarageVehiclePrice()));
+        const TCHAR* Names[]={TEXT("ENGINE"),TEXT("TRACTION"),TEXT("OFFENSE"),TEXT("DEFENSE")};
+        for(int32 I=0;I<5;++I)
+        {
+            const float Y0=CY-165+I*56;
+            const bool Chosen=Garage.GetRow()==I;
+            Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-285,Y0,570,49);
+            FString Label;
+            if(I==0)Label=FString::Printf(TEXT("%s  |  %s"),Vehicles[Garage.VehicleIndex()],*VehicleStatus);
+            else
+            {
+                const auto Category=static_cast<EUpgradeCategory>(I-1);
+                const FString Price=!Mode->GarageVehicleOwned()?TEXT("REQUIRES OWNERSHIP"):
+                    Mode->GarageUpgradeInstalled(Category)?TEXT("INSTALLED"):
+                    FString::Printf(TEXT("%d credits"),Mode->GarageUpgradePrice(Category));
+                Label=FString::Printf(TEXT("%s  |  %s"),Names[I-1],*Price);
+            }
+            TextAt(Label,Chosen?Gold:FLinearColor::White,CX-270,Y0+12,Font,1);
+        }
+        TextAt(Mode->GetGarageFeedback(),Gold,CX-285,CY+128,Font,.95f);
+        TextAt(TEXT("LEFT / RIGHT on vehicle: browse | A / ENTER: buy"),Muted,CX-285,CY+164,Font,.9f);
+        TextAt(TEXT("UP / DOWN: row | B / Backspace: race selection"),Muted,CX-285,CY+190,Font,.9f);
+        return;
+    }
     if(Mode->IsSelectingCareerRace())
     {
         const auto& Setup=Mode->GetCareerRaceSetup();
@@ -178,16 +215,16 @@ void AGreyboxHUD::DrawHUD()
         TextAt(TEXT("CAREER | RACE SELECTION"),Gold,CX-285,CY-225,Font,1.5f);
         TextAt(FString::Printf(TEXT("Credits: %lld   |   Qualified: %d / 12"),
             static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,CX-285,CY-180,Font,1);
-        const TCHAR* Labels[]={TEXT("UNLOCKED PLANET"),TEXT("OWNED VEHICLE"),TEXT("START CAREER RACE")};
+        const TCHAR* Labels[]={TEXT("UNLOCKED PLANET"),TEXT("OWNED VEHICLE"),TEXT("START CAREER RACE"),TEXT("GARAGE / DEALER")};
         const FString Values[]={FString::Printf(TEXT("%s | %lld / 50 points"),Worlds[Setup.WorldIndex()],static_cast<long long>(Mode->GetSetupWorldPoints())),
-            FString(Vehicles[Setup.VehicleIndex()]),TEXT("")};
-        for(int32 I=0;I<3;++I)
+            FString(Vehicles[Setup.VehicleIndex()]),TEXT(""),TEXT("")};
+        for(int32 I=0;I<Setup.RowCount();++I)
         {
-            const float Y0=CY-125+I*75;
+            const float Y0=CY-135+I*59;
             const bool Chosen=Setup.GetRow()==I;
-            Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-285,Y0,570,65);
+            Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-285,Y0,570,54);
             TextAt(Labels[I],Chosen?Gold:FLinearColor::White,CX-270,Y0+8,Font,1.05f);
-            if(I<2)TextAt(Values[I],Muted,CX-270,Y0+34,Font,1.0f);
+            if(I<2)TextAt(Values[I],Muted,CX-270,Y0+29,Font,1.0f);
         }
         TextAt(TEXT("UP / DOWN: row   LEFT / RIGHT or A: change"),Gold,CX-285,CY+125,Font,.95f);
         TextAt(TEXT("B / Backspace: driver   ESC / VIEW: main menu"),Muted,CX-285,CY+158,Font,.9f);

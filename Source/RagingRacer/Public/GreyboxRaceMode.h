@@ -7,6 +7,7 @@
 #include "GreyboxRivalBrain.h"
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
+#include "CareerGarageMenu.h"
 #include "TrackRoadGeometry.h"
 #include "DefinedEnvironmentZones.h"
 #include "DefinedTrackObstacles.h"
@@ -89,7 +90,14 @@ public:
     bool OwnsNextVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V02")); }
     int64 GetNextVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P02"),TEXT("V02")) : 0; }
     bool IsSelectingDriver() const { return bSelectingDriver; }
-    bool IsSelectingCareerRace() const { return bSelectingCareerRace; }
+    bool IsSelectingCareerRace() const { return bSelectingCareerRace && !bPreRaceGarage; }
+    bool IsPreRaceGarage() const { return bPreRaceGarage; }
+    const RagingRacer::FCareerGarageMenu& GetPreRaceGarage() const { return PreRaceGarage; }
+    bool GarageVehicleOwned() const { return Career && Career->GetProgress().OwnsVehicle(PreRaceGarage.VehicleId()); }
+    bool GarageVehicleUnlocked() const { return Career && Career->GetProgress().IsUnlocked(PreRaceGarage.HomeWorldId()); }
+    int64 GarageVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(PreRaceGarage.HomeWorldId(),PreRaceGarage.VehicleId()) : 0; }
+    bool GarageUpgradeInstalled(RagingRacer::EUpgradeCategory C) const { return Career && Career->GetProgress().GetUpgrades(PreRaceGarage.VehicleId()).GetLevel(C)>0; }
+    int32 GarageUpgradePrice(RagingRacer::EUpgradeCategory C) const { return Career ? Career->GetProgress().GetUpgradePrice(CareerRaceSetup.WorldId(),PreRaceGarage.VehicleId(),C) : 0; }
     const RagingRacer::FCareerRaceSetup& GetCareerRaceSetup() const { return CareerRaceSetup; }
     int64 GetSetupWorldPoints() const { return Career ? Career->GetProgress().GetPoints(CareerRaceSetup.WorldId()) : 0; }
     const RagingRacer::FDriverSelection& GetDriverSelection() const { return DriverSelection; }
@@ -166,6 +174,9 @@ private:
     bool bSelectingCareerRace=false;
     RagingRacer::FCareerRaceSetup CareerRaceSetup;
     void PollCareerRaceSetup(const APlayerController* PC);
+    bool bPreRaceGarage=false;
+    RagingRacer::FCareerGarageMenu PreRaceGarage;
+    void PollPreRaceGarage(const APlayerController* PC);
     bool bCareerSaveBlocked = false;
     bool bFixtureClosed = false;
     TUniquePtr<RagingRacer::FCareerTransactions> Career;

@@ -221,6 +221,7 @@ void AGreyboxRaceMode::PollDriverSelection(const APlayerController* PC)
     GarageConfirmHeld=Confirm;
     const auto Allowed=[this](const FString& W,const FString& V)
     {return RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
+    CareerRaceSetup.EnableGarage();
     bSelectingCareerRace=CareerRaceSetup.Initialize(Allowed);
     if(!bSelectingCareerRace)bCareerSaveBlocked=true;
 }
@@ -244,12 +245,65 @@ void AGreyboxRaceMode::PollCareerRaceSetup(const APlayerController* PC)
         DriverSelection.Initialize(SelectedDriver);
         bSelectingDriver=true;
     }
+    else if(Command==ECareerSetupCommand::Garage)
+    {
+        PreRaceGarage.Open(CareerRaceSetup.VehicleIndex());
+        GarageFeedback.Reset();
+        bPreRaceGarage=true;
+    }
     else if(Command==ECareerSetupCommand::Start && Allowed(CareerRaceSetup.WorldId(),CareerRaceSetup.VehicleId()))
     {
         SelectedWorld=CareerRaceSetup.WorldId();
         SelectedVehicle=CareerRaceSetup.VehicleId();
         bSelectingCareerRace=false;
         GarageConfirmHeld=Confirm;
+    }
+}
+
+void AGreyboxRaceMode::PollPreRaceGarage(const APlayerController* PC)
+{
+    using namespace RagingRacer;
+    if(!PC||!PC->IsLocalController()||!bCareerFixture||!bSelectingCareerRace||
+        bCareerSaveBlocked||!Career||!Career->IsReady()||Director.GetPhase()!=ERacePhase::Idle)return;
+    const auto Command=PreRaceGarage.Update(
+        PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up),
+        PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down),
+        PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Left),
+        PC->IsInputKeyDown(EKeys::Right)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Right),
+        PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom),
+        PC->IsInputKeyDown(EKeys::BackSpace)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right));
+    if(Command==EGarageMenuCommand::None)return;
+    if(Command==EGarageMenuCommand::Back)
+    {
+        bPreRaceGarage=false;
+        CareerRaceSetup.RequireRelease();
+        return;
+    }
+    ESaveStatus Status=ESaveStatus::Invalid;
+    if(Command==EGarageMenuCommand::BuyVehicle)
+    {
+        const int64 Price=GarageVehiclePrice();
+        if(GarageVehicleOwned()){GarageFeedback=TEXT("Vehicle already owned");return;}
+        if(!GarageVehicleUnlocked()){GarageFeedback=TEXT("Home planet locked");return;}
+        if(Price<=0||Price>GetCareerBalance()){GarageFeedback=TEXT("Insufficient credits");return;}
+        Status=Career->PurchaseVehicle(PreRaceGarage.HomeWorldId(),PreRaceGarage.VehicleId());
+    }
+    else if(Command==EGarageMenuCommand::BuyUpgrade)
+    {
+        const auto Category=static_cast<EUpgradeCategory>(PreRaceGarage.GetRow()-1);
+        if(!GarageVehicleOwned()){GarageFeedback=TEXT("Purchase the chassis first");return;}
+        if(GarageUpgradeInstalled(Category)){GarageFeedback=TEXT("Upgrade already installed");return;}
+        const int32 Price=GarageUpgradePrice(Category);
+        if(Price<=0||Price>GetCareerBalance()){GarageFeedback=TEXT("Insufficient credits or unavailable");return;}
+        Status=Career->PurchaseUpgrade(CareerRaceSetup.WorldId(),PreRaceGarage.VehicleId(),Category);
+    }
+    if(Status==ESaveStatus::Valid)GarageFeedback=TEXT("Purchase saved");
+    else if(Status==ESaveStatus::Invalid)GarageFeedback=TEXT("Purchase rejected");
+    else
+    {
+        bCareerSaveBlocked=true;
+        bPreRaceGarage=false;
+        GarageFeedback=TEXT("Save failed - reload profile before continuing");
     }
 }
 
@@ -1037,6 +1091,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         }
     }
     if(bSelectingDriver) { PollDriverSelection(PC); return; }
+    if(bPreRaceGarage) { PollPreRaceGarage(PC); return; }
     if(bSelectingCareerRace) { PollCareerRaceSetup(PC); return; }
     const bool bReturn=bUseDemoMenu && PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left));
