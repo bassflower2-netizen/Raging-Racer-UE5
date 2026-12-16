@@ -705,3 +705,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Shared expected-sector projection for AI tactics — 2026-12-16
 - Checkpoint navigation correction source/portable CI passed (49867330692 / 49867330856).
 - Extract existing rank interpolation's expected-sector projection as exact clamped arc coordinate; use it for straight maneuver horizon and upcoming bend prediction. No change to rank interpolation bounds, gate order or scoring. Avoid full-lap modulo when a projection is tolerated just past the required gate; optional passing/boost/pickup horizon becomes zero instead. Portable regression across twelve worlds at initial/closing gate and native test authored. CI/native pending.
+
+## AI route recovery sector consistency — 2026-12-16
+- Shared expected-sector tactical projection source/portable CI passed (49868027535 / 49868027654).
+- Use the exact clamped expected-sector coordinate for normal route guidance and recovery hysteresis. Out-of-sector recovery still uses nearest road and signed periodic approach direction. Avoid treating a tolerated position just past a required gate as an entire lap away; no checkpoint credit, teleport or collision bypass. Portable regression for first and closing gate across twelve worlds plus native test authored. CI/native pending.

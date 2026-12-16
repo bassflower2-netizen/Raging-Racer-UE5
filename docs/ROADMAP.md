@@ -596,3 +596,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Checkpoint navigation periodic correction source/portable CI passed (49867330692 / 49867330856); native UI pending.
 - [ ] Shared expected-sector projection for AI straight/bend planning and rank interpolation; fix modulo horizon at tolerated gate boundary. Twelve-world regression coverage; CI/native pending.
+
+- [x] Shared tactical projection source/portable CI passed (49868027535 / 49868027654); native behavior pending.
+- [ ] AI route recovery uses the same accepted-sector coordinate, correct wrap-safe return direction and existing clearance checks; initial/closing gate regression across twelve worlds. CI/native pending.

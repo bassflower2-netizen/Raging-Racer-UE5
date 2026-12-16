@@ -192,3 +192,5 @@ AI threat prediction now excludes EMP-disabled attackers and vertical separation
 Checkpoint navigation now maps periodic centreline coordinates to the nearest representation of the expected sector. The existing strict distance tolerance and recovery warning grace are unchanged; actual checkpoint acceptance, race position and AI route logic are not changed. Native visual verification pending.
 
 AI straight maneuver and bend preview calculations now use the same expected-sector projection as rank interpolation. A tolerated coordinate just past an unconfirmed required gate has zero remaining straight horizon, not almost one lap. Checkpoint acceptance and rank interpolation bounds remain unchanged. Native behavior pending.
+
+Defined-course AI route recovery uses the same expected-sector projection as rank and tactical planning when valid; outside the sector it still follows the physical ring toward the required gate approach. A tolerated coordinate just beyond a gate is clamped for normal lookahead. Existing recovery release, obstacle checks, actual checkpoint acceptance and race scoring remain unchanged. Native behavior pending.

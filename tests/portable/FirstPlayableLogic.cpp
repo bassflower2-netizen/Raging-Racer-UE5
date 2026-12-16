@@ -2322,6 +2322,25 @@ void CheckBendPlanning()
         CHECK(Track.Sample(Gates[0]-200.,P,F,W));
         CHECK(DefinedStraightHorizon(Track,0,0,P,Along,Remaining));
         CHECK(FMath::IsNearlyEqual(Remaining,200.,.001));
+        FTrackRoadPlan Road;CHECK(BuildTrackRoadPlan(Track,Road));
+        FVector Aim,Expected;
+        bool Recovering=false;
+        for(int64 Progress:{int64(0),int64(Gates.Num())})
+        {
+            const double TargetGate=Gates[0]+(Progress==0?0.:Track.GetLength());
+            CHECK(Track.Sample(TargetGate+.5,P,F,W));
+            CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,1200.,false,Aim,Recovering));
+            CHECK(!Recovering);
+            CHECK(Track.Sample(TargetGate+300.,Expected,F,W));
+            CHECK(FVector::Dist2D(Aim,Expected)<.01);
+            CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,1200.,true,Aim,Recovering));
+            CHECK(Recovering);
+            CHECK(Track.Sample(TargetGate-450.,Expected,F,W));
+            CHECK(FVector::Dist2D(Aim,Expected)<.01);
+            CHECK(Track.Sample(TargetGate-450.,P,F,W));
+            CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,500.,true,Aim,Recovering));
+            CHECK(!Recovering);
+        }
         const double ClosingEnd=Track.GetLength()+Gates[0];
         CHECK(Track.Sample(ClosingEnd+.5,P,F,W));
         CHECK(Track.ProjectExpectedSector(Gates.Num(),0,P,S,Start,End));

@@ -41,14 +41,19 @@ namespace RagingRacer
     {
         const auto& G=D.GetGateDistances();
         if(!G.IsValidIndex(Gate)||Progress<0||!FMath::IsFinite(Speed)||P.ContainsNaN())return false;
-        double S=0,Offset=0,Fraction=0;
+        double S=0,Offset=0,SectorS=0,Start=0,End=0;
         if(!D.ProjectNearest(P,S,Offset)||Offset>1200)return false;
-        const double Length=D.GetLength(),End=G[Gate];
-        const double Before=End-450;
-        const double ToBefore=FMath::Fmod(Before-S+Length,Length);
-        const bool ValidSector=D.SectorFraction(Progress,Gate,P,Fraction);
-        const double Behind=FMath::Fmod(End-S+Length,Length);
-        Recovering=!ValidSector||(WasRecovering&&Behind<400);
+        const double Length=D.GetLength();
+        const bool ValidSector=D.ProjectExpectedSector(Progress,Gate,P,SectorS,Start,End);
+        // Use the same accepted-sector coordinate as race rank and tactical
+        // planning. Only an out-of-sector recovery uses nearest overall road.
+        if(ValidSector)S=SectorS;
+        else End=G[Gate];
+        const double Before=End-450.;
+        double ToBefore=FMath::Fmod(Before-S,Length);
+        if(ToBefore<0.)ToBefore+=Length;
+        const double Behind=ValidSector?End-S:0.;
+        Recovering=!ValidSector||(WasRecovering&&Behind<400.);
         double Direction=1,Distance=FMath::Clamp(Speed*.55,450.0,750.0);
         if(Recovering)
         {
