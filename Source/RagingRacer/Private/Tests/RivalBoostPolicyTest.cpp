@@ -11,6 +11,11 @@ bool FRivalBoostPolicyTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Competing maneuver"),AllowRivalAcceleration(1200.,2500.,2500.,true));
     TestFalse(TEXT("Faster approach needs more space"),AllowRivalAcceleration(2300.,3000.,2500.,false));
     TestTrue(TEXT("Bounded high speed horizon"),AllowRivalAcceleration(2300.,3000.,2800.,false));
+    TestTrue(TEXT("Forward rear attack"),AllowRivalRearAction(false,500.,false,true));
+    TestFalse(TEXT("Recovery suppresses rear attack"),AllowRivalRearAction(true,500.,false,true));
+    TestFalse(TEXT("Reverse suppresses rear attack"),AllowRivalRearAction(false,-300.,false,true));
+    TestFalse(TEXT("Airborne ground hazard"),AllowRivalRearAction(false,500.,true,true));
+    TestTrue(TEXT("Airborne rear projectile"),AllowRivalRearAction(false,500.,true,false));
     return true;
 }
 #endif

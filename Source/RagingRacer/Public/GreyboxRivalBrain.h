@@ -96,6 +96,7 @@ namespace RagingRacer
             if(Recovering){Passing.Stop();Defense.Stop();}
         }
         bool IsRouteRecovering() const{return bRouteRecovering;}
+        bool IsMotionRecovering()const{return RecoverySeconds>0||bBlockedMotion;}
         FVector GetRouteCorner() const { return bCheckpointRoute?RouteTarget:Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,

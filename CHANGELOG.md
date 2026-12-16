@@ -689,3 +689,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## AI route-aware acceleration ability decisions — 2026-12-16
 - Critical repair priority and pickup pacing source/portable CI passed (49864890704 / 49864890733).
 - V01/V04/V12 AI acceleration abilities require both sufficient forward collision clearance and validated straight-route horizon, speed-dependent 16–28 m, no recovery/passing/defensive line/pickup diversion. Existing steering, throttle and context checks remain. Remove duplicate V03 braking defense request in race mode. Portable mixed-race simulation uses shared acceleration policy; portable/native tests authored. No player/resource or effect duration changes; provisional tuning and native checks pending.
+
+## AI rear-action recovery context — 2026-12-16
+- Route-aware AI acceleration source/portable CI passed (49865451871 / 49865452168).
+- AI rear action requires forward speed >=100 cm/s and no route or blocked-motion recovery; ground hazards also require near-deck, nonairborne state, while V06 rear projectile is exempt from the ground requirement. Existing target visibility, driver reserve, cooldown, resource and overlap checks remain authoritative. Defensive and forward combat unchanged. Pass current brain recovery flags through the existing combat schedule; mirror policy in portable combat simulation and add regressions. CI/native behavior pending; threshold provisional.

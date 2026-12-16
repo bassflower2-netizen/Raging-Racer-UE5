@@ -1400,7 +1400,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
 }
 
-void ARacerPawn::UpdatePrototypeAICombat()
+void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12"))) return;
@@ -1447,7 +1447,12 @@ void ARacerPawn::UpdatePrototypeAICombat()
         const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
         const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
         const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
-        if (ShouldDeployRear(Tactics,Distance,GetActionCharges(EActionSlot::Rear),Closing) && Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
+        const double ForwardSpeed=FVector::DotProduct(GetVelocity(),GetActorForwardVector());
+        const bool GroundHazard=ActiveVehicleId!=TEXT("V06");
+        if (AllowRivalRearAction(bRecoveringRoute,ForwardSpeed,Jump.IsAirborne()||
+                FMath::Abs(GetActorLocation().Z-GaleDeckZ)>80.,GroundHazard)&&
+            ShouldDeployRear(Tactics,Distance,GetActionCharges(EActionSlot::Rear),Closing) &&
+            Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
     }
     if (auto* Threat=FindPrototypeTarget(false,Endpoint); IsValid(Threat) && !Threat->IsCloaked())
     {

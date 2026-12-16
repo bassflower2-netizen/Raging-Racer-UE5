@@ -584,3 +584,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] AI pickup decisions source/portable CI passed (49864890704 / 49864890733); native balance pending.
 - [ ] AI acceleration abilities: validated straight horizon plus clearance, suppress optional boost during maneuvers/recovery; remove duplicate V03 defense request. Portable/native tests authored; CI/native balance pending.
+
+- [x] AI acceleration ability policy source/portable CI passed (49865451871 / 49865452168); native balance pending.
+- [ ] AI rear actions: reject recovery, reverse/near-stationary and airborne ground hazard deployment; retain projectile distinction and existing action validation. Tests authored; CI/native balance pending.

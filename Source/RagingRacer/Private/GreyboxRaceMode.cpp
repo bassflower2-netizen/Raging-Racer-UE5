@@ -1453,12 +1453,14 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             if (!bStartupSmoke && AICombatElapsed >= 0.2)
             {
                 AICombatElapsed -= 0.2;
-                if(bFullRaceSmoke)PlayerRacer->UpdatePrototypeAICombat();
+                if(bFullRaceSmoke)PlayerRacer->UpdatePrototypeAICombat(
+                    SmokePlayerBrain.IsRouteRecovering()||SmokePlayerBrain.IsMotionRecovering());
                 for (int32 I=0; I<Rivals.Num(); ++I)
                 {
                     const auto* Progress = Director.Find(RivalIds[I]);
                     if (IsValid(Rivals[I].Get()) && Progress && !Progress->Checkpoints.IsFinished())
-                        Rivals[I]->UpdatePrototypeAICombat();
+                        Rivals[I]->UpdatePrototypeAICombat(
+                            RivalBrains[I].IsRouteRecovering()||RivalBrains[I].IsMotionRecovering());
                 }
             }
         }

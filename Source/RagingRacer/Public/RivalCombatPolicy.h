@@ -26,6 +26,14 @@ namespace RagingRacer
         const double Required=FMath::Clamp(650.+Speed*.9,1600.,2800.);
         return ForwardClearance>=Required&&StraightRemaining>=Required;
     }
+    // AI only: a rear attack should not consume resources while trying
+    // to regain the racing line or while moving backwards. V06 fires a
+    // projectile rather than placing a hazard on the deck.
+    inline bool AllowRivalRearAction(bool Recovering,double ForwardSpeed,bool Airborne,bool GroundHazard)
+    {
+        return !Recovering&&FMath::IsFinite(ForwardSpeed)&&ForwardSpeed>=100.&&
+            (!GroundHazard||!Airborne);
+    }
     inline bool ForwardThreatDamage(const FString& Vehicle,EDamageKind& Out)
     {
         if(!FindLoadout(Vehicle))return false;

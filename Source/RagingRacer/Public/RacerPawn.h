@@ -95,7 +95,7 @@ public:
     void PollLocalActions();
     bool RequestForwardWeapon();
     bool RequestRearWeapon(bool* PlacementBlocked=nullptr);
-    void UpdatePrototypeAICombat();
+    void UpdatePrototypeAICombat(bool bRecoveringRoute=false);
     bool RequestSelfAction(RagingRacer::EActionSlot Slot);
     bool InitializeCombat(const FString& VehicleId, double Health, const FString& WorldId = TEXT("P01"));
     bool ActivateCombat();

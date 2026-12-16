@@ -2222,6 +2222,13 @@ void CheckRivalCombatPolicy()
     CHECK(!ShouldCommitForwardShot(Careful,.1,12,100,1,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,0,100,.2,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,12,1801,.2,300));
+    CHECK(AllowRivalRearAction(false,500.,false,true));
+    CHECK(!AllowRivalRearAction(true,500.,false,true));
+    CHECK(!AllowRivalRearAction(false,-300.,false,true));
+    CHECK(!AllowRivalRearAction(false,99.,false,true));
+    CHECK(!AllowRivalRearAction(false,500.,true,true));
+    CHECK(AllowRivalRearAction(false,500.,true,false));
+    CHECK(!AllowRivalRearAction(false,std::numeric_limits<double>::quiet_NaN(),false,true));
     CHECK(AllowRivalAcceleration(1200.,2500.,2500.,false));
     CHECK(!AllowRivalAcceleration(1200.,2500.,1000.,false));
     CHECK(!AllowRivalAcceleration(1200.,1000.,2500.,false));
@@ -2738,7 +2745,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 {
                     const bool Closing=FVector::DotProduct(Cars[Rear].Drive.GetVelocity()-Shooter.Drive.GetVelocity(),F)>100;
                     const auto P=Shooter.P-F*RearHazardOffset;
-                    if(IsInsideRoad(Road,P,60)&&ShouldDeployRear(Tactics,FVector::Dist2D(Shooter.P,Cars[Rear].P),
+                    if(AllowRivalRearAction(Shooter.Brain.IsRouteRecovering()||Shooter.Brain.IsMotionRecovering(),
+                       FVector::DotProduct(Shooter.Drive.GetVelocity(),F),false,true)&&
+                       IsInsideRoad(Road,P,60)&&ShouldDeployRear(Tactics,FVector::Dist2D(Shooter.P,Cars[Rear].P),
                        Shooter.Actions.GetCharges(EActionSlot::Rear),Closing)&&Shooter.Actions.TryActivate(EActionSlot::Rear))
                     {Traps.Add({Source,P});++Deployed;}
                 }
