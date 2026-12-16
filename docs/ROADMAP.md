@@ -294,3 +294,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Aethelgard source and portable C++ CI passed (runs 49684643773 / 49684643788); all twelve authored geometry prototypes pass portable checks.
 - [ ] Development Race Setup menu: independent world/vehicle/driver selection, 12 entries each, retained across menu return/restart, unchanged direct smoke launches and career unlock/save isolation. CI and UE input/viewport tests pending. Career defined-world routing is a separate next step.
+
+- [x] Development Race Setup source and portable C++ CI passed (runs 49685137368 / 49685137171); native playtest pending.
+- [ ] Career now resolves the same twelve defined circuits only after existing profile access validation; no save schema change, no development override, and preserved independent driver/vehicle choices and world settlement. Authored UE full-progression geometry/access regression; native execution pending.

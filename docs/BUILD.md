@@ -105,3 +105,6 @@ UE 5.9 platform requirements: https://dev.epicgames.com/documentation/unreal-eng
 
 ### Development Race Setup
 In FirstPlayableGenerated's normal main menu select RACE SETUP (D-pad/arrow keys up/down, A/Enter). Change planet, vehicle or driver independently with left/right or A/Enter; select START TEST RACE. ESC/B returns to main. Choices persist in this session, not in the settings or career save. All twelve authored circuits are selectable; direct smoke launches retain the baseline P01/V01 behavior. Career routing is unchanged. Native build, viewport and controller validation pending.
+
+### Defined career circuits
+Launch with `?CareerPrototype=1` on the generated or development map. Confirm the saved driver, race P01 and use the existing post-race garage to change among qualified worlds and owned vehicles. All career starts now use the same defined geometry as development mode. URL `DefinedWorld` is ignored in career. Existing profile.bin schema and rewards are unchanged. Test qualification, world change, replay, restart, saved driver/upgrades and reload in UE 5.9; no native run yet.

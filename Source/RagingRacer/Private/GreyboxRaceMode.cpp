@@ -10,6 +10,7 @@
 #include "RacerPawn.h"
 #include "GreyboxTrack.h"
 #include "GreyboxCareerAccess.h"
+#include "CareerDefinedTrack.h"
 #include "GreyboxHazard.h"
 #include "GreyboxProjectile.h"
 #include "PrototypeCombatGeometry.h"
@@ -42,7 +43,7 @@ AGreyboxRaceMode::AGreyboxRaceMode()
 void AGreyboxRaceMode::BeginPlay()
 {
     Super::BeginPlay();
-    // Explicit opt-in local seven-world career test, never default development mode.
+    // Explicit opt-in local twelve-world career, never default development mode.
     bCareerFixture = OptionsString.Contains(TEXT("?CareerPrototype=1"),ESearchCase::CaseSensitive);
     DefinedWorld=RagingRacer::ResolveLaunchWorld(OptionsString,bCareerFixture,GetWorld()->GetOutermost()->GetName());
     bDefinedPrototype=!DefinedWorld.IsEmpty();
@@ -238,8 +239,20 @@ bool AGreyboxRaceMode::StartFixture()
         }
         else { SelectedVehicle=TEXT("V01"); SelectedWorld=bDefinedPrototype?DefinedWorld:TEXT("P01"); }
     }
-    if (bCareerFixture && (!Career || !Career->IsReady() ||
-        !RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),SelectedWorld,SelectedVehicle))) return false;
+    RagingRacer::FTrackDefinition CareerDefinition;
+    if (bCareerFixture)
+    {
+        if(!Career || !Career->IsReady() ||
+            !RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),SelectedWorld,SelectedVehicle))
+            return ReportFixtureStartFailure(TEXT("Career access denied"));
+        if(!RagingRacer::ResolveCareerDefinedTrack(Career->GetProgress(),SelectedWorld,SelectedVehicle,CareerDefinition))
+            return ReportFixtureStartFailure(TEXT("Career defined track geometry"));
+        // Freeze the authorized world for this fixture. External development
+        // options were ignored during BeginPlay and cannot override this.
+        DefinedWorld=SelectedWorld;
+        bDefinedPrototype=true;
+        SelectedDriver=Career->GetProgress().GetDriverId();
+    }
     // Empty development levels may have no PlayerStart. Explicit fallback
     // uses the same grid position as the fixture; no camera spectator required.
     if (!Pawn && !PC->GetPawn())
@@ -258,8 +271,9 @@ bool AGreyboxRaceMode::StartFixture()
     // Gates on straight sections, aligned with the visible track markers.
     FGreyboxCourse Course;
     if (!FGreyboxCourse::Resolve(SelectedWorld,Course)) return ReportFixtureStartFailure(TEXT("World catalog"));
-    FTrackDefinition Definition=Course.MakeTrackDefinition();
-    if(bDefinedPrototype&&!ResolveDefinedWorld(DefinedWorld,Definition))return ReportFixtureStartFailure(TEXT("Defined track geometry"));
+    FTrackDefinition Definition=bCareerFixture?MoveTemp(CareerDefinition):Course.MakeTrackDefinition();
+    if(!bCareerFixture && bDefinedPrototype && !ResolveDefinedWorld(DefinedWorld,Definition))
+        return ReportFixtureStartFailure(TEXT("Defined track geometry"));
     TArray<FRaceGateGeometry> Candidate = Definition.Gates();
     if(Candidate.Num()<2)return ReportFixtureStartFailure(TEXT("Checkpoint generation"));
     if(bDefinedPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return ReportFixtureStartFailure(TEXT("Road plan"));
