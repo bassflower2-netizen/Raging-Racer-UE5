@@ -129,10 +129,16 @@ private:
     float RaceAudioVolume=1.f;
     void UpdateEngineAudio();
     void StopEngineAudio();
+    void UpdateAmbientAudio();
+    void StopAmbientAudio();
     bool CanPlayRaceAudio() const;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> EngineAudio;
     UPROPERTY(Transient) TObjectPtr<USoundWaveProcedural> EngineWave;
     TArray<int16> EnginePCM;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> AmbientAudio;
+    UPROPERTY(Transient) TObjectPtr<USoundWaveProcedural> AmbientWave;
+    TArray<int16> AmbientPCM;
+    bool bAmbientPrepared=false;
     bool bDriveEligible = false;
     bool bHeadingCamera = false;
     RagingRacer::FPrototypeCameraState CameraFraming;

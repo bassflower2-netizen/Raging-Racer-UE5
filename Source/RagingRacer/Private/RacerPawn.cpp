@@ -1,5 +1,6 @@
 #include "RacerPawn.h"
 #include "PrototypeVehicleAudio.h"
+#include "PrototypeWorldAudio.h"
 #include "PrototypeVisualPalette.h"
 #include "PrototypeChassisVisual.h"
 #include "PrototypeCombatGeometry.h"
@@ -273,19 +274,20 @@ void ARacerPawn::UpdatePrototypeCamera(double Seconds)
 void ARacerPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     StopEngineAudio();
+    StopAmbientAudio();
     Super::EndPlay(EndPlayReason);
 }
 
 void ARacerPawn::SetRaceAudioEnabled(bool bEnabled)
 {
     bRaceAudioEnabled=bEnabled;
-    if(!bEnabled)StopEngineAudio();
+    if(!bEnabled){StopEngineAudio();StopAmbientAudio();}
 }
 
 void ARacerPawn::SetRaceAudioVolume(float Volume)
 {
     RaceAudioVolume=FMath::Clamp(Volume,0.f,1.f);
-    if(RaceAudioVolume<=0)StopEngineAudio();
+    if(RaceAudioVolume<=0){StopEngineAudio();StopAmbientAudio();}
 }
 
 bool ARacerPawn::CanPlayRaceAudio() const
@@ -362,6 +364,46 @@ void ARacerPawn::UpdateEngineAudio()
     const double Range=ResolveVehicleAudio(ActiveVehicleId,Profile)?Profile.PitchRange:1.6;
     EngineAudio->SetPitchMultiplier(static_cast<float>(.8+Range*Speed));
     EngineAudio->SetVolumeMultiplier(static_cast<float>(.07+.10*Speed)*RaceAudioVolume);
+}
+
+void ARacerPawn::StopAmbientAudio()
+{
+    if(IsValid(AmbientAudio.Get()))
+    {
+        AmbientAudio->Stop();
+        AmbientAudio->DestroyComponent();
+    }
+    AmbientAudio=nullptr;AmbientWave=nullptr;
+}
+
+void ARacerPawn::UpdateAmbientAudio()
+{
+    using namespace RagingRacer;
+    if(!CanPlayRaceAudio()){StopAmbientAudio();return;}
+    if(!bAmbientPrepared)
+    {
+        bAmbientPrepared=MakeWorldAmbientSound(GroundVisualWorld,AmbientPCM);
+        if(!bAmbientPrepared)return;
+    }
+    // A valid silent profile (Selene-V) must never create a sound component.
+    if(AmbientPCM.IsEmpty()){StopAmbientAudio();return;}
+    if(!IsValid(AmbientAudio.Get())||!IsValid(AmbientWave.Get()))
+    {
+        StopAmbientAudio();
+        AmbientWave=NewObject<USoundWaveProcedural>(this);
+        AmbientWave->SetSampleRate(RaceAudioSampleRate);
+        AmbientWave->NumChannels=1;
+        AmbientWave->Duration=INDEFINITELY_LOOPING_DURATION;
+        AmbientWave->bLooping=false;
+        for(int32 I=0;I<2;++I)
+            AmbientWave->QueueAudio(reinterpret_cast<const uint8*>(AmbientPCM.GetData()),AmbientPCM.Num()*sizeof(int16));
+        AmbientAudio=UGameplayStatics::SpawnSound2D(this,AmbientWave,.14f*RaceAudioVolume,1.f,0.f,nullptr,false,false);
+        if(!IsValid(AmbientAudio.Get())){StopAmbientAudio();return;}
+    }
+    const int32 Bytes=AmbientPCM.Num()*sizeof(int16);
+    if(AmbientWave->GetAvailableAudioByteCount()<Bytes)
+        AmbientWave->QueueAudio(reinterpret_cast<const uint8*>(AmbientPCM.GetData()),Bytes);
+    AmbientAudio->SetVolumeMultiplier(.14f*RaceAudioVolume);
 }
 
 void ARacerPawn::ResetDrive()
@@ -568,6 +610,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     DiscardPendingCollisionDamage();
     CollisionCooldown = 0;
     StopEngineAudio();
+    StopAmbientAudio();
     CombatCue.Clear();
     BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
@@ -582,6 +625,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     EnvironmentTime = 0;
     if(ActiveVehicleId!=VehicleId)EnginePCM.Reset();
     ActiveVehicleId = VehicleId;
+    if(GroundVisualWorld!=WorldId){AmbientPCM.Reset();bAmbientPrepared=false;}
     GroundVisualWorld=WorldId;
     bPawnCollisionDeferred = false;
     Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
@@ -605,6 +649,7 @@ bool ARacerPawn::ActivateCombat()
 void ARacerPawn::EndCombat()
 {
     StopEngineAudio();
+    StopAmbientAudio();
     CombatCue.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
@@ -640,7 +685,7 @@ void ARacerPawn::AdvanceCombat(double Seconds)
 {
     if (bDriveEligible) { Freeze.Advance(Seconds); OilSlip.Advance(Seconds); EMP.Advance(Seconds); GravityImpairment.Advance(Seconds); Spores.Advance(Seconds); Adhesion.Advance(Seconds); CollisionCooldown = FMath::Max(0.0,CollisionCooldown-Seconds); }
     Combat->AdvanceRaceTime(Seconds);
-    if(IsPlayerControlled())UpdateEngineAudio();
+    if(IsPlayerControlled()){UpdateEngineAudio();UpdateAmbientAudio();}
     if (bDriveEligible) Body->SetVisibility(!IsCloaked() || IsPlayerControlled(),true);
     UpdateActionVisuals(Seconds);
     if(!IsRaceBodyVisible())ClearGroundVisuals();

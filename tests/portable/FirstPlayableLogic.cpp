@@ -11,6 +11,7 @@
 #include "PrototypeCombatVisual.h"
 #include "PrototypeGroundVisual.h"
 #include "PrototypeVehicleAudio.h"
+#include "PrototypeWorldAudio.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -131,6 +132,30 @@ void CheckPrototypeScenery()
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
     }
+}
+void CheckWorldAudio()
+{
+    std::set<int32> Seeds;
+    for(int32 I=1;I<=12;++I)
+    {
+        const auto W=FString::Printf(TEXT("P%02d"),I);
+        FWorldAudioProfile P;CHECK(ResolveWorldAudio(W,P));
+        CHECK(Seeds.insert(P.Seed).second);
+        CHECK(P.Filter>0&&P.Filter<=1&&P.NoiseMix>=0&&P.NoiseMix<=1);
+        CHECK(P.Gain>=0&&P.Gain<=1);
+        TArray<int16> A,B;
+        CHECK(MakeWorldAmbientSound(W,A));CHECK(MakeWorldAmbientSound(W,B));
+        CHECK(A==B);
+        if(I==11){CHECK(P.Gain==0&&A.IsEmpty());continue;}
+        CHECK(A.Num()==WorldAudioSamples&&A[0]==0&&A.Last()==0);
+        int32 Peak=0;double Energy=0;
+        for(const auto X:A){Peak=FMath::Max(Peak,int32(FMath::Abs(X)));Energy+=double(X)*X;}
+        CHECK(Peak>100&&Peak<=7865);
+        CHECK(Energy/A.Num()>100);
+    }
+    TArray<int16> A;A.Add(42);
+    CHECK(!MakeWorldAmbientSound(TEXT("P13"),A));CHECK(A.Num()==1&&A[0]==42);
+    CHECK(MakeWorldAmbientSound(TEXT("P11"),A)&&A.IsEmpty());
 }
 void CheckVehicleAudio()
 {
@@ -2005,7 +2030,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

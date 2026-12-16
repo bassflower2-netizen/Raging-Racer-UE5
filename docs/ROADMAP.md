@@ -368,3 +368,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Corrected projectile trail bounds and ground effects passed source and portable checks (7,561,938 assertions; runs 49696603929 / 49696604008).
 - [ ] Original procedural mono PCM engine timbres for all 12 chassis and 48 chassis-slot sound variants, effect-family selection, speed-dependent pitch, deterministic synthesis and cache invalidation when changing chassis. Existing local volume/pause/death lifecycle retained; headless full-race audio disabled. Portable PCM determinism, duration, level and identity checks authored. Native listening, seam quality, mix and audio performance unverified; opponent spatial audio, ambient planet loops and music integration remain open.
+
+- [x] Vehicle sound source and portable checks passed (7,562,348 assertions; runs 49696973492 / 49696973603).
+- [ ] Original procedural world ambience: eleven bounded deterministic two-second PCM noise/rumble textures, silent atmospheric layer on Selene-V. One local ambient stream independent of the engine, follows master audio settings, stops on pause/race end/world change, survives vehicle respawn, no additional rival streams. Cache per world, no external recordings. PCM identity, levels, seam endpoints and silence checks authored; native listening, mixing, pause and stream performance pending.
