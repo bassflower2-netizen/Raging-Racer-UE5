@@ -2948,11 +2948,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         CHECK(Slots.Num()==12);
         for(const auto& Slot:Slots)Items.Add({FGuid::NewGuid(),Slot.Position,Slot.Kind});
     }
-    struct FShot {int Source,Target;FVector P;double Yaw,Age=0;bool Used=false;};
+    struct FShot {int Source,Target;FVector P;double Yaw,Age=0;bool Used=false;bool RearNail=false;};
     struct FTrap {int Source;FVector P;double Age=0;bool Used=false;};
     TArray<FShot> Shots;
     TArray<FTrap> Traps;
-    int Fired=0,ProjectilesSpawned=0,BeamActivations=0,BeamTraces=0,BeamHits=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
+    int Fired=0,ProjectilesSpawned=0,BeamActivations=0,BeamTraces=0,BeamHits=0,RearShots=0,RearShotHits=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
     int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,LiftUses=0,JumpUses=0,ReturnUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
@@ -3157,13 +3157,17 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     // between the rear target and shooter, not chassis yaw.
                     const FVector Toward=(Shooter.P-Cars[Rear].P).GetSafeNormal2D();
                     const bool Closing=FVector::DotProduct(Cars[Rear].Drive.GetVelocity()-Shooter.Drive.GetVelocity(),Toward)>100;
-                    const auto P=Shooter.P-F*RearHazardOffset;
+                    auto P=Shooter.P-F*RearHazardOffset;P.Z=GaleDeckZ;
+                    const bool Nail=Shooter.Vehicle==TEXT("V06");
                     if(AllowRivalRearAction(Shooter.Brain.IsRouteRecovering()||Shooter.Brain.IsMotionRecovering(),
                        FVector::DotProduct(Shooter.Drive.GetVelocity(),F),Shooter.Jump.IsAirborne()||
-                       FMath::Abs(Shooter.P.Z-GaleDeckZ)>80.,true)&&
-                       IsInsideRoad(Road,P,60)&&ShouldCommitRearShot(Tactics,Health,FVector::Dist2D(Shooter.P,Cars[Rear].P),
+                       FMath::Abs(Shooter.P.Z-GaleDeckZ)>80.,!Nail)&&
+                       (Nail||IsInsideRoad(Road,P,60))&&ShouldCommitRearShot(Tactics,Health,FVector::Dist2D(Shooter.P,Cars[Rear].P),
                        Shooter.Actions.GetCharges(EActionSlot::Rear),Closing,FinalLapChase)&&Shooter.Actions.TryActivate(EActionSlot::Rear))
-                    {Traps.Add({Source,P});++Deployed;}
+                    {
+                        if(Nail){Shots.Add({Source,-1,Shooter.P,Shooter.Drive.GetYaw()+180.,0.,false,true});++RearShots;}
+                        else {Traps.Add({Source,P});++Deployed;}
+                    }
                 }
             }
             for(auto& Shot:Shots)
@@ -3171,11 +3175,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(Shot.Used)continue;
                 const auto& Vehicle=Cars[Shot.Source].Vehicle;
                 const double Lifetime=Vehicle==TEXT("V03")?FMirePlasmaProfile::Lifetime:DefaultProjectileLifetime;
-                const double Speed=Vehicle==TEXT("V03")?FMirePlasmaProfile::Speed:
+                const double Speed=Shot.RearNail?GaleNailSpeed:Vehicle==TEXT("V03")?FMirePlasmaProfile::Speed:
                     Vehicle==TEXT("V06")?GalePlasmaSpeed:Vehicle==TEXT("V07")?3200.:
                     Vehicle==TEXT("V08")?TitanRocketSpeed:Vehicle==TEXT("V10")?RapidRocketSpeed:
                     Vehicle==TEXT("V11")?VacuumPlasmaSpeed:MicroProjectileSpeed;
-                const double ShotRadius=Vehicle==TEXT("V03")?FMirePlasmaProfile::Radius:
+                const double ShotRadius=Shot.RearNail?10.:Vehicle==TEXT("V03")?FMirePlasmaProfile::Radius:
                     Vehicle==TEXT("V06")?GalePlasmaRadius:Vehicle==TEXT("V08")?30.:MicroProjectileRadius;
                 const double Seconds=FMath::Min(Dt,Lifetime-Shot.Age);
                 if(Seconds<=0){Shot.Used=true;continue;}
@@ -3191,15 +3195,16 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     const auto Dir=ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[Hit].Drive.GetYaw(),0).Vector(),F*-1));
                     // Use the per-projectile production damage constants.
                     // Instant-hit weapons remain approximated by a single shot.
-                    const double BaseDamage=Vehicle==TEXT("V03")?FMirePlasmaProfile::Damage:
+                    const double BaseDamage=Shot.RearNail?GaleNailDamage:Vehicle==TEXT("V03")?FMirePlasmaProfile::Damage:
                         Vehicle==TEXT("V04")?MagmaRocketDamage:Vehicle==TEXT("V06")?GalePlasmaDamage:
                         Vehicle==TEXT("V07")?AcidImpactDamage:Vehicle==TEXT("V08")?TitanRocketDamage:
                         Vehicle==TEXT("V10")?RapidRocketDamage:Vehicle==TEXT("V11")?VacuumPlasmaDamage:
                         MicroProjectileDamage;
                     EDamageKind Kind=EDamageKind::Projectile;
-                    CHECK(ForwardThreatDamage(Vehicle,Kind));
+                    if(!Shot.RearNail)CHECK(ForwardThreatDamage(Vehicle,Kind));
                     Damage(Shot.Source,Hit,BaseDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),Kind,Dir);
-                    ++ShotHits;Shot.Used=true;
+                    if(Shot.RearNail)++RearShotHits;else ++ShotHits;
+                    Shot.Used=true;
                 }
                 else if(WallFraction(Shot.P,End,ShotRadius)<1||Shot.Age>=Lifetime)Shot.Used=true;
                 else Shot.P=End;
@@ -3719,11 +3724,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             << " beams=" << BeamTraces << " beam hits=" << BeamHits << " projectiles=" << ProjectilesSpawned << " traps=" << Deployed << " trap hits=" << TrapHits << " respawns=" << Respawns
             << " defense uses=" << DefenseUses << " mitigated hits=" << MitigatedHits << std::endl;
         CHECK(Fired>0&&ShotHits+BeamHits>0);
-        CHECK(Deployed>0&&TrapHits>0);
+        CHECK(Deployed+RearShots>0&&TrapHits+RearShotHits>0);
         CHECK(BeamActivations<=Fired&&BeamTraces>=BeamActivations&&BeamTraces<=3*BeamActivations);
         CHECK(BeamHits<=BeamTraces);
         CHECK(ProjectilesSpawned>=Fired-BeamActivations&&ProjectilesSpawned<=GaleBurstShots*(Fired-BeamActivations));
-        CHECK(ShotHits<=ProjectilesSpawned&&TrapHits<=Deployed);
+        CHECK(ShotHits<=ProjectilesSpawned&&TrapHits<=Deployed&&RearShotHits<=RearShots);
         int SpentFront=0,SpentRear=0,SpentDefense=0,SpentSpecial=0;
         int64 TotalCredits=0;
         int64 Kills=0;
@@ -3740,7 +3745,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses+LiftUses+JumpUses+ReturnUses);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed+RearShots&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses+LiftUses+JumpUses+ReturnUses);
         CHECK(Kills+LandingDeaths>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
