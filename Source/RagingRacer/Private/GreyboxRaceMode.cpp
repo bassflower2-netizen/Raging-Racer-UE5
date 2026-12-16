@@ -530,6 +530,7 @@ bool AGreyboxRaceMode::StartFixture()
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
     RaceId = FGuid::NewGuid();
+    TrackRecordsAtStart={};
     bool bRewardReady = false;
     if (bCareerFixture)
     {
@@ -539,6 +540,7 @@ bool AGreyboxRaceMode::StartFixture()
         if (bRewardReady)
         {
             RaceId = CareerSession.GetRaceId();
+            TrackRecordsAtStart=Career->GetProgress().GetTrackRecords(ActiveWorld);
             Pawn->SetRaceUpgrades(CareerSession.GetUpgrades());
         }
     }

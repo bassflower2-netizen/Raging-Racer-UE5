@@ -497,3 +497,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Versioned record persistence source/portable CI passed (49796097486 / 49796097578); native storage validation pending.
 - [ ] Saved track records presentation: read-only per-planet personal best race/lap and timed finish counts on Galactic Progress, saved bests and finish/win/podium counts on confirmed career results. Guard against unavailable/blocked profiles; no fabricated legacy times, no free-race statistics, no new record claim on ties or invalid samples. Native layout and CI pending.
+
+- [x] Saved track records presentation source/portable CI passed (49812288011 / 49812287945); native viewport pending.
+- [ ] Live personal-best timing: frozen career baseline at successful race start, signed completed-lap delta, strict confirmed result accolades (first/race/lap/both), exact aggregate transition guard, ties neutral, legacy and free-race fallback. Portable/native-value regressions authored. Real sector comparisons require future sector timing data; CI/native pending.

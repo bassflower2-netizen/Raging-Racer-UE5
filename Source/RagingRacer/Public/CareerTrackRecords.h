@@ -72,4 +72,28 @@ namespace RagingRacer
             *this=Candidate;return true;
         }
     };
+    // Compare completed laps only, using the same rounding as the save codec.
+    inline bool SavedLapDeltaMs(const FCareerTrackRecords& Before,double Lap,int32& Out)
+    {
+        int32 Ms=0;
+        if(!Before.IsValid()||Before.Finishes==0||!RaceTimeMilliseconds(Lap,Ms))return false;
+        Out=Ms-Before.BestLapMs;return true;
+    }
+    struct FTrackRecordNotice
+    {
+        bool First=false,Race=false,Lap=false;
+    };
+    inline FTrackRecordNotice ReadTrackRecordNotice(const FCareerTrackRecords& Before,
+        const FCareerTrackRecords& Saved,const FRecordedRaceTiming& Timing,bool Confirmed)
+    {
+        // Require an exact one-record transition from the frozen baseline.
+        // If a concurrent profile update intervened, suppress the accolade.
+        auto Expected=Before;
+        if(!Confirmed||!Expected.Record(Timing)||!Saved.IsValid()||
+            Saved.Finishes!=Expected.Finishes||Saved.Wins!=Expected.Wins||
+            Saved.Podiums!=Expected.Podiums||Saved.TotalRaceMs!=Expected.TotalRaceMs||
+            Saved.BestRaceMs!=Expected.BestRaceMs||Saved.BestLapMs!=Expected.BestLapMs)return {};
+        if(Before.Finishes==0)return {true,false,false};
+        return {false,Timing.RaceMs<Before.BestRaceMs,Timing.BestLapMs<Before.BestLapMs};
+    }
 }

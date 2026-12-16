@@ -1124,6 +1124,38 @@ void CheckCareerTrackRecords()
     Full.TotalRaceMs=int64(Full.Finishes)*60000;
     CHECK(Full.IsValid()&&!Full.Record(Timing));
     CHECK(Full.Finishes==MaxRecordedRaces);
+    int32 Delta=123;
+    CHECK(!SavedLapDeltaMs({},19.,Delta)&&Delta==123);
+    CHECK(SavedLapDeltaMs(Records,18.999,Delta)&&Delta==-1);
+    CHECK(SavedLapDeltaMs(Records,19.0004,Delta)&&Delta==0);
+    CHECK(SavedLapDeltaMs(Records,20.,Delta)&&Delta==1000);
+    CHECK(!SavedLapDeltaMs(Records,-1.,Delta)&&Delta==1000);
+    const FRecordedRaceTiming Faster{1,61000,18000};
+    auto Next=Records;CHECK(Next.Record(Faster));
+    auto Notice=ReadTrackRecordNotice(Records,Next,Faster,true);
+    CHECK(Notice.Race&&Notice.Lap&&!Notice.First);
+    Notice=ReadTrackRecordNotice(Records,Next,Faster,false);
+    CHECK(!Notice.Race&&!Notice.Lap&&!Notice.First);
+    Notice=ReadTrackRecordNotice(Records,Records,Faster,true);
+    CHECK(!Notice.Race&&!Notice.Lap&&!Notice.First);
+    const FRecordedRaceTiming Tie{2,62000,19000};
+    Next=Records;CHECK(Next.Record(Tie));
+    Notice=ReadTrackRecordNotice(Records,Next,Tie,true);
+    CHECK(!Notice.Race&&!Notice.Lap&&!Notice.First);
+    const FRecordedRaceTiming LapOnly{4,70000,18000};
+    Next=Records;CHECK(Next.Record(LapOnly));
+    Notice=ReadTrackRecordNotice(Records,Next,LapOnly,true);
+    CHECK(!Notice.Race&&Notice.Lap&&!Notice.First);
+    const FRecordedRaceTiming RaceOnly{1,60000,19500};
+    Next=Records;CHECK(Next.Record(RaceOnly));
+    Notice=ReadTrackRecordNotice(Records,Next,RaceOnly,true);
+    CHECK(Notice.Race&&!Notice.Lap&&!Notice.First);
+    Next={};CHECK(Next.Record(Faster));
+    Notice=ReadTrackRecordNotice({},Next,Faster,true);
+    CHECK(Notice.First&&!Notice.Race&&!Notice.Lap);
+    CHECK(Next.Record(Faster));
+    Notice=ReadTrackRecordNotice({},Next,Faster,true);
+    CHECK(!Notice.First&&!Notice.Race&&!Notice.Lap);
 }
 void CheckCareerOverview()
 {

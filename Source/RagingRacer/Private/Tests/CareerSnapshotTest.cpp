@@ -46,6 +46,15 @@ bool FCareerSnapshotTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Reject incomplete timing"),MakeRecordedRaceTiming(1,40.,TArray<double>{20.,20.},Timing));
     TestFalse(TEXT("Reject invalid result"),Records.Record({1,1,100}));
     TestEqual(TEXT("Invalid result does not mutate count"),Records.Finishes,1);
+    int32 Delta=0;
+    TestTrue(TEXT("Saved PB comparison"),SavedLapDeltaMs(Records,19.5,Delta));
+    TestEqual(TEXT("Half second faster"),Delta,-500);
+    auto Next=Records;
+    const FRecordedRaceTiming Faster{1,60000,19500};
+    TestTrue(TEXT("Record improvement"),Next.Record(Faster));
+    const auto Notice=ReadTrackRecordNotice(Records,Next,Faster,true);
+    TestTrue(TEXT("Both saved PBs"),Notice.Race&&Notice.Lap&&!Notice.First);
+    TestFalse(TEXT("Blocked save has no notice"),ReadTrackRecordNotice(Records,Next,Faster,false).Race);
     return true;
 }
 #endif

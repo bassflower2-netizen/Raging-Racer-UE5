@@ -595,6 +595,15 @@ void AGreyboxHUD::DrawHUD()
                         Records.Finishes,Records.Wins,Records.Podiums)
                     : FString(TEXT("NO SAVED TRACK TIMING"));
                 TextAt(Summary,Muted,X+32,Y0+386,Font,.72f);
+                FRecordedRaceTiming Recorded;
+                if(MakeRecordedRaceTiming(Result->FinishRank,Result->FinishTime,Result->LapTimes,Recorded))
+                {
+                    const auto Notice=ReadTrackRecordNotice(Mode->GetTrackRecordsAtStart(),Records,Recorded,true);
+                    const TCHAR* Message=Notice.First?TEXT("FIRST SAVED RECORD"):
+                        Notice.Race&&Notice.Lap?TEXT("NEW RACE & LAP PB"):
+                        Notice.Race?TEXT("NEW RACE PB"):Notice.Lap?TEXT("NEW LAP PB"):TEXT("");
+                    TextAt(Message,Gold,X+350,Y0+115,Font,.92f);
+                }
             }
             const FString Unlocked=Mode->GetNewlyUnlockedWorld();
             if(!Blocked)
@@ -919,7 +928,17 @@ void AGreyboxHUD::DrawHUD()
     TextAt(TimingText(LapTiming.Last),FLinearColor::White,172,TimingY+36,Font,.95f);
     TextAt(TEXT("BEST LAP"),Muted,24,TimingY+60,Font,.8f);
     TextAt(TimingText(LapTiming.Best),Gold,172,TimingY+60,Font,.95f);
-    if(LapTiming.HasDelta)
+    const auto& StartRecords=Mode->GetTrackRecordsAtStart();
+    int32 PersonalDelta=0;
+    if(Mode->IsCareerFixture()&&StartRecords.IsValid()&&StartRecords.Finishes>0)
+    {
+        if(SavedLapDeltaMs(StartRecords,LapTiming.Last,PersonalDelta))
+            TextAt(FString::Printf(TEXT("LAST VS SAVED PB  %+.3f s"),double(PersonalDelta)/1000.),
+                PersonalDelta<0?FLinearColor(.28f,.9f,.42f):PersonalDelta>0?FLinearColor(1.f,.42f,.25f):Muted,
+                24,TimingY+84,Font,.8f);
+        else TextAt(FString::Printf(TEXT("SAVED LAP PB  %.3f s"),double(StartRecords.BestLapMs)/1000.),Muted,24,TimingY+84,Font,.8f);
+    }
+    else if(LapTiming.HasDelta)
         TextAt(FString::Printf(TEXT("VS PREVIOUS BEST  %+.3f s"),LapTiming.Delta),
             LapTiming.Delta<0?FLinearColor(.28f,.9f,.42f):LapTiming.Delta>0?FLinearColor(1.f,.42f,.25f):Muted,
             24,TimingY+84,Font,.8f);

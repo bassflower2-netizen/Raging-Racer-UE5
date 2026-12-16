@@ -573,3 +573,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Saved track records presentation — 2026-12-16
 - Versioned record persistence passed source and portable CI (49796097486 / 49796097578); native codec, replay and transaction execution pending.
 - Galactic Progress now shows saved best race, best lap and timed finishes per planet. Career results show saved personal bests and recorded finishes/wins/podiums only after confirmed save. Empty or legacy history is explicitly unknown; free races do not write career data. No new save schema, reward or input changes. Native viewport validation pending.
+
+## Live personal-best comparison — 2026-12-16
+- Saved records presentation passed source/portable CI (49812288011 / 49812287945).
+- Freeze confirmed per-planet records at each career race start. The live timing panel shows the saved lap target before the first completed lap, then the last completed lap's signed millisecond delta against that target. Free races and careers without saved timing retain session-relative comparisons. Result accolades distinguish first saved record, strictly improved race and lap times, and ties. Require the exact confirmed aggregate transition, suppress blocked or conflicting saves. No sector ghost or estimated in-progress delta; no new persistence or rewards. Portable/native-value tests authored; CI and native viewport pending.
