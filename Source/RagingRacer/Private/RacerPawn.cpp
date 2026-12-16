@@ -1387,7 +1387,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V03") && Command.Brake>0 && ForwardClearance<500 && GetVelocity().Size2D()>900)
         RequestSelfAction(EActionSlot::Defense);
-    if (!HasAuthority() || !bDriveEligible || IsFrozen() || Command.Throttle <= 0 ||
+    if (!HasAuthority() || !bDriveEligible || IsFrozen() || IsEMPActive() || Command.Throttle <= 0 ||
         Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
     if (bAllowAcceleration && ActiveVehicleId==TEXT("V12") && Command.Throttle>.5 && FMath::Abs(Command.Steering)<.1 && ForwardClearance>2400)
         RequestSelfAction(EActionSlot::Special);
@@ -1396,7 +1396,9 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId == TEXT("V03") && Surface.bMud && Command.Throttle > 0.3 && ForwardClearance > 1500)
         RequestSelfAction(EActionSlot::Special);
-    else if (ActiveVehicleId==TEXT("V06") && ForwardClearance<800 && ForwardClearance>300 && GetVelocity().Size()>700)
+    else if (ActiveVehicleId==TEXT("V06") && Command.Throttle>0.3 &&
+        FMath::Abs(Command.Steering)<.20 && ForwardClearance<800 && ForwardClearance>300 &&
+        FVector::DotProduct(GetVelocity(),GetActorForwardVector())>700)
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId == TEXT("V05") && GetWaterDepth()>0 && Command.Throttle>0.4 && ForwardClearance>1800 && FMath::Abs(Command.Steering)<0.15)
         RequestSelfAction(EActionSlot::Special);
