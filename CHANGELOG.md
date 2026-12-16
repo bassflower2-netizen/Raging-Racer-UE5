@@ -498,3 +498,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Live standings and race signals — 2026-12-16
 - Timing HUD source/portable CI passed (49785693898 / 49785693944).
 - Added four-driver live standings with authoritative rank, short name, lap/finish state and player highlight. Added visual countdown lights, GO and final-lap announcements from simulation state. Existing finish results, rules, cloak world visibility and scoring unchanged. Extended portable and native-value layout checks; native rendering pending.
+
+## Race result classification — 2026-12-16
+- Added four-driver classification to both result screens, displaying actual finish times only for confirmed finishers and clearly labelled last order/lap for unfinished rivals. Victory heading, two-column layout, no changes to race termination, rewards or persistence. Portable and Unreal-value tests added. Native rendering pending.

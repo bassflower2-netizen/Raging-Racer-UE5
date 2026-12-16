@@ -440,16 +440,46 @@ void AGreyboxHUD::DrawHUD()
         if(Mode->HasDemoMenu())Line(TEXT("ESC / VIEW: return to main menu."));
         return;
     }
+    // The race stops at the player's finish. Show confirmed finish times
+    // only; remaining entrants have a position at closure, not a result time.
+    const auto ResultLayout=FRaceResultLayout::Build(Layout);
+    const auto DrawResultStandings=[&]()
+    {
+        TArray<FRaceStandingRow> Rows;
+        if(!BuildHUDStandings(Race,Mode->GetPresentationRacerIds(),3,Rows))return;
+        const float SX=float(ResultLayout.Standings.X),SY=float(ResultLayout.Standings.Y);
+        const FLinearColor Accent(1.f,.7f,.22f),Quiet(.65f,.7f,.8f);
+        Panel(FLinearColor(.07f,.10f,.15f,1),SX,SY,240,518);
+        TextAt(TEXT("RACE CLASSIFICATION"),Accent,SX+10,SY+12,Font,.95f);
+        TextAt(TEXT("Order at race closure"),Quiet,SX+10,SY+38,Font,.74f);
+        for(const auto& Row:Rows)
+        {
+            const float RowY=SY+68+(Row.Rank-1)*87;
+            const auto* Entrant=Row.Slot==0?Pawn:Mode->GetRivalAt(Row.Slot-1);
+            const FLinearColor RowColor=Row.Slot==0?Accent:FLinearColor::White;
+            Panel(Row.Slot==0?FLinearColor(.20f,.15f,.07f,1):FLinearColor(.10f,.14f,.20f,1),SX+8,RowY,224,79);
+            TextAt(FString::Printf(TEXT("%d"),Row.Rank),RowColor,SX+16,RowY+8,Font,1.3f);
+            TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,SX+52,RowY+11,Font,1.f);
+            TextAt(Row.Finished?TEXT("FINISHED"):TEXT("NOT FINISHED"),Quiet,SX+52,RowY+33,Font,.72f);
+            if(Row.FinishTime>=0)
+                TextAt(FString::Printf(TEXT("%.3f s"),Row.FinishTime),RowColor,SX+52,RowY+52,Font,.85f);
+            else if(!Row.Finished)
+                TextAt(FString::Printf(TEXT("LAP %d / 3 AT CLOSE"),Row.Lap),Quiet,SX+52,RowY+52,Font,.72f);
+        }
+        TextAt(TEXT("Unfinished places are"),Quiet,SX+12,SY+430,Font,.76f);
+        TextAt(TEXT("the last recorded order."),Quiet,SX+12,SY+450,Font,.76f);
+    };
     if(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
     {
         const auto* Result=Mode->GetPlayerRaceProgress();
         if(Result && Result->FinishRank>0)
         {
-            const float X=float(Layout.Width)*.5f-350,Y0=float(Layout.Height)*.5f-275;
+            const float X=float(ResultLayout.Frame.X),Y0=float(ResultLayout.Frame.Y);
             const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
-            Panel(FLinearColor(.025f,.035f,.055f,.98f),X,Y0,700,550);
-            Panel(Gold,X,Y0,700,5);
-            TextAt(TEXT("CAREER | RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.65f);
+            Panel(FLinearColor(.025f,.035f,.055f,.98f),X,Y0,960,550);
+            Panel(Gold,X,Y0,960,5);
+            DrawResultStandings();
+            TextAt(Result->FinishRank==1?TEXT("CAREER | VICTORY"):TEXT("CAREER | RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.65f);
             TextAt(FString::Printf(TEXT("%s | POSITION %d / %d"),*Mode->GetActiveWorld(),Result->FinishRank,Mode->GetParticipantCount()),FLinearColor::White,X+28,Y0+76,Font,1.25f);
             TextAt(FString::Printf(TEXT("TOTAL TIME  %.3f s"),Result->FinishTime),FLinearColor::White,X+28,Y0+114,Font,1.05f);
             double Best=MAX_dbl;
@@ -480,12 +510,13 @@ void AGreyboxHUD::DrawHUD()
         if(Result && Result->FinishRank>0)
         {
             const auto& Rewards=Mode->GetDevelopmentLedger();
-            const float X=static_cast<float>(Layout.Width)*.5f-350;
-            const float Y0=static_cast<float>(Layout.Height)*.5f-275;
+            const float X=float(ResultLayout.Frame.X);
+            const float Y0=float(ResultLayout.Frame.Y);
             const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
-            Panel(FLinearColor(.025f,.035f,.055f,.97f),X,Y0,700,550);
-            Panel(Gold,X,Y0,700,5);
-            TextAt(TEXT("RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.8f);
+            Panel(FLinearColor(.025f,.035f,.055f,.97f),X,Y0,960,550);
+            Panel(Gold,X,Y0,960,5);
+            DrawResultStandings();
+            TextAt(Result->FinishRank==1?TEXT("VICTORY"):TEXT("RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.8f);
             TextAt(FString::Printf(TEXT("POSITION %d / %d"),Result->FinishRank,Mode->GetParticipantCount()),FLinearColor::White,X+28,Y0+80,Font,1.5f);
             TextAt(FString::Printf(TEXT("TOTAL TIME  %.3f s"),Result->FinishTime),FLinearColor::White,X+28,Y0+121,Font,1.1f);
             double Best=MAX_dbl;

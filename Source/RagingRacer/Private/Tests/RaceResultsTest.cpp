@@ -1,4 +1,5 @@
 #include "RaceDirectorState.h"
+#include "RaceHUDPresentation.h"
 #include "RaceMotionBatch.h"
 #include "RaceLedger.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -49,6 +50,26 @@ bool FRaceResultsTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("No persistent career reward"),Reward.Credits,int64(0));
     TestFalse(TEXT("Late destruction rejected"),L.RecordDestruction(Race,Player,Rival,3,20));
     TestEqual(TEXT("Closed total stable"),L.GetCredits(),int64(55));
+    const auto Layout=FGreyboxHUDLayout::Resolve(960,540,0);
+    const auto ResultLayout=FRaceResultLayout::Build(Layout);
+    TestTrue(TEXT("Result frame fits"),ResultLayout.Frame.Fits(Layout.Width,Layout.Height));
+    TestFalse(TEXT("Result columns separate"),ResultLayout.Details.Overlaps(ResultLayout.Standings));
+    FRaceDirectorState Four;
+    const auto OtherA=FGuid::NewGuid(),OtherB=FGuid::NewGuid();
+    const TArray<FGuid> Grid={Player,Rival,OtherA,OtherB};
+    TestTrue(TEXT("Four entrant result"),Four.Begin(Grid,Player,2,1,0));
+    Four.Advance(1);Four.Cross(Rival,0,true,true);Four.Cross(Player,0,true,true);
+    Four.Advance(2);Four.Cross(Rival,1,true,true);Four.Cross(Player,1,true,true);
+    Four.Advance(3);Four.Cross(Rival,0,true,true);
+    Four.Advance(1);Four.Cross(Player,0,true,true);
+    TArray<FRaceStandingRow> Rows;
+    TestTrue(TEXT("Result classification"),BuildHUDStandings(Four,Grid,1,Rows)&&Rows.Num()==4);
+    if(Rows.Num()==4)
+    {
+        TestTrue(TEXT("Confirmed winner time"),Rows[0].Slot==1&&Rows[0].Finished&&Rows[0].FinishTime==6);
+        TestTrue(TEXT("Confirmed player time"),Rows[1].Slot==0&&Rows[1].Finished&&Rows[1].FinishTime==7);
+        TestTrue(TEXT("No fabricated finish time"),!Rows[2].Finished&&Rows[2].FinishTime<0&&!Rows[3].Finished&&Rows[3].FinishTime<0);
+    }
     TestTrue(TEXT("New director race"),D.Begin({Player,Rival},Player,2,3,0));
     TestEqual(TEXT("No old laps"),D.Find(Player)->LapTimes.Num(),0);
     return true;

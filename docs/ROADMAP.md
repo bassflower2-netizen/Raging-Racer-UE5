@@ -440,3 +440,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Live timing and rank cue source/portable CI passed (49785693898 / 49785693944); native visual verification pending.
 - [ ] Live standings sorted by authoritative rank for four entrants with driver short names, player highlight, lap/finished state; no hidden world position or health disclosure. Countdown lights, GO for 1.25 simulation seconds and final-lap notice for 2.5 seconds after actual lap start; existing finish screens unchanged. Extended twelve-rectangle layout checks and race-signal tests. Native readability and CI pending.
+
+- [ ] Result screen classification: both career and free-race finish screens now display all four entrants with real recorded finish times for confirmed finishers, explicitly labelled unfinished order at race closure for others. Victory title for first place, existing rewards/save/retry and navigation unchanged. Wider two-column result layout and tests for frozen finish state and viewport fit. Prior live standings source CI passed (49786485165); portable 49786485073 still running at time of edit. New CI/native verification pending.

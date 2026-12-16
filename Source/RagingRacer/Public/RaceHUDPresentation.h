@@ -25,10 +25,20 @@ namespace RagingRacer
             return R;
         }
     };
+    struct FRaceResultLayout
+    {
+        FRaceHUDRect Frame,Details,Standings;
+        static FRaceResultLayout Build(const FGreyboxHUDLayout& L)
+        {
+            const double X=L.Width*.5-480.,Y=L.Height*.5-275.;
+            return {{X,Y,960,550},{X+20,Y+16,660,518},{X+700,Y+16,240,518}};
+        }
+    };
     struct FRaceStandingRow
     {
         int32 Slot=0,Rank=0,Lap=0;
         bool Finished=false;
+        double FinishTime=-1;
     };
     inline bool BuildHUDStandings(const FRaceDirectorState& Race,const TArray<FGuid>& Ids,
         int32 LapTarget,TArray<FRaceStandingRow>& Out)
@@ -42,7 +52,9 @@ namespace RagingRacer
             const int32 Rank=Race.GetRank(Ids[I]);
             if(!P||Rank<1||Rank>4||Seen[Rank-1])return false;
             Seen[Rank-1]=true;
-            Rows.Add({I,Rank,FMath::Min(LapTarget,P->Checkpoints.GetCompletedLaps()+1),P->Checkpoints.IsFinished()});
+            const bool Finished=P->Checkpoints.IsFinished()&&P->FinishRank>0;
+            const double FinishTime=Finished&&FMath::IsFinite(P->FinishTime)&&P->FinishTime>=0?P->FinishTime:-1.;
+            Rows.Add({I,Rank,FMath::Min(LapTarget,P->Checkpoints.GetCompletedLaps()+1),Finished,FinishTime});
         }
         Rows.Sort([](const FRaceStandingRow& A,const FRaceStandingRow& B){return A.Rank<B.Rank;});
         Out=MoveTemp(Rows);return true;
