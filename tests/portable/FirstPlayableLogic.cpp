@@ -3032,7 +3032,22 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 const double Health=Shooter.Life.GetHealth()/100.;
                 const int Front=FindTarget(Source,Shooter.P,Shooter.P+F*1800.,Radius);
                 const int Rear=FindTarget(Source,Shooter.P,Shooter.P-F*1000.,Radius);
-                if(AllArmed&&Rear>=0&&Shooter.Effects.CanStart(EActionSlot::Defense,{})&&Shooter.Actions.TryActivate(EActionSlot::Defense))
+                // Use production threat and guard compatibility policies.
+                const auto DefenseThreat=[&](int Target,EHitDirection Direction)
+                {
+                    if(Target<0)return false;
+                    const auto& Attacker=Cars[Target];
+                    const FVector Aim=(Shooter.P-Attacker.P).GetSafeNormal2D();
+                    const double Facing=FVector::DotProduct(FRotator(0,Attacker.Drive.GetYaw(),0).Vector(),Aim);
+                    const double Distance=FVector::Dist2D(Shooter.P,Attacker.P);
+                    const double Cooldown=Attacker.Actions.GetRemaining(EActionSlot::Forward);
+                    return ShouldUseThreatDefense(Shooter.Vehicle,Attacker.Vehicle,Direction)&&
+                        IsCredibleWeaponThreat(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
+                            Cooldown,false,Shooter.P.Z-Attacker.P.Z)&&
+                        CommitThreatDefense(Distance,Facing,Cooldown,Shooter.Actions.GetCharges(EActionSlot::Defense));
+                };
+                if(AllArmed&&(DefenseThreat(Rear,EHitDirection::Rear)||DefenseThreat(Front,EHitDirection::Front))&&
+                    Shooter.Effects.CanStart(EActionSlot::Defense,{})&&Shooter.Actions.TryActivate(EActionSlot::Defense))
                 {
                     CHECK(Shooter.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
                 }
