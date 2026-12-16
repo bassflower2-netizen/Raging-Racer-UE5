@@ -2623,6 +2623,26 @@ void CheckRivals()
     CHECK(PickupRouteScore(C,P,Corner,FVector(1900,100,120),1)==0);
     CHECK(ResolveRaceStrategy(4,4,2,3,1).Pace>1);
     CHECK(ResolveRaceStrategy(4,4,2,3,.1).Pace<1);
+    // Exercise every rank and lap across supported grid sizes, especially
+    // the critical health boundary and invalid normalized input.
+    for(int Count=2;Count<=12;++Count)
+        for(int Rank=1;Rank<=Count;++Rank)
+            for(int Lap=0;Lap<3;++Lap)
+            {
+                const auto Critical=ResolveRaceStrategy(Rank,Count,Lap,3,.30);
+                CHECK(Critical.Pace<=.95);
+                CHECK(Critical.BrakeMargin>=1.15);
+                CHECK(Critical.PickupWeight==1.5);
+                CHECK(Critical.PassHealth==.40);
+                const auto Healthy=ResolveRaceStrategy(Rank,Count,Lap,3,.30001);
+                CHECK(Healthy.PickupWeight<1.5);
+                for(double Invalid:{-.01,1.01,std::numeric_limits<double>::quiet_NaN()})
+                {
+                    const auto Neutral=ResolveRaceStrategy(Rank,Count,Lap,3,Invalid);
+                    CHECK(Neutral.Pace==1 && Neutral.BrakeMargin==1 &&
+                        Neutral.PickupWeight==1 && Neutral.PassHealth==.30);
+                }
+            }
     FGreyboxRivalBrain B; B.Initialize(0,.7);
     FArcadeDriveInput I;
     for(int N=0;N<45;++N)I=B.Update(P,0,0,.02,100,500,200,1000);
