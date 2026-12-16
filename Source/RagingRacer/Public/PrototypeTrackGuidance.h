@@ -55,6 +55,46 @@ namespace RagingRacer
         if(Marks.Num()>GateAccentLimit)return false;
         Out=MoveTemp(Marks);return true;
     }
+    enum class ETrackTravelDirection:uint8 { Unknown, Forward, Reverse };
+    // Classify actual velocity, not chassis yaw. Suppress ambiguous sharp
+    // corners, stationary motion and off-road projections.
+    inline ETrackTravelDirection ReadTrackTravelDirection(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FVector& Position,const FVector& Velocity)
+    {
+        if(Position.ContainsNaN()||Velocity.ContainsNaN()||Velocity.Size2D()<250.||
+            !IsInsideRoad(Road,Position,0.))return ETrackTravelDirection::Unknown;
+        double S=0,Offset=0,W=0;
+        FVector P,F,Before,After;
+        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S-180.,P,Before,W)||
+            !Track.Sample(S+180.,P,After,W)||!Track.Sample(S,P,F,W)||Offset>W||
+            FVector::DotProduct(Before,After)<.8)return ETrackTravelDirection::Unknown;
+        const double Alignment=FVector::DotProduct(Velocity.GetSafeNormal2D(),F);
+        if(Alignment<-.65)return ETrackTravelDirection::Reverse;
+        if(Alignment>.35)return ETrackTravelDirection::Forward;
+        return ETrackTravelDirection::Unknown;
+    }
+    class FWrongWayCue
+    {
+        FGuid RaceKey;
+        double LastTime=-1,ReverseSeconds=0;
+        bool PreviousReverse=false;
+    public:
+        bool Sample(const FGuid& Key,double Elapsed,bool Eligible,ETrackTravelDirection Direction)
+        {
+            if(!Eligible||!Key.IsValid()||!FMath::IsFinite(Elapsed)||Elapsed<0)
+            {*this=FWrongWayCue{};return false;}
+            if(!(RaceKey==Key)||LastTime<0||Elapsed<LastTime||Elapsed-LastTime>.5)
+            {
+                RaceKey=Key;LastTime=Elapsed;ReverseSeconds=0;
+                PreviousReverse=Direction==ETrackTravelDirection::Reverse;return false;
+            }
+            const double Dt=Elapsed-LastTime;LastTime=Elapsed;
+            if(Direction!=ETrackTravelDirection::Reverse){ReverseSeconds=0;PreviousReverse=false;return false;}
+            if(PreviousReverse)ReverseSeconds=FMath::Min(2.,ReverseSeconds+Dt);
+            PreviousReverse=true;
+            return ReverseSeconds>=1.25;
+        }
+    };
     // Cosmetic markers only. Wall markers follow the existing wall centreline;
     // grid strips are checked against the actual road polygon.
     inline bool BuildPrototypeTrackGuidance(const FTrackDefinition& Track,

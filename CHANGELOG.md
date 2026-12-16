@@ -621,3 +621,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Active checkpoint guidance — 2026-12-16
 - Start zone lighting source/portable CI passed (49822560060 / 49822560073).
 - Add one optional noncolliding instanced overlay for the next accepted player gate, using cached geometry-validated gate accent footprints with a 3 cm vertical offset. Green marks change only on checkpoint-state transitions, clear on finish/abort/reset, skip smoke/dedicated rendering. No changes to crossing, rules, AI or saves. Tests cover invalid direction, skipped gate, ineligible crossing, rival progress and wraparound. CI/native visibility pending.
+
+## Wrong-way guidance — 2026-12-16
+- Active checkpoint highlight source/portable CI passed (49823183921 / 49823183890).
+- Add read-only wrong-way warning based on actual velocity relative to nearest track tangent; suppress stationary, off-road, ambiguous sharp corners and short reversing. Require 1.25 continuous simulation seconds with bounded sample gaps, reset on eligibility/identity/time changes, prioritize start/respawn/save status. No penalty, physics, checkpoint or reward changes. Twelve-world portable/native value tests authored; CI/native HUD behavior pending. Thresholds provisional.

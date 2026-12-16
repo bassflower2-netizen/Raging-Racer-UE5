@@ -533,3 +533,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Start zone lighting source/portable CI passed (49822560060 / 49822560073); native illumination pending.
 - [ ] Active checkpoint highlight: one optional noncolliding instanced overlay, accepted player checkpoint sequence only, cached validated footprints, update on transition; clear at finish/abort/reset. No proximity-based advancement or gameplay changes. Portable/native tests authored; CI/native visibility pending.
+
+- [x] Active checkpoint highlight source/portable CI passed (49823183921 / 49823183890); native visibility pending.
+- [ ] Wrong-way guidance: actual velocity against track tangent, suppress ambiguous corner/off-road/stationary samples, require 1.25 s continuous reversing, read-only HUD warning. Portable/native tests authored; CI/native driving and false-positive tuning pending.

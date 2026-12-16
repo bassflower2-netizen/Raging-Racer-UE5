@@ -235,6 +235,18 @@ void CheckTrackGuidance()
     CHECK(ReadHighlightedGate(GuideRace,Player,3)==0);
     GuideRace.Abort();
     CHECK(ReadHighlightedGate(GuideRace,Player,3)==INDEX_NONE);
+    FWrongWayCue Wrong;
+    const auto Reverse=ETrackTravelDirection::Reverse,Forward=ETrackTravelDirection::Forward;
+    CHECK(!Wrong.Sample(Player,0.,true,Reverse));
+    for(double T:{.25,.5,.75,1.})CHECK(!Wrong.Sample(Player,T,true,Reverse));
+    CHECK(Wrong.Sample(Player,1.25,true,Reverse));
+    CHECK(Wrong.Sample(Player,1.25,true,Reverse));
+    CHECK(!Wrong.Sample(Player,1.5,true,Forward));
+    CHECK(!Wrong.Sample(Player,1.75,true,Reverse));
+    CHECK(!Wrong.Sample(Player,2.,false,Reverse));
+    CHECK(!Wrong.Sample(Player,2.25,true,Reverse));
+    CHECK(!Wrong.Sample(Rival,2.5,true,Reverse));
+    CHECK(!Wrong.Sample(Rival,5.,true,Reverse));
     for(int32 I=1;I<=12;++I)
     {
         FTrackDefinition D;
@@ -269,6 +281,14 @@ void CheckTrackGuidance()
         CHECK(Edges==2*D.GetNodes().Num());
         CHECK(Corners==4*D.GetNodes().Num());
         CHECK(Grid>0&&Grid<=8);
+        // Sample an actual segment midpoint rather than a sharp vertex.
+        const auto Nodes=D.GetNodes();
+        const FVector Mid=(Nodes[0]+Nodes[1])*.5;
+        const FVector Along=(Nodes[1]-Nodes[0]).GetSafeNormal2D();
+        CHECK(ReadTrackTravelDirection(D,Road,Mid,Along*1000.)==ETrackTravelDirection::Forward);
+        CHECK(ReadTrackTravelDirection(D,Road,Mid,Along*(-1000.))==ETrackTravelDirection::Reverse);
+        CHECK(ReadTrackTravelDirection(D,Road,Mid,FVector::ZeroVector)==ETrackTravelDirection::Unknown);
+        CHECK(ReadTrackTravelDirection(D,Road,Mid+FVector(10000000,0,0),Along*(-1000.))==ETrackTravelDirection::Unknown);
         TArray<FGateAccent> Accents,Repeat;
         CHECK(BuildGateAccents(D,Road,Accents)&&BuildGateAccents(D,Road,Repeat));
         CHECK(Accents.Num()==Repeat.Num()&&Accents.Num()<=GateAccentLimit);

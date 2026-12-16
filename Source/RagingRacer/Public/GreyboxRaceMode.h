@@ -57,6 +57,7 @@ public:
     }
     const TArray<RagingRacer::FRaceGateGeometry>& GetRaceGates() const { return Gates; }
     const TArray<FVector>& GetTrackMapNodes() const { return ActiveTrackDefinition.GetNodes(); }
+    const RagingRacer::FTrackDefinition& GetPresentationTrackDefinition() const { return ActiveTrackDefinition; }
     const RagingRacer::FTrackRoadPlan& GetTrackMapRoad() const { return ActiveRoadPlan; }
     bool HasDefinedTrackMap() const { return bDefinedPrototype; }
     bool IsCareerFixture() const { return bCareerFixture; }

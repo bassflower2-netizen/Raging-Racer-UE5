@@ -1113,6 +1113,10 @@ void AGreyboxHUD::DrawHUD()
     TextAt(Pawn->IsHeadingCamera()?TEXT("CAM: HEADING UP | C / RS"):TEXT("CAM: NORTH UP | C / RS"),Muted,12,float(Layout.Height-17),Font,.72f);
     FString Status;
     const auto Signal=ReadRaceHUDSignal(Race,Mode->GetPlayerRaceProgress(),3);
+    const bool DirectionEligible=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&!Mode->IsCareerSaveBlocked();
+    const auto Direction=DirectionEligible?ReadTrackTravelDirection(Mode->GetPresentationTrackDefinition(),
+        Mode->GetTrackMapRoad(),Pawn->GetActorLocation(),Pawn->GetVelocity()):ETrackTravelDirection::Unknown;
+    const bool WrongWay=WrongWayCue.Sample(Mode->GetPresentationRaceId(),Race.GetElapsed(),DirectionEligible,Direction);
     switch(Race.GetPhase())
     {
         case ERacePhase::Idle:Status=TEXT("PREPARING RACE");break;
@@ -1120,6 +1124,7 @@ void AGreyboxHUD::DrawHUD()
         case ERacePhase::Running:
             if(!Pawn->IsDriveEligible())Status=TEXT("RESPAWNING");
             else if(Signal==ERaceHUDSignal::Go)Status=TEXT("GO!");
+            else if(WrongWay)Status=TEXT("WRONG WAY - TURN AROUND");
             else if(Signal==ERaceHUDSignal::FinalLap)Status=TEXT("FINAL LAP");
             break;
         case ERacePhase::Finished:Status=TEXT("RACE COMPLETE | R / MENU");break;
@@ -1156,6 +1161,13 @@ void AGreyboxHUD::DrawHUD()
             TextAt(Lights.Green?TEXT("RACE LIVE"):FString::FromInt(Lights.Number),Lights.Green?SignalColor:Gold,BannerX+340,18,Font,1.45f);
             Panel(TrackColor,BannerX+172,53,310,4);
             if(Lights.Progress>0)Panel(SignalColor,BannerX+172,53,float(310*Lights.Progress),4);
+        }
+        else if(WrongWay&&!Mode->IsCareerSaveBlocked())
+        {
+            const FLinearColor Warning(1.f,.26f,.15f);
+            Panel(Warning,BannerX+5,18,5,45);
+            TextAt(Status,Warning,BannerX+20,20,Font,1.3f);
+            TextAt(TEXT("FOLLOW THE ACTIVE CHECKPOINT"),Muted,BannerX+20,43,Font,.70f);
         }
         else if(PickupFeedback)
         {
