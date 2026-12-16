@@ -22,8 +22,8 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
     {
         const auto L=FGreyboxHUDLayout::Resolve(Size.X,Size.Y,0);
         const auto R=FRaceHUDPresentation::Build(L);
-        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Timing,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
-        for(int32 I=0;I<9;++I)
+        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Timing,R.Standings,R.Credits,R.Banner,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
+        for(int32 I=0;I<12;++I)
         {
             TestTrue(TEXT("HUD fits viewport"),Rects[I].Fits(L.Width,L.Height));
             for(int32 J=0;J<I;++J)TestFalse(TEXT("HUD panels do not overlap"),Rects[I].Overlaps(Rects[J]));
@@ -89,6 +89,16 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Initial rank is neutral"),Cue.Sample(RaceKey,4,4,0,true),0);
     TestEqual(TEXT("Gained positions"),Cue.Sample(RaceKey,2,4,1,true),2);
     TestEqual(TEXT("Cue expires"),Cue.Sample(RaceKey,2,4,3,true),0);
+    FRaceDirectorState StandingsRace;
+    const auto A=FGuid::NewGuid(),B=FGuid::NewGuid(),C=FGuid::NewGuid(),D=FGuid::NewGuid();
+    const TArray<FGuid> Grid={A,B,C,D};
+    TArray<FRaceStandingRow> Rows;
+    TestTrue(TEXT("Standings fixture"),StandingsRace.Begin(Grid,A,2,3,3));
+    TestTrue(TEXT("Countdown signal"),ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(A),3)==ERaceHUDSignal::Countdown);
+    StandingsRace.Advance(3);
+    TestTrue(TEXT("Green signal"),ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(A),3)==ERaceHUDSignal::Go);
+    TestTrue(TEXT("Rival crosses first"),StandingsRace.Cross(B,0,true,true));
+    TestTrue(TEXT("Authoritative standings"),BuildHUDStandings(StandingsRace,Grid,3,Rows)&&Rows.Num()==4&&Rows[0].Slot==1);
     FDemoMenuState Menu;
     TestTrue(TEXT("Legacy mixer migration"),Menu.DecodeSettings(TEXT("1,1,60,0,1,0")));
     Menu.AudioMix.Set(0,30);

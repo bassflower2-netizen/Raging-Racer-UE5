@@ -437,3 +437,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Individual driver decision preferences source/portable CI passed (49785117079 / 49785117113); native behavior pending.
 - [ ] Live timing HUD: current lap excludes grid approach, last and best completed laps, signed delta against previous best only after two valid laps, two-second rank change cue scoped to race GUID and simulation elapsed time. Existing conditions panel shifted down; nine-panel non-overlap checks at six viewport sizes. No changes to timing authority, scoring, saves or race simulation. Native visual verification pending.
+
+- [x] Live timing and rank cue source/portable CI passed (49785693898 / 49785693944); native visual verification pending.
+- [ ] Live standings sorted by authoritative rank for four entrants with driver short names, player highlight, lap/finished state; no hidden world position or health disclosure. Countdown lights, GO for 1.25 simulation seconds and final-lap notice for 2.5 seconds after actual lap start; existing finish screens unchanged. Extended twelve-rectangle layout checks and race-signal tests. Native readability and CI pending.

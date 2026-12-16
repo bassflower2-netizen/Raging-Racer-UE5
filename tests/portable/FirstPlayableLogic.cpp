@@ -484,8 +484,8 @@ void CheckRaceHUDPresentation()
     {
         const auto L=FGreyboxHUDLayout::Resolve(Size.X,Size.Y,0);
         const auto R=FRaceHUDPresentation::Build(L);
-        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Timing,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
-        for(int32 I=0;I<9;++I)
+        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Timing,R.Standings,R.Credits,R.Banner,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
+        for(int32 I=0;I<12;++I)
         {
             CHECK(Rects[I].Fits(L.Width,L.Height));
             for(int32 J=0;J<I;++J)CHECK(!Rects[I].Overlaps(Rects[J]));
@@ -526,6 +526,33 @@ void CheckRaceHUDPresentation()
     CHECK(Cue.Sample(OtherRace,1,4,0,true)==0);
     CHECK(Cue.Sample(OtherRace,1,4,1,false)==0);
     CHECK(Cue.Sample(OtherRace,3,4,1,true)==0);
+    FRaceDirectorState StandingsRace;
+    const auto RivalA=FGuid::NewGuid(),RivalB=FGuid::NewGuid(),RivalC=FGuid::NewGuid();
+    const TArray<FGuid> Grid={Id,RivalA,RivalB,RivalC};
+    TArray<FRaceStandingRow> Rows;
+    CHECK(StandingsRace.Begin(Grid,Id,2,3,3));
+    CHECK(ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(Id),3)==ERaceHUDSignal::Countdown);
+    CHECK(BuildHUDStandings(StandingsRace,Grid,3,Rows));
+    CHECK(Rows.Num()==4&&Rows[0].Slot==0&&Rows[3].Rank==4);
+    CHECK(!BuildHUDStandings(StandingsRace,{Id,Id,RivalB,RivalC},3,Rows));
+    StandingsRace.Advance(3);
+    CHECK(ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(Id),3)==ERaceHUDSignal::Go);
+    StandingsRace.Advance(2);
+    CHECK(ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(Id),3)==ERaceHUDSignal::None);
+    CHECK(StandingsRace.Cross(RivalA,0,true,true));
+    CHECK(BuildHUDStandings(StandingsRace,Grid,3,Rows));
+    CHECK(Rows[0].Slot==1&&Rows[1].Slot==0);
+    CHECK(StandingsRace.Cross(Id,0,true,true));
+    for(int32 I=0;I<2;++I)
+    {
+        StandingsRace.Advance(3);CHECK(StandingsRace.Cross(Id,1,true,true));
+        StandingsRace.Advance(3);CHECK(StandingsRace.Cross(Id,0,true,true));
+    }
+    CHECK(ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(Id),3)==ERaceHUDSignal::FinalLap);
+    StandingsRace.Advance(2.5);
+    CHECK(ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(Id),3)==ERaceHUDSignal::None);
+    CHECK(FString(HUDDriverShortName(TEXT("D04")))==TEXT("GameBlamer"));
+    CHECK(FString(HUDDriverShortName(TEXT("D99")))==TEXT("--"));
 }
 void CheckMenuLoadoutDetails()
 {

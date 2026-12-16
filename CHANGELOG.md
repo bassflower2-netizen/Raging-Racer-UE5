@@ -494,3 +494,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Live race timing and position feedback — 2026-12-16
 - Individual AI race preferences source and portable checks passed (49785117079 / 49785117113).
 - Added live current/last/best lap timing and signed delta versus previous best, using authoritative lap records. Two-second signed position change cue resets per race, follows simulation time. Existing condition area relocated to preserve action cards. Added layout and timing regressions, no changes to race rules. CI/native verification pending.
+
+## Live standings and race signals — 2026-12-16
+- Timing HUD source/portable CI passed (49785693898 / 49785693944).
+- Added four-driver live standings with authoritative rank, short name, lap/finish state and player highlight. Added visual countdown lights, GO and final-lap announcements from simulation state. Existing finish results, rules, cloak world visibility and scoring unchanged. Extended portable and native-value layout checks; native rendering pending.

@@ -34,6 +34,11 @@ public:
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     FGuid GetPresentationRaceId() const { return RaceId; }
+    TArray<FGuid> GetPresentationRacerIds() const
+    {
+        TArray<FGuid> Ids={PlayerId};
+        Ids.Append(RivalIds);return Ids;
+    }
     const RagingRacer::FRacerProgress* GetPlayerRaceProgress() const { return Director.Find(PlayerId); }
     const RagingRacer::FRaceLedger& GetDevelopmentLedger() const { return Ledger; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }

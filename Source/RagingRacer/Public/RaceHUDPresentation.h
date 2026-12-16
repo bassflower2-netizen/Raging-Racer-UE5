@@ -14,16 +14,58 @@ namespace RagingRacer
     };
     struct FRaceHUDPresentation
     {
-        FRaceHUDRect Race,Map,Checkpoint,Conditions,Timing,Actions[4];
+        FRaceHUDRect Race,Map,Checkpoint,Conditions,Timing,Standings,Credits,Banner,Actions[4];
         static FRaceHUDPresentation Build(const FGreyboxHUDLayout& L)
         {
             const double W=L.Width,H=L.Height,Card=(W-60)/4;
             FRaceHUDPresentation R{{12,12,320,186},{W-260,92,248,238},{W-260,12,248,68},
-                {12,334,320,212},{12,210,320,112},{}};
+                {12,334,320,212},{12,210,320,112},{W-260,450,248,148},
+                {W-260,342,248,96},{W*.5-250,12,500,58},{}};
             for(int32 I=0;I<4;++I)R.Actions[I]={12+I*(Card+12),H-108,Card,88};
             return R;
         }
     };
+    struct FRaceStandingRow
+    {
+        int32 Slot=0,Rank=0,Lap=0;
+        bool Finished=false;
+    };
+    inline bool BuildHUDStandings(const FRaceDirectorState& Race,const TArray<FGuid>& Ids,
+        int32 LapTarget,TArray<FRaceStandingRow>& Out)
+    {
+        if(Ids.Num()!=4||LapTarget<=0)return false;
+        TArray<FRaceStandingRow> Rows;
+        bool Seen[4]={};
+        for(int32 I=0;I<Ids.Num();++I)
+        {
+            const auto* P=Race.Find(Ids[I]);
+            const int32 Rank=Race.GetRank(Ids[I]);
+            if(!P||Rank<1||Rank>4||Seen[Rank-1])return false;
+            Seen[Rank-1]=true;
+            Rows.Add({I,Rank,FMath::Min(LapTarget,P->Checkpoints.GetCompletedLaps()+1),P->Checkpoints.IsFinished()});
+        }
+        Rows.Sort([](const FRaceStandingRow& A,const FRaceStandingRow& B){return A.Rank<B.Rank;});
+        Out=MoveTemp(Rows);return true;
+    }
+    inline const TCHAR* HUDDriverShortName(const FString& Id)
+    {
+        const TCHAR* Names[]={TEXT("Finan"),TEXT("Conky"),TEXT("Frank"),TEXT("GameBlamer"),
+            TEXT("Dennis"),TEXT("Soren"),TEXT("Viktor"),TEXT("Bram"),TEXT("Rhea"),TEXT("Cole"),TEXT("Nolan"),TEXT("Kira")};
+        for(int32 I=0;I<12;++I)if(Id==FString::Printf(TEXT("D%02d"),I+1))return Names[I];
+        return TEXT("--");
+    }
+    enum class ERaceHUDSignal:uint8 { None, Countdown, Go, FinalLap };
+    inline ERaceHUDSignal ReadRaceHUDSignal(const FRaceDirectorState& Race,const FRacerProgress* P,int32 LapTarget)
+    {
+        if(Race.GetPhase()==ERacePhase::Countdown)return ERaceHUDSignal::Countdown;
+        if(Race.GetPhase()!=ERacePhase::Running)return ERaceHUDSignal::None;
+        const double Elapsed=Race.GetElapsed();
+        if(Elapsed>=0&&Elapsed<1.25)return ERaceHUDSignal::Go;
+        if(P&&LapTarget>1&&P->Checkpoints.GetCompletedLaps()==LapTarget-1&&
+            !P->Checkpoints.IsFinished()&&P->LapStartedAt>=0&&Elapsed>=P->LapStartedAt&&Elapsed-P->LapStartedAt<2.5)
+            return ERaceHUDSignal::FinalLap;
+        return ERaceHUDSignal::None;
+    }
     struct FLapHUDTiming
     {
         double Current=-1,Last=-1,Best=-1,Delta=0;

@@ -808,29 +808,63 @@ void AGreyboxHUD::DrawHUD()
     if(Pawn->GetVehicleId()==TEXT("V06")||Pawn->GetVehicleId()==TEXT("V10")||Pawn->GetVehicleId()==TEXT("V11"))
         Condition(FString::Printf(TEXT("%s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("LIFT"),FMath::Max(0.,Pawn->GetActorLocation().Z-GaleDeckZ)/100.),Muted);
 
-    const float RX=float(Layout.Width-260);
-    Panel(Dark,RX,342,248,Mode->IsCareerFixture()?96:44);
+    const float RX=float(R.Credits.X);
+    Panel(Dark,RX,R.Credits.Y,R.Credits.W,Mode->IsCareerFixture()?R.Credits.H:44);
     TextAt(FString::Printf(TEXT("%s CR  +%lld"),Mode->IsCareerFixture()?TEXT("RACE"):TEXT("TEST"),static_cast<long long>(Mode->GetTestCredits())),Gold,RX+12,350,Font,.95f);
     if(Mode->IsCareerFixture())
     {
         TextAt(FString::Printf(TEXT("BALANCE  %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,RX+12,376,Font,.85f);
         TextAt(FString::Printf(TEXT("WORLD POINTS  %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),Muted,RX+12,400,Font,.85f);
     }
+    TArray<FRaceStandingRow> StandingRows;
+    if(BuildHUDStandings(Race,Mode->GetPresentationRacerIds(),3,StandingRows))
+    {
+        const float StandingY=float(R.Standings.Y);
+        Panel(Dark,R.Standings.X,R.Standings.Y,R.Standings.W,R.Standings.H);
+        Panel(Gold,R.Standings.X,R.Standings.Y,R.Standings.W,3);
+        TextAt(TEXT("LIVE STANDINGS"),Muted,RX+12,StandingY+9,Font,.84f);
+        TextAt(TEXT("LAP"),Muted,RX+198,StandingY+9,Font,.72f);
+        for(const auto& Entry:StandingRows)
+        {
+            const float RowY=StandingY+34+(Entry.Rank-1)*26;
+            const auto* Entrant=Entry.Slot==0?Pawn:Mode->GetRivalAt(Entry.Slot-1);
+            const FLinearColor RowColor=Entry.Slot==0?Gold:FLinearColor::White;
+            if(Entry.Slot==0)Panel(FLinearColor(.20f,.15f,.07f,.95f),RX+5,RowY-3,238,24);
+            TextAt(FString::Printf(TEXT("%d"),Entry.Rank),RowColor,RX+12,RowY,Font,.9f);
+            TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,RX+38,RowY,Font,.9f);
+            TextAt(Entry.Finished?FString(TEXT("FIN")):FString::Printf(TEXT("%d/3"),Entry.Lap),Muted,RX+198,RowY,Font,.76f);
+        }
+    }
     TextAt(Pawn->IsHeadingCamera()?TEXT("CAM: HEADING UP | C / RS"):TEXT("CAM: NORTH UP | C / RS"),Muted,12,float(Layout.Height-17),Font,.72f);
     FString Status;
+    const auto Signal=ReadRaceHUDSignal(Race,Mode->GetPlayerRaceProgress(),3);
     switch(Race.GetPhase())
     {
         case ERacePhase::Idle:Status=TEXT("PREPARING RACE");break;
         case ERacePhase::Countdown:Status=FString::FromInt(FMath::CeilToInt32(Race.GetCountdown()));break;
-        case ERacePhase::Running:if(!Pawn->IsDriveEligible())Status=TEXT("RESPAWNING");break;
+        case ERacePhase::Running:
+            if(!Pawn->IsDriveEligible())Status=TEXT("RESPAWNING");
+            else if(Signal==ERaceHUDSignal::Go)Status=TEXT("GO!");
+            else if(Signal==ERaceHUDSignal::FinalLap)Status=TEXT("FINAL LAP");
+            break;
         case ERacePhase::Finished:Status=TEXT("RACE COMPLETE | R / MENU");break;
         case ERacePhase::Aborted:Status=TEXT("RACE ABORTED | R / MENU: RESTART");break;
     }
     if(Mode->IsCareerSaveBlocked())Status=TEXT("CAREER SAVE BLOCKED - RETRY REQUIRED");
     if(!Status.IsEmpty())
     {
-        const float CX=float(Layout.Width)*.5f;
-        Panel(Dark,CX-250,12,500,58);
-        TextAt(Status,Gold,CX-235,24,Font,Race.GetPhase()==ERacePhase::Countdown?2.f:1.f);
+        const float BannerX=float(R.Banner.X);
+        Panel(Dark,R.Banner.X,R.Banner.Y,R.Banner.W,R.Banner.H);
+        const bool StartSignal=Signal==ERaceHUDSignal::Countdown||Signal==ERaceHUDSignal::Go;
+        if(StartSignal&&!Mode->IsCareerSaveBlocked()&&(Signal==ERaceHUDSignal::Countdown||Pawn->IsDriveEligible()))
+        {
+            const bool Green=Signal==ERaceHUDSignal::Go;
+            const int32 Lit=Green?3:FMath::Clamp(FMath::CeilToInt(Race.GetCountdown()),1,3);
+            for(int32 I=0;I<3;++I)
+                Panel(Green?FLinearColor(.25f,.9f,.4f):I<Lit?FLinearColor(1.f,.22f,.18f):TrackColor,
+                    BannerX+28+I*38,25,28,28);
+            TextAt(Status,Green?FLinearColor(.25f,.9f,.4f):Gold,BannerX+164,20,Font,1.8f);
+        }
+        else TextAt(Status,Gold,BannerX+15,24,Font,Signal==ERaceHUDSignal::FinalLap?1.5f:1.f);
     }
 }
