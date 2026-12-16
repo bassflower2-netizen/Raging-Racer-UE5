@@ -484,3 +484,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Catalog status strip source/portable CI passed (49793557598 / 49793557503); native rendering pending.
 - [ ] Read-only setup/garage performance panel: same base world, driver and upgrade composition as race drive tuning, speed cap, acceleration, grip, brake, weapon multiplier and incoming damage multiplier before other effects. Compare selected setup to stock home chassis on same world/driver, or selected owned chassis to next upgrade tier without purchasing. Explicitly excludes local zones, active abilities, status effects, individual weapon damage and measured race results. No economy/input changes. Portable all 1728 world/vehicle/driver combinations and native value tests authored; CI/native layout pending.
+
+- [ ] Performance portable CI 49794166550 failed on -Werror=parentheses in test-only ratio expression (source 49794166516 passed); explicitly parenthesized without changing formula. Recheck full matrix.
+- [ ] Read-only qualification goals from saved points, remaining points and minimum races at each podium rank, overview and saved result progress bar, distinct confirmed unlock panel. No change to qualification, settlement, pricing or career state. Static emphasis rather than timed unlock animation; portable/native tests authored. Native rendering pending.

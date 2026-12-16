@@ -23,6 +23,25 @@ namespace RagingRacer
         R.UpgradeTiers=Owned?SummarizeUpgrades(Upgrades).Installed:0;
         return R;
     }
+    struct FCareerQualificationGoal
+    {
+        int32 Remaining=0;
+        int32 Races[3]={};
+        double Fraction=0.;
+    };
+    inline FCareerQualificationGoal ReadQualificationGoal(int64 Points)
+    {
+        FCareerQualificationGoal G;
+        const int32 Earned=int32(FMath::Clamp(Points,int64(0),int64(QualificationThreshold)));
+        G.Remaining=QualificationThreshold-Earned;
+        G.Fraction=double(Earned)/QualificationThreshold;
+        for(int32 I=0;I<3;++I)
+        {
+            const int32 Reward=PointsForRank(I+1);
+            G.Races[I]=(G.Remaining+Reward-1)/Reward;
+        }
+        return G;
+    }
     // Read-only page. Require release both on entry and when returning.
     class FCareerOverviewMenu
     {

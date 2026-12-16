@@ -30,6 +30,9 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Next tier menu values"),ReadMenuVehiclePerformance(TEXT("P02"),TEXT("V02"),TEXT("D02"),Next,Improved));
     TestTrue(TEXT("Engine preview matches simulation"),FMath::IsNearlyEqual(Improved.SpeedKmh,Stock.SpeedKmh*1.1,.000001));
     TestEqual(TEXT("Preview does not mutate levels"),int32(Current.Levels[0]),0);
+    const auto Goal=ReadQualificationGoal(24);
+    TestTrue(TEXT("Qualification goal"),Goal.Remaining==26&&Goal.Races[0]==3&&Goal.Races[1]==3&&Goal.Races[2]==4);
+    TestEqual(TEXT("Qualified goal"),ReadQualificationGoal(55).Remaining,0);
     TArray<FCareerOverviewRow> CatalogRows;
     for(int32 I=0;I<12;++I)CatalogRows.Add(MakeCareerOverviewRow(I==0?50:0,I<3,I<2));
     TArray<FMenuCatalogCell> CatalogCells;

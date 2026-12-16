@@ -849,7 +849,7 @@ void CheckMenuVehiclePerformance()
             CHECK(ReadMenuVehiclePerformance(World,Vehicle,Driver,Preview,Next));
             for(int32 J=0;J<6;++J)
             {
-                const double Ratio=I==0&&(J==0||J==1)||I==1&&J==2||I==2&&J==4?1.1:I==3&&J==5?1./1.1:1.;
+                const double Ratio=((I==0&&(J==0||J==1))||(I==1&&J==2)||(I==2&&J==4))?1.1:((I==3&&J==5)?1./1.1:1.);
                 CHECK(FMath::IsNearlyEqual(MenuPerformanceValue(Next,J),MenuPerformanceValue(Current,J)*Ratio,.000001));
             }
         }
@@ -1095,6 +1095,21 @@ void CheckGarageMenu()
 }
 void CheckCareerOverview()
 {
+    for(int64 Points=-5;Points<=55;++Points)
+    {
+        const auto Goal=ReadQualificationGoal(Points);
+        CHECK(Goal.Remaining==50-FMath::Clamp(Points,int64(0),int64(50)));
+        CHECK(FMath::IsNearlyEqual(Goal.Fraction,1.-Goal.Remaining/50.,.000001));
+        for(int32 I=0;I<3;++I)
+        {
+            const int32 Reward=PointsForRank(I+1);
+            CHECK(Goal.Races[I]*Reward>=Goal.Remaining);
+            CHECK(Goal.Races[I]==0||(Goal.Races[I]-1)*Reward<Goal.Remaining);
+        }
+    }
+    const auto Start=ReadQualificationGoal(0);
+    CHECK(Start.Races[0]==5&&Start.Races[1]==6&&Start.Races[2]==7);
+    CHECK(ReadQualificationGoal(MAX_int64).Remaining==0);
     for(int32 I=0;I<=12;++I)
         for(int32 W=0;W<12;++W)
             for(bool Owned:{false,true})

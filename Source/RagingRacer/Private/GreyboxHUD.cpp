@@ -434,7 +434,7 @@ void AGreyboxHUD::DrawHUD()
             Mode->GetQualifiedWorldCount(),Owned,InstalledTiers,12*MaxChassisUpgradeTiers,static_cast<long long>(Mode->GetCareerBalance())),Muted,X+24,Y0+57,Font,.92f);
         TextAt(TEXT("PLANET"),Muted,X+24,Y0+94,Font,.9f);
         TextAt(TEXT("POINTS"),Muted,X+290,Y0+94,Font,.9f);
-        TextAt(TEXT("STATUS"),Muted,X+535,Y0+94,Font,.9f);
+        TextAt(TEXT("STATUS / POINTS LEFT"),Muted,X+535,Y0+94,Font,.8f);
         TextAt(TEXT("HOME CHASSIS"),Muted,X+730,Y0+94,Font,.9f);
         for(int32 I=0;I<12;++I)
         {
@@ -449,12 +449,23 @@ void AGreyboxHUD::DrawHUD()
             TextAt(FString::Printf(TEXT("%lld / %d"),static_cast<long long>(R.Points),QualificationThreshold),Color,X+290,RowY+4,Font,.85f);
             Panel(FLinearColor(.20f,.24f,.30f,1),X+395,RowY+13,115,8);
             if(R.Fraction>0)Panel(Color,X+395,RowY+13,115*float(R.Fraction),8);
-            TextAt(Qualified?TEXT("QUALIFIED"):Locked?TEXT("LOCKED"):TEXT("AVAILABLE"),Color,X+535,RowY+5,Font,.9f);
+            const auto Goal=ReadQualificationGoal(R.Points);
+            const FString Status=Qualified?FString(TEXT("QUALIFIED")):Locked?FString(TEXT("LOCKED")):
+                FString::Printf(TEXT("%d LEFT | %d WINS"),Goal.Remaining,Goal.Races[0]);
+            TextAt(Status,Color,X+535,RowY+5,Font,.82f);
             TextAt(Vehicles[I],FLinearColor::White,X+730,RowY+5,Font,.9f);
             const FString UpgradeStatus=R.Owned?FString::Printf(TEXT("%d/%d UPGR"),R.UpgradeTiers,MaxChassisUpgradeTiers):FString(TEXT("NOT OWNED"));
             TextAt(UpgradeStatus,R.Owned?FLinearColor::Green:Muted,X+990,RowY+5,Font,.85f);
         }
-        TextAt(TEXT("A / ENTER or B / Backspace: return to race selection"),Muted,X+24,Y0+582,Font,1);
+        const int32 Frontier=Mode->GetQualifiedWorldCount();
+        if(Frontier>=0&&Frontier<12)
+        {
+            const auto Goal=ReadQualificationGoal(Mode->GetCareerOverviewRow(Frontier).Points);
+            TextAt(FString::Printf(TEXT("NEXT GOAL: %s | %d points | %d wins / %d seconds / %d thirds"),
+                Worlds[Frontier],Goal.Remaining,Goal.Races[0],Goal.Races[1],Goal.Races[2]),Gold,X+24,Y0+565,Font,.85f);
+        }
+        else if(Frontier==12)TextAt(TEXT("ALL 12 PLANETS QUALIFIED"),Gold,X+24,Y0+565,Font,.85f);
+        TextAt(TEXT("A / ENTER or B / Backspace: return to race selection"),Muted,X+24,Y0+595,Font,.85f);
         return;
     }
     if(Mode->IsSelectingCareerRace())
@@ -565,8 +576,24 @@ void AGreyboxHUD::DrawHUD()
             TextAt(FString::Printf(TEXT("BALANCE: %lld CR   |   QUALIFIED: %d / 12"),static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,X+32,Y0+322,Font);
             TextAt(Blocked?TEXT("SAVE NOT CONFIRMED - RETRY REQUIRED"):TEXT("RESULT SAVED"),Blocked?FLinearColor::Red:FLinearColor::Green,X+32,Y0+365,Font,1);
             const FString Unlocked=Mode->GetNewlyUnlockedWorld();
-            if(!Unlocked.IsEmpty())TextAt(FString::Printf(TEXT("NEW PLANET UNLOCKED: %s"),*Unlocked),Gold,X+28,Y0+421,Font,1.1f);
-            else if(!Blocked&&Mode->IsCareerComplete())TextAt(TEXT("GALACTIC CHAMPION - CAREER COMPLETE"),Gold,X+28,Y0+421,Font,1.1f);
+            if(!Blocked)
+            {
+                const auto Goal=ReadQualificationGoal(Mode->GetCareerPoints());
+                Panel(FLinearColor(.20f,.24f,.30f,1),X+32,Y0+347,624,7);
+                if(Goal.Fraction>0)Panel(Gold,X+32,Y0+347,float(624*Goal.Fraction),7);
+                if(!Unlocked.IsEmpty())
+                {
+                    Panel(FLinearColor(.18f,.13f,.06f,1),X+20,Y0+410,660,47);
+                    Panel(Gold,X+20,Y0+410,5,47);
+                    TextAt(FString::Printf(TEXT("NEW PLANET UNLOCKED: %s"),*Unlocked),Gold,X+32,Y0+415,Font,1.1f);
+                    TextAt(TEXT("Home chassis available for purchase"),Muted,X+32,Y0+438,Font,.75f);
+                }
+                else if(Mode->IsCareerComplete())TextAt(TEXT("GALACTIC CHAMPION - CAREER COMPLETE"),Gold,X+28,Y0+421,Font,1.1f);
+                else if(Goal.Remaining>0)
+                    TextAt(FString::Printf(TEXT("%d POINTS LEFT | %d wins / %d second / %d third"),Goal.Remaining,
+                        Goal.Races[0],Goal.Races[1],Goal.Races[2]),Gold,X+28,Y0+421,Font,.93f);
+                else TextAt(TEXT("PLANET QUALIFIED"),Gold,X+28,Y0+421,Font,1.1f);
+            }
             TextAt(Blocked?TEXT("R / MENU: RETRY SAVE"):TEXT("R / MENU: NEXT RACE / GARAGE"),FLinearColor::White,X+28,Y0+470,Font,1.05f);
             if(!Mode->HasPendingCareerFinish())TextAt(TEXT("ESC / VIEW: MAIN MENU"),Muted,X+28,Y0+505,Font,.95f);
             return;

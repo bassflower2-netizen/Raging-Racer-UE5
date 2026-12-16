@@ -557,3 +557,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Vehicle performance and upgrade preview — 2026-12-16
 - Catalog status strip source and portable checks passed (49793557598 / 49793557503).
 - Added calculated performance comparison to free setup, career selection and garage; stock home chassis reference or read-only next-tier preview. Reuses drive and upgrade formulas and driver multipliers, no arbitrary rating or change to gameplay/economy. Base surface only, no temporary effects. Added all-combination portable tests and native value checks; native display pending.
+
+## Qualification goals and result presentation — 2026-12-16
+- Corrected portable performance regression test's ambiguous logical grouping warning (failed run 49794166550); gameplay formula unchanged.
+- Added remaining qualification points and podium-race counts, saved-result progress bar, confirmed unlock panel with home chassis purchase note. No new save fields or progression changes. Added boundary tests; CI/native layout pending.
