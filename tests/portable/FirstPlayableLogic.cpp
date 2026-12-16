@@ -20,6 +20,7 @@
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
 #include "CombatHUDReadout.h"
+#include "RaceHUDPresentation.h"
 #include "RaceCheckpointState.h"
 #include "RaceDirectorState.h"
 #include "RaceLedger.h"
@@ -374,6 +375,28 @@ void CheckDriveVisual()
         CHECK(S.Travel==0);
         S.Reset();CHECK(S.Time==0&&S.Travel==0&&S.SpeedFraction==0);
     }
+}
+void CheckRaceHUDPresentation()
+{
+    for(const auto& Size:{FIntPoint(960,540),FIntPoint(1280,720),FIntPoint(1920,1080),FIntPoint(3440,1440),FIntPoint(1024,768),FIntPoint(3840,2160)})
+    {
+        const auto L=FGreyboxHUDLayout::Resolve(Size.X,Size.Y,0);
+        const auto R=FRaceHUDPresentation::Build(L);
+        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
+        for(int32 I=0;I<8;++I)
+        {
+            CHECK(Rects[I].Fits(L.Width,L.Height));
+            for(int32 J=0;J<I;++J)CHECK(!Rects[I].Overlaps(Rects[J]));
+        }
+    }
+    CHECK(FMath::IsNearlyEqual(RaceHUDSpeedKmh(1000),36.,.000001));
+    CHECK(RaceHUDSpeedKmh(-10)==0);
+    CHECK(RaceHUDSpeedKmh(std::numeric_limits<double>::quiet_NaN())==0);
+    CHECK(HUDHealthBand(25,100)==EHUDHealthBand::Critical);
+    CHECK(HUDHealthBand(26,100)==EHUDHealthBand::Warning);
+    CHECK(HUDHealthBand(50,100)==EHUDHealthBand::Warning);
+    CHECK(HUDHealthBand(51,100)==EHUDHealthBand::Healthy);
+    CHECK(HUDHealthBand(100,0)==EHUDHealthBand::Critical);
 }
 void CheckMenuLoadoutDetails()
 {
@@ -2177,7 +2200,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

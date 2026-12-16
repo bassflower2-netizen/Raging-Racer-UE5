@@ -83,3 +83,5 @@ The Music mixer channel now controls a local soundtrack playlist. Place your own
 Main menu, race setup and career garage now show original schematic previews derived from the twelve chassis prototypes and planet palettes. The career overview includes planet color discs. Selection rules remain unchanged. Native presentation validation pending.
 
 Driver selection now shows signed attribute bars and signature vehicle/home world schematics. Garage and race setup include all four selected-chassis action identities, base charges, cooldown and timed-effect duration, using the existing catalogs. Gameplay values and selection rules are unchanged; native UI test pending.
+
+Career and free races now share a compact race HUD with live rank/lap/speed/hull, four action cards, minimap, checkpoint guidance and condition/credit readouts. Layout uses the existing virtual canvas; native screen and gameplay tests remain pending.
