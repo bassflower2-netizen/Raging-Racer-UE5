@@ -513,6 +513,7 @@ bool AGreyboxRaceMode::StartFixture()
         Rivals.Reset(); RivalIds.Reset(); RivalBrains.Reset();
         return ReportFixtureStartFailure(TEXT("Race director initialization"));
     }
+    if(IsValid(Track.Get()))Track->UpdateStartZoneLighting(Director);
     ActiveWorld = SelectedWorld;
     ActiveCourse=Course;
     if(bFullRaceSmoke){SmokePlayerBrain.Initialize(0,.70,Course);SmokePlayerPickup.Reset();}
@@ -1458,6 +1459,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             break;
         }
     }
+    if(IsValid(Track.Get()))Track->UpdateStartZoneLighting(Director);
     ERaceSound Announcement;
     if(IsValid(PlayerRacer.Get())&&RaceAnnouncements.Sample(Director,PlayerId,GetParticipantCount(),3,Announcement))
         PlayerRacer->PlayLocalRaceSound(Announcement);
@@ -1482,6 +1484,7 @@ void AGreyboxRaceMode::CloseFixture()
     using namespace RagingRacer;
     if (bFixtureClosed) return;
     bFixtureClosed = true;
+    if(IsValid(Track.Get()))Track->UpdateStartZoneLighting(Director);
     if (bCareerFixture)
     {
         if (Director.GetPhase() == ERacePhase::Finished && Career)
@@ -1653,6 +1656,7 @@ void AGreyboxRaceMode::ResetFixture()
     FinishCameraStartedAt=-1;
     PlayerRacer = nullptr;
     Director = FRaceDirectorState{};
+    if(IsValid(Track.Get()))Track->UpdateStartZoneLighting(Director);
     Ledger = FRaceLedger{};
     CareerSession = FCareerRaceSession{};
     bFixtureClosed = false;

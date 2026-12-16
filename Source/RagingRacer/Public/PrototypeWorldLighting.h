@@ -1,5 +1,6 @@
 #pragma once
 #include "PrototypeWorldScenery.h"
+#include "RaceDirectorState.h"
 namespace RagingRacer
 {
     // Provisional art direction only. No gameplay or visibility checks depend on this.
@@ -68,7 +69,38 @@ namespace RagingRacer
         const double Phase=2*PI*(FMath::Fmod(Time,Accent.Period)/Accent.Period+Index*.25);
         return Base.FillIntensity*(1.+FMath::Clamp(Accent.Amplitude,0.,.08)*FMath::Sin(Phase));
     }
+    enum class EStartZoneLight:uint8 { Off, Red, Green, Neutral, Finish };
+    struct FStartZoneLight
+    {
+        EStartZoneLight State=EStartZoneLight::Off;
+        FVector Tint=FVector::ZeroVector;
+        double Intensity=0;
+    };
+    inline FStartZoneLight ReadStartZoneLight(const FRaceDirectorState& Race)
+    {
+        switch(Race.GetPhase())
+        {
+            case ERacePhase::Countdown:return {EStartZoneLight::Red,{1.,.08,.04},2200.};
+            case ERacePhase::Running:
+                if(Race.GetElapsed()<1.25)return {EStartZoneLight::Green,{.10,1.,.25},2400.};
+                return {EStartZoneLight::Neutral,{.35,.80,1.},1000.};
+            case ERacePhase::Finished:return {EStartZoneLight::Finish,{.20,.85,1.},1800.};
+            default:return {};
+        }
+    }
     struct FWorldFillPlacement { FVector Center; double Radius; };
+    inline bool BuildStartZoneLightPlan(const FTrackDefinition& Track,TArray<FWorldFillPlacement>& Out)
+    {
+        const auto Gates=Track.Gates();
+        if(Gates.Num()<2||!Gates[0].IsValid())return false;
+        const auto& G=Gates[0];
+        const FVector Side=FVector::CrossProduct(FVector::UpVector,G.Forward);
+        TArray<FWorldFillPlacement> Plan;
+        for(double Sign:{-1.,1.})
+            Plan.Add({G.Center+Side*(Sign*G.HalfWidth*.65)+FVector(0,0,500),
+                FMath::Clamp(G.HalfWidth*1.8,850.,2400.)});
+        Out=MoveTemp(Plan);return true;
+    }
     inline bool BuildWorldFillPlan(const FTrackDefinition& Track,TArray<FWorldFillPlacement>& Out)
     {
         const double Length=Track.GetLength();

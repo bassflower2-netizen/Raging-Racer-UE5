@@ -201,6 +201,30 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                 WorldFog->SetStartDistance(1800.f);
             }
         }
+        // Two optional local, shadow-free lights. Build only after collecting
+        // the four world fills, so they cannot enter the ambient animation.
+        if(GetNetMode()!=NM_DedicatedServer&&
+            !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
+            !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke")))
+        {
+            TArray<FWorldFillPlacement> StartPlan;
+            if(BuildStartZoneLightPlan(Definition,StartPlan))
+                for(const auto& P:StartPlan)
+                {
+                    auto* ZoneLight=NewObject<UPointLightComponent>(this);
+                    if(!IsValid(ZoneLight))continue;
+                    AddInstanceComponent(ZoneLight);
+                    ZoneLight->SetupAttachment(GetRootComponent());
+                    ZoneLight->SetMobility(EComponentMobility::Movable);
+                    ZoneLight->SetRelativeLocation(P.Center);
+                    ZoneLight->SetAttenuationRadius(float(P.Radius));
+                    ZoneLight->SetCastShadows(false);
+                    ZoneLight->SetIntensity(0.f);
+                    ZoneLight->RegisterComponent();
+                    if(ZoneLight->IsRegistered())StartZoneLights.Add(ZoneLight);
+                    else ZoneLight->DestroyComponent();
+                }
+        }
         // Visual-only surroundings and lane markings. Nothing in this layer
         // participates in sweeps, overlap events, navigation or race geometry.
         FBox Bounds(ForceInit);
@@ -407,6 +431,20 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         }
     }
     return Ok;
+}
+
+void AGreyboxTrack::UpdateStartZoneLighting(const RagingRacer::FRaceDirectorState& Race)
+{
+    using namespace RagingRacer;
+    const auto Light=ReadStartZoneLight(Race);
+    if(Light.State==LastStartZoneLight)return;
+    LastStartZoneLight=Light.State;
+    for(const auto& Entry:StartZoneLights)
+        if(IsValid(Entry.Get()))
+        {
+            Entry->SetLightColor(FLinearColor(float(Light.Tint.X),float(Light.Tint.Y),float(Light.Tint.Z)));
+            Entry->SetIntensity(float(Light.Intensity));
+        }
 }
 
 void AGreyboxTrack::UpdatePrototypeWeather(double Seconds,const FVector& Focus)

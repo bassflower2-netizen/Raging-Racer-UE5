@@ -103,6 +103,21 @@ void CheckPrototypeWeather()
 }
 void CheckWorldLighting()
 {
+    FRaceDirectorState SignalRace;
+    const auto Player=FGuid::NewGuid();
+    CHECK(ReadStartZoneLight(SignalRace).State==EStartZoneLight::Off);
+    CHECK(SignalRace.Begin({Player},Player,2,1,3.));
+    CHECK(ReadStartZoneLight(SignalRace).State==EStartZoneLight::Red);
+    SignalRace.Advance(3.);
+    CHECK(ReadStartZoneLight(SignalRace).State==EStartZoneLight::Green);
+    SignalRace.Advance(1.25);
+    CHECK(ReadStartZoneLight(SignalRace).State==EStartZoneLight::Neutral);
+    CHECK(SignalRace.Cross(Player,0,true,true));SignalRace.Advance(1.);
+    CHECK(SignalRace.Cross(Player,1,true,true));SignalRace.Advance(1.);
+    CHECK(SignalRace.Cross(Player,0,true,true));
+    CHECK(ReadStartZoneLight(SignalRace).State==EStartZoneLight::Finish);
+    CHECK(SignalRace.Begin({Player},Player,2,1,3.));SignalRace.Abort();
+    CHECK(ReadStartZoneLight(SignalRace).State==EStartZoneLight::Off);
     for(int32 I=0;I<12;++I)
     {
         const auto W=FString::Printf(TEXT("P%02d"),I+1);
@@ -137,6 +152,16 @@ void CheckWorldLighting()
         FTrackRoadPlan Road;CHECK(BuildTrackRoadPlan(D,Road));
         TArray<FWorldFillPlacement> P;
         CHECK(BuildWorldFillPlan(D,P)&&P.Num()==WorldFillCount);
+        TArray<FWorldFillPlacement> StartLights;
+        CHECK(BuildStartZoneLightPlan(D,StartLights)&&StartLights.Num()==2);
+        for(const auto& Light:StartLights)
+        {
+            CHECK(IsInsideRoad(Road,Light.Center,0));
+            CHECK(Light.Radius>=850.&&Light.Radius<=2400.);
+            CHECK(!Light.Center.ContainsNaN());
+        }
+        CHECK(FVector::Dist2D(StartLights[0].Center,StartLights[1].Center)>0.);
+        CHECK(!BuildStartZoneLightPlan(FTrackDefinition{},StartLights)&&StartLights.Num()==2);
         for(const auto& Fill:P)
         {
             CHECK(IsInsideRoad(Road,Fill.Center,0));

@@ -527,3 +527,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Finish camera source/portable CI passed (49818139145 / 49818139117); native integration pending.
 - [ ] Gate decoration: cyan start/finish brackets, amber checkpoint brackets, bounded and deterministic, actual gate geometry and all-corner road clearance. Two noncolliding instanced groups on defined tracks, no race logic changes. Portable/native tests authored for twelve worlds; CI/native appearance pending.
+
+- [x] Gate decoration source/portable CI passed (49822002077 / 49822004434); native appearance pending.
+- [ ] Start zone lighting: two optional bounded-radius shadow-free local point lights, authoritative red/green/neutral/finish/off state, update only on state changes, skip smoke/dedicated rendering. No physics or save changes; portable/native tests authored. Native illumination/performance pending.

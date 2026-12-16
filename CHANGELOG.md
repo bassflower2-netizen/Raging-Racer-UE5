@@ -613,3 +613,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Track gate accents — 2026-12-16
 - Finish camera source/portable CI passed (49818139145 / 49818139117); native camera unverified.
 - Added low-profile cyan start/finish and amber checkpoint brackets derived from actual gate geometry, all corners checked against the road polygon. Maximum four marks per gate, two shared noncolliding instanced groups on defined tracks, original checkerboard and arrows retained. No gate, collision, physics or save changes. Portable and native geometry tests authored for all twelve worlds; CI/native material and viewport pending.
+
+## Start zone lighting — 2026-12-16
+- Gate decoration source/portable CI passed (49822002077 / 49822004434).
+- Add two optional local shadow-free point lights at defined start/finish gate. Red countdown, green for first 1.25 simulation seconds, neutral cyan during racing, brighter cyan at finish, off on idle/abort. Update only on phase/color transitions, after simulation advance and on close/reset; excluded from ambient fill animation and smoke/dedicated runs. No new collision, race mechanics or save state. Twelve-world geometry and phase tests authored; CI/native lighting and performance pending.

@@ -24,11 +24,14 @@ public:
     bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones = {},const FString& World=TEXT("P01"));
     bool Build(const RagingRacer::FGreyboxCourse& Course = {});
     void UpdatePrototypeWeather(double Seconds,const FVector& Focus);
+    void UpdateStartZoneLighting(const RagingRacer::FRaceDirectorState& Race);
 private:
     UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> WeatherMesh;
     RagingRacer::FWeatherProfile WeatherProfile{};
     double WeatherTime=0,WeatherAccumulator=0;
     UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> AnimatedFills;
+    UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> StartZoneLights;
+    RagingRacer::EStartZoneLight LastStartZoneLight=RagingRacer::EStartZoneLight::Off;
     RagingRacer::FWorldLightProfile ActiveWorldLight{};
     RagingRacer::FWorldLightAccent ActiveLightAccent{};
     double LightTime=0,LightAccumulator=0;
