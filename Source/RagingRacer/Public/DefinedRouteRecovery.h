@@ -86,7 +86,12 @@ namespace RagingRacer
             // If a roadside obstruction blocks the direct approach, test
             // short side-offset goals without abandoning the expected gate.
             const FVector Side=FVector::CrossProduct(FVector::UpVector,F);
-            for(double Shift:{-250.0,250.0})
+            // Prefer the nearer clear lateral goal rather than always turning
+            // left first. This reduces unnecessary cross-lane movement.
+            const FVector Left=Target-Side*250.;
+            const FVector Right=Target+Side*250.;
+            const bool PreferLeft=FVector::Dist2D(P,Left)<=FVector::Dist2D(P,Right);
+            for(double Shift:{PreferLeft?-250.0:250.0,PreferLeft?250.0:-250.0})
             {
                 const FVector Alternate=Target+Side*Shift;
                 if(DefinedRouteChord(Road,Obstacles,P,Alternate,CandidateRecovery))
