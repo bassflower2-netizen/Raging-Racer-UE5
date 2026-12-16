@@ -521,3 +521,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## World-specific track finish — 2026-12-16
 - Chassis finish profiles source and portable checks passed (49788811660 / 49788811495).
 - Added twelve road finish/marking palettes, optional existing-material scalar overrides and bounded decorative road accents. One additional instanced noncolliding group, avoids gates and environment zones. No changes to tracks, physics or scenery lighting. Added deterministic placement and clearance tests; native rendering pending.
+
+## World-specific ambient light accents — 2026-12-16
+- Track finish source and portable checks passed (49789327912 / 49789327822).
+- Added twelve ambient fill-light profiles using the existing four lights. Alternating local color accents and bounded slow modulation, static lunar lighting, no additional lights or changes to fog/sun/physics. Visual updates limited to 10 Hz and disabled in smoke/dedicated runs. Added deterministic light-value tests; native appearance unverified.

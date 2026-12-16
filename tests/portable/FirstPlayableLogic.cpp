@@ -92,6 +92,24 @@ void CheckWorldLighting()
     {
         const auto W=FString::Printf(TEXT("P%02d"),I+1);
         FWorldLightProfile L;CHECK(ResolveWorldLighting(W,L));
+        FWorldLightAccent A;CHECK(ResolveWorldLightAccent(W,A));
+        CHECK(A.Mix>=0&&A.Mix<=.40&&A.Amplitude>=0&&A.Amplitude<=.08&&A.Period>=12);
+        CHECK((A.Amplitude==0)==(I==10));
+        for(int32 J=0;J<WorldFillCount;++J)
+        {
+            const auto Tint=WorldFillTint(L,A,J);
+            CHECK(!Tint.ContainsNaN()&&Tint.X>=0&&Tint.X<=1&&Tint.Y>=0&&Tint.Y<=1&&Tint.Z>=0&&Tint.Z<=1);
+            if(J%2==0||I==10)CHECK((Tint-L.Fill).SizeSquared()==0);
+            for(double T:{0.,1.,5.,12.,30.,120.,10000.})
+            {
+                const double Intensity=WorldFillIntensity(L,A,J,T);
+                CHECK(Intensity>=L.FillIntensity*.92-.00001&&Intensity<=L.FillIntensity*1.08+.00001);
+                CHECK(FMath::IsNearlyEqual(Intensity,WorldFillIntensity(L,A,J,T+A.Period),.00001));
+                if(I==10)CHECK(Intensity==L.FillIntensity);
+            }
+        }
+        CHECK(WorldFillIntensity(L,A,0,-1)==L.FillIntensity);
+        CHECK(!ResolveWorldLightAccent(TEXT("P13"),A));
         CHECK(L.SunIntensity>=3.4&&L.SunIntensity<=4.8);
         CHECK(L.Pitch<=-40&&L.Pitch>=-75);
         CHECK(L.FillIntensity>=3900&&L.FillIntensity<=4900);

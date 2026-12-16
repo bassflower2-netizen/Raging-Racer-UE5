@@ -177,13 +177,21 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             }
             TArray<UPointLightComponent*> Fills;
             GetComponents(Fills);
+            FWorldLightAccent Accent;
+            const bool HasAccent=ResolveWorldLightAccent(World,Accent);
+            const bool Animate=HasAccent&&Accent.Amplitude>0&&GetNetMode()!=NM_DedicatedServer&&
+                !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
+                !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke"));
+            ActiveWorldLight=Light;ActiveLightAccent=Accent;
+            AnimatedFills.Reset();LightTime=LightAccumulator=0;
             for(int32 I=0;I<Fills.Num()&&I<FillPlan.Num();++I)
             {
                 Fills[I]->SetRelativeLocation(FillPlan[I].Center);
                 Fills[I]->SetAttenuationRadius(float(FillPlan[I].Radius));
                 Fills[I]->SetIntensity(float(Light.FillIntensity));
-                Fills[I]->SetLightColor(RGB(Light.Fill));
+                Fills[I]->SetLightColor(RGB(HasAccent?WorldFillTint(Light,Accent,I):Light.Fill));
                 Fills[I]->SetCastShadows(false);
+                if(Animate)AnimatedFills.Add(Fills[I]);
             }
             if(WorldFog)
             {
@@ -369,7 +377,20 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
 void AGreyboxTrack::UpdatePrototypeWeather(double Seconds,const FVector& Focus)
 {
     using namespace RagingRacer;
-    if(!IsValid(WeatherMesh.Get())||!FMath::IsFinite(Seconds)||Seconds<=0||Focus.ContainsNaN())return;
+    if(!FMath::IsFinite(Seconds)||Seconds<=0||Focus.ContainsNaN())return;
+    if(!AnimatedFills.IsEmpty())
+    {
+        LightTime+=FMath::Min(Seconds,.25);
+        LightAccumulator+=FMath::Min(Seconds,.25);
+        if(LightAccumulator>=.10)
+        {
+            LightAccumulator=0;
+            for(int32 I=0;I<AnimatedFills.Num();++I)
+                if(IsValid(AnimatedFills[I].Get()))
+                    AnimatedFills[I]->SetIntensity(float(WorldFillIntensity(ActiveWorldLight,ActiveLightAccent,I,LightTime)));
+        }
+    }
+    if(!IsValid(WeatherMesh.Get()))return;
     WeatherTime+=FMath::Min(Seconds,.25);
     WeatherAccumulator+=FMath::Min(Seconds,.25);
     if(WeatherAccumulator<.05)return;

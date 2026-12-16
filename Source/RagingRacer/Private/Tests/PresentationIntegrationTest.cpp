@@ -10,6 +10,7 @@
 #include "PrototypeWeather.h"
 #include "DefinedWorldCatalog.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeWorldLighting.h"
 #include "PrototypeTrackFinish.h"
 #include "LocalMusicPlaylist.h"
 #include "DemoMenuState.h"
@@ -63,6 +64,18 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
         if(!TestTrue(TEXT("Defined world"),ResolveDefinedWorld(W,Definition)) ||
             !TestTrue(TEXT("Road geometry"),BuildTrackRoadPlan(Definition,Road)) ||
             !TestTrue(TEXT("World scenery"),BuildPrototypeWorldScenery(W,Definition,Road,Scenery)))return false;
+        FWorldLightProfile Light;
+        FWorldLightAccent Accent;
+        if(TestTrue(TEXT("World light accent"),ResolveWorldLighting(W,Light)&&ResolveWorldLightAccent(W,Accent)))
+        {
+            for(int32 J=0;J<WorldFillCount;++J)
+            {
+                const double Intensity=WorldFillIntensity(Light,Accent,J,5.);
+                TestTrue(TEXT("Bounded accent intensity"),Intensity>=Light.FillIntensity*.92-.00001&&Intensity<=Light.FillIntensity*1.08+.00001);
+                TestTrue(TEXT("Valid accent tint"),!WorldFillTint(Light,Accent,J).ContainsNaN());
+                if(I==10)TestEqual(TEXT("Static lunar lighting"),Intensity,Light.FillIntensity);
+            }
+        }
         FTrackFinishProfile TrackFinish;
         TArray<FSurfaceAccent> SurfaceAccents;
         TestTrue(TEXT("World surface profile"),ResolveTrackFinish(W,TrackFinish));

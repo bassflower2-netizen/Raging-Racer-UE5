@@ -29,6 +29,45 @@ namespace RagingRacer
         return false;
     }
     inline constexpr int32 WorldFillCount=4;
+    struct FWorldLightAccent
+    {
+        FVector Tint;
+        double Mix=0,Amplitude=0,Period=20;
+    };
+    inline bool ResolveWorldLightAccent(const FString& World,FWorldLightAccent& Out)
+    {
+        // Slow, subtle local fill variation, no flashing or changes to sun/fog.
+        const FWorldLightAccent Profiles[]={
+            {{1,.72,.40},.25,.04,22},
+            {{.55,.80,1},.30,.04,18},
+            {{.50,.75,.32},.30,.05,24},
+            {{1,.28,.08},.38,.08,16},
+            {{.32,.82,.95},.30,.06,18},
+            {{.48,.72,1},.25,.05,20},
+            {{.65,1,.20},.32,.05,24},
+            {{.92,.56,.30},.28,.03,26},
+            {{.75,.30,.95},.35,.06,20},
+            {{1,.55,.25},.25,.04,22},
+            {{.78,.85,1},0,0,20},
+            {{.38,.65,1},.35,.05,18}
+        };
+        for(int32 I=0;I<12;++I)
+            if(World==FString::Printf(TEXT("P%02d"),I+1)){Out=Profiles[I];return true;}
+        return false;
+    }
+    inline FVector WorldFillTint(const FWorldLightProfile& Base,const FWorldLightAccent& Accent,int32 Index)
+    {
+        if(Index<0||Index>=WorldFillCount||Index%2==0)return Base.Fill;
+        return Base.Fill+(Accent.Tint-Base.Fill)*FMath::Clamp(Accent.Mix,0.,.40);
+    }
+    inline double WorldFillIntensity(const FWorldLightProfile& Base,const FWorldLightAccent& Accent,int32 Index,double Time)
+    {
+        if(Index<0||Index>=WorldFillCount||!FMath::IsFinite(Time)||Time<0||
+            !FMath::IsFinite(Accent.Period)||Accent.Period<12||
+            !FMath::IsFinite(Accent.Amplitude))return Base.FillIntensity;
+        const double Phase=2*PI*(FMath::Fmod(Time,Accent.Period)/Accent.Period+Index*.25);
+        return Base.FillIntensity*(1.+FMath::Clamp(Accent.Amplitude,0.,.08)*FMath::Sin(Phase));
+    }
     struct FWorldFillPlacement { FVector Center; double Radius; };
     inline bool BuildWorldFillPlan(const FTrackDefinition& Track,TArray<FWorldFillPlacement>& Out)
     {

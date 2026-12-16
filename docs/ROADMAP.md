@@ -457,3 +457,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Chassis finish profiles source/portable CI passed (49788811660 / 49788811495); native material support pending.
 - [ ] Twelve track finish profiles: world-specific edge/center marking colors, optional road roughness/metallic scalars, and up to 128 subtle one-centimetre-thick surface accents in one additional nonblocking instance group. Road polygon corner clearance, gate and environment zone exclusion, deterministic placement. Existing zone overlays, collision, course geometry, lighting, and drive coefficients unchanged. No new textures or shader assets. Portable/native-value tests authored; CI/native appearance pending.
+
+- [x] World track finish source/portable CI passed (49789327912 / 49789327822); native rendering pending.
+- [ ] World light accents: twelve profiles, alternating tint on the existing four fill lights, slowly phased intensity modulation capped at +/-8% (period 16–26 seconds, no flashing); static lunar profile. Existing sun/fog, light placement/radius and physics unchanged. Updates limited to 10 Hz; no additional light components; dynamic updates suppressed in dedicated/smoke runs. Portable and UE value tests authored, CI/native appearance pending.

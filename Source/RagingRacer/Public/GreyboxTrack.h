@@ -4,6 +4,7 @@
 #include "GreyboxCourse.h"
 #include "DefinedEnvironmentZones.h"
 #include "PrototypeWeather.h"
+#include "PrototypeWorldLighting.h"
 #include "GreyboxTrack.generated.h"
 
 class UStaticMesh;
@@ -11,6 +12,7 @@ class UProceduralMeshComponent;
 class UStaticMeshComponent;
 class UInstancedStaticMeshComponent;
 class UExponentialHeightFogComponent;
+class UPointLightComponent;
 
 UCLASS()
 class RAGINGRACER_API AGreyboxTrack : public AActor
@@ -25,6 +27,10 @@ private:
     UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> WeatherMesh;
     RagingRacer::FWeatherProfile WeatherProfile{};
     double WeatherTime=0,WeatherAccumulator=0;
+    UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> AnimatedFills;
+    RagingRacer::FWorldLightProfile ActiveWorldLight{};
+    RagingRacer::FWorldLightAccent ActiveLightAccent{};
+    double LightTime=0,LightAccumulator=0;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UExponentialHeightFogComponent> WorldFog;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> ScenerySphere;
