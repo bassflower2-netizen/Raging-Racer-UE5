@@ -2504,6 +2504,18 @@ void CheckRivals()
     CHECK(!PassingLaneThreat(400,-340,0,0,600,340));
     CHECK(PassingLaneThreat(400,340,0,0,600,340));
     CHECK(!PassingLaneThreat(2000,340,0,0,600,340));
+    // Fast lateral crossing between the former 0/.35/.70 s samples.
+    CHECK(PassingLaneThreat(400,-200,0,3600,600,340));
+    // Fast longitudinal crossing between samples.
+    CHECK(PassingLaneThreat(-1000,340,6000,0,600,340));
+    // Separate axis occupancy intervals must not count as a collision.
+    CHECK(!PassingLaneThreat(-1000,340,1000,3000,600,340));
+    // Conservative boundary contact and stationary outside traffic.
+    CHECK(PassingLaneThreat(400,610,0,0,600,340));
+    CHECK(!PassingLaneThreat(400,610.01,0,0,600,340));
+    CHECK(!PassingLaneThreat(-1201,340,1000,0,600,340));
+    CHECK(PassingLaneThreat(-1200,340,1000,0,600,340));
+    CHECK(PassingLaneThreat(400,340,0,std::numeric_limits<double>::quiet_NaN(),600,340));
     CHECK(PreferredPassingSide(1000,1500,200)==1);
     CHECK(PreferredPassingSide(1000,1050,200)==-1);
     CHECK(PreferredPassingSide(1050,1000,-200)==1);
