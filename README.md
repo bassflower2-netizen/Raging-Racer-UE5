@@ -17,3 +17,5 @@ Local Windows Development packaging: [Package-FirstPlayable.ps1](tools/Package-F
 
 ## Current development update (2026-12-16)
 The owner reports a successful local UE 5.9 launch and multiple driven laps, with the controller, all buttons and lap counter working. This is manual feedback, not a captured native automation log or verified packaged build. Earlier verification statements above describe the pre-test baseline. The next opt-in prototype is Vulcanis (P04) with a new planar circuit and three marked heat zones. The default generated demo remains Desert (P01). New source changes require independent CI and native testing.
+
+Pelagia (P05) is also authored as an opt-in defined prototype (`?DefinedWorld=P05`): shallow turquoise and deep blue road sections, existing vehicle-dependent planar water handling, and Hydro-Dart water-propulsion context. No true water mesh simulation or final balance is claimed. Vulcanis source and portable CI passed; native testing of the new worlds remains open.

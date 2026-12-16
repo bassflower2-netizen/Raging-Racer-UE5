@@ -221,6 +221,23 @@ void ARacerPawn::ResetDrive()
     if(Camera && IsPlayerControlled())Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
 }
 
+void ARacerPawn::ConfigureDefinedWater(const RagingRacer::FTrackDefinition& Definition,
+    const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
+{
+    if(!HasAuthority() || !RaceCourse.bAquatic)return;
+    WaterDefinition=Definition;
+    WaterRoad=Road;
+    WaterZones=Zones;
+    bDefinedWater=true;
+}
+
+int32 ARacerPawn::GetWaterDepth() const
+{
+    // Query the live position for both driving and actions, including after respawn.
+    return bDefinedWater?RagingRacer::DefinedWaterDepthAt(WaterDefinition,WaterRoad,WaterZones,GetActorLocation()):
+        RaceCourse.WaterDepthAt(GetActorLocation());
+}
+
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
@@ -345,6 +362,10 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     Surface = CandidateSurface;
     bDefinedIce=false;
     bDefinedMud=false;
+    bDefinedWater=false;
+    WaterDefinition={};
+    WaterRoad={};
+    WaterZones.Reset();
     RaceCourse = CandidateCourse;
     EnvironmentTime = 0;
     ActiveVehicleId = VehicleId;
@@ -373,6 +394,10 @@ void ARacerPawn::EndCombat()
     CombatCue.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
+    bDefinedWater=false;
+    WaterDefinition={};
+    WaterRoad={};
+    WaterZones.Reset();
     Combat->EndRace();
     // Finished rivals leave active traffic, without deleting their rank or
     // invalidating the coordinator's participant reference. A reused player

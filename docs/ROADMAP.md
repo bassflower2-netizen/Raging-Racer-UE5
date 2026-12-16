@@ -267,3 +267,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] 2026-12-16: Owner-reported UE 5.9 local interactive race startup, controller/buttons and lap counter working; native automation/package evidence not supplied.
 - [ ] Vulcanis defined prototype: eight segments and eight gates; three localized heat zones with existing vehicle-specific heat protection, isolated development selection; authored source and tests, native and CI validation pending.
+
+- [x] Vulcanis source and portable C++ CI passed (runs 49680814267 / 49680814349); native playtest pending.
+- [ ] Pelagia opt-in defined prototype: nine-segment/nine-gate lagoon circuit, two shallow and two deep water zones; shared live-position water physics/action context for player and rivals. Planar prototype only; new CI and native tests pending.

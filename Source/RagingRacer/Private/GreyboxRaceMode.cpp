@@ -349,6 +349,12 @@ bool AGreyboxRaceMode::StartFixture()
     if(bFullRaceSmoke){SmokePlayerBrain.Initialize(0,.70,Course);SmokePlayerPickup.Reset();}
     ActiveTrackDefinition=Definition;
     ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
+    if(bDefinedPrototype && ActiveWorld==TEXT("P05"))
+    {
+        Pawn->ConfigureDefinedWater(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones);
+        for(const auto& Rival:Rivals)
+            if(IsValid(Rival.Get()))Rival->ConfigureDefinedWater(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones);
+    }
     RivalPickupTargets.SetNum(Rivals.Num());
     if(bUseDemoMenu)ApplyDemoPawnSettings(Pawn);
     Pawn->SynchronizeLocalActionButtons();

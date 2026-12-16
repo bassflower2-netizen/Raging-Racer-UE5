@@ -19,7 +19,9 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Conflict does not default"),ResolveLaunchWorld(TEXT("?DesertPrototype=1?DefinedWorld=P02"),false,DemoMap).IsEmpty());
     TestTrue(TEXT("Unknown explicit world does not default"),ResolveLaunchWorld(TEXT("?DefinedWorld=P99"),false,DemoMap).IsEmpty());
     TestEqual(TEXT("Vulcanis selection"),ResolveLaunchWorld(TEXT("?DefinedWorld=P04"),false,DemoMap),FString(TEXT("P04")));
-    for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04")})
+    TestEqual(TEXT("Pelagia selection"),ResolveLaunchWorld(TEXT("?DefinedWorld=P05"),false,DemoMap),FString(TEXT("P05")));
+    TestTrue(TEXT("Pelagia career remains isolated"),ResolveDefinedWorldOption(TEXT("?DefinedWorld=P05"),true).IsEmpty());
+    for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04"),TEXT("P05")})
     {
         FTrackDefinition GridDefinition;
         FTrackRoadPlan GridRoad;

@@ -8,6 +8,7 @@
 #include "DriverCatalog.h"
 #include "WorldDriveTuning.h"
 #include "GreyboxCourse.h"
+#include "DefinedEnvironmentZones.h"
 #include "CareerUpgrades.h"
 #include "FreezeState.h"
 #include "MireCombatRules.h"
@@ -57,7 +58,9 @@ public:
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     void SetDefinedIce(bool bIce){bDefinedIce=bIce;}
     void SetDefinedMud(bool bMud){bDefinedMud=bMud;}
-    int32 GetWaterDepth() const { return RaceCourse.WaterDepthAt(GetActorLocation()); }
+    void ConfigureDefinedWater(const RagingRacer::FTrackDefinition& Definition,
+        const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones);
+    int32 GetWaterDepth() const;
     void ResolveAcidDamage(double Seconds);
     void ApplyEnvironmentalSpores();
     bool ApplySporeTrap(double Seconds);
@@ -151,6 +154,10 @@ private:
     RagingRacer::FWorldDriveProfile Surface;
     bool bDefinedIce=false;
     bool bDefinedMud=false;
+    bool bDefinedWater=false;
+    RagingRacer::FTrackDefinition WaterDefinition;
+    RagingRacer::FTrackRoadPlan WaterRoad;
+    TArray<RagingRacer::FDefinedEnvironmentZone> WaterZones;
     RagingRacer::FGreyboxCourse RaceCourse;
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;

@@ -309,7 +309,7 @@ void CheckDrive()
 }
 void CheckTracks()
 {
-    for(const char* World:{"P01","P02","P03","P04"})
+    for(const char* World:{"P01","P02","P03","P04","P05"})
     {
         std::cout << "Track: " << World << std::endl;
         FTrackDefinition D;
