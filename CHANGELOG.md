@@ -677,3 +677,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Combat-stat settlement and journal regression coverage — 2026-12-16
 - Career combat overview and portable scope correction source/portable CI passed (49863015251 / 49863015274).
 - Extend native transaction, journal store, replay and codec tests to verify exact combat totals, same-credit/different-source conflicts, v6 timed and untimed roundtrips, CRC-valid malformed summary rejection, reload-before-retry and duplicate replay. Correct stale test expectation: Load replays staged results before explicit pending-finish acknowledgement. Reject ranks outside the four-racer grid before settlement or journal application. Native disk tests authored, not executed; CI rerun pending.
+
+## Career-wide combat totals and coverage — 2026-12-16
+- Combat-stat persistence regression commit source/portable CI passed (49863584178 / 49863584316); native disk tests still unexecuted.
+- Add read-only aggregate across twelve worlds: captured versus all settled races, represented worlds, total confirmed KOs/value pickups and earned credits. Unknown legacy data stays unknown; invalid/overflow aggregate rejected without changing saves. New portable/native tests authored; CI/native UI pending.

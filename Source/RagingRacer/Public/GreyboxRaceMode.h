@@ -132,6 +132,11 @@ public:
         return bCareerFixture&&!bCareerSaveBlocked&&Career&&Career->IsReady()?
             Career->GetProgress().GetCombatRecords(World):RagingRacer::FCareerCombatRecords{};
     }
+    RagingRacer::FCareerCombatTotals GetSavedCombatTotals()const
+    {
+        return bCareerFixture&&!bCareerSaveBlocked&&Career&&Career->IsReady()?
+            Career->GetProgress().GetCombatTotals():RagingRacer::FCareerCombatTotals{};
+    }
     RagingRacer::FCareerOverviewRow GetCareerOverviewRow(int32 Index) const
     {
         if(!Career||!Career->IsReady()||Index<0||Index>=12)return {};

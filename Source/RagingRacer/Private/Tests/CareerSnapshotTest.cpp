@@ -74,6 +74,9 @@ bool FCareerSnapshotTest::RunTest(const FString& Parameters)
     FCareerProgress CombatRestored;
     TestTrue(TEXT("Restore combat"),CombatRestored.ImportSnapshot(CombatSnapshot));
     TestEqual(TEXT("Exact credits"),CombatRestored.GetCombatRecords(TEXT("P01")).DestructionCredits,int64(20));
+    const auto Totals=CombatRestored.GetCombatTotals();
+    TestTrue(TEXT("Coverage distinguishes captured from older settled"),Totals.Valid&&Totals.Captured==1&&Totals.Settled==2&&Totals.Worlds==1);
+    TestEqual(TEXT("Captured earnings"),Totals.Credits,int64(35));
     CombatSnapshot.SchemaVersion=7;
     TestFalse(TEXT("Reject combat fields under legacy schema"),CombatRestored.ImportSnapshot(CombatSnapshot));
     CombatSnapshot.CombatRecords[0]={};

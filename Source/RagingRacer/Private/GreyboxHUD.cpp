@@ -430,7 +430,11 @@ void AGreyboxHUD::DrawHUD()
         if(Mode->IsCareerCombatOverview())
         {
             TextAt(TEXT("CAREER | COMBAT RECORDS"),Gold,X+24,Y0+18,Font,1.6f);
-            TextAt(TEXT("Confirmed saved races only | 2 / 2"),Muted,X+24,Y0+57,Font,.92f);
+            const auto Totals=Mode->GetSavedCombatTotals();
+            const FString Coverage=Totals.Valid?FString::Printf(TEXT("CAPTURED %lld / %lld SETTLED RACES | WORLDS %d / 12 | 2 / 2"),
+                static_cast<long long>(Totals.Captured),static_cast<long long>(Totals.Settled),Totals.Worlds):
+                FString(TEXT("STATISTICS UNAVAILABLE | 2 / 2"));
+            TextAt(Coverage,Muted,X+24,Y0+57,Font,.92f);
             TextAt(TEXT("PLANET"),Muted,X+24,Y0+94,Font,.9f);
             TextAt(TEXT("RACES"),Muted,X+290,Y0+94,Font,.85f);
             TextAt(TEXT("KOs"),Muted,X+430,Y0+94,Font,.85f);
@@ -456,8 +460,12 @@ void AGreyboxHUD::DrawHUD()
                 Value(Records.Pickups,780);
                 Value(Records.PickupCredits,935);
             }
-            TextAt(TEXT("-- = no captured history | Older races are not reconstructed"),Muted,X+24,Y0+565,Font,.85f);
-            TextAt(TEXT("LEFT / RIGHT: progress page | A / ENTER or B / Backspace: return"),Muted,X+24,Y0+595,Font,.85f);
+            const FString TotalLine=Totals.HasHistory()?FString::Printf(TEXT("CAPTURED TOTAL | KO %lld | PICKUPS %lld | EARNED %lld CR"),
+                static_cast<long long>(Totals.Destructions),static_cast<long long>(Totals.Pickups),static_cast<long long>(Totals.Credits)):
+                FString(TEXT("NO CAPTURED COMBAT HISTORY"));
+            TextAt(TotalLine,Totals.HasHistory()?Gold:Muted,X+24,Y0+565,Font,.85f);
+            TextAt(TEXT("-- = not captured | older races not reconstructed"),Muted,X+650,Y0+583,Font,.65f);
+            TextAt(TEXT("LEFT / RIGHT: progress page | A / ENTER or B / Backspace: return"),Muted,X+24,Y0+595,Font,.78f);
             return;
         }
         TextAt(TEXT("CAREER | GALACTIC PROGRESS"),Gold,X+24,Y0+18,Font,1.6f);

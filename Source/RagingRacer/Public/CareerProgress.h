@@ -46,6 +46,10 @@ namespace RagingRacer
             const int32 Index=WorldIndex(World);
             return Index==INDEX_NONE?FCareerCombatRecords{}:CombatRecords[Index];
         }
+        FCareerCombatTotals GetCombatTotals()const
+        {
+            return SummarizeCareerCombat(CombatRecords,CareerWorldCount,SettledRaces.Num());
+        }
         bool IsUnlocked(const FString& World) const
         {
             const int32 Index = WorldIndex(World);

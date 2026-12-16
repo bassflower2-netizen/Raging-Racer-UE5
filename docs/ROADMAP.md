@@ -575,3 +575,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Career combat overview and corrected portable test scope source/portable CI passed (49863015251 / 49863015274); native migration/layout pending.
 - [ ] Combat-stat native persistence regression coverage: stale-write replay, idempotent retry, exact summary conflict, timed v6 and malformed data; reject invalid finish ranks. CI/native disk checks pending.
+
+- [x] Combat-stat persistence regression source/portable CI passed (49863584178 / 49863584316); native disk tests pending.
+- [ ] Career combat totals and coverage: captured/all settled counts, represented worlds, captured earnings and event totals, overflow checks. No schema change. CI/native UI pending.
