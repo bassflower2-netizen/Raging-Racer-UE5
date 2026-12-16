@@ -413,3 +413,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Steering/braking animation source and portable CI passed (49780724754 / 49780724752); native visuals pending.
 - [ ] Damage presentation: normalized 50%/25% hull thresholds darken original paint on band changes, emit rising gray/dark smoke from existing 12-mark pool, restore paint on repair band change/respawn, hide/clear marks with existing cloak and lifecycle rules. Health bars on visible racer tags; eight bounded projected debris streaks during confirmed destruction. No additional actors, collision, damage or economy changes. Portable tests authored; native material, rendering and performance checks pending.
+
+- [x] Damage presentation source and portable C++ CI passed (49781358321 / 49781358494); native presentation pending.
+- [ ] World landmark layer: twelve canon-aligned landmark styles from dune ridges, glaciers, swamps and volcanic cones to raised islands, giant fungi, mesas, craters and ruined towers. At most 48 extra visual instances within the existing 192-part/9-group scenery budget, deterministic placement and whole-road footprint clearance. Extended portable and native-value tests; rendering, sightlines and performance not measured in Unreal.

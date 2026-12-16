@@ -462,3 +462,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Damage presentation and destruction debris — 2026-12-16
 - Steering/braking source and portable CI passed (49780724754 / 49780724752).
 - Added threshold-driven paint darkening and smoke using existing effect pool, health bars on visible racer tags and deterministic projected destruction debris. Paint restores on repair band change and respawn; no changed gameplay health, rewards or collision. Portable regression coverage added; no native visual/performance verification.
+
+## Twelve-world landmark layer — 2026-12-16
+- Damage presentation source and portable checks passed (49781358321 / 49781358494).
+- Added sparse, individually themed landmark clusters with deterministic scale/spacing, existing instanced mesh groups and conservative road clearance. No changed track layout, physics, obstacles, rewards or collision. Primitive prototype art, not final landscape assets. Extended scenery regression assertions; CI/native verification pending.

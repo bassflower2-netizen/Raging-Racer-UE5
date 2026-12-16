@@ -7,6 +7,8 @@
 #include "PrototypeCombatVisual.h"
 #include "PrototypeGroundVisual.h"
 #include "PrototypeWeather.h"
+#include "DefinedWorldCatalog.h"
+#include "PrototypeWorldScenery.h"
 #include "LocalMusicPlaylist.h"
 #include "DemoMenuState.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -49,6 +51,19 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
             TestTrue(TEXT("Driver attribute"),DriverAttributeAt(DriverProfiles[I],K,B));
             TestTrue(TEXT("Signed bar fits"),B.Start>=0&&B.Start+B.Width<=1);
         }
+        FTrackDefinition Definition;
+        FTrackRoadPlan Road;
+        FWorldScenery Scenery;
+        if(!TestTrue(TEXT("Defined world"),ResolveDefinedWorld(W,Definition)) ||
+            !TestTrue(TEXT("Road geometry"),BuildTrackRoadPlan(Definition,Road)) ||
+            !TestTrue(TEXT("World scenery"),BuildPrototypeWorldScenery(W,Definition,Road,Scenery)))return false;
+        int32 Landmarks=0;
+        for(const auto& P:Scenery.Parts)
+        {
+            if(P.Landmark)++Landmarks;
+            TestTrue(TEXT("Scenery clears road"),ClearsSceneryRoad(Road,P));
+        }
+        TestTrue(TEXT("Landmark budget"),Landmarks>0&&Landmarks<=LandmarkPartLimit&&Scenery.Parts.Num()<=SceneryPartLimit);
         TArray<int16> PCM;
         TestTrue(TEXT("Engine PCM"),MakeVehicleEngineSound(V,PCM));
         TestEqual(TEXT("Engine sample count"),PCM.Num(),RaceAudioSampleRate/2);

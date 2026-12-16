@@ -121,15 +121,19 @@ void CheckPrototypeScenery()
         CHECK(BuildPrototypeWorldScenery(W,D,Road,B));
         CHECK(static_cast<int32>(A.Theme)==I);
         CHECK(A.Parts.Num()>=16&&A.Parts.Num()<=SceneryPartLimit&&A.Parts.Num()==B.Parts.Num());
+        int32 Landmarks=0;
         for(int32 K=0;K<A.Parts.Num();++K)
         {
             const auto& P=A.Parts[K];
+            if(P.Landmark)++Landmarks;
             CHECK(ClearsSceneryRoad(Road,P));
             CHECK(P.Tint>=0&&P.Tint<3);
-            CHECK(P.Size.Z<=490);
+            CHECK(P.Size.Z<=(P.Landmark?1300:490));
             CHECK(FVector::DistSquared2D(P.Center,B.Parts[K].Center)==0);
             CHECK(P.Center.Z==B.Parts[K].Center.Z&&P.Shape==B.Parts[K].Shape);
+            CHECK(P.Landmark==B.Parts[K].Landmark);
         }
+        CHECK(Landmarks>0&&Landmarks<=LandmarkPartLimit);
         FVector Center,Forward;double Width;
         CHECK(D.Sample(1000,Center,Forward,Width));
         CHECK(!ClearsSceneryRoad(Road,{ESceneryShape::Box,0,Center,{50,50,50},0}));

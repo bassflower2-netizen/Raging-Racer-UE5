@@ -10,6 +10,7 @@ namespace RagingRacer
         int32 Tint;
         FVector Center,Size;
         double Yaw;
+        bool Landmark=false;
     };
     struct FWorldScenery
     {
@@ -18,6 +19,7 @@ namespace RagingRacer
         TArray<FSceneryPart> Parts;
     };
     inline constexpr int32 SceneryPartLimit=192;
+    inline constexpr int32 LandmarkPartLimit=48;
     // Conservative disc footprint outside the entire road polygon, not merely
     // the nearest centreline segment. Keep distant scenery clear of wall and
     // camera sightlines. No scenery can supply collision or race events.
@@ -54,9 +56,9 @@ namespace RagingRacer
         R.Ground=Grounds[I];R.Road=Roads[I];R.Wall=Accents[I]*.65;
         R.Colors[0]=Grounds[I]*.72;R.Colors[1]=Accents[I];R.Colors[2]={.33,.36,.39};
         using S=ESceneryShape;
-        const auto Add=[&](S Shape,int32 Tint,FVector P,FVector Size,double Yaw)
+        const auto Add=[&](S Shape,int32 Tint,FVector P,FVector Size,double Yaw,bool Landmark=false)
         {
-            FSceneryPart Part{Shape,Tint,P,Size,Yaw};
+            FSceneryPart Part{Shape,Tint,P,Size,Yaw,Landmark};
             if(R.Parts.Num()<SceneryPartLimit&&ClearsSceneryRoad(Road,Part))R.Parts.Add(Part);
         };
         const double Spacing=D.GetLength()/32.0;
@@ -90,6 +92,72 @@ namespace RagingRacer
                     case ESceneryTheme::Canyon: Place(S::Box,0,{0,0,0},{900,570,360});Place(S::Box,1,{0,0,0},{700,440,120},350);break;
                     case ESceneryTheme::Moon: Place(S::Sphere,0,{0,0,0},{810,690,32});Place(S::Sphere,2,F*290,{300,250,230});break;
                     case ESceneryTheme::City: Place(S::Box,2,{0,0,0},{480,390,480});Place(S::Box,1,{0,0,0},{430,340,20},480);break;
+                }
+            }
+        }
+        // A second, sparser layer creates recognizable silhouettes at
+        // different points of the circuit. Same mesh groups and clearance rule.
+        for(int32 K=0;K<8;++K)
+        {
+            FVector P,F;double W;
+            if(!D.Sample((K+.5)*D.GetLength()/8.,P,F,W))continue;
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,F);
+            for(double Sign:{-1.,1.})
+            {
+                const double Variation=.85+.1*((K+I)%4);
+                const FVector C=P+Side*(Sign*(W+3100+100*((K+I)%3)));
+                const double Yaw=double((K*37+I*29)%180);
+                const auto Place=[&](S Shape,int32 Tint,FVector Offset,FVector Size,double Lift=0.)
+                {
+                    Size=Size*Variation;
+                    FVector Pos=C+Offset;
+                    Pos.Z=P.Z-120+Size.Z*.5+Lift*Variation;
+                    Add(Shape,Tint,Pos,Size,Yaw,true);
+                };
+                switch(R.Theme)
+                {
+                    case ESceneryTheme::Dunes: // Wind-shaped dune ridges.
+                        Place(S::Sphere,0,{0,0,0},{1500,1000,460});
+                        Place(S::Sphere,1,F*430,{850,550,340});break;
+                    case ESceneryTheme::Ice: // Clustered glacial spires.
+                        Place(S::Cone,1,{0,0,0},{650,650,1020});
+                        Place(S::Cone,2,F*430,{360,360,610});break;
+                    case ESceneryTheme::Swamp: // Flooded roots and reed clumps.
+                        Place(S::Sphere,0,{0,0,0},{1120,830,35});
+                        Place(S::Box,2,F*160,{130,130,620});
+                        Place(S::Box,1,-F*180,{95,95,440});break;
+                    case ESceneryTheme::Volcano: // Basalt cone and lava apron.
+                        Place(S::Cone,0,{0,0,0},{1250,1250,950});
+                        Place(S::Sphere,1,F*360,{900,600,45});break;
+                    case ESceneryTheme::Ocean: // Low coral island with reef spires.
+                        Place(S::Sphere,0,{0,0,0},{1300,890,110});
+                        Place(S::Cone,1,F*200,{300,300,390});
+                        Place(S::Cone,2,-F*250,{260,260,280});break;
+                    case ESceneryTheme::Islands: // Raised rock island with a suspended shelf.
+                        Place(S::Sphere,2,{0,0,0},{1050,760,560},330);
+                        Place(S::Box,1,{0,0,0},{720,550,45},840);break;
+                    case ESceneryTheme::Acid: // Broad acidic pool and mineral chimneys.
+                        Place(S::Sphere,1,{0,0,0},{1300,880,35});
+                        Place(S::Cone,0,F*220,{310,310,670});
+                        Place(S::Cone,2,-F*260,{240,240,470});break;
+                    case ESceneryTheme::Gravity: // Low, dense boulder formations.
+                        Place(S::Box,2,{0,0,0},{1150,770,340});
+                        Place(S::Box,0,F*300,{550,460,260},220);break;
+                    case ESceneryTheme::Fungi: // Giant fungal stalk and cap.
+                        Place(S::Box,2,{0,0,0},{180,180,850});
+                        Place(S::Sphere,1,{0,0,0},{950,920,240},800);
+                        Place(S::Sphere,0,F*330,{430,390,150});break;
+                    case ESceneryTheme::Canyon: // Layered sandstone mesa.
+                        Place(S::Box,0,{0,0,0},{1200,850,590});
+                        Place(S::Box,1,{0,0,0},{950,680,200},570);
+                        Place(S::Box,0,{0,0,0},{720,510,140},760);break;
+                    case ESceneryTheme::Moon: // Crater field and meteor fragments.
+                        Place(S::Sphere,0,{0,0,0},{1450,1150,55});
+                        Place(S::Sphere,2,F*380,{510,410,330});break;
+                    case ESceneryTheme::City: // Damaged tower silhouettes and colored roof trim.
+                        Place(S::Box,2,{0,0,0},{690,610,1080});
+                        Place(S::Box,1,{0,0,0},{650,570,35},1080);
+                        Place(S::Box,0,F*490,{420,380,650});break;
                 }
             }
         }
