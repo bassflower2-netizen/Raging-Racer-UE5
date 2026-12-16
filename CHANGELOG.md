@@ -569,3 +569,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Versioned career record persistence — 2026-12-16
 - Track record foundation passed source/portable CI (49795307845 / 49795307561).
 - Implemented career profile v6 and timed journal v4, backward decoding and atomic record settlement. Preserve prior credits, points, upgrades and settled IDs; old statistics remain unknown. Retry and replay retain confirmed timing. Added native codec/transaction/replay tests; no local Unreal execution yet.
+
+## Saved track records presentation — 2026-12-16
+- Versioned record persistence passed source and portable CI (49796097486 / 49796097578); native codec, replay and transaction execution pending.
+- Galactic Progress now shows saved best race, best lap and timed finishes per planet. Career results show saved personal bests and recorded finishes/wins/podiums only after confirmed save. Empty or legacy history is explicitly unknown; free races do not write career data. No new save schema, reward or input changes. Native viewport validation pending.

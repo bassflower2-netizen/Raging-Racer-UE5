@@ -494,3 +494,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Track record foundation source/portable CI passed (49795307845 / 49795307561).
 - [ ] Persistence integration: career profile v6 adds twelve fixed 28-byte record aggregates; decodes v1–5 with empty statistics. Timed journal v4 adds two int32 millisecond fields (68 bytes including CRC); untimed records retain legacy format. Confirmed race timing flows through settlement, stage, sealed retry and replay. Duplicate race IDs cannot update statistics; invalid/missing timing does not deny points or credits. Native save migration, replay and transaction tests authored, execution pending. UI pending.
+
+- [x] Versioned record persistence source/portable CI passed (49796097486 / 49796097578); native storage validation pending.
+- [ ] Saved track records presentation: read-only per-planet personal best race/lap and timed finish counts on Galactic Progress, saved bests and finish/win/podium counts on confirmed career results. Guard against unavailable/blocked profiles; no fabricated legacy times, no free-race statistics, no new record claim on ties or invalid samples. Native layout and CI pending.

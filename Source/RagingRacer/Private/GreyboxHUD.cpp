@@ -39,6 +39,10 @@ void AGreyboxHUD::DrawHUD()
     {
         DrawRect(Color,X*Scale,PosY*Scale,Width*Scale,Height*Scale);
     };
+    const auto RecordTime=[](int32 Ms)
+    {
+        return Ms>0 ? FString::Printf(TEXT("%.3f s"),double(Ms)/1000.) : FString(TEXT("--"));
+    };
     const auto RGB=[](const FVector& V){return FLinearColor(float(V.X),float(V.Y),float(V.Z),1);};
     const auto ChassisPreview=[&](const FString& Vehicle,float X,float Y,float Size)
     {
@@ -433,9 +437,12 @@ void AGreyboxHUD::DrawHUD()
         TextAt(FString::Printf(TEXT("Qualified: %d/12 | Vehicles: %d/12 | Upgrades: %d/%d | Credits: %lld"),
             Mode->GetQualifiedWorldCount(),Owned,InstalledTiers,12*MaxChassisUpgradeTiers,static_cast<long long>(Mode->GetCareerBalance())),Muted,X+24,Y0+57,Font,.92f);
         TextAt(TEXT("PLANET"),Muted,X+24,Y0+94,Font,.9f);
-        TextAt(TEXT("POINTS"),Muted,X+290,Y0+94,Font,.9f);
-        TextAt(TEXT("STATUS / POINTS LEFT"),Muted,X+535,Y0+94,Font,.8f);
-        TextAt(TEXT("HOME CHASSIS"),Muted,X+730,Y0+94,Font,.9f);
+        TextAt(TEXT("POINTS"),Muted,X+255,Y0+94,Font,.9f);
+        TextAt(TEXT("STATUS"),Muted,X+390,Y0+94,Font,.8f);
+        TextAt(TEXT("HOME CHASSIS"),Muted,X+555,Y0+94,Font,.9f);
+        TextAt(TEXT("BEST RACE"),Muted,X+790,Y0+94,Font,.8f);
+        TextAt(TEXT("BEST LAP"),Muted,X+920,Y0+94,Font,.8f);
+        TextAt(TEXT("FINISHES"),Muted,X+1045,Y0+94,Font,.8f);
         for(int32 I=0;I<12;++I)
         {
             const auto R=Mode->GetCareerOverviewRow(I);
@@ -446,16 +453,20 @@ void AGreyboxHUD::DrawHUD()
             Panel(FLinearColor(.10f,.14f,.20f,1),X+15,RowY,1130,33);
             WorldPreview(I,X+24,RowY+4,25);
             TextAt(FString::Printf(TEXT("P%02d  %s"),I+1,Worlds[I]),Color,X+58,RowY+5,Font,.95f);
-            TextAt(FString::Printf(TEXT("%lld / %d"),static_cast<long long>(R.Points),QualificationThreshold),Color,X+290,RowY+4,Font,.85f);
-            Panel(FLinearColor(.20f,.24f,.30f,1),X+395,RowY+13,115,8);
-            if(R.Fraction>0)Panel(Color,X+395,RowY+13,115*float(R.Fraction),8);
+            TextAt(FString::Printf(TEXT("%lld / %d"),static_cast<long long>(R.Points),QualificationThreshold),Color,X+255,RowY+1,Font,.78f);
+            Panel(FLinearColor(.20f,.24f,.30f,1),X+255,RowY+24,110,4);
+            if(R.Fraction>0)Panel(Color,X+255,RowY+24,110*float(R.Fraction),4);
             const auto Goal=ReadQualificationGoal(R.Points);
             const FString Status=Qualified?FString(TEXT("QUALIFIED")):Locked?FString(TEXT("LOCKED")):
                 FString::Printf(TEXT("%d LEFT | %d WINS"),Goal.Remaining,Goal.Races[0]);
-            TextAt(Status,Color,X+535,RowY+5,Font,.82f);
-            TextAt(Vehicles[I],FLinearColor::White,X+730,RowY+5,Font,.9f);
+            TextAt(Status,Color,X+390,RowY+5,Font,.72f);
+            TextAt(Vehicles[I],FLinearColor::White,X+555,RowY+1,Font,.82f);
             const FString UpgradeStatus=R.Owned?FString::Printf(TEXT("%d/%d UPGR"),R.UpgradeTiers,MaxChassisUpgradeTiers):FString(TEXT("NOT OWNED"));
-            TextAt(UpgradeStatus,R.Owned?FLinearColor::Green:Muted,X+990,RowY+5,Font,.85f);
+            TextAt(UpgradeStatus,R.Owned?FLinearColor::Green:Muted,X+555,RowY+17,Font,.68f);
+            const auto Records=Mode->GetSavedTrackRecords(FString::Printf(TEXT("P%02d"),I+1));
+            TextAt(RecordTime(Records.BestRaceMs),Records.Finishes>0?FLinearColor::White:Muted,X+790,RowY+5,Font,.76f);
+            TextAt(RecordTime(Records.BestLapMs),Records.Finishes>0?FLinearColor::White:Muted,X+920,RowY+5,Font,.76f);
+            TextAt(Records.Finishes>0?FString::Printf(TEXT("%d"),Records.Finishes):FString(TEXT("--")),Muted,X+1045,RowY+5,Font,.76f);
         }
         const int32 Frontier=Mode->GetQualifiedWorldCount();
         if(Frontier>=0&&Frontier<12)
@@ -465,7 +476,7 @@ void AGreyboxHUD::DrawHUD()
                 Worlds[Frontier],Goal.Remaining,Goal.Races[0],Goal.Races[1],Goal.Races[2]),Gold,X+24,Y0+565,Font,.85f);
         }
         else if(Frontier==12)TextAt(TEXT("ALL 12 PLANETS QUALIFIED"),Gold,X+24,Y0+565,Font,.85f);
-        TextAt(TEXT("A / ENTER or B / Backspace: return to race selection"),Muted,X+24,Y0+595,Font,.85f);
+        TextAt(TEXT("A / ENTER or B / Backspace: return | -- = no saved timing; older races not counted"),Muted,X+24,Y0+595,Font,.85f);
         return;
     }
     if(Mode->IsSelectingCareerRace())
@@ -575,6 +586,16 @@ void AGreyboxHUD::DrawHUD()
             TextAt(FString::Printf(TEXT("WORLD POINTS: %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),FLinearColor::White,X+32,Y0+290,Font);
             TextAt(FString::Printf(TEXT("BALANCE: %lld CR   |   QUALIFIED: %d / 12"),static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,X+32,Y0+322,Font);
             TextAt(Blocked?TEXT("SAVE NOT CONFIRMED - RETRY REQUIRED"):TEXT("RESULT SAVED"),Blocked?FLinearColor::Red:FLinearColor::Green,X+32,Y0+365,Font,1);
+            if(!Blocked)
+            {
+                const auto Records=Mode->GetSavedTrackRecords(Mode->GetActiveWorld());
+                const FString Summary=Records.Finishes>0
+                    ? FString::Printf(TEXT("SAVED PB: %s / LAP %s | F %d / W %d / P %d"),
+                        *RecordTime(Records.BestRaceMs),*RecordTime(Records.BestLapMs),
+                        Records.Finishes,Records.Wins,Records.Podiums)
+                    : FString(TEXT("NO SAVED TRACK TIMING"));
+                TextAt(Summary,Muted,X+32,Y0+386,Font,.72f);
+            }
             const FString Unlocked=Mode->GetNewlyUnlockedWorld();
             if(!Blocked)
             {

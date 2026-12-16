@@ -64,6 +64,12 @@ public:
     bool HasPendingCareerFinish() const { return Career && Career->HasPendingFinish(); }
     FString GetNewlyUnlockedWorld() const
     { return RagingRacer::NewlyUnlockedWorld(QualifiedBeforeRace,GetQualifiedWorldCount(),!bCareerSaveBlocked && Career && Career->IsReady() && Director.GetPhase()==RagingRacer::ERacePhase::Finished); }
+    // Only expose records from a confirmed, usable career profile.
+    RagingRacer::FCareerTrackRecords GetSavedTrackRecords(const FString& World) const
+    {
+        return bCareerFixture && !bCareerSaveBlocked && Career && Career->IsReady()
+            ? Career->GetProgress().GetTrackRecords(World) : RagingRacer::FCareerTrackRecords{};
+    }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
     const FString& GetActiveWorld() const { return ActiveWorld; }
     const FString& GetSelectedWorld() const { return SelectedWorld; }
