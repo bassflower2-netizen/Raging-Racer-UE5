@@ -599,18 +599,34 @@ void CheckClosedLoop()
 
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
-void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173)
+void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173,const char* World="P01")
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
     FTrackRoadPlan Road;
     TArray<FVector> Grid;
-    CHECK(ResolveDefinedWorld("P01",D));
+    CHECK(ResolveDefinedWorld(World,D));
     CHECK(BuildTrackRoadPlan(D,Road));
     CHECK(BuildDefinedStartGrid(D,Road,Grid));
     const auto Gates=D.Gates();
     FGreyboxCourse Course;
-    CHECK(FGreyboxCourse::Resolve("P01",Course));
+    CHECK(FGreyboxCourse::Resolve(World,Course));
+    const auto Zones=DefinedWorldZones(World);
+    TArray<FDefinedTrackObstacle> Obstacles;
+    CHECK(BuildDefinedTrackObstacles(D,Road,Zones,Obstacles));
+    // Keep the established combat fixture separate from the traffic matrix.
+    CHECK(!Combat || FString(World)==TEXT("P01"));
+    const auto ClearPosition=[&](const FVector& P)
+    {
+        return IsInsideRoad(Road,P,160)&&ClearsDefinedRouteObstacles(Obstacles,P);
+    };
+    const auto ClearObstacleChord=[&](const FVector& A,const FVector& B)
+    {
+        const int N=FMath::Max(1,static_cast<int>(std::ceil(FVector::Dist2D(A,B)/50)));
+        for(int I=0;I<=N;++I)
+            if(!ClearsDefinedRouteObstacles(Obstacles,FMath::Lerp(A,B,double(I)/N)))return false;
+        return true;
+    };
     struct FCar
     {
         FGuid Id=FGuid::NewGuid();
@@ -641,7 +657,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         C.P=Grid[I];
         C.Brain.Initialize(0,Cruise[I],Course,ResolveDriverTactics("D01"));
         FWorldDriveProfile Surface;
-        CHECK(ResolveWorldDrive("P01","V01",Surface));
+        CHECK(ResolveWorldDrive(World,"V01",Surface));
         C.Tuning=ApplyDriverDrive(ComposeDriveTuning({},Surface,{}),FindDriver("D01"));
         CHECK(C.View.Begin(Ids,C.Id,Gates.Num(),3,0));
         CHECK(C.Life.Initialize(100));
@@ -683,7 +699,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     int Boosts=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
-    for(int Step=0;Step<45000 && Finished<4;++Step)
+    for(int Step=0;Step<90000 && Finished<4;++Step)
     {
         if(Combat)
         {
@@ -837,14 +853,15 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const double Speed=C.Drive.GetVelocity().Size2D();
             FVector Aim=C.P;bool Recovering=true;
             const bool Found=ResolveDefinedRoute(D,Road,Progress->Checkpoints.GetNextGate(),
-                Progress->Checkpoints.GetProgress(),C.P,Speed,C.Brain.IsRouteRecovering(),Aim,Recovering);
+                Progress->Checkpoints.GetProgress(),C.P,Speed,C.Brain.IsRouteRecovering(),Aim,Recovering,Obstacles);
+            if(!Found)C.Brain.NotifyMissingRoute(Speed);
             C.Brain.SetDefinedRouteTarget(Aim,Recovering);
             const auto Probe=[&](double Angle)
             {
                 const auto F=FRotator(0,C.Drive.GetYaw()+Angle,0).Vector();
                 double Limit=3000;
                 for(double Dist=50;Dist<=Limit;Dist+=50)
-                    if(!IsInsideRoad(Road,C.P+F*Dist,160)){Limit=Dist-50;break;}
+                    if(!ClearPosition(C.P+F*Dist)){Limit=Dist-50;break;}
                 for(const auto& Other:Cars)
                 {
                     if(&Other==&C||!Active(Other)||C.Deferred||Other.Deferred)continue;
@@ -897,7 +914,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 const auto TrySide=[&](int Side)
                 {
                     if((Side<0?Left:Right)<550||!Lead||
-                        !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget))return false;
+                        !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget)||
+                        !ClearObstacleChord(C.P,PassTarget))return false;
                     for(const auto& Other:Cars)
                         if(&Other!=&C&&Active(Other)&&!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
                     return true;
@@ -923,7 +941,6 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
                 Effective(),Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics);
-            if(!Found||FVector::DistSquared2D(C.P,Aim)<1)Input={0,0,1};
             if(Full&&Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&Input.Throttle>.4&&Front>2200&&Speed>600&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
             {
@@ -944,13 +961,13 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const auto Delta=C.Next-C.P;
             double Hit=1;
             FVector Normal=FVector::ZeroVector;
-            if(!IsInsideRoad(Road,C.Next,160))
+            if(!ClearPosition(C.Next))
             {
                 double Lo=0,Hi=1;
                 for(int B=0;B<24;++B)
                 {
                     const double Mid=(Lo+Hi)*.5;
-                    if(IsInsideRoad(Road,C.P+Delta*Mid,160))Lo=Mid;else Hi=Mid;
+                    if(ClearPosition(C.P+Delta*Mid))Lo=Mid;else Hi=Mid;
                 }
                 Hit=Lo;
                 const auto Contact=C.P+Delta*Hit;
@@ -964,6 +981,21 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         auto N=Contact-(A+V*T);N.Z=0;
                         if(N.SizeSquared2D()<Best){Best=N.SizeSquared2D();Normal=N.GetSafeNormal2D();}
                     }
+                // Resolve static obstacle contact using the nearest expanded
+                // oriented-box face, rather than a road-edge normal.
+                const FVector Beyond=C.P+Delta*Hi;
+                for(const auto& O:Obstacles)
+                {
+                    const FVector Side=FVector::CrossProduct(FVector::UpVector,O.Forward);
+                    const FVector Rel=Beyond-O.Center;
+                    const double X=FVector::DotProduct(Rel,O.Forward),Y=FVector::DotProduct(Rel,Side);
+                    const double DX=O.Size.X*.5+130-FMath::Abs(X),DY=O.Size.Y*.5+130-FMath::Abs(Y);
+                    if(DX>=0&&DY>=0)
+                    {
+                        Normal=DX<DY?O.Forward*(X>=0?1.:-1.):Side*(Y>=0?1.:-1.);
+                        break;
+                    }
+                }
             }
             const double A=Delta.SizeSquared2D();
             if(A>1.e-12)
@@ -1063,7 +1095,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     for(int I=0;I<4;++I)
     {
         const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
-        std::cout << (Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " P01 car=" << I+1 << " rank=" << Result->FinishRank
+        std::cout << (Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " " << World << " car=" << I+1 << " rank=" << Result->FinishRank
             << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
         if(C.Finished)Ranks.insert(Result->FinishRank);
@@ -1191,7 +1223,10 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
+    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
+        CheckTrafficRace(false,false,false,false,173,World);
+    CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
     CHECK(FCombatHUDReadout::Fraction(50,100)==.5);

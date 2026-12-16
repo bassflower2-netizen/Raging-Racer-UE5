@@ -300,3 +300,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Career defined circuit source and portable C++ CI passed (runs 49685570850 / 49685570779); native career regression pending.
 - [ ] Defined AI route chords now reject authored obstacle bounds, permit bounded alternate targets and preserve reverse recovery when no route is found. Portable closed-loop single-car trial extended from 3 to all 12 circuits (three laps, static obstacle collision, motion feedback); CI result pending. Not a complete environmental/combat or UE race simulation.
+
+- [x] All twelve single-car closed-loop trials passed (36 laps, zero blocked motions, zero route-recovery ticks; portable run 49686020141, source run 49686020207).
+- [ ] Extend portable four-car traffic harness to every defined circuit, retain separate P01 combat regressions; authored obstacle-aware probes, passing chord clearance, swept obstacle contact and missing-route recovery. Require all four finishers and unique ranks per circuit. CI pending; no full environment simulation or UE collision claim.
