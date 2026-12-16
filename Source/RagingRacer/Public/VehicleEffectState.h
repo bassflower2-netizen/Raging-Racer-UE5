@@ -38,10 +38,14 @@ namespace RagingRacer
             if (!FMath::IsFinite(Seconds) || Seconds <= 0.0) return;
             for (double& T : Remaining) T = FMath::Max(0.0, T - Seconds);
         }
+        double GetRemaining(EActionSlot Slot) const
+        {
+            const uint8 S=static_cast<uint8>(Slot);
+            return S<4?Remaining[S]:0.;
+        }
         bool IsActive(EActionSlot Slot) const
         {
-            const uint8 S = static_cast<uint8>(Slot);
-            return S < 4 && Remaining[S] > 0.0;
+            return GetRemaining(Slot)>0.;
         }
         bool HasEffect(EEffectKind Kind) const
         {

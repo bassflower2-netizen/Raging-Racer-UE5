@@ -1079,7 +1079,10 @@ void AGreyboxHUD::DrawHUD()
         const double Cooldown=Pawn->GetActionCooldown(Slot);
         const double Remaining=FCombatHUDReadout::Fraction(Cooldown,Pawn->GetActionCooldownDuration(Slot));
         const double Ammo=FCombatHUDReadout::Fraction(Charges,Capacity);
-        const auto State=FCombatHUDReadout::Status(bActive,Pawn->IsEMPActive(),Charges,Cooldown);
+        const double EffectTime=Pawn->GetActionEffectRemaining(Slot);
+        const auto* EffectProfile=FindEffect(Pawn->GetVehicleId(),Slot);
+        const TCHAR* ContextHint=Pawn->GetSelfActionContextHint(Slot);
+        const auto State=FCombatHUDReadout::Status(bActive,Pawn->IsEMPActive(),Charges,Cooldown,EffectTime,!ContextHint);
         const TCHAR* Label=TEXT("AVAILABLE");
         FLinearColor Color=FLinearColor(.32f,.85f,.48f);
         switch(State)
@@ -1088,17 +1091,23 @@ void AGreyboxHUD::DrawHUD()
             case EActionHUDStatus::Disabled:Label=TEXT("EMP DISABLED");Color=Gold;break;
             case EActionHUDStatus::Empty:Label=TEXT("EMPTY");Color=FLinearColor(1,.3f,.25f);break;
             case EActionHUDStatus::Cooling:Label=TEXT("COOLDOWN");Color=Gold;break;
+            case EActionHUDStatus::EffectActive:Label=TEXT("ACTIVE");Color=FLinearColor(.35f,.95f,.6f);break;
+            case EActionHUDStatus::ContextBlocked:Label=ContextHint?ContextHint:TEXT("CONTEXT");Color=Gold;break;
             case EActionHUDStatus::Available:break;
         }
         Panel(Dark,X,Y0,W,88);
         Panel(SlotColors[I],X,Y0,W,3);
         TextAt(Known?FString::Printf(TEXT("%s / %d  %s"),Detail.Button,I+1,Detail.Name):TEXT("UNKNOWN"),SlotColors[I],X+8,Y0+9,Font,.82f);
         TextAt(FString::Printf(TEXT("%d / %d"),Charges,Capacity),FLinearColor::White,X+8,Y0+29,Font,.95f);
-        TextAt(State==EActionHUDStatus::Cooling?FString::Printf(TEXT("%.1f s"),Cooldown):FString(Label),Color,X+W*.46f,Y0+29,Font,.78f);
+        const FString StateText=State==EActionHUDStatus::EffectActive?FString::Printf(TEXT("ON %.1f s"),EffectTime):
+            State==EActionHUDStatus::Cooling?FString::Printf(TEXT("%.1f s"),Cooldown):FString(Label);
+        TextAt(StateText,Color,X+W*.38f,Y0+29,Font,State==EActionHUDStatus::ContextBlocked?.66f:.78f);
         Panel(TrackColor,X+8,Y0+51,W-16,9);
         if(Ammo>0)Panel(SlotColors[I],X+8,Y0+51,(W-16)*Ammo,9);
         Panel(TrackColor,X+8,Y0+69,W-16,5);
-        if(bActive&&State!=EActionHUDStatus::Disabled&&State!=EActionHUDStatus::Empty)
+        if(State==EActionHUDStatus::EffectActive&&EffectProfile)
+            Panel(Color,X+8,Y0+69,(W-16)*FCombatHUDReadout::Fraction(EffectTime,EffectProfile->DurationSeconds),5);
+        else if(bActive&&State!=EActionHUDStatus::Disabled&&State!=EActionHUDStatus::Empty&&State!=EActionHUDStatus::ContextBlocked)
             Panel(Color,X+8,Y0+69,(W-16)*(1-Remaining),5);
     }
 

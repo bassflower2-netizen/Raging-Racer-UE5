@@ -645,3 +645,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Unified navigation frame — 2026-12-16
 - Corner preview source/portable CI passed (49826425490 / 49826425532).
 - Consolidate navigation consumers into a single per-HUD-frame projection and shared distance, route, recovery, direction and corner state. Retain standalone helper entry points for tests; recovery suppresses competing cues; countdown retains distance only, unsupported/disabled/finished states return empty. No changes to driving, crossing or rewards. Portable/native consistency tests authored; CI/native performance pending.
+
+## Action availability and active-effect HUD — 2026-12-16
+- Unified navigation source/portable CI passed (49830482814 / 49830482943).
+- Action cards distinguish timed active self-effects from cooldown and contextual prerequisites; show real remaining effect seconds and duration bar, including last charge and consumed single-hit guard. EMP/inactive priority retained. Shared self-action context check for mud, water, impairment, ground/airborne conditions; no changes to slot mapping, resource costs, duration or approved vehicle identities. Instantaneous effects are not presented as timed buffs. Portable/native tests authored; CI/native UI pending.

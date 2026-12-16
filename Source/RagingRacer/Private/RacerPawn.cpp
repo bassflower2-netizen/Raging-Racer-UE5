@@ -1027,6 +1027,38 @@ void ARacerPawn::HandleAction(RagingRacer::EActionSlot Slot, FName ActionId)
     }
 }
 
+RagingRacer::FEffectContext ARacerPawn::BuildSelfActionContext() const
+{
+    RagingRacer::FEffectContext Context;
+    Context.bGrounded=!Jump.IsAirborne() && FMath::Abs(GetActorLocation().Z-RagingRacer::GaleDeckZ)<1;
+    Context.bInWater=GetWaterDepth()>0;
+    Context.bHasMovementImpairment=Freeze.IsActive() || OilSlip.GripMultiplier()<1 || Acid.IsActive() || GravityImpairment.IsActive() || Spores.IsActive() || Adhesion.IsActive();
+    return Context;
+}
+
+const TCHAR* ARacerPawn::GetSelfActionContextHint(RagingRacer::EActionSlot Slot) const
+{
+    using namespace RagingRacer;
+    if(Slot!=EActionSlot::Special&&Slot!=EActionSlot::Defense)return nullptr;
+    const auto* Profile=FindEffect(ActiveVehicleId,Slot);
+    if(!Profile)return TEXT("UNAVAILABLE");
+    const auto Context=BuildSelfActionContext();
+    if(Slot==EActionSlot::Special)
+    {
+        if(ActiveVehicleId==TEXT("V03")&&!Surface.bMud)return TEXT("NEED MUD");
+        if(ActiveVehicleId==TEXT("V11")&&(!Jump.IsAirborne()||bRCSReturn))return TEXT("NEED AIRBORNE");
+    }
+    if(CanTriggerEffect(*Profile,Context))return nullptr;
+    switch(Profile->Kind)
+    {
+        case EEffectKind::GroundedJump:return TEXT("NEED GROUND");
+        case EEffectKind::AirborneReturn:return TEXT("NEED AIRBORNE");
+        case EEffectKind::WaterPropulsion:return TEXT("NEED WATER");
+        case EEffectKind::ClearSlow:return TEXT("NO IMPAIRMENT");
+        default:return TEXT("UNAVAILABLE");
+    }
+}
+
 bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
 {
     using namespace RagingRacer;
@@ -1034,12 +1066,8 @@ bool ARacerPawn::RequestSelfAction(RagingRacer::EActionSlot Slot)
     if (EMP.IsActive()) return false;
     // Do not spend charges on weapons or other chassis effects without a consumer.
     if (Slot != EActionSlot::Special && Slot != EActionSlot::Defense) return false;
-    if (ActiveVehicleId == TEXT("V03") && Slot == EActionSlot::Special && !Surface.bMud) return false;
-    FEffectContext Context;
-    Context.bGrounded=!Jump.IsAirborne() && FMath::Abs(GetActorLocation().Z-RagingRacer::GaleDeckZ)<1;
-    Context.bInWater=GetWaterDepth()>0;
-    Context.bHasMovementImpairment=Freeze.IsActive() || OilSlip.GripMultiplier()<1 || Acid.IsActive() || GravityImpairment.IsActive() || Spores.IsActive() || Adhesion.IsActive();
-    if (ActiveVehicleId==TEXT("V11") && Slot==EActionSlot::Special && (!Jump.IsAirborne() || bRCSReturn)) return false;
+    if(GetSelfActionContextHint(Slot))return false;
+    const auto Context=BuildSelfActionContext();
     if (!Actions->RequestAction(Slot,Context,true)) return false;
     if (ActiveVehicleId==TEXT("V11") && Slot==EActionSlot::Special) bRCSReturn=true;
     if (ActiveVehicleId==TEXT("V10") && Slot==EActionSlot::Special) Jump.Start();
@@ -1470,6 +1498,10 @@ int32 ARacerPawn::GetActionCharges(RagingRacer::EActionSlot Slot) const { return
 double ARacerPawn::GetActionCooldown(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetRemaining(Slot); }
 int32 ARacerPawn::GetActionCapacity(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetCapacity(Slot); }
 double ARacerPawn::GetActionCooldownDuration(RagingRacer::EActionSlot Slot) const { return Actions->GetState().GetCooldownDuration(Slot); }
+double ARacerPawn::GetActionEffectRemaining(RagingRacer::EActionSlot Slot) const
+{
+    return Actions?Actions->GetEffects().GetRemaining(Slot):0.;
+}
 
 void ARacerPawn::UpdateRespawnCollision()
 {

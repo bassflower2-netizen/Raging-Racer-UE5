@@ -3316,5 +3316,23 @@ int main()
     CHECK(FCombatHUDReadout::Status(true,false,0,0)==EActionHUDStatus::Empty);
     CHECK(FCombatHUDReadout::Status(true,false,1,.1)==EActionHUDStatus::Cooling);
     CHECK(FCombatHUDReadout::Status(true,false,1,0)==EActionHUDStatus::Available);
+    CHECK(FCombatHUDReadout::Status(true,false,0,4.,2.,false)==EActionHUDStatus::EffectActive);
+    CHECK(FCombatHUDReadout::Status(true,true,0,4.,2.,false)==EActionHUDStatus::Disabled);
+    CHECK(FCombatHUDReadout::Status(false,false,1,0.,2.,true)==EActionHUDStatus::Inactive);
+    CHECK(FCombatHUDReadout::Status(true,false,1,0.,0.,false)==EActionHUDStatus::ContextBlocked);
+    CHECK(FCombatHUDReadout::Status(true,false,1,2.,0.,false)==EActionHUDStatus::Cooling);
+    CHECK(FCombatHUDReadout::Status(true,false,0,0.,0.,false)==EActionHUDStatus::Empty);
+    FVehicleEffectState HUDGuard;
+    CHECK(HUDGuard.Initialize(TEXT("V02")));
+    CHECK(HUDGuard.Start(EActionSlot::Defense,FEffectContext{}));
+    CHECK(HUDGuard.GetRemaining(EActionSlot::Defense)==3.);
+    HUDGuard.Advance(1.);
+    CHECK(HUDGuard.GetRemaining(EActionSlot::Defense)==2.);
+    CHECK(HUDGuard.ConsumeSingleHitGuard());
+    CHECK(HUDGuard.GetRemaining(EActionSlot::Defense)==0.);
+    CHECK(HUDGuard.GetRemaining(EActionSlot::Count)==0.);
+    CHECK(HUDGuard.Start(EActionSlot::Defense,FEffectContext{}));
+    HUDGuard.Clear();
+    CHECK(HUDGuard.GetRemaining(EActionSlot::Defense)==0.);
     std::cout << "PASS: " << Checks << " portable C++ assertions; not an Unreal build\n";
 }

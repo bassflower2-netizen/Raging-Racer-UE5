@@ -111,6 +111,8 @@ public:
     double GetActionCooldown(RagingRacer::EActionSlot Slot) const;
     int32 GetActionCapacity(RagingRacer::EActionSlot Slot) const;
     double GetActionCooldownDuration(RagingRacer::EActionSlot Slot) const;
+    double GetActionEffectRemaining(RagingRacer::EActionSlot Slot) const;
+    const TCHAR* GetSelfActionContextHint(RagingRacer::EActionSlot Slot) const;
     bool ApplyFreeze(double Seconds);
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
@@ -178,6 +180,7 @@ private:
     FString ActiveDriverId;
     ARacerPawn* FindPrototypeTarget(bool bRear, FVector& OutEndpoint) const;
     void HandleAction(RagingRacer::EActionSlot Slot, FName ActionId);
+    RagingRacer::FEffectContext BuildSelfActionContext() const;
 public:
     RagingRacer::FArcadeDriveInput GetLocalDriveInput() const;
     virtual FVector GetVelocity() const override { return Drive.GetVelocity(); }

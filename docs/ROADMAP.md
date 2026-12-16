@@ -551,3 +551,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Speed-sensitive corner preview source/portable CI passed (49826425490 / 49826425532); native tuning pending.
 - [ ] Unified navigation frame: one nearest-centreline projection shared by distance, route, recovery, corner and wrong-way consumers; consistent lifecycle and precedence. Portable/native regressions authored; CI/native performance pending.
+
+- [x] Unified navigation source/portable CI passed (49830482814 / 49830482943); native performance pending.
+- [ ] Action HUD: active self-effect timer and context-blocked label; shared self-action prerequisites, preserved independent slot resources, EMP and inactive priority. Portable/native tests authored; CI/native UI pending.
