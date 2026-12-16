@@ -1181,6 +1181,13 @@ void CheckCareerTrackRecords()
     CHECK(SplitRecords.Record(WithSplit)&&SplitRecords.Split.Equals(Improved.Split));
     CHECK(MakeSavedLapSplits(8,{7.,14.,20.},20000,WithSplit.Split));
     CHECK(SplitRecords.Record(WithSplit)&&SplitRecords.Split.Equals(WithSplit.Split));
+    const auto BeforeBad=SplitRecords;
+    auto InvalidTiming=WithSplit;InvalidTiming.Split.CumulativeMs[2]=19999;
+    CHECK(!SplitRecords.Record(InvalidTiming));
+    CHECK(SplitRecords.Finishes==BeforeBad.Finishes&&SplitRecords.Split.Equals(BeforeBad.Split));
+    CHECK(SplitRecords.Record({4,69000,17000}));
+    CHECK(SplitRecords.BestLapMs==17000&&SplitRecords.Split.LapMs()==20000);
+    CHECK(!ReadSavedSplitDelta(SplitRecords.Split,7,3,1,7.,SplitDelta));
     int32 Delta=123;
     CHECK(!SavedLapDeltaMs({},19.,Delta)&&Delta==123);
     CHECK(SavedLapDeltaMs(Records,18.999,Delta)&&Delta==-1);

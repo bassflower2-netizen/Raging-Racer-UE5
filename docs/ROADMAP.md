@@ -509,3 +509,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Split correction and reference foundation source/portable CI passed (49814288927 / 49814288994).
 - [ ] Persistent split reference integration: profile v7, journal v5, fixed-width validated fields; runtime captures fastest completed lap on quantized geometry revision; confirmed atomic settlement/replay/retry; compatible saved split HUD with session fallback. Legacy aggregate bests remain independent of captured split reference. Native codec/migration/replay/retry and portable regression checks authored. CI and UE pending; fingerprint collisions and physics-only changes not detected.
+
+- [ ] Persistent split portable build fix (49815055888): use standard uint32_t from cstdint; source passed (49815055855). New CI pending.
+- [ ] Clarify stored split reference versus aggregate PB in career setup and confirmed results. Native journal v4/v5 compatibility, size, duplicate replay and malformed count checks; portable optional timing and obsolete layout cases. No schema or economy changes. Native execution pending.

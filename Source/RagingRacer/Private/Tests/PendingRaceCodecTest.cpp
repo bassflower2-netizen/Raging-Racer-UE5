@@ -60,6 +60,31 @@ bool FPendingRaceCodecTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Locked P12 rejected"),Loaded.Apply(C));
     R.World=TEXT("P13");
     TestFalse(TEXT("Noncanonical world rejected"),FPendingRaceCodec::Encode(R,Bytes));
+
+    R.Race=FGuid::NewGuid();R.World=TEXT("P01");R.Vehicle=TEXT("V01");
+    R.Timing={2,61500,20000};
+    TestTrue(TEXT("Timed v4 encode"),FPendingRaceCodec::Encode(R,Bytes));
+    TestEqual(TEXT("Timed v4 size"),Bytes.Num(),68);
+    TestTrue(TEXT("Timed v4 decode"),FPendingRaceCodec::Decode(Bytes,Loaded));
+    TestEqual(TEXT("Old split unknown"),Loaded.Timing.Split.GateCount,0);
+    TestTrue(TEXT("Capture v5 split"),MakeSavedLapSplits(42,{7.,13.,20.},20000,R.Timing.Split));
+    TestTrue(TEXT("Split v5 encode"),FPendingRaceCodec::Encode(R,Bytes));
+    TestEqual(TEXT("Split v5 size"),Bytes.Num(),332);
+    TestTrue(TEXT("Split v5 decode"),FPendingRaceCodec::Decode(Bytes,Loaded));
+    TestTrue(TEXT("Exact split roundtrip"),Loaded.Timing.Split.Equals(R.Timing.Split));
+    TestTrue(TEXT("Apply split"),Loaded.Apply(C));
+    TestTrue(TEXT("Replay split"),Loaded.Apply(C));
+    TestEqual(TEXT("Single timed finish"),C.GetTrackRecords(TEXT("P01")).Finishes,1);
+    TestTrue(TEXT("Retain split"),C.GetTrackRecords(TEXT("P01")).Split.Equals(R.Timing.Split));
+    // Valid CRC must not make an invalid split acceptable.
+    auto Corrupt=Bytes;
+    Corrupt[68]=65; // GateCount low byte after the 64-byte timed body + revision.
+    const uint32 CRC5=FCrc::MemCrc32(Corrupt.GetData(),Corrupt.Num()-4);
+    for(int32 I=0;I<4;++I)Corrupt[Corrupt.Num()-4+I]=uint8(CRC5>>(8*I));
+    TestFalse(TEXT("Out-of-range gate count"),FPendingRaceCodec::Decode(Corrupt,Loaded));
+    TestTrue(TEXT("Bad decode preserves prior split"),Loaded.Timing.Split.Equals(R.Timing.Split));
+    R.Timing.Split.CumulativeMs[2]=19999;
+    TestFalse(TEXT("Mismatched lap reference"),FPendingRaceCodec::Encode(R,Bytes));
     return true;
 }
 #endif

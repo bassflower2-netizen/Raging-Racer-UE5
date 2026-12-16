@@ -517,7 +517,11 @@ void AGreyboxHUD::DrawHUD()
             Setup.GetRow()==0?Setup.WorldIndex():Setup.VehicleIndex(),CX-275,CY+112);
         TextAt(TEXT("UP / DOWN: row   LEFT / RIGHT or A: change"),Gold,CX-285,CY+171,Font,.85f);
         TextAt(TEXT("B / Backspace: driver   ESC / VIEW: main menu"),Muted,CX-285,CY+195,Font,.83f);
-        TextAt(TEXT("Locked worlds and unowned chassis are skipped."),Muted,CX-285,CY+219,Font,.80f);
+        const auto Records=Mode->GetSavedTrackRecords(Setup.WorldId());
+        const FString RecordSummary=Records.Finishes>0
+            ? FString::Printf(TEXT("LAP PB %s | STORED SPLIT LAP %s"),*RecordTime(Records.BestLapMs),*RecordTime(Records.Split.LapMs()))
+            : FString(TEXT("NO SAVED TRACK TIMING"));
+        TextAt(RecordSummary,Records.Finishes>0?Gold:Muted,CX-285,CY+219,Font,.80f);
         return;
     }
     if (!Mode->GetFixtureStartError().IsEmpty())
@@ -572,6 +576,12 @@ void AGreyboxHUD::DrawHUD()
             TextAt(Result->FinishRank==1?TEXT("CAREER | VICTORY"):TEXT("CAREER | RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.65f);
             TextAt(FString::Printf(TEXT("%s | POSITION %d / %d"),*Mode->GetActiveWorld(),Result->FinishRank,Mode->GetParticipantCount()),FLinearColor::White,X+28,Y0+76,Font,1.25f);
             TextAt(FString::Printf(TEXT("TOTAL TIME  %.3f s"),Result->FinishTime),FLinearColor::White,X+28,Y0+114,Font,1.05f);
+            if(!Mode->IsCareerSaveBlocked())
+            {
+                const auto SavedRecords=Mode->GetSavedTrackRecords(Mode->GetActiveWorld());
+                if(SavedRecords.Split.Matches(Mode->GetSplitLayoutRevision(),Race.GetGateCount()))
+                    TextAt(FString::Printf(TEXT("SAVED SPLIT LAP: %s"),*RecordTime(SavedRecords.Split.LapMs())),Muted,X+350,Y0+147,Font,.82f);
+            }
             double Best=MAX_dbl;
             for(double Time:Result->LapTimes)Best=FMath::Min(Best,Time);
             for(int32 I=0;I<FMath::Min(3,Result->LapTimes.Num());++I)

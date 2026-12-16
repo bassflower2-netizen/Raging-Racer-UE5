@@ -1,5 +1,6 @@
 #pragma once
 #include "RaceGateGeometry.h"
+#include <cstdint>
 
 namespace RagingRacer
 {
@@ -112,15 +113,15 @@ namespace RagingRacer
         int32 SplitLayoutRevision() const
         {
             if(Length<=0||GateDistances.Num()<2||GateDistances.Num()>64)return 0;
-            uint32 Hash=2166136261u;
-            const auto Mix=[&](uint32 V){for(int32 I=0;I<4;++I){Hash^=(V>>(I*8))&255u;Hash*=16777619u;}};
+            std::uint32_t Hash=2166136261u;
+            const auto Mix=[&](std::uint32_t V){for(int32 I=0;I<4;++I){Hash^=(V>>(I*8))&255u;Hash*=16777619u;}};
             const auto Quantize=[&](double V,double Scale)
             {
                 const double Q=V*Scale;
                 if(!FMath::IsFinite(Q)||FMath::Abs(Q)>2000000000.)return false;
-                Mix(uint32(int32(Q>=0?Q+.5:Q-.5)));return true;
+                Mix(std::uint32_t(int32(Q>=0?Q+.5:Q-.5)));return true;
             };
-            Mix(1);Mix(uint32(Nodes.Num()));Mix(uint32(GateDistances.Num()));
+            Mix(1);Mix(std::uint32_t(Nodes.Num()));Mix(std::uint32_t(GateDistances.Num()));
             for(int32 I=0;I<Nodes.Num();++I)
             {
                 const auto& N=Nodes[I];
