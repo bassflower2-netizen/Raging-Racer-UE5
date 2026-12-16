@@ -90,7 +90,8 @@ public:
     void ResolvePendingCollisionDamage();
     void DiscardPendingCollisionDamage();
     RagingRacer::FArcadeDriveTuning GetEffectiveDriveTuning() const;
-    void ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance);
+    void ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance,
+        bool bAllowAcceleration);
     void PollLocalActions();
     bool RequestForwardWeapon();
     bool RequestRearWeapon(bool* PlacementBlocked=nullptr);

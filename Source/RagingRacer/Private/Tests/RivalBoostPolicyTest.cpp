@@ -1,0 +1,16 @@
+#include "RivalCombatPolicy.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRivalBoostPolicyTest,"RagingRacer.AI.BoostPolicy",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FRivalBoostPolicyTest::RunTest(const FString& Parameters)
+{
+    using namespace RagingRacer;
+    TestTrue(TEXT("Clear straight"),AllowRivalAcceleration(1200.,2500.,2500.,false));
+    TestFalse(TEXT("Bend despite clear probe"),AllowRivalAcceleration(1200.,2500.,1000.,false));
+    TestFalse(TEXT("Obstacle despite straight"),AllowRivalAcceleration(1200.,1000.,2500.,false));
+    TestFalse(TEXT("Competing maneuver"),AllowRivalAcceleration(1200.,2500.,2500.,true));
+    TestFalse(TEXT("Faster approach needs more space"),AllowRivalAcceleration(2300.,3000.,2500.,false));
+    TestTrue(TEXT("Bounded high speed horizon"),AllowRivalAcceleration(2300.,3000.,2800.,false));
+    return true;
+}
+#endif

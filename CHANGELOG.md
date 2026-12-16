@@ -685,3 +685,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## AI urgent repairs and lateral pickup pacing — 2026-12-16
 - Career combat totals source/portable CI passed (49864196824 / 49864196809).
 - A validated repair target takes precedence over optional overtaking at health <=40%; no priority for recharge or rejected pickup. Lateral pickup diversion limits requested AI speed using alignment and grip; no player controls, actual vehicle stats, collision checks or checkpoint changes. Keep emergency recovery and brake logic. Mirror priority in portable mixed-race simulation, add policy regression checks. CI/native behavior pending; tuning provisional.
+
+## AI route-aware acceleration ability decisions — 2026-12-16
+- Critical repair priority and pickup pacing source/portable CI passed (49864890704 / 49864890733).
+- V01/V04/V12 AI acceleration abilities require both sufficient forward collision clearance and validated straight-route horizon, speed-dependent 16–28 m, no recovery/passing/defensive line/pickup diversion. Existing steering, throttle and context checks remain. Remove duplicate V03 braking defense request in race mode. Portable mixed-race simulation uses shared acceleration policy; portable/native tests authored. No player/resource or effect duration changes; provisional tuning and native checks pending.

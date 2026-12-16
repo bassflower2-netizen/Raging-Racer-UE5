@@ -581,3 +581,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Career combat totals source/portable CI passed (49864196824 / 49864196809); native UI pending.
 - [ ] AI pickup decisions: critical repair priority over optional passing, grip-sensitive lateral pickup approach pace, unchanged safety/route checks; portable/native regressions authored. CI/native balance pending.
+
+- [x] AI pickup decisions source/portable CI passed (49864890704 / 49864890733); native balance pending.
+- [ ] AI acceleration abilities: validated straight horizon plus clearance, suppress optional boost during maneuvers/recovery; remove duplicate V03 defense request. Portable/native tests authored; CI/native balance pending.

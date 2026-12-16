@@ -1352,7 +1352,8 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
     return IsValid(Target) && Target != this && Target->IsDriveEligible() ? Target : nullptr;
 }
 
-void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance)
+void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance,
+    bool bAllowAcceleration)
 {
     using namespace RagingRacer;
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V07") &&
@@ -1383,7 +1384,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Defense);
     if (!HasAuthority() || !bDriveEligible || IsFrozen() || Command.Throttle <= 0 ||
         Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
-    if (ActiveVehicleId==TEXT("V12") && Command.Throttle>.5 && FMath::Abs(Command.Steering)<.1 && ForwardClearance>2400)
+    if (bAllowAcceleration && ActiveVehicleId==TEXT("V12") && Command.Throttle>.5 && FMath::Abs(Command.Steering)<.1 && ForwardClearance>2400)
         RequestSelfAction(EActionSlot::Special);
     const double Lateral = FMath::Abs(FVector::DotProduct(GetVelocity(),GetActorRightVector()));
     if (ActiveVehicleId == TEXT("V02") && Surface.Grip < 1 && Lateral > 200 && ForwardClearance > 500)
@@ -1394,7 +1395,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId == TEXT("V05") && GetWaterDepth()>0 && Command.Throttle>0.4 && ForwardClearance>1800 && FMath::Abs(Command.Steering)<0.15)
         RequestSelfAction(EActionSlot::Special);
-    else if ((ActiveVehicleId == TEXT("V01") || ActiveVehicleId == TEXT("V04")) && FMath::Abs(Command.Steering) < 0.10 &&
+    else if (bAllowAcceleration && (ActiveVehicleId == TEXT("V01") || ActiveVehicleId == TEXT("V04")) && FMath::Abs(Command.Steering) < 0.10 &&
         Command.Throttle > 0.4 && ForwardClearance > 2200 && GetVelocity().Size() > 600)
         RequestSelfAction(EActionSlot::Special);
 }

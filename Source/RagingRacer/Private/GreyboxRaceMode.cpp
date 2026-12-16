@@ -1,3 +1,4 @@
+#include "RivalCombatPolicy.h"
 #include "GreyboxRaceMode.h"
 #include "DefinedWorldCatalog.h"
 #include "RivalRoster.h"
@@ -1074,9 +1075,10 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
         EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit);
-    Rival->ConsiderAISpecial(Command,ForwardClearance);
-    if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
-        Rival->RequestSelfAction(EActionSlot::Defense);
+    const bool bAllowAcceleration=AllowRivalAcceleration(Rival->GetVelocity().Size2D(),
+        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0);
+    Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration);
+    // V03 braking defense is already evaluated inside ConsiderAISpecial.
     return Command;
 }
 

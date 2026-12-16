@@ -15,6 +15,17 @@ namespace RagingRacer
         const int32 Reserve=T.RearReserve>0?2:1;
         return Charges>Reserve||Distance<=650||TargetHealth<=.25||Closing>=180;
     }
+    // Acceleration abilities are optional. A clear collision probe alone
+    // does not prove that the route remains straight. Require an additional
+    // bounded stretch of validated route and no competing maneuver.
+    inline bool AllowRivalAcceleration(double Speed,double ForwardClearance,double StraightRemaining,
+        bool CompetingManeuver)
+    {
+        if(CompetingManeuver||!FMath::IsFinite(Speed)||Speed<0||
+            !FMath::IsFinite(ForwardClearance)||!FMath::IsFinite(StraightRemaining))return false;
+        const double Required=FMath::Clamp(650.+Speed*.9,1600.,2800.);
+        return ForwardClearance>=Required&&StraightRemaining>=Required;
+    }
     inline bool ForwardThreatDamage(const FString& Vehicle,EDamageKind& Out)
     {
         if(!FindLoadout(Vehicle))return false;

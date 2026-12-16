@@ -2222,6 +2222,13 @@ void CheckRivalCombatPolicy()
     CHECK(!ShouldCommitForwardShot(Careful,.1,12,100,1,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,0,100,.2,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,12,1801,.2,300));
+    CHECK(AllowRivalAcceleration(1200.,2500.,2500.,false));
+    CHECK(!AllowRivalAcceleration(1200.,2500.,1000.,false));
+    CHECK(!AllowRivalAcceleration(1200.,1000.,2500.,false));
+    CHECK(!AllowRivalAcceleration(1200.,2500.,2500.,true));
+    CHECK(!AllowRivalAcceleration(2300.,3000.,2500.,false));
+    CHECK(AllowRivalAcceleration(2300.,3000.,2800.,false));
+    CHECK(!AllowRivalAcceleration(std::numeric_limits<double>::quiet_NaN(),3000.,3000.,false));
     CHECK(IsCredibleWeaponThreat(900,.8,1,.3));
     CHECK(!IsCredibleWeaponThreat(900,.5,1,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,0,.3));
@@ -2904,7 +2911,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
                 EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit);
-            if(Full&&Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&Input.Throttle>.4&&Front>2200&&Speed>600&&
+            if(Full&&AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0)&&
+                Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&Input.Throttle>.4&&Front>2200&&Speed>600&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
             {
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++Boosts;
