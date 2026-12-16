@@ -13,7 +13,7 @@ namespace RagingRacer
     inline FRivalRaceStrategy ResolveRaceStrategy(int32 Rank,int32 Count,int32 CompletedLaps,int32 TotalLaps,double Health)
     {
         if(Rank<1||Rank>Count||Count<2||TotalLaps<1||CompletedLaps<0||CompletedLaps>=TotalLaps||
-            !FMath::IsFinite(Health)) return {};
+            !FMath::IsFinite(Health)||Health<0.||Health>1.) return {};
         const bool Final=CompletedLaps==TotalLaps-1;
         FRivalRaceStrategy S;
         if(Rank==1)
@@ -34,7 +34,9 @@ namespace RagingRacer
             S.Pace=1.06;
             S.PickupWeight=.8;
         }
-        if(Health<.30)
+        // Preserve repair urgency in the final lap, including the exact
+        // critical threshold shared by the combat/resource policies.
+        if(Health<=.30)
         {
             S.Pace=FMath::Min(S.Pace,.95);
             S.BrakeMargin=FMath::Max(S.BrakeMargin,1.15);
