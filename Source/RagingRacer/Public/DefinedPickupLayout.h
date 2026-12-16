@@ -1,6 +1,6 @@
 #pragma once
 #include "TrackRoadGeometry.h"
-#include "DefinedRootObstacles.h"
+#include "DefinedTrackObstacles.h"
 #include "GreyboxPickupLayout.h"
 namespace RagingRacer
 {
@@ -10,8 +10,8 @@ namespace RagingRacer
     {
         FTrackRoadPlan Road;
         if(!BuildTrackRoadPlan(D,Road)||D.GetLength()<18000)return {};
-        TArray<FDefinedRootObstacle> Roots;
-        if(!BuildDefinedRootObstacles(D,Road,Zones,Roots))return {};
+        TArray<FDefinedTrackObstacle> Obstacles;
+        if(!BuildDefinedTrackObstacles(D,Road,Zones,Obstacles))return {};
         FRandomStream RNG(Seed);
         TArray<FPickupSlot> Result;
         TArray<EPickupKind> Kinds;
@@ -37,7 +37,7 @@ namespace RagingRacer
                 const double Lane=FMath::Min(450.0,D.PhysicalHalfWidth(S)-240);
                 if(Lane<0)continue;
                 const FVector Candidate=P+FVector::CrossProduct(FVector::UpVector,F)*RNG.FRandRange(-Lane,Lane);
-                if(!IsInsideRoad(Road,Candidate,240)||!ClearsDefinedRoots(Roots,Candidate))continue;
+                if(!IsInsideRoad(Road,Candidate,240)||!ClearsDefinedObstacles(Obstacles,Candidate))continue;
                 bool Separated=true;
                 for(const auto& Existing:Result)
                     if(FVector::DistSquared2D(Candidate,Existing.Position)<FMath::Square(500.0)){Separated=false;break;}

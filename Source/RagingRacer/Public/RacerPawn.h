@@ -62,6 +62,7 @@ public:
         const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones);
     int32 GetWaterDepth() const;
     int32 GetLocalOrganicZone() const;
+    bool IsLocalGravel() const;
     void ResolveAcidDamage(double Seconds);
     void ApplyEnvironmentalSpores();
     bool ApplySporeTrap(double Seconds);

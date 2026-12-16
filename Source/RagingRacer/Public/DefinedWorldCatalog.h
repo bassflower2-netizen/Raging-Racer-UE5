@@ -90,6 +90,18 @@ namespace RagingRacer
             {2000,14750,23050,32000,40650,49150,58500,68150,78150,87250});
         return D;
     }
+    inline FTrackDefinition MakeRubiconPrototype()
+    {
+        FTrackDefinition D;
+        // Long canyon approach, recessed ravine bend and a winding return.
+        D.Initialize({FVector(0,0,120),FVector(13000,0,120),FVector(22000,4000,120),
+            FVector(26000,11500,120),FVector(22500,19000,120),FVector(14000,21500,120),
+            FVector(7500,17000,120),FVector(0,23500,120),FVector(-10000,21000,120),
+            FVector(-15000,12500,120),FVector(-9000,5000,120)},
+            {950,900,850,750,850,700,750,900,800,700,850},
+            {2000,17900,27100,35500,44050,52450,61350,71450,81550,91300,101250});
+        return D;
+    }
     inline FString ResolveDefinedWorldOption(const FString& Options,bool Career)
     {
         if(Career)return {};
@@ -109,6 +121,7 @@ namespace RagingRacer
             else if(Part==TEXT("DefinedWorld=P07"))Candidate=TEXT("P07");
             else if(Part==TEXT("DefinedWorld=P08"))Candidate=TEXT("P08");
             else if(Part==TEXT("DefinedWorld=P09"))Candidate=TEXT("P09");
+            else if(Part==TEXT("DefinedWorld=P10"))Candidate=TEXT("P10");
             if(!Candidate.IsEmpty())
             {
                 if(!World.IsEmpty()&&World!=Candidate)return {};
@@ -139,6 +152,7 @@ namespace RagingRacer
         else if(World==TEXT("P07"))D=MakeCorrosiaPrototype();
         else if(World==TEXT("P08"))D=MakeBaryonPrototype();
         else if(World==TEXT("P09"))D=MakeMyceliaPrototype();
+        else if(World==TEXT("P10"))D=MakeRubiconPrototype();
         else return false;
         FTrackRoadPlan Plan;
         if(!BuildTrackRoadPlan(D,Plan))return false;

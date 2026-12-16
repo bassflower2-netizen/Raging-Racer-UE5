@@ -282,3 +282,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Baryon source and portable C++ CI passed (runs 49682667634 / 49682667659); native playtest pending.
 - [ ] Mycelia opt-in defined prototype: ten segments and gates, organic floor and spore zones, two alternating blocking root obstacles, pickup clearance and shared local surface/spore effects. CI and native testing pending.
+
+- [x] Mycelia source and portable C++ CI passed (runs 49683180189 / 49683180203); native playtest pending.
+- [ ] Rubicon opt-in defined prototype: eleven segments and gates, three gravel sections and three blocking canyon rocks; shared obstacle/pickup plan and local gravel drive tuning; existing V10 jump/landing/defense and AI probes retained. CI and native testing pending.

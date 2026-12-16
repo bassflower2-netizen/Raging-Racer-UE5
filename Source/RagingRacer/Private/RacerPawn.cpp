@@ -224,7 +224,7 @@ void ARacerPawn::ResetDrive()
 void ARacerPawn::ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
     const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
 {
-    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy && !RaceCourse.bCorrosive && !RaceCourse.bGravity && !RaceCourse.bOrganic))return;
+    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy && !RaceCourse.bCorrosive && !RaceCourse.bGravity && !RaceCourse.bOrganic && !RaceCourse.bCanyon))return;
     EnvironmentDefinition=Definition;
     EnvironmentRoad=Road;
     EnvironmentZones=Zones;
@@ -250,13 +250,19 @@ int32 ARacerPawn::GetLocalOrganicZone() const
         EnvironmentZones,GetActorLocation()):RaceCourse.OrganicZoneAt(GetActorLocation());
 }
 
+bool ARacerPawn::IsLocalGravel() const
+{
+    return bDefinedEnvironment?RagingRacer::IsDefinedGravel(EnvironmentDefinition,EnvironmentRoad,
+        EnvironmentZones,GetActorLocation()):RaceCourse.IsGravel(GetActorLocation());
+}
+
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
     const bool Anchor=Actions->GetEffects().HasEffect(EEffectKind::GravityStability);
     const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(ApplyDefinedSurface(Surface,ActiveVehicleId,bDefinedIce,bDefinedMud),ActiveVehicleId,GetWaterDepth()),
         GravityImpairment.Gravity(GetLocalGravity(),Anchor),Anchor);
-    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyUrbanSurface(ApplyLunarSurface(LocalSurface,RaceCourse.LunarGravityAt(GetActorLocation())),RaceCourse.UrbanZoneAt(GetActorLocation())),GetLocalOrganicZone()),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
+    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyUrbanSurface(ApplyLunarSurface(LocalSurface,RaceCourse.LunarGravityAt(GetActorLocation())),RaceCourse.UrbanZoneAt(GetActorLocation())),GetLocalOrganicZone()),IsLocalGravel()),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))

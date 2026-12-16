@@ -1,5 +1,8 @@
 #include "RubiconRules.h"
 #include "GreyboxCourse.h"
+#include "DefinedWorldCatalog.h"
+#include "DefinedTrackObstacles.h"
+#include "DefinedPickupLayout.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRubiconRulesTest,"RagingRacer.Drive.Rubicon",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -36,6 +39,37 @@ bool FRubiconRulesTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Respawn descends to deck"),Jump.IsAirborne());
     Jump.RestoreAtHeight(0);
     TestFalse(TEXT("Ground respawn not airborne"),Jump.IsAirborne());
+    const auto D=MakeRubiconPrototype();
+    const auto DefinedZones=DefinedWorldZones(TEXT("P10"));
+    FTrackRoadPlan Road;
+    if(!TestTrue(TEXT("Rubicon road"),BuildTrackRoadPlan(D,Road)))return false;
+    TestTrue(TEXT("Valid gravel zones"),ValidateDefinedZones(D,DefinedZones));
+    TestEqual(TEXT("Three gravel zones"),DefinedZones.Num(),3);
+    for(const auto& Zone:DefinedZones)
+    {
+        FVector Point,Forward;double Width;
+        if(!D.Sample((Zone.Start+Zone.End)*.5,Point,Forward,Width))return false;
+        TestTrue(TEXT("Defined gravel"),IsDefinedGravel(D,Road,DefinedZones,Point));
+        TestFalse(TEXT("Airborne above gravel"),IsDefinedGravel(D,Road,DefinedZones,FVector(Point.X,Point.Y,320)));
+        TArray<FVector> V;TArray<int32> I;
+        TestTrue(TEXT("Gravel overlay"),BuildDefinedZoneOverlay(D,Road,Zone,V,I));
+        for(const auto& Vertex:V)TestTrue(TEXT("Overlay clearance"),IsInsideRoad(Road,Vertex,50));
+    }
+    TestFalse(TEXT("Clear grid"),IsDefinedGravel(D,Road,DefinedZones,FVector(1600,0,120)));
+    TArray<FDefinedTrackObstacle> Obstacles;
+    if(!TestTrue(TEXT("Rock obstacle plan"),BuildDefinedTrackObstacles(D,Road,DefinedZones,Obstacles)))return false;
+    TestEqual(TEXT("Three rocks"),Obstacles.Num(),3);
+    for(const auto& Rock:Obstacles)
+    {
+        TestTrue(TEXT("Rock type"),Rock.Kind==EDefinedObstacleKind::CanyonRock);
+        TestFalse(TEXT("Blocked pickup location"),ClearsDefinedObstacles(Obstacles,Rock.Center));
+    }
+    for(int32 Seed=0;Seed<64;++Seed)
+    {
+        const auto Slots=MakeDefinedPickupLayout(D,Seed,DefinedZones);
+        TestEqual(TEXT("Twelve pickups"),Slots.Num(),12);
+        for(const auto& Slot:Slots)TestTrue(TEXT("Pickup clear of rocks"),ClearsDefinedObstacles(Obstacles,Slot.Position));
+    }
     return true;
 }
 #endif

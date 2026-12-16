@@ -24,6 +24,7 @@ namespace RagingRacer
     }
     inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
     {
+        if(World==TEXT("P10"))return {{EDefinedZoneKind::Gravel,14500,20500},{EDefinedZoneKind::Gravel,33500,38200},{EDefinedZoneKind::Gravel,69000,75000}};
         if(World==TEXT("P09"))return {{EDefinedZoneKind::OrganicFloor,12000,17000},{EDefinedZoneKind::Spores,21000,25000},{EDefinedZoneKind::OrganicFloor,55500,61000},{EDefinedZoneKind::Spores,75000,81000}};
         if(World==TEXT("P08"))return {{EDefinedZoneKind::HighGravity,4500,10500},{EDefinedZoneKind::LowGravity,24000,30000},{EDefinedZoneKind::HighGravity,43500,48000},{EDefinedZoneKind::LowGravity,71500,78000}};
         if(World==TEXT("P07"))return {{EDefinedZoneKind::Corrosion,12000,15500},{EDefinedZoneKind::CorrosiveMist,19500,23500},{EDefinedZoneKind::Corrosion,50000,54500},{EDefinedZoneKind::CorrosiveMist,67500,72500}};
@@ -69,6 +70,12 @@ namespace RagingRacer
         if(Zone->Kind==EDefinedZoneKind::OrganicFloor && Position.Z<=180)return 1;
         if(Zone->Kind==EDefinedZoneKind::Spores && Position.Z<=450)return 2;
         return 0;
+    }
+    inline bool IsDefinedGravel(const FTrackDefinition& D,const FTrackRoadPlan& Road,
+        const TArray<FDefinedEnvironmentZone>& Zones,const FVector& Position)
+    {
+        const auto* Zone=FindDefinedZone(D,Road,Zones,Position);
+        return Zone && Zone->Kind==EDefinedZoneKind::Gravel && Position.Z>=0 && Position.Z<=180;
     }
     // Overlay quads on short straight subsegments; never affect collision.
     inline bool BuildDefinedZoneOverlay(const FTrackDefinition& D,const FTrackRoadPlan& Road,
