@@ -56,8 +56,11 @@ namespace RagingRacer
     inline double DriverResourcePreference(const FDriverRacePreferences& P,bool Repair,double Health)
     {
         if(!FMath::IsFinite(Health)||Health<=0||Health>1)return 0;
-        // Never reduce the urgency of a critical repair.
-        return Repair?(Health<=.25?FMath::Max(1.,P.RepairWeight):P.RepairWeight):P.RechargeWeight;
+        const double Weight=Repair?P.RepairWeight:P.RechargeWeight;
+        if(!FMath::IsFinite(Weight)||Weight<=0.)return 0.;
+        // Match the race strategy and pickup policy critical threshold.
+        // Personality must not reduce urgent repair priority.
+        return Repair&&Health<=.30?FMath::Max(1.,Weight):Weight;
     }
     inline bool ShouldAttackForward(const FDriverTactics& T,double HealthFraction,int32 Charges)
     {
