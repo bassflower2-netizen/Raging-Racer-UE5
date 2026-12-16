@@ -3,11 +3,13 @@ on:
   push:
     paths:
       - 'Source/RagingRacer/Public/**'
+      - 'Source/RagingRacer/Private/**'
       - 'tests/portable/**'
       - '.github/workflows/portable-logic.yml'
   pull_request:
     paths:
       - 'Source/RagingRacer/Public/**'
+      - 'Source/RagingRacer/Private/**'
       - 'tests/portable/**'
       - '.github/workflows/portable-logic.yml'
   workflow_dispatch:

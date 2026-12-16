@@ -24,3 +24,10 @@ Adjust engine path; headless tests do not establish rendered gameplay, audio qua
 
 ## Interpreting interactive launch evidence
 The menu can be opened and closed without starting a race. This is a valid menu-only session, not a race pass. The launcher writes `LaunchEvidence.json` with observed menu and defined four-racer fixture markers and world IDs. A packaged launch records the same fields in PackageManifest.json. A fixture readiness marker is not a full race completion or a visual/audio pass. Both scripts reject subsequent fixture/runtime failure markers. Headless startup and full-race smoke requirements remain unchanged.
+
+## Collect diagnostics locally
+If a build, automation test or race launch fails, run from the project root:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/Collect-PlaytestDiagnostics.ps1
+``
+The script creates a local ZIP in `Saved/Diagnostics/` with the latest allowlisted logs and evidence per stage (which may be from different sessions), plus a manifest. It excludes music, career saves and unrelated files; logs above 64 MiB are listed but not copied. Review the archive before sharing because logs can include machine and local path information. Nothing is uploaded automatically. The gameplay source for the previous candidate 0063a89 is unchanged by this diagnostic-only revision.

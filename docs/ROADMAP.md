@@ -395,3 +395,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Corrected HUD source and portable checks passed (7,570,700 assertions; runs 49701160085 / 49701160042).
 - [ ] Interactive launch diagnostics now distinguish menu initialization from valid four-racer fixture initialization on any P01-P12, reject later runtime errors, record observed worlds and never set runtimeVerified based solely on markers. Native startup/full-race gates remain unchanged. Mock PowerShell log tests authored; CI pending. Free soundtrack file buffer on track stop. Local UE 5.9 build and manual acceptance still required.
+
+- [x] Interactive launch diagnostics source and Windows script checks passed (49701532062 / 49701531976); 93 declared native tests detected, not executed in UE.
+- [ ] Playtest support tooling: local whitelisted diagnostic ZIP with manifest, latest run per stage, explicit exclusion of career/music, 64 MiB per-log limit and reparse-point checks. Mock filesystem regression authored. Private C++ changes now trigger the portable workflow too. No gameplay source changes in this revision; local UE 5.9 playtest remains the release gate.

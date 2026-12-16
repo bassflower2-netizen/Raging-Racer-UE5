@@ -321,3 +321,32 @@ try {
 } finally {
     if (Test-Path -LiteralPath $InteractiveLog) { Remove-Item -LiteralPath $InteractiveLog -Force }
 }
+
+
+# Diagnostic archive selection and privacy regression with synthetic files.
+$DiagTemp = Join-Path ([System.IO.Path]::GetTempPath()) ('RR diagnostics ' + [Guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Path (Join-Path $DiagTemp 'Saved/EditorBuilds/old'),(Join-Path $DiagTemp 'Saved/EditorBuilds/new'),(Join-Path $DiagTemp 'Saved/CareerPrototype'),(Join-Path $DiagTemp 'Saved/Music') -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $DiagTemp 'RagingRacer.uproject') -Value '{}'
+    Set-Content -LiteralPath (Join-Path $DiagTemp 'Saved/EditorBuilds/old/BuildConsole.log') -Value 'old log'
+    Set-Content -LiteralPath (Join-Path $DiagTemp 'Saved/EditorBuilds/new/BuildConsole.log') -Value 'current log'
+    Set-Content -LiteralPath (Join-Path $DiagTemp 'Saved/EditorBuilds/new/BuildFailureSummary.txt') -Value 'error'
+    Set-Content -LiteralPath (Join-Path $DiagTemp 'Saved/EditorBuilds/new/private.txt') -Value 'not whitelisted'
+    Set-Content -LiteralPath (Join-Path $DiagTemp 'Saved/CareerPrototype/profile.bin') -Value 'private save'
+    Set-Content -LiteralPath (Join-Path $DiagTemp 'Saved/Music/song.wav') -Value 'private song'
+    (Get-Item -LiteralPath (Join-Path $DiagTemp 'Saved/EditorBuilds/old')).LastWriteTimeUtc = [DateTime]::UtcNow.AddDays(-1)
+    (Get-Item -LiteralPath (Join-Path $DiagTemp 'Saved/EditorBuilds/new')).LastWriteTimeUtc = [DateTime]::UtcNow
+    & (Join-Path $Tools 'Collect-PlaytestDiagnostics.ps1') -ProjectRoot $DiagTemp
+    $Archives = @(Get-ChildItem -LiteralPath (Join-Path $DiagTemp 'Saved/Diagnostics') -File -Filter '*.zip')
+    if ($Archives.Count -ne 1) { throw 'Expected one diagnostic ZIP' }
+    $Extract = Join-Path $DiagTemp 'Extract'
+    Expand-Archive -LiteralPath $Archives[0].FullName -DestinationPath $Extract
+    if ((Get-Content -LiteralPath (Join-Path $Extract 'EditorBuilds/BuildConsole.log') -Raw).Trim() -ne 'current log') { throw 'Wrong diagnostic run selected' }
+    $Files = @(Get-ChildItem -LiteralPath $Extract -File -Recurse)
+    if ($Files.Count -ne 3 -or ($Files | Where-Object Name -in @('profile.bin','song.wav','private.txt'))) { throw 'Unexpected file in diagnostics' }
+    $M = Get-Content -LiteralPath (Join-Path $Extract 'DiagnosticsManifest.json') -Raw | ConvertFrom-Json
+    if ($M.files.Count -ne 2 -or ($M.files | Where-Object run -ne 'new')) { throw 'Diagnostic manifest incorrect' }
+    Write-Host 'PASS: diagnostics selects latest whitelisted logs and excludes saves, songs and unrelated files (mock tree)'
+} finally {
+    if (Test-Path -LiteralPath $DiagTemp) { Remove-Item -LiteralPath $DiagTemp -Recurse -Force }
+}
