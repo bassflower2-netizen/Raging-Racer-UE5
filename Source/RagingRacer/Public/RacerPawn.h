@@ -9,6 +9,7 @@
 #include "CombatCueState.h"
 #include "RaceAudioSynthesis.h"
 #include "RaceAudioMix.h"
+#include "LocalMusicPlaylist.h"
 #include "DriverCatalog.h"
 #include "WorldDriveTuning.h"
 #include "GreyboxCourse.h"
@@ -134,6 +135,11 @@ private:
     void StopEngineAudio();
     void UpdateAmbientAudio();
     void StopAmbientAudio();
+    void UpdateMusicAudio(double Seconds);
+    void StopMusicTrack();
+    void ResetMusicPlaylist();
+    void PauseMusicAudio();
+    bool StartNextMusicTrack(double Gain);
     void StopOneShotAudio();
     double GetRaceAudioGain(RagingRacer::EAudioChannel Channel) const;
     UAudioComponent* SpawnRaceAudio(USoundWaveProcedural* Wave,float Volume);
@@ -146,6 +152,14 @@ private:
     UPROPERTY(Transient) TObjectPtr<USoundWaveProcedural> AmbientWave;
     TArray<int16> AmbientPCM;
     bool bAmbientPrepared=false;
+    UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicAudio;
+    UPROPERTY(Transient) TObjectPtr<USoundWaveProcedural> MusicWave;
+    TArray<FString> MusicFiles;
+    TArray<uint8> MusicFileBytes;
+    RagingRacer::FMusicWaveInfo MusicInfo;
+    int32 MusicIndex=0,MusicQueued=0;
+    bool bMusicScanned=false,bMusicPaused=false;
+    double MusicDrainSeconds=0;
     bool bDriveEligible = false;
     bool bHeadingCamera = false;
     RagingRacer::FPrototypeCameraState CameraFraming;

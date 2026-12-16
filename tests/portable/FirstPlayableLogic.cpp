@@ -13,6 +13,7 @@
 #include "PrototypeVehicleAudio.h"
 #include "PrototypeWorldAudio.h"
 #include "PrototypeSpatialAudio.h"
+#include "LocalMusicPlaylist.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -133,6 +134,44 @@ void CheckPrototypeScenery()
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
     }
+}
+void CheckMusicPlaylist()
+{
+    // Original generated silence only, not a song or licensed asset.
+    const auto Build=[](int32 Rate,int32 Channels)
+    {
+        TArray<uint8> W;
+        const auto Tag=[&](const char* S){for(int32 I=0;I<4;++I)W.Add(uint8(S[I]));};
+        const auto LE=[&](int64 V,int32 N){for(int32 I=0;I<N;++I)W.Add(uint8((V>>(8*I))&255));};
+        const int32 Data=Rate*Channels*2/5;
+        Tag("RIFF");LE(36+Data,4);Tag("WAVE");Tag("fmt ");LE(16,4);
+        LE(1,2);LE(Channels,2);LE(Rate,4);LE(Rate*Channels*2,4);LE(Channels*2,2);LE(16,2);
+        Tag("data");LE(Data,4);for(int32 I=0;I<Data;++I)W.Add(0);
+        return W;
+    };
+    for(int32 Rate:{22050,24000,44100,48000})for(int32 Channels:{1,2})
+    {
+        const auto W=Build(Rate,Channels);
+        FMusicWaveInfo F;CHECK(ParseLocalMusicWave(W,F));
+        CHECK(F.SampleRate==Rate&&F.Channels==Channels&&F.DataOffset==44);
+        CHECK(F.DataBytes==Rate*Channels*2/5);
+        CHECK(FMath::IsNearlyEqual(F.Duration(),.2,.000001));
+        for(int32 Offset:{0,8,12,20,22,24,28,32,34,36,40})
+        {
+            auto Bad=W;Bad[Offset]=255;
+            FMusicWaveInfo Old=F;CHECK(!ParseLocalMusicWave(Bad,Old));
+            CHECK(Old.DataBytes==F.DataBytes&&Old.SampleRate==F.SampleRate);
+        }
+        auto Short=W;Short.pop_back();CHECK(!ParseLocalMusicWave(Short,F));
+    }
+    FMusicWaveInfo Info;
+    CHECK(!ParseLocalMusicWave({},Info));
+    for(int32 Count=1;Count<=MusicTrackLimit;++Count)
+        for(int32 I=0;I<Count;++I)CHECK(NextLocalMusicIndex(I,Count)==(I+1)%Count);
+    CHECK(NextLocalMusicIndex(-1,4)==INDEX_NONE);
+    CHECK(NextLocalMusicIndex(4,4)==INDEX_NONE);
+    CHECK(NextLocalMusicIndex(0,0)==INDEX_NONE);
+    CHECK(NextLocalMusicIndex(0,MusicTrackLimit+1)==INDEX_NONE);
 }
 void CheckSpatialAudio()
 {
@@ -2079,7 +2118,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

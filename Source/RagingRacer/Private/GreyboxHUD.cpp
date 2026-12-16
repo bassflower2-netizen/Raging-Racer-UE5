@@ -113,7 +113,7 @@ void AGreyboxHUD::DrawHUD()
         else if(Menu.Page==EDemoMenuPage::AudioMix)
         {
             TextAt(TEXT("AUDIO MIXER"),FLinearColor::White,CX-265,CY-126,Font,1.3f);
-            const TCHAR* Names[]={TEXT("ENGINES"),TEXT("WEAPONS / EFFECTS"),TEXT("AMBIENCE"),TEXT("MUSIC (RESERVED)")};
+            const TCHAR* Names[]={TEXT("ENGINES"),TEXT("WEAPONS / EFFECTS"),TEXT("AMBIENCE"),TEXT("MUSIC")};
             for(int32 I=0;I<4;++I)
             {
                 const float RY=CY-86+I*57;
@@ -126,7 +126,7 @@ void AGreyboxHUD::DrawHUD()
                 TextAt(FString::Printf(TEXT("%d%%"),V),Accent,CX+195,RY+10,Font,.95f);
             }
             TextAt(TEXT("LEFT / RIGHT: 10%   |   UP / DOWN: CHANNEL"),Accent,CX-265,CY+170,Font,.9f);
-            TextAt(TEXT("ESC / B: BACK   |   Music playback not installed"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+199,Font,.85f);
+            TextAt(TEXT("ESC / B: BACK   |   Local WAV files: Saved/Music"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+199,Font,.85f);
         }
         else
         {

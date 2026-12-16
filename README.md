@@ -77,3 +77,5 @@ World ambience now adds eleven original procedural ambient loops, with no atmosp
 Rivals now use attached spatialized engine and action audio with a provisional 35 m planar falloff. One-shot counts are bounded and pause stops all racer streams. Hidden rivals are suppressed. Native sound positioning, mixing and performance need verification.
 
 Settings now include an audio mixer with independent engine, effects, ambience and reserved music levels. Legacy settings migrate with neutral channel levels; master volume remains global. Music playback is not installed yet. Native verification pending.
+
+The Music mixer channel now controls a local soundtrack playlist. Place your own authorized PCM16 WAV files in the Git-ignored `Saved/Music/` folder; tracks play alphabetically and repeat, with invalid files skipped. See docs/BUILD.md for format and conversion instructions. No songs are committed or bundled; native playback is not yet verified.

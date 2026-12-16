@@ -377,3 +377,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Rival audio portable/source checks passed (7,566,478 assertions; runs 49697826887 / 49697826908).
 - [ ] Audio mixer settings page: independent engine, effects, ambience and reserved music channels, 10% directional adjustments, master volume retained. V2 CSV settings atomically decoded with backward-compatible v1 migration and range checks; player and rival use listener channel mix. Muting engine does not mute weapons. Music level is stored but no music playback installed yet. Portable navigation, migration and gain checks authored; native UI/audio validation pending.
+
+- [x] Audio mixer source and portable checks passed (7,566,634 assertions; runs 49698363572 / 49698363671).
+- [ ] Local soundtrack player: scan ignored Saved/Music for WAV PCM16, bounded RIFF parser, alphabetical repeat, skip invalid tracks, one current file and limited queued PCM, music/master gain, pause/resume and race lifecycle. Portable parser and playlist index checks authored. The original Godot external MP3 workflow is not copied verbatim; local WAV conversion needed. No user audio available in UE repo; no files copied or public music release. Native stream playback, transition timing, I/O stutter and packaged path pending.

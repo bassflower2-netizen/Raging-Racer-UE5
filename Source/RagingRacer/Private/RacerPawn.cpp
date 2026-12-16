@@ -27,6 +27,9 @@
 #include "TimerManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -278,19 +281,20 @@ void ARacerPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
     StopEngineAudio();
     StopAmbientAudio();
     StopOneShotAudio();
+    ResetMusicPlaylist();
     Super::EndPlay(EndPlayReason);
 }
 
 void ARacerPawn::SetRaceAudioEnabled(bool bEnabled)
 {
     bRaceAudioEnabled=bEnabled;
-    if(!bEnabled){StopEngineAudio();StopAmbientAudio();StopOneShotAudio();}
+    if(!bEnabled){StopEngineAudio();StopAmbientAudio();StopOneShotAudio();PauseMusicAudio();}
 }
 
 void ARacerPawn::SetRaceAudioVolume(float Volume)
 {
     RaceAudioVolume=FMath::Clamp(Volume,0.f,1.f);
-    if(RaceAudioVolume<=0){StopEngineAudio();StopAmbientAudio();StopOneShotAudio();}
+    if(RaceAudioVolume<=0){StopEngineAudio();StopAmbientAudio();StopOneShotAudio();PauseMusicAudio();}
 }
 
 void ARacerPawn::SetRaceAudioMix(const RagingRacer::FRaceAudioMix& Mix)
@@ -300,6 +304,7 @@ void ARacerPawn::SetRaceAudioMix(const RagingRacer::FRaceAudioMix& Mix)
     if(Mix.Gain(EAudioChannel::Engine)<=0)StopEngineAudio();
     if(Mix.Gain(EAudioChannel::Ambient)<=0)StopAmbientAudio();
     if(Mix.Gain(EAudioChannel::Effects)<=0)StopOneShotAudio();
+    if(Mix.Gain(EAudioChannel::Music)<=0)PauseMusicAudio();
 }
 
 bool ARacerPawn::CanPlayRaceAudio() const
@@ -468,6 +473,95 @@ void ARacerPawn::UpdateAmbientAudio()
     if(AmbientWave->GetAvailableAudioByteCount()<Bytes)
         AmbientWave->QueueAudio(reinterpret_cast<const uint8*>(AmbientPCM.GetData()),Bytes);
     AmbientAudio->SetVolumeMultiplier(float(.14*Gain));
+}
+
+void ARacerPawn::PauseMusicAudio()
+{
+    if(IsValid(MusicAudio.Get())&&!bMusicPaused){MusicAudio->SetPaused(true);bMusicPaused=true;}
+}
+
+void ARacerPawn::StopMusicTrack()
+{
+    if(IsValid(MusicAudio.Get())){MusicAudio->Stop();MusicAudio->DestroyComponent();}
+    MusicAudio=nullptr;MusicWave=nullptr;
+    MusicFileBytes.Reset();MusicInfo={};MusicQueued=0;MusicDrainSeconds=0;bMusicPaused=false;
+}
+
+void ARacerPawn::ResetMusicPlaylist()
+{
+    StopMusicTrack();
+    MusicFiles.Reset();MusicIndex=0;bMusicScanned=false;
+}
+
+bool ARacerPawn::StartNextMusicTrack(double Gain)
+{
+    using namespace RagingRacer;
+    StopMusicTrack();
+    if(!bMusicScanned)
+    {
+        bMusicScanned=true;
+        const FString Directory=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Music"));
+        IFileManager::Get().FindFiles(MusicFiles,*FPaths::Combine(Directory,TEXT("*.wav")),true,false);
+        MusicFiles.Sort();
+        if(MusicFiles.Num()>MusicTrackLimit)MusicFiles.SetNum(MusicTrackLimit);
+    }
+    const int32 Count=MusicFiles.Num();
+    // Try at most one full pass; an empty or corrupt folder never retries
+    // every simulation tick. No internet access or file copying.
+    for(int32 Try=0;Try<Count;++Try)
+    {
+        const FString Name=MusicFiles[MusicIndex];
+        MusicIndex=NextLocalMusicIndex(MusicIndex,Count);
+        if(FPaths::GetCleanFilename(Name)!=Name)continue;
+        const FString Path=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Music"),Name);
+        const int64 Size=IFileManager::Get().FileSize(*Path);
+        if(Size<44||Size>MusicFileLimit)continue;
+        if(!FFileHelper::LoadFileToArray(MusicFileBytes,*Path)||!ParseLocalMusicWave(MusicFileBytes,MusicInfo))
+        {MusicFileBytes.Reset();continue;}
+        MusicWave=NewObject<USoundWaveProcedural>(this);
+        MusicWave->SetSampleRate(MusicInfo.SampleRate);
+        MusicWave->NumChannels=MusicInfo.Channels;
+        MusicWave->Duration=INDEFINITELY_LOOPING_DURATION;
+        MusicWave->bLooping=false;
+        // Only a short portion of the current file is queued at once.
+        const int32 Initial=FMath::Min(MusicInfo.DataBytes,MusicInfo.SampleRate*MusicInfo.Channels*2);
+        MusicWave->QueueAudio(MusicFileBytes.GetData()+MusicInfo.DataOffset,Initial);
+        MusicQueued=Initial;
+        MusicAudio=UGameplayStatics::SpawnSound2D(this,MusicWave,float(.32*Gain),1.f,0.f,nullptr,false,false);
+        if(IsValid(MusicAudio.Get()))return true;
+        StopMusicTrack();
+    }
+    MusicFiles.Reset();MusicIndex=0;
+    return false;
+}
+
+void ARacerPawn::UpdateMusicAudio(double Seconds)
+{
+    using namespace RagingRacer;
+    const double Gain=GetRaceAudioGain(EAudioChannel::Music);
+    if(Gain<=0){PauseMusicAudio();return;}
+    if(!FMath::IsFinite(Seconds)||Seconds<=0)return;
+    if(!IsValid(MusicAudio.Get())||!IsValid(MusicWave.Get()))
+    {
+        if(bMusicScanned&&MusicFiles.IsEmpty())return;
+        if(!StartNextMusicTrack(Gain))return;
+    }
+    if(bMusicPaused){MusicAudio->SetPaused(false);bMusicPaused=false;}
+    MusicAudio->SetVolumeMultiplier(float(.32*Gain));
+    const int32 Block=MusicInfo.SampleRate*MusicInfo.Channels*2;
+    const int32 Buffered=MusicWave->GetAvailableAudioByteCount();
+    if(MusicQueued<MusicInfo.DataBytes&&Buffered<Block/2)
+    {
+        const int32 Count=FMath::Min(Block,MusicInfo.DataBytes-MusicQueued);
+        MusicWave->QueueAudio(MusicFileBytes.GetData()+MusicInfo.DataOffset+MusicQueued,Count);
+        MusicQueued+=Count;
+    }
+    if(MusicQueued==MusicInfo.DataBytes&&MusicWave->GetAvailableAudioByteCount()==0)
+    {
+        MusicDrainSeconds+=Seconds;
+        if(MusicDrainSeconds>=.25)StartNextMusicTrack(Gain);
+    }
+    else MusicDrainSeconds=0;
 }
 
 void ARacerPawn::ResetDrive()
@@ -676,6 +770,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     StopEngineAudio();
     StopAmbientAudio();
     StopOneShotAudio();
+    ResetMusicPlaylist();
     CombatCue.Clear();
     BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
@@ -716,6 +811,7 @@ void ARacerPawn::EndCombat()
     StopEngineAudio();
     StopAmbientAudio();
     StopOneShotAudio();
+    ResetMusicPlaylist();
     CombatCue.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
@@ -752,7 +848,7 @@ void ARacerPawn::AdvanceCombat(double Seconds)
     if (bDriveEligible) { Freeze.Advance(Seconds); OilSlip.Advance(Seconds); EMP.Advance(Seconds); GravityImpairment.Advance(Seconds); Spores.Advance(Seconds); Adhesion.Advance(Seconds); CollisionCooldown = FMath::Max(0.0,CollisionCooldown-Seconds); }
     Combat->AdvanceRaceTime(Seconds);
     UpdateEngineAudio();
-    if(IsPlayerControlled())UpdateAmbientAudio();
+    if(IsPlayerControlled()){UpdateAmbientAudio();UpdateMusicAudio(Seconds);}
     if (bDriveEligible) Body->SetVisibility(!IsCloaked() || IsPlayerControlled(),true);
     UpdateActionVisuals(Seconds);
     if(!IsRaceBodyVisible())ClearGroundVisuals();
