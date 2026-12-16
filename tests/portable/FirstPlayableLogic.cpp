@@ -2470,6 +2470,16 @@ void CheckRivals()
                 CHECK(Input.Brake==0);
                 const auto Emergency=B.Update(FVector(1600,0,120),0,1200,.02,100,100,100,100,Drive);
                 CHECK(Emergency.Brake>=.85);
+                // A validated passing target must not suppress braking at
+                // high speed merely because the forward gap exceeds 350 cm.
+                const FVector PassAim(2600,340,120);
+                const FVector PassPosition(1600,0,120);
+                B.SetDefinedRouteTarget(FVector(4600,0,120));
+                const auto FastPass=B.Update(PassPosition,0,1800,.02,500,3000,3000,3000,
+                    Drive,0,nullptr,&PassAim,{},nullptr,true);
+                CHECK(FastPass.Brake>=.85);
+                CHECK(FastPass.Throttle<=.2);
+
             }
         }
         const auto G=C.Gates();
