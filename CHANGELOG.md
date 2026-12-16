@@ -458,3 +458,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Steering and braking presentation — 2026-12-16
 - Chassis detail source and portable checks passed (49780258118 / 49780258200).
 - Front wheel/hub/stripe transforms now use common steering pivots and eased input, outside tire markings rotate with signed swept travel; rear lamp geometry expands with braking. No new components, lights, physics or save data. Extended portable regressions; native rendering not yet verified.
+
+## Damage presentation and destruction debris — 2026-12-16
+- Steering/braking source and portable CI passed (49780724754 / 49780724752).
+- Added threshold-driven paint darkening and smoke using existing effect pool, health bars on visible racer tags and deterministic projected destruction debris. Paint restores on repair band change and respawn; no changed gameplay health, rewards or collision. Portable regression coverage added; no native visual/performance verification.

@@ -279,6 +279,28 @@ void CheckGroundVisual()
     CHECK(S.Emit(P,{0,0,20},0)==0);
     S.Clear();CHECK(!S.Get(0));
     CHECK(S.Emit({},FVector::ZeroVector,0)==INDEX_NONE);
+    CHECK(DamageVisualBand(100,100)==0&&DamageVisualBand(51,100)==0);
+    CHECK(DamageVisualBand(50,100)==1&&DamageVisualBand(26,100)==1);
+    CHECK(DamageVisualBand(25,100)==2&&DamageVisualBand(1,100)==2);
+    CHECK(DamageVisualBand(0,100)==0&&DamageVisualBand(25,0)==0);
+    CHECK(DamageVisualBand(100,200)==1&&DamageVisualBand(50,200)==2);
+    CHECK(DamageVisualBand(std::numeric_limits<double>::quiet_NaN(),100)==0);
+    const FVector BaseColor{.8,.4,.2};
+    CHECK(DamageLiveryColor(BaseColor,0).X==BaseColor.X);
+    CHECK(DamageLiveryColor(BaseColor,2).X<DamageLiveryColor(BaseColor,1).X);
+    CHECK(DamageSmokeProfile(0).Kind==K::None);
+    for(int32 Band:{1,2})
+    {
+        S.Clear();
+        const auto Smoke=DamageSmokeProfile(Band);
+        CHECK(Smoke.Kind==K::DamageSmoke&&Smoke.Rising);
+        CHECK(S.Emit(Smoke,{5,6,150},0)==0);
+        S.Advance(Smoke.Lifetime*.5);
+        CHECK(SampleGroundVisual(*S.Get(0),Pos,Size));
+        CHECK(Pos.X==5&&Pos.Y==6&&Pos.Z>150&&Size.X>18&&Size.Z>22);
+        S.Advance(Smoke.Lifetime);
+        CHECK(!S.Get(0));
+    }
 }
 void CheckCombatVisual()
 {
@@ -313,6 +335,18 @@ void CheckCombatVisual()
         FVector A,B;CHECK(!SampleCombatBurst(Kind,1,0,A,B));
         CHECK(!SampleCombatBurst(Kind,0,P.Rays,A,B));
     }
+    for(int32 I=0;I<DestructionDebrisCount;++I)
+    {
+        FVector A,B;
+        CHECK(SampleDestructionDebris(0,I,A,B)&&A.Z==0);
+        CHECK(SampleDestructionDebris(.5,I,A,B)&&A.Z>=90&&A.Z<=122);
+        CHECK(A.Size2D()>25&&!B.ContainsNaN());
+        CHECK(SampleDestructionDebris(.99,I,A,B)&&A.Z<10);
+        CHECK(!SampleDestructionDebris(1,I,A,B));
+    }
+    FVector A,B;
+    CHECK(!SampleDestructionDebris(.5,DestructionDebrisCount,A,B));
+    CHECK(!SampleDestructionDebris(-.1,0,A,B));
 }
 void CheckActionVisual()
 {

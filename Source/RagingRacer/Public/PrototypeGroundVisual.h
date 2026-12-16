@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 namespace RagingRacer
 {
-    enum class EGroundVisualKind:uint8 { None, Skid, Dust, Mud, Snow, Spray, Ash, Spore, Mist };
+    enum class EGroundVisualKind:uint8 { None, Skid, Dust, Mud, Snow, Spray, Ash, Spore, Mist, DamageSmoke };
     struct FGroundVisualProfile
     {
         EGroundVisualKind Kind=EGroundVisualKind::None;
@@ -10,6 +10,24 @@ namespace RagingRacer
         double Lifetime=0;
         bool Rising=false;
     };
+    // Presentation only; thresholds follow the normalized health readout.
+    inline int32 DamageVisualBand(double Health,double Maximum)
+    {
+        if(!FMath::IsFinite(Health)||!FMath::IsFinite(Maximum)||Maximum<=0||Health<=0)return 0;
+        const double Fraction=Health/Maximum;
+        return Fraction<=.25?2:Fraction<=.50?1:0;
+    }
+    inline FVector DamageLiveryColor(const FVector& Base,int32 Band)
+    {
+        return Base*(Band==2?.48:Band==1?.76:1.);
+    }
+    inline FGroundVisualProfile DamageSmokeProfile(int32 Band)
+    {
+        using K=EGroundVisualKind;
+        if(Band==2)return {K::DamageSmoke,{.19,.18,.17},.8,true};
+        if(Band==1)return {K::DamageSmoke,{.46,.44,.42},.6,true};
+        return {};
+    }
     inline FGroundVisualProfile GroundVisualProfile(const FString& World,const FString& Vehicle,
         bool Ice,bool Mud,int32 Water,bool Braking,double Speed,bool Grounded)
     {
@@ -70,7 +88,12 @@ namespace RagingRacer
             !FMath::IsFinite(M.Age)||M.Age<0||M.Age>=M.Profile.Lifetime)return false;
         const double T=M.Age/M.Profile.Lifetime;
         Position=M.Position;
-        if(M.Profile.Rising)
+        if(M.Profile.Kind==EGroundVisualKind::DamageSmoke)
+        {
+            Position.Z+=T*105;
+            Size={18+44*T,18+44*T,22+36*T};
+        }
+        else if(M.Profile.Rising)
         {
             Position.Z+=T*65;
             Size={22*(1+T),22*(1+T),14*(1-T)+3};

@@ -112,6 +112,7 @@ void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
     FPrototypeChassis Visual;
     if(!BuildPrototypeChassis(ActiveVehicleId,Visual))return;
     ActiveChassisVisual=Visual;
+    CachedDamageVisualBand=0;
     DriveVisual.Reset();DriveVisualAccumulator=0;
     bool Painted=false;
     for(int32 I=0;I<ChassisParts.Num();++I)
@@ -156,6 +157,22 @@ void ARacerPawn::ApplyDriveVisualPose()
     }
 }
 
+void ARacerPawn::UpdateDamageLivery(int32 Band)
+{
+    using namespace RagingRacer;
+    if(Band==CachedDamageVisualBand)return;
+    CachedDamageVisualBand=Band;
+    for(int32 I=0;I<ActiveChassisVisual.Parts.Num()&&I<ChassisParts.Num();++I)
+    {
+        const auto& Part=ActiveChassisVisual.Parts[I];
+        if(Part.Color!=EChassisColor::Body&&Part.Color!=EChassisColor::Accent)continue;
+        const auto Color=DamageLiveryColor(Part.Color==EChassisColor::Body?
+            ActiveChassisVisual.MainColor:ActiveChassisVisual.AccentColor,Band);
+        if(auto* Mesh=ChassisParts[I].Get())
+            TintPrototypeMesh(Mesh,0,FLinearColor(float(Color.X),float(Color.Y),float(Color.Z)));
+    }
+}
+
 void ARacerPawn::ClearGroundVisuals()
 {
     GroundVisual.Clear();GroundVisualAccumulator=0;
@@ -169,6 +186,20 @@ void ARacerPawn::UpdateGroundVisuals(const FVector& Previous,const FVector& Curr
     GroundVisualAccumulator+=Seconds;
     if(GroundVisualAccumulator<.10)return;
     GroundVisualAccumulator=0;
+    const int32 DamageBand=DamageVisualBand(GetRaceHealth(),GetMaxRaceHealth());
+    UpdateDamageLivery(DamageBand);
+    const auto Smoke=DamageSmokeProfile(DamageBand);
+    if(Smoke.Kind!=EGroundVisualKind::None)
+    {
+        const FVector Origin=Current-GetActorForwardVector()*55+FVector(0,0,35);
+        const int32 SmokeIndex=GroundVisual.Emit(Smoke,Origin,GetActorRotation().Yaw);
+        if(GroundVisualParts.IsValidIndex(SmokeIndex))
+            if(auto* Mesh=GroundVisualParts[SmokeIndex].Get())
+            {
+                Mesh->SetStaticMesh(ChassisSphere?ChassisSphere.Get():ChassisBox.Get());
+                TintPrototypeMesh(Mesh,0,FLinearColor(float(Smoke.Color.X),float(Smoke.Color.Y),float(Smoke.Color.Z)));
+            }
+    }
     const double Speed=FVector::Dist2D(Previous,Current)/Seconds;
     const bool Grounded=!Jump.IsAirborne()&&FMath::Abs(Current.Z-GaleDeckZ)<3;
     const auto Profile=GroundVisualProfile(GroundVisualWorld,ActiveVehicleId,bDefinedIce,bDefinedMud,GetWaterDepth(),Braking,Speed,Grounded);
@@ -907,6 +938,7 @@ void ARacerPawn::HandleRespawn(const FTransform& Transform)
     if (ActiveVehicleId==TEXT("V10") || ActiveVehicleId==TEXT("V11"))
         Jump.RestoreAtHeight(GetActorLocation().Z-RagingRacer::GaleDeckZ);
     ResetDrive();
+    UpdateDamageLivery(0);
     Body->SetVisibility(true,true);
     // Keep exact respawn position. Ignore pawn blocking only while overlapping;
     // world collision remains enabled and combat vulnerability is unchanged.

@@ -55,6 +55,20 @@ namespace RagingRacer
         if(Kind==ECombatCue::Respawn)return {8,100,24,{.25,.85,1}};
         return {6,12,75,{1,.78,.26}};
     }
+    inline constexpr int32 DestructionDebrisCount=8;
+    // Deterministic cosmetic fragments; no physics bodies or damage.
+    inline bool SampleDestructionDebris(double Progress,int32 Index,FVector& A,FVector& B)
+    {
+        if(!FMath::IsFinite(Progress)||Progress<0||Progress>=1||
+            Index<0||Index>=DestructionDebrisCount)return false;
+        const double Angle=6.283185307179586*Index/DestructionDebrisCount+.23;
+        const FVector Dir(FMath::Sin(Angle+1.5707963267948966),FMath::Sin(Angle),0);
+        const double Range=(135.+18.*(Index%3))*Progress;
+        const double Height=(90.+16.*(Index%3))*4.*Progress*(1.-Progress);
+        A=Dir*(25.+Range)+FVector(0,0,Height);
+        B=A+Dir*(10.+8.*(1.-Progress))+FVector(0,0,6.*(1.-Progress));
+        return true;
+    }
     inline bool SampleCombatBurst(ECombatCue Kind,double Progress,int32 Ray,FVector& A,FVector& B)
     {
         const auto P=CombatBurstProfile(Kind);

@@ -410,3 +410,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Chassis detail source and portable C++ CI passed (49780258118 / 49780258200); native presentation pending.
 - [ ] Cosmetic drive animation: front wheel and hub steering with shared pivot and eased input, outside wheel markings follow signed travel and steering, rear lamp geometry expands under braking. Uses existing 30 Hz cosmetic update, no extra components or physical changes. Portable regression covers signed travel, steering bounds, reversals, brake scaling and invalid input; native rendering pending.
+
+- [x] Steering/braking animation source and portable CI passed (49780724754 / 49780724752); native visuals pending.
+- [ ] Damage presentation: normalized 50%/25% hull thresholds darken original paint on band changes, emit rising gray/dark smoke from existing 12-mark pool, restore paint on repair band change/respawn, hide/clear marks with existing cloak and lifecycle rules. Health bars on visible racer tags; eight bounded projected debris streaks during confirmed destruction. No additional actors, collision, damage or economy changes. Portable tests authored; native material, rendering and performance checks pending.

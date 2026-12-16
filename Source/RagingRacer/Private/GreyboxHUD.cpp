@@ -548,6 +548,20 @@ void AGreyboxHUD::DrawHUD()
                    PC->ProjectWorldLocationToScreen(Origin+B,SB,true))
                     DrawLine(float(SA.X),float(SA.Y),float(SB.X),float(SB.Y),Color,2*Scale);
             }
+            if(Explosion)
+            {
+                FLinearColor DebrisColor(1.f,.72f,.28f,float(1.-Progress));
+                const FVector Origin=Cue.Position+FVector(0,0,45);
+                for(int32 I=0;I<DestructionDebrisCount;++I)
+                {
+                    FVector A,B;
+                    FVector2D SA,SB;
+                    if(SampleDestructionDebris(Progress,I,A,B)&&
+                        PC->ProjectWorldLocationToScreen(Origin+A,SA,true)&&
+                        PC->ProjectWorldLocationToScreen(Origin+B,SB,true))
+                        DrawLine(float(SA.X),float(SA.Y),float(SB.X),float(SB.Y),DebrisColor,3*Scale);
+                }
+            }
         };
         DrawCombatCue(Pawn);
         for(int32 I=0;I<3;++I)DrawCombatCue(Mode->GetRivalAt(I));
@@ -561,10 +575,16 @@ void AGreyboxHUD::DrawHUD()
             if(!PC->ProjectWorldLocationToScreen(Racer->GetActorLocation()+FVector(0,0,85),Screen,true))return;
             const float X=static_cast<float>(Screen.X/Scale);
             const float TagY=static_cast<float>(Screen.Y/Scale)-45;
-            if(X<34 || X>Layout.Width-34 || TagY<12 || TagY>Layout.Height-22)return;
+            if(X<34 || X>Layout.Width-34 || TagY<12 || TagY>Layout.Height-24)return;
             Panel(FLinearColor(0,0,0,.8f),X-28,TagY,56,20);
             Panel(Color,X-28,TagY,4,20);
             TextAt(Tag,Color,X-18,TagY+1,Font,.8f);
+            const double Health=Racer->GetRaceHealth(),Maximum=Racer->GetMaxRaceHealth();
+            const float Fraction=Maximum>0?float(FMath::Clamp(Health/Maximum,0.,1.)):0.f;
+            const FLinearColor HealthColor=Fraction<=.25f?FLinearColor(.95f,.12f,.08f):
+                Fraction<=.5f?FLinearColor(1.f,.65f,.15f):FLinearColor(.2f,.85f,.35f);
+            Panel(FLinearColor(.10f,.12f,.15f,1),X-28,TagY+20,56,4);
+            if(Fraction>0)Panel(HealthColor,X-28,TagY+20,56*Fraction,4);
         };
         DrawRacerTag(Pawn,TEXT("YOU"),FLinearColor(.25f,.75f,1));
         const FLinearColor RivalColors[]={FLinearColor(1,.35f,.2f),FLinearColor(1,.8f,.2f),FLinearColor(.35f,1,.45f)};

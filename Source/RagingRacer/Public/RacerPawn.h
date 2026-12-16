@@ -195,6 +195,8 @@ private:
     RagingRacer::FGroundVisualState GroundVisual;
     FString GroundVisualWorld;
     double GroundVisualAccumulator=0;
+    int32 CachedDamageVisualBand=INDEX_NONE;
+    void UpdateDamageLivery(int32 Band);
     void ClearGroundVisuals();
     void UpdateGroundVisuals(const FVector& Previous,const FVector& Current,double Seconds,bool Braking);
     RagingRacer::FActionVisualState ActionVisual;
