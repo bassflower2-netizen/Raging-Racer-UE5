@@ -1,4 +1,5 @@
 #include "RacerPawn.h"
+#include "PrototypeVehicleAudio.h"
 #include "PrototypeVisualPalette.h"
 #include "PrototypeChassisVisual.h"
 #include "PrototypeCombatGeometry.h"
@@ -292,7 +293,8 @@ bool ARacerPawn::CanPlayRaceAudio() const
     return bRaceAudioEnabled && RaceAudioVolume>0 && IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
         GetNetMode()!=NM_DedicatedServer &&
         !FParse::Param(FCommandLine::Get(),TEXT("nosound")) &&
-        !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"));
+        !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke")) &&
+        !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke"));
 }
 
 void ARacerPawn::PlayLocalRaceSound(RagingRacer::ERaceSound Sound)
@@ -300,7 +302,14 @@ void ARacerPawn::PlayLocalRaceSound(RagingRacer::ERaceSound Sound)
     using namespace RagingRacer;
     if(!CanPlayRaceAudio())return;
     TArray<int16> PCM;
-    if(!MakeRaceSound(Sound,PCM))return;
+    const int32 S=static_cast<int32>(Sound);
+    const int32 First=static_cast<int32>(ERaceSound::Forward);
+    const int32 Last=static_cast<int32>(ERaceSound::Defense);
+    if(S>=First&&S<=Last)
+    {
+        if(!MakeVehicleActionSound(ActiveVehicleId,static_cast<EActionSlot>(S-First),PCM)&&!MakeRaceSound(Sound,PCM))return;
+    }
+    else if(!MakeRaceSound(Sound,PCM))return;
     auto* Wave=NewObject<USoundWaveProcedural>(this);
     Wave->SetSampleRate(RaceAudioSampleRate);
     Wave->NumChannels=1;
@@ -334,7 +343,7 @@ void ARacerPawn::UpdateEngineAudio()
     if(!IsValid(EngineAudio.Get())||!IsValid(EngineWave.Get()))
     {
         StopEngineAudio();
-        if(EnginePCM.IsEmpty()&&!MakeRaceSound(ERaceSound::Engine,EnginePCM))return;
+        if(EnginePCM.IsEmpty()&&!MakeVehicleEngineSound(ActiveVehicleId,EnginePCM)&&!MakeRaceSound(ERaceSound::Engine,EnginePCM))return;
         EngineWave=NewObject<USoundWaveProcedural>(this);
         EngineWave->SetSampleRate(RaceAudioSampleRate);
         EngineWave->NumChannels=1;
@@ -349,7 +358,9 @@ void ARacerPawn::UpdateEngineAudio()
     if(EngineWave->GetAvailableAudioByteCount()<Bytes*2)
         EngineWave->QueueAudio(reinterpret_cast<const uint8*>(EnginePCM.GetData()),Bytes);
     const double Speed=FMath::Clamp(GetVelocity().Size2D()/3000.0,0.0,1.0);
-    EngineAudio->SetPitchMultiplier(static_cast<float>(.8+1.6*Speed));
+    FVehicleAudioProfile Profile;
+    const double Range=ResolveVehicleAudio(ActiveVehicleId,Profile)?Profile.PitchRange:1.6;
+    EngineAudio->SetPitchMultiplier(static_cast<float>(.8+Range*Speed));
     EngineAudio->SetVolumeMultiplier(static_cast<float>(.07+.10*Speed)*RaceAudioVolume);
 }
 
@@ -569,6 +580,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     EnvironmentZones.Reset();
     RaceCourse = CandidateCourse;
     EnvironmentTime = 0;
+    if(ActiveVehicleId!=VehicleId)EnginePCM.Reset();
     ActiveVehicleId = VehicleId;
     GroundVisualWorld=WorldId;
     bPawnCollisionDeferred = false;

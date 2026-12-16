@@ -10,6 +10,7 @@
 #include "PrototypeActionVisual.h"
 #include "PrototypeCombatVisual.h"
 #include "PrototypeGroundVisual.h"
+#include "PrototypeVehicleAudio.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -130,6 +131,37 @@ void CheckPrototypeScenery()
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
     }
+}
+void CheckVehicleAudio()
+{
+    std::set<double> Frequencies;
+    for(const auto& V:VehicleLoadouts)
+    {
+        FVehicleAudioProfile E;CHECK(ResolveVehicleAudio(V.VehicleId,E));
+        CHECK(Frequencies.insert(E.BaseHz).second);
+        TArray<int16> A,B;
+        CHECK(MakeVehicleEngineSound(V.VehicleId,A));
+        CHECK(MakeVehicleEngineSound(V.VehicleId,B));
+        CHECK(A.Num()==RaceAudioSampleRate/2&&A==B&&A[0]==0);
+        int32 Peak=0;
+        for(auto X:A)Peak=FMath::Max(Peak,int32(FMath::Abs(X)));
+        CHECK(Peak>1000&&Peak<16000);
+        for(int32 I=0;I<4;++I)
+        {
+            const auto Slot=static_cast<EActionSlot>(I);
+            FActionAudioProfile P;CHECK(ResolveActionAudio(V.VehicleId,Slot,P));
+            CHECK(P.Hz>0&&P.Duration>0&&P.Duration<=.32&&P.Noise>=0&&P.Noise<=1);
+            CHECK(MakeVehicleActionSound(V.VehicleId,Slot,A));
+            CHECK(MakeVehicleActionSound(V.VehicleId,Slot,B));
+            CHECK(A.Num()==FMath::RoundToInt(P.Duration*RaceAudioSampleRate)&&A==B&&A[0]==0);
+            CHECK(FMath::Abs(A.Last())<=1);
+            Peak=0;for(auto X:A)Peak=FMath::Max(Peak,int32(FMath::Abs(X)));
+            CHECK(Peak>1000&&Peak<16000);
+        }
+    }
+    TArray<int16> A;
+    CHECK(!MakeVehicleEngineSound(TEXT("V13"),A));
+    CHECK(!MakeVehicleActionSound(TEXT("V01"),EActionSlot::Count,A));
 }
 void CheckGroundVisual()
 {
@@ -1973,7 +2005,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
