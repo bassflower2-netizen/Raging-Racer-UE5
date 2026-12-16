@@ -221,20 +221,20 @@ void ARacerPawn::ResetDrive()
     if(Camera && IsPlayerControlled())Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
 }
 
-void ARacerPawn::ConfigureDefinedWater(const RagingRacer::FTrackDefinition& Definition,
+void ARacerPawn::ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
     const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
 {
-    if(!HasAuthority() || !RaceCourse.bAquatic)return;
-    WaterDefinition=Definition;
-    WaterRoad=Road;
-    WaterZones=Zones;
-    bDefinedWater=true;
+    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy))return;
+    EnvironmentDefinition=Definition;
+    EnvironmentRoad=Road;
+    EnvironmentZones=Zones;
+    bDefinedEnvironment=true;
 }
 
 int32 ARacerPawn::GetWaterDepth() const
 {
     // Query the live position for both driving and actions, including after respawn.
-    return bDefinedWater?RagingRacer::DefinedWaterDepthAt(WaterDefinition,WaterRoad,WaterZones,GetActorLocation()):
+    return bDefinedEnvironment?RagingRacer::DefinedWaterDepthAt(EnvironmentDefinition,EnvironmentRoad,EnvironmentZones,GetActorLocation()):
         RaceCourse.WaterDepthAt(GetActorLocation());
 }
 
@@ -265,7 +265,12 @@ RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
     FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction)
 {
-    if (!HasAuthority() || !bDriveEligible || !Drive.Step(Input,GetEffectiveDriveTuning(),Seconds,RagingRacer::WindAcceleration(RaceCourse,GetActorLocation(),EnvironmentTime,Surface.WindExposure))) return false;
+    if (!HasAuthority() || !bDriveEligible)return false;
+    const FVector Wind=bDefinedEnvironment?
+        RagingRacer::DefinedWindAcceleration(EnvironmentDefinition,EnvironmentRoad,EnvironmentZones,
+            GetActorLocation(),EnvironmentTime,Surface.WindExposure):
+        RagingRacer::WindAcceleration(RaceCourse,GetActorLocation(),EnvironmentTime,Surface.WindExposure);
+    if (!Drive.Step(Input,GetEffectiveDriveTuning(),Seconds,Wind))return false;
     DiscardPendingCollisionDamage();
     UpdateRespawnCollision();
     OutPrevious = GetActorLocation();
@@ -362,10 +367,10 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     Surface = CandidateSurface;
     bDefinedIce=false;
     bDefinedMud=false;
-    bDefinedWater=false;
-    WaterDefinition={};
-    WaterRoad={};
-    WaterZones.Reset();
+    bDefinedEnvironment=false;
+    EnvironmentDefinition={};
+    EnvironmentRoad={};
+    EnvironmentZones.Reset();
     RaceCourse = CandidateCourse;
     EnvironmentTime = 0;
     ActiveVehicleId = VehicleId;
@@ -394,10 +399,10 @@ void ARacerPawn::EndCombat()
     CombatCue.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
-    bDefinedWater=false;
-    WaterDefinition={};
-    WaterRoad={};
-    WaterZones.Reset();
+    bDefinedEnvironment=false;
+    EnvironmentDefinition={};
+    EnvironmentRoad={};
+    EnvironmentZones.Reset();
     Combat->EndRace();
     // Finished rivals leave active traffic, without deleting their rank or
     // invalidating the coordinator's participant reference. A reused player

@@ -58,7 +58,7 @@ public:
     void SetEnvironmentTime(double Seconds) { if (FMath::IsFinite(Seconds) && Seconds>=0) EnvironmentTime=Seconds; }
     void SetDefinedIce(bool bIce){bDefinedIce=bIce;}
     void SetDefinedMud(bool bMud){bDefinedMud=bMud;}
-    void ConfigureDefinedWater(const RagingRacer::FTrackDefinition& Definition,
+    void ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
         const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones);
     int32 GetWaterDepth() const;
     void ResolveAcidDamage(double Seconds);
@@ -154,10 +154,10 @@ private:
     RagingRacer::FWorldDriveProfile Surface;
     bool bDefinedIce=false;
     bool bDefinedMud=false;
-    bool bDefinedWater=false;
-    RagingRacer::FTrackDefinition WaterDefinition;
-    RagingRacer::FTrackRoadPlan WaterRoad;
-    TArray<RagingRacer::FDefinedEnvironmentZone> WaterZones;
+    bool bDefinedEnvironment=false;
+    RagingRacer::FTrackDefinition EnvironmentDefinition;
+    RagingRacer::FTrackRoadPlan EnvironmentRoad;
+    TArray<RagingRacer::FDefinedEnvironmentZone> EnvironmentZones;
     RagingRacer::FGreyboxCourse RaceCourse;
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;

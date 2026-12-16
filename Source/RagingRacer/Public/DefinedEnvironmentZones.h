@@ -7,6 +7,7 @@ namespace RagingRacer
     {
         EDefinedZoneKind Kind=EDefinedZoneKind::Ice;
         double Start=0,End=0;
+        double WindSide=1; // +1 left of forward, -1 opposite, in track XY
     };
     inline bool ValidateDefinedZones(const FTrackDefinition& D,const TArray<FDefinedEnvironmentZone>& Zones)
     {
@@ -16,12 +17,14 @@ namespace RagingRacer
         {
             if(!FMath::IsFinite(Z.Start)||!FMath::IsFinite(Z.End)||Z.Start<Previous||
                 Z.End-Z.Start<200||Z.End>D.GetLength())return false;
+            if(Z.Kind==EDefinedZoneKind::Wind && Z.WindSide!=1 && Z.WindSide!=-1)return false;
             Previous=Z.End;
         }
         return true;
     }
     inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
     {
+        if(World==TEXT("P06"))return {{EDefinedZoneKind::Wind,4000,9500,1},{EDefinedZoneKind::Wind,21000,25000,-1},{EDefinedZoneKind::Wind,38000,42000,1},{EDefinedZoneKind::Wind,62000,67500,-1}};
         if(World==TEXT("P05"))return {{EDefinedZoneKind::ShallowWater,11200,15500},{EDefinedZoneKind::DeepWater,18500,22000},{EDefinedZoneKind::ShallowWater,33000,37000},{EDefinedZoneKind::DeepWater,50000,55000}};
         if(World==TEXT("P04"))return {{EDefinedZoneKind::Heat,13000,14500},{EDefinedZoneKind::Heat,26000,28000},{EDefinedZoneKind::Heat,40500,43000}};
         if(World==TEXT("P03"))return {{EDefinedZoneKind::Mud,11500,14500},{EDefinedZoneKind::Mud,27500,30500},{EDefinedZoneKind::Mud,37500,40000}};

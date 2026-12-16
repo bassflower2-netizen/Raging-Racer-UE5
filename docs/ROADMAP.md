@@ -270,3 +270,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Vulcanis source and portable C++ CI passed (runs 49680814267 / 49680814349); native playtest pending.
 - [ ] Pelagia opt-in defined prototype: nine-segment/nine-gate lagoon circuit, two shallow and two deep water zones; shared live-position water physics/action context for player and rivals. Planar prototype only; new CI and native tests pending.
+
+- [x] Pelagia source and portable C++ CI passed (runs 49681295420 / 49681295273); native playtest pending.
+- [ ] Aeolus opt-in defined prototype: ten segments and gates, four alternating crosswind zones, deterministic gusts and existing chassis exposure; shared live environment data for Pelagia/Aeolus. Planar prototype; CI and native testing pending.
