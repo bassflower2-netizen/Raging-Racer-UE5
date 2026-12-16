@@ -1109,6 +1109,27 @@ void AGreyboxHUD::DrawHUD()
             Panel(Color,X+8,Y0+69,(W-16)*FCombatHUDReadout::Fraction(EffectTime,EffectProfile->DurationSeconds),5);
         else if(bActive&&State!=EActionHUDStatus::Disabled&&State!=EActionHUDStatus::Empty&&State!=EActionHUDStatus::ContextBlocked)
             Panel(Color,X+8,Y0+69,(W-16)*(1-Remaining),5);
+        const auto Attempt=bActive?Pawn->GetActionAttemptNotice(Slot):EActionAttemptNotice::None;
+        const TCHAR* Feedback=nullptr;
+        switch(Attempt)
+        {
+            case EActionAttemptNotice::Accepted:Feedback=TEXT("ACTIVATED");break;
+            case EActionAttemptNotice::EMP:Feedback=TEXT("BLOCKED: EMP");break;
+            case EActionAttemptNotice::Empty:Feedback=TEXT("NO CHARGES");break;
+            case EActionAttemptNotice::Cooling:Feedback=TEXT("STILL COOLING");break;
+            case EActionAttemptNotice::Active:Feedback=TEXT("ALREADY ACTIVE");break;
+            case EActionAttemptNotice::Context:Feedback=TEXT("REQUIREMENT NOT MET");break;
+            case EActionAttemptNotice::Placement:Feedback=TEXT("PLACEMENT BLOCKED");break;
+            case EActionAttemptNotice::Rejected:Feedback=TEXT("ACTION REJECTED");break;
+            default:break;
+        }
+        if(Feedback)
+        {
+            const FLinearColor Flash=Attempt==EActionAttemptNotice::Accepted?
+                FLinearColor(.35f,.95f,.6f):FLinearColor(1.f,.43f,.2f);
+            Panel(Flash,X,Y0,3,88);
+            TextAt(Feedback,Flash,X+8,Y0+75,Font,.62f);
+        }
     }
 
     // Consolidated conditions, prioritized by impairment. Bound the text area.

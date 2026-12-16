@@ -19,6 +19,16 @@ bool FActionHUDStateTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("No false active"),FCombatHUDReadout::Status(true,false,0,5.,0.)==EActionHUDStatus::Empty);
     TestTrue(TEXT("Context blocked"),FCombatHUDReadout::Status(true,false,1,0.,0.,false)==EActionHUDStatus::ContextBlocked);
     TestTrue(TEXT("Cooldown priority"),FCombatHUDReadout::Status(true,false,1,2.,0.,false)==EActionHUDStatus::Cooling);
+    FActionAttemptNotices Attempts;
+    Attempts.Record(EActionSlot::Forward,EActionAttemptNotice::Accepted,2.);
+    Attempts.Record(EActionSlot::Rear,EActionAttemptNotice::Placement,2.25);
+    TestTrue(TEXT("Independent notices"),Attempts.Read(EActionSlot::Forward,2.5)==EActionAttemptNotice::Accepted&&
+        Attempts.Read(EActionSlot::Rear,2.5)==EActionAttemptNotice::Placement);
+    TestTrue(TEXT("Expiry"),Attempts.Read(EActionSlot::Forward,3.)==EActionAttemptNotice::None);
+    TestTrue(TEXT("Placement rejection"),ReadRejectedActionNotice(EActionHUDStatus::Available,true)==EActionAttemptNotice::Placement);
+    TestTrue(TEXT("Unknown rejection"),ReadRejectedActionNotice(EActionHUDStatus::Available,false)==EActionAttemptNotice::Rejected);
+    Attempts.Clear();
+    TestTrue(TEXT("Clear"),Attempts.Read(EActionSlot::Rear,3.)==EActionAttemptNotice::None);
     return true;
 }
 #endif

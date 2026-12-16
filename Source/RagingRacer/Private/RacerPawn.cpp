@@ -858,6 +858,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     StopOneShotAudio();
     ResetMusicPlaylist();
     CombatCue.Clear();
+    ActionAttempts.Clear();
     BaseRaceHealth = MaxRaceHealth = Health;
     if (!Combat->InitializeRace(VehicleId,Health)) return false;
     Surface = CandidateSurface;
@@ -899,6 +900,7 @@ void ARacerPawn::EndCombat()
     StopOneShotAudio();
     ResetMusicPlaylist();
     CombatCue.Clear();
+    ActionAttempts.Clear();
     bDefinedIce=false;
     bDefinedMud=false;
     bDefinedEnvironment=false;
@@ -972,6 +974,7 @@ void ARacerPawn::HandleDestroyed(uint64 LifeId)
     if(GetWorld() && IsRaceBodyVisible())
         CombatCue.Begin(RagingRacer::ECombatCue::Destruction,GetActorLocation(),GetWorld()->GetTimeSeconds());
     else CombatCue.Clear();
+    ActionAttempts.Clear();
     Freeze.Clear();
     OilSlip.Clear();
     EMP.Clear();
@@ -1109,9 +1112,17 @@ void ARacerPawn::PollLocalActions()
         if (Down && !PreviousButtons[I])
         {
             const auto Slot = ResolveActionKey(Keyboard[I]);
-            if (Slot == EActionSlot::Forward) RequestForwardWeapon();
-            else if (Slot == EActionSlot::Rear) RequestRearWeapon();
-            else RequestSelfAction(Slot);
+            // Snapshot the availability before the actual request. A successful
+            // request may spend the last charge or start a cooldown.
+            const auto Before=FCombatHUDReadout::Status(bDriveEligible,EMP.IsActive(),
+                GetActionCharges(Slot),GetActionCooldown(Slot),GetActionEffectRemaining(Slot),
+                !GetSelfActionContextHint(Slot));
+            bool PlacementBlocked=false;
+            const bool Accepted=Slot==EActionSlot::Forward?RequestForwardWeapon():
+                Slot==EActionSlot::Rear?RequestRearWeapon(&PlacementBlocked):RequestSelfAction(Slot);
+            if(bDriveEligible&&GetWorld())
+                ActionAttempts.Record(Slot,Accepted?EActionAttemptNotice::Accepted:
+                    ReadRejectedActionNotice(Before,PlacementBlocked),GetWorld()->GetTimeSeconds());
         }
         PreviousButtons[I] = Down;
     }
@@ -1437,9 +1448,10 @@ void ARacerPawn::UpdatePrototypeAICombat()
     }
 }
 
-bool ARacerPawn::RequestRearWeapon()
+bool ARacerPawn::RequestRearWeapon(bool* PlacementBlocked)
 {
     using namespace RagingRacer;
+    if(PlacementBlocked)*PlacementBlocked=false;
     if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12")) || !GetWorld() ||
         (EMP.IsActive() || !Actions->GetState().CanActivate(EActionSlot::Rear))) return false;
     if (ActiveVehicleId==TEXT("V06"))
@@ -1465,7 +1477,11 @@ bool ARacerPawn::RequestRearWeapon()
     Objects.AddObjectTypesToQuery(ECC_WorldStatic);
     Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
     if (GetWorld()->OverlapAnyTestByObjectType(Position,FQuat::Identity,Objects,
-        FCollisionShape::MakeSphere(60),Query)) return false;
+        FCollisionShape::MakeSphere(60),Query))
+    {
+        if(PlacementBlocked)*PlacementBlocked=true;
+        return false;
+    }
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     auto* Hazard = GetWorld()->SpawnActor<AGreyboxHazard>(Position,FRotator::ZeroRotator,Params);
@@ -1501,6 +1517,12 @@ double ARacerPawn::GetActionCooldownDuration(RagingRacer::EActionSlot Slot) cons
 double ARacerPawn::GetActionEffectRemaining(RagingRacer::EActionSlot Slot) const
 {
     return Actions?Actions->GetEffects().GetRemaining(Slot):0.;
+}
+
+RagingRacer::EActionAttemptNotice ARacerPawn::GetActionAttemptNotice(RagingRacer::EActionSlot Slot) const
+{
+    return GetWorld()&&bDriveEligible?ActionAttempts.Read(Slot,GetWorld()->GetTimeSeconds()):
+        RagingRacer::EActionAttemptNotice::None;
 }
 
 void ARacerPawn::UpdateRespawnCollision()

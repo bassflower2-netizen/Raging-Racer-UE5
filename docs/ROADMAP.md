@@ -554,3 +554,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Unified navigation source/portable CI passed (49830482814 / 49830482943); native performance pending.
 - [ ] Action HUD: active self-effect timer and context-blocked label; shared self-action prerequisites, preserved independent slot resources, EMP and inactive priority. Portable/native tests authored; CI/native UI pending.
+
+- [x] Active-effect action HUD source/portable CI passed (49831231922 / 49831231937); native UI pending.
+- [ ] Local action attempt feedback: independent per-slot one-second notice for actual local input edge, confirmed placement overlap and generic fallback, clear on lifecycle transitions. No action/resource changes. Tests authored; CI/native UI pending.

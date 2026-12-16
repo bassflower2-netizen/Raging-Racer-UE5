@@ -1,9 +1,44 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "VehicleLoadouts.h"
 
 namespace RagingRacer
 {
     enum class EActionHUDStatus : uint8 { Inactive, Disabled, Empty, Cooling, Available, EffectActive, ContextBlocked };
+    enum class EActionAttemptNotice:uint8 { None, Accepted, EMP, Empty, Cooling, Active, Context, Placement, Rejected };
+    // Presentation only; never authorizes or consumes an action.
+    inline EActionAttemptNotice ReadRejectedActionNotice(EActionHUDStatus Status,bool PlacementBlocked)
+    {
+        switch(Status)
+        {
+            case EActionHUDStatus::Disabled:return EActionAttemptNotice::EMP;
+            case EActionHUDStatus::Empty:return EActionAttemptNotice::Empty;
+            case EActionHUDStatus::Cooling:return EActionAttemptNotice::Cooling;
+            case EActionHUDStatus::EffectActive:return EActionAttemptNotice::Active;
+            case EActionHUDStatus::ContextBlocked:return EActionAttemptNotice::Context;
+            default:return PlacementBlocked?EActionAttemptNotice::Placement:EActionAttemptNotice::Rejected;
+        }
+    }
+    class FActionAttemptNotices
+    {
+        EActionAttemptNotice Notices[4]={};
+        double Started[4]={};
+    public:
+        void Clear(){*this=FActionAttemptNotices{};}
+        void Record(EActionSlot Slot,EActionAttemptNotice Notice,double Now)
+        {
+            const uint8 I=static_cast<uint8>(Slot);
+            if(I>=4||!FMath::IsFinite(Now)||Now<0)return;
+            Notices[I]=Notice;Started[I]=Now;
+        }
+        EActionAttemptNotice Read(EActionSlot Slot,double Now)const
+        {
+            const uint8 I=static_cast<uint8>(Slot);
+            if(I>=4||!FMath::IsFinite(Now)||Now<Started[I]||Now-Started[I]>=1.)
+                return EActionAttemptNotice::None;
+            return Notices[I];
+        }
+    };
     struct FCombatHUDReadout
     {
         static double Fraction(double Value,double Maximum)

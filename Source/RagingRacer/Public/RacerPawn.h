@@ -7,6 +7,7 @@
 #include "PrototypeGroundVisual.h"
 #include "PrototypeCameraState.h"
 #include "CombatCueState.h"
+#include "CombatHUDReadout.h"
 #include "RaceAudioSynthesis.h"
 #include "PrototypeDrivingAudio.h"
 #include "RaceAudioMix.h"
@@ -92,7 +93,7 @@ public:
     void ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance);
     void PollLocalActions();
     bool RequestForwardWeapon();
-    bool RequestRearWeapon();
+    bool RequestRearWeapon(bool* PlacementBlocked=nullptr);
     void UpdatePrototypeAICombat();
     bool RequestSelfAction(RagingRacer::EActionSlot Slot);
     bool InitializeCombat(const FString& VehicleId, double Health, const FString& WorldId = TEXT("P01"));
@@ -113,6 +114,7 @@ public:
     double GetActionCooldownDuration(RagingRacer::EActionSlot Slot) const;
     double GetActionEffectRemaining(RagingRacer::EActionSlot Slot) const;
     const TCHAR* GetSelfActionContextHint(RagingRacer::EActionSlot Slot) const;
+    RagingRacer::EActionAttemptNotice GetActionAttemptNotice(RagingRacer::EActionSlot Slot) const;
     bool ApplyFreeze(double Seconds);
     bool ApplyOilSlip(double Seconds);
     bool ApplyEMP(double Seconds);
@@ -134,6 +136,7 @@ private:
     void HandleDestroyed(uint64 LifeId);
     void HandleRespawn(const FTransform& Transform);
     RagingRacer::FCombatCueState CombatCue;
+    RagingRacer::FActionAttemptNotices ActionAttempts;
     bool bRaceAudioEnabled=true;
     float RaceAudioVolume=1.f;
     RagingRacer::FRaceAudioMix RaceAudioMix;

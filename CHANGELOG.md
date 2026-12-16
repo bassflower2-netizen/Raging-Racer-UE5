@@ -649,3 +649,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Action availability and active-effect HUD — 2026-12-16
 - Unified navigation source/portable CI passed (49830482814 / 49830482943).
 - Action cards distinguish timed active self-effects from cooldown and contextual prerequisites; show real remaining effect seconds and duration bar, including last charge and consumed single-hit guard. EMP/inactive priority retained. Shared self-action context check for mud, water, impairment, ground/airborne conditions; no changes to slot mapping, resource costs, duration or approved vehicle identities. Instantaneous effects are not presented as timed buffs. Portable/native tests authored; CI/native UI pending.
+
+## Local action attempt feedback — 2026-12-16
+- Active-effect HUD source/portable CI passed (49831231922 / 49831231937).
+- Add independent one-second local input-edge feedback for each action card, accepted or rejected based on actual request return. Snapshot readiness before request; report EMP, empty, cooldown, active effect, context, confirmed rear-placement overlap, or generic rejection. Clear on initialization, destruction and finish. AI requests do not create notices; preserve resource accounting, effects and controls. Portable/native value tests authored; CI/native UI pending.
