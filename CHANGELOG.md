@@ -490,3 +490,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Individual AI driver race preferences — 2026-12-16
 - Predictive corner advisory source and portable checks passed (49784605435 / 49784605494).
 - Added twelve driver-specific provisional decision profiles for overtaking and resource preference, based on the canonical biographies. All hard safety gates and critical repair priority retained. No modifications to driver stats, vehicle physics, player actions or rewards. Updated portable traffic and native policy tests; native behavior unverified.
+
+## Live race timing and position feedback — 2026-12-16
+- Individual AI race preferences source and portable checks passed (49785117079 / 49785117113).
+- Added live current/last/best lap timing and signed delta versus previous best, using authoritative lap records. Two-second signed position change cue resets per race, follows simulation time. Existing condition area relocated to preserve action cards. Added layout and timing regressions, no changes to race rules. CI/native verification pending.

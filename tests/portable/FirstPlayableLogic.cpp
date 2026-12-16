@@ -484,8 +484,8 @@ void CheckRaceHUDPresentation()
     {
         const auto L=FGreyboxHUDLayout::Resolve(Size.X,Size.Y,0);
         const auto R=FRaceHUDPresentation::Build(L);
-        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
-        for(int32 I=0;I<8;++I)
+        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Timing,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
+        for(int32 I=0;I<9;++I)
         {
             CHECK(Rects[I].Fits(L.Width,L.Height));
             for(int32 J=0;J<I;++J)CHECK(!Rects[I].Overlaps(Rects[J]));
@@ -499,6 +499,33 @@ void CheckRaceHUDPresentation()
     CHECK(HUDHealthBand(50,100)==EHUDHealthBand::Warning);
     CHECK(HUDHealthBand(51,100)==EHUDHealthBand::Healthy);
     CHECK(HUDHealthBand(100,0)==EHUDHealthBand::Critical);
+    FRaceDirectorState Race;
+    const auto Id=FGuid::NewGuid(),OtherRace=FGuid::NewGuid();
+    CHECK(Race.Begin({Id},Id,2,3,0));
+    CHECK(ReadLapHUDTiming(Race.Find(Id),0).Current<0);
+    Race.Advance(2);CHECK(Race.Cross(Id,0,true,true));
+    Race.Advance(4);CHECK(Race.Cross(Id,1,true,true));
+    CHECK(ReadLapHUDTiming(Race.Find(Id),Race.GetElapsed()).Current==4);
+    Race.Advance(6);CHECK(Race.Cross(Id,0,true,true));
+    auto Timing=ReadLapHUDTiming(Race.Find(Id),Race.GetElapsed());
+    CHECK(Timing.Current==0&&Timing.Last==10&&Timing.Best==10&&!Timing.HasDelta);
+    Race.Advance(4);CHECK(Race.Cross(Id,1,true,true));
+    Race.Advance(5);CHECK(Race.Cross(Id,0,true,true));
+    Timing=ReadLapHUDTiming(Race.Find(Id),Race.GetElapsed());
+    CHECK(Timing.Last==9&&Timing.Best==9&&Timing.HasDelta&&Timing.Delta==-1);
+    Race.Advance(5);CHECK(Race.Cross(Id,1,true,true));
+    Race.Advance(6);CHECK(Race.Cross(Id,0,true,true));
+    Timing=ReadLapHUDTiming(Race.Find(Id),Race.GetElapsed());
+    CHECK(Timing.Current<0&&Timing.Last==11&&Timing.Best==9&&Timing.Delta==2);
+    FRaceHUDRankCue Cue;
+    CHECK(Cue.Sample(Id,4,4,1,true)==0);
+    CHECK(Cue.Sample(Id,2,4,2,true)==2);
+    CHECK(Cue.Sample(Id,2,4,3,true)==2);
+    CHECK(Cue.Sample(Id,2,4,4,true)==0);
+    CHECK(Cue.Sample(Id,3,4,5,true)==-1);
+    CHECK(Cue.Sample(OtherRace,1,4,0,true)==0);
+    CHECK(Cue.Sample(OtherRace,1,4,1,false)==0);
+    CHECK(Cue.Sample(OtherRace,3,4,1,true)==0);
 }
 void CheckMenuLoadoutDetails()
 {

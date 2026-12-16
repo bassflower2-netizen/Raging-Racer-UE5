@@ -33,6 +33,7 @@ public:
     bool IsRacePaused() const { return bDemoMenuOpen && DemoMenu.bPause; }
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
+    FGuid GetPresentationRaceId() const { return RaceId; }
     const RagingRacer::FRacerProgress* GetPlayerRaceProgress() const { return Director.Find(PlayerId); }
     const RagingRacer::FRaceLedger& GetDevelopmentLedger() const { return Ledger; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }

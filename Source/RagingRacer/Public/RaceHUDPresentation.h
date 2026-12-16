@@ -1,6 +1,7 @@
 #pragma once
 #include "GreyboxHUDLayout.h"
 #include "CombatHUDReadout.h"
+#include "RaceDirectorState.h"
 namespace RagingRacer
 {
     struct FRaceHUDRect
@@ -13,14 +14,59 @@ namespace RagingRacer
     };
     struct FRaceHUDPresentation
     {
-        FRaceHUDRect Race,Map,Checkpoint,Conditions,Actions[4];
+        FRaceHUDRect Race,Map,Checkpoint,Conditions,Timing,Actions[4];
         static FRaceHUDPresentation Build(const FGreyboxHUDLayout& L)
         {
             const double W=L.Width,H=L.Height,Card=(W-60)/4;
             FRaceHUDPresentation R{{12,12,320,186},{W-260,92,248,238},{W-260,12,248,68},
-                {12,210,320,212},{}};
+                {12,334,320,212},{12,210,320,112},{}};
             for(int32 I=0;I<4;++I)R.Actions[I]={12+I*(Card+12),H-108,Card,88};
             return R;
+        }
+    };
+    struct FLapHUDTiming
+    {
+        double Current=-1,Last=-1,Best=-1,Delta=0;
+        bool HasDelta=false;
+    };
+    inline FLapHUDTiming ReadLapHUDTiming(const FRacerProgress* P,double Elapsed)
+    {
+        FLapHUDTiming R;
+        if(!P||!FMath::IsFinite(Elapsed)||Elapsed<0)return R;
+        if(!P->Checkpoints.IsFinished()&&FMath::IsFinite(P->LapStartedAt)&&P->LapStartedAt>=0&&Elapsed>=P->LapStartedAt)
+            R.Current=Elapsed-P->LapStartedAt;
+        double PreviousBest=-1;
+        for(int32 I=0;I<P->LapTimes.Num();++I)
+        {
+            const double T=P->LapTimes[I];
+            if(!FMath::IsFinite(T)||T<=0)continue;
+            if(R.Best<0||T<R.Best)R.Best=T;
+            if(I+1<P->LapTimes.Num()&&(PreviousBest<0||T<PreviousBest))PreviousBest=T;
+        }
+        if(!P->LapTimes.IsEmpty()&&FMath::IsFinite(P->LapTimes.Last())&&P->LapTimes.Last()>0)
+        {
+            R.Last=P->LapTimes.Last();
+            if(PreviousBest>0){R.Delta=R.Last-PreviousBest;R.HasDelta=true;}
+        }
+        return R;
+    }
+    class FRaceHUDRankCue
+    {
+        FGuid RaceKey;
+        int32 LastRank=0,Change=0;
+        double ChangedAt=-1,LastElapsed=-1;
+    public:
+        int32 Sample(const FGuid& Key,int32 Rank,int32 Count,double Elapsed,bool Running)
+        {
+            if(!Running||!Key.IsValid()||Rank<1||Rank>Count||!FMath::IsFinite(Elapsed)||Elapsed<0)
+            { *this=FRaceHUDRankCue{};return 0; }
+            if(!(RaceKey==Key)||LastRank==0||Elapsed<LastElapsed)
+            {
+                RaceKey=Key;LastRank=Rank;LastElapsed=Elapsed;Change=0;ChangedAt=-1;return 0;
+            }
+            if(Rank!=LastRank){Change=LastRank-Rank;ChangedAt=Elapsed;LastRank=Rank;}
+            LastElapsed=Elapsed;
+            return ChangedAt>=0&&Elapsed-ChangedAt<2.?Change:0;
         }
     };
     inline double RaceHUDSpeedKmh(double SpeedCmPerSecond)

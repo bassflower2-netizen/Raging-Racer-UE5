@@ -434,3 +434,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Predictive bend advisory source/portable CI passed (49784605435 / 49784605494); native behavior pending.
 - [ ] Driver-specific AI race preferences: twelve provisional personality profiles for additional overtaking closing-speed/horizon margins and repair/recharge priority. Aggressive drivers retain existing minimum safety checks, cautious profiles only add margins. Critical repair urgency cannot be reduced. Canonical 72 driver stats unchanged. Shared helpers exercised in portable traffic harness and native policy tests; CI/native balance pending.
+
+- [x] Individual driver decision preferences source/portable CI passed (49785117079 / 49785117113); native behavior pending.
+- [ ] Live timing HUD: current lap excludes grid approach, last and best completed laps, signed delta against previous best only after two valid laps, two-second rank change cue scoped to race GUID and simulation elapsed time. Existing conditions panel shifted down; nine-panel non-overlap checks at six viewport sizes. No changes to timing authority, scoring, saves or race simulation. Native visual verification pending.

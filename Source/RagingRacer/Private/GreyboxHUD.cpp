@@ -715,7 +715,11 @@ void AGreyboxHUD::DrawHUD()
     Panel(Gold,R.Race.X,R.Race.Y,R.Race.W,3);
     TextAt(FString::Printf(TEXT("%s | %s | %s"),*Mode->GetActiveWorld(),*Pawn->GetVehicleId(),*Pawn->GetDriverId()),Muted,24,22,Font,.84f);
     TextAt(TEXT("POSITION"),Muted,24,48,Font,.72f);
+    const int32 PositionChange=RankCue.Sample(Mode->GetPresentationRaceId(),Mode->GetPlayerRank(),
+        Mode->GetParticipantCount(),Race.GetElapsed(),Race.GetPhase()==ERacePhase::Running);
     TextAt(FString::Printf(TEXT("%d / %d"),Mode->GetPlayerRank(),Mode->GetParticipantCount()),Gold,24,63,Font,1.8f);
+    if(PositionChange!=0)
+        TextAt(FString::Printf(TEXT("%+d"),PositionChange),PositionChange>0?FLinearColor(.28f,.9f,.42f):FLinearColor(1.f,.32f,.25f),135,70,Font,.95f);
     TextAt(TEXT("LAP"),Muted,193,48,Font,.72f);
     TextAt(FString::Printf(TEXT("%d / 3"),Mode->GetPlayerLap()),FLinearColor::White,193,63,Font,1.6f);
     TextAt(FString::Printf(TEXT("%.0f"),RaceHUDSpeedKmh(Pawn->GetVelocity().Size2D())),FLinearColor::White,24,101,Font,1.7f);
@@ -727,6 +731,23 @@ void AGreyboxHUD::DrawHUD()
     TextAt(FString::Printf(TEXT("HULL  %.0f / %.0f"),Pawn->GetRaceHealth(),Pawn->GetMaxRaceHealth()),HealthColor,24,146,Font,.88f);
     Panel(TrackColor,24,168,296,12);
     if(Health>0)Panel(HealthColor,24,168,296*Health,12);
+
+    const auto LapTiming=ReadLapHUDTiming(Mode->GetPlayerRaceProgress(),Race.GetElapsed());
+    const float TimingY=float(R.Timing.Y);
+    Panel(Dark,R.Timing.X,R.Timing.Y,R.Timing.W,R.Timing.H);
+    Panel(Gold,R.Timing.X,R.Timing.Y,R.Timing.W,3);
+    const auto TimingText=[](double Seconds)
+    {return Seconds>=0?FString::Printf(TEXT("%.3f s"),Seconds):FString(TEXT("--"));};
+    TextAt(TEXT("CURRENT LAP"),Muted,24,TimingY+10,Font,.8f);
+    TextAt(TimingText(LapTiming.Current),FLinearColor::White,172,TimingY+10,Font,1.05f);
+    TextAt(TEXT("LAST LAP"),Muted,24,TimingY+36,Font,.8f);
+    TextAt(TimingText(LapTiming.Last),FLinearColor::White,172,TimingY+36,Font,.95f);
+    TextAt(TEXT("BEST LAP"),Muted,24,TimingY+60,Font,.8f);
+    TextAt(TimingText(LapTiming.Best),Gold,172,TimingY+60,Font,.95f);
+    if(LapTiming.HasDelta)
+        TextAt(FString::Printf(TEXT("VS PREVIOUS BEST  %+.3f s"),LapTiming.Delta),
+            LapTiming.Delta<0?FLinearColor(.28f,.9f,.42f):LapTiming.Delta>0?FLinearColor(1.f,.42f,.25f):Muted,
+            24,TimingY+84,Font,.8f);
 
     // All four cards read the live resource state; same layout in career and free race.
     const FLinearColor SlotColors[]={FLinearColor(.25f,.65f,1),FLinearColor(1,.32f,.25f),FLinearColor(1,.78f,.2f),FLinearColor(.3f,.9f,.42f)};

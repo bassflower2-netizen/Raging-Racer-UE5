@@ -22,8 +22,8 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
     {
         const auto L=FGreyboxHUDLayout::Resolve(Size.X,Size.Y,0);
         const auto R=FRaceHUDPresentation::Build(L);
-        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
-        for(int32 I=0;I<8;++I)
+        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Timing,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
+        for(int32 I=0;I<9;++I)
         {
             TestTrue(TEXT("HUD fits viewport"),Rects[I].Fits(L.Width,L.Height));
             for(int32 J=0;J<I;++J)TestFalse(TEXT("HUD panels do not overlap"),Rects[I].Overlaps(Rects[J]));
@@ -79,6 +79,16 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("World ambient PCM"),MakeWorldAmbientSound(W,PCM));
         TestEqual(TEXT("World sample count"),PCM.Num(),I==10?0:WorldAudioSamples);
     }
+    FRacerProgress TimingProgress;
+    TimingProgress.LapStartedAt=20;
+    TimingProgress.LapTimes={11.,9.};
+    const auto Timing=ReadLapHUDTiming(&TimingProgress,23.);
+    TestTrue(TEXT("Live and historical lap timing"),Timing.Current==3&&Timing.Last==9&&Timing.Best==9&&Timing.HasDelta&&Timing.Delta==-2);
+    FRaceHUDRankCue Cue;
+    const auto RaceKey=FGuid::NewGuid();
+    TestEqual(TEXT("Initial rank is neutral"),Cue.Sample(RaceKey,4,4,0,true),0);
+    TestEqual(TEXT("Gained positions"),Cue.Sample(RaceKey,2,4,1,true),2);
+    TestEqual(TEXT("Cue expires"),Cue.Sample(RaceKey,2,4,3,true),0);
     FDemoMenuState Menu;
     TestTrue(TEXT("Legacy mixer migration"),Menu.DecodeSettings(TEXT("1,1,60,0,1,0")));
     Menu.AudioMix.Set(0,30);
