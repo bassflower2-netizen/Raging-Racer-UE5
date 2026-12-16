@@ -1392,7 +1392,11 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     if (bAllowAcceleration && ActiveVehicleId==TEXT("V12") && Command.Throttle>.5 && FMath::Abs(Command.Steering)<.1 && ForwardClearance>2400)
         RequestSelfAction(EActionSlot::Special);
     const double Lateral = FMath::Abs(FVector::DotProduct(GetVelocity(),GetActorRightVector()));
-    if (ActiveVehicleId == TEXT("V02") && Surface.Grip < 1 && Lateral > 200 && ForwardClearance > 500)
+    const double ForwardSpeed=FVector::DotProduct(GetVelocity(),GetActorForwardVector());
+    // Traction assistance should address actual forward-driving instability,
+    // not consume a charge during reversing or a nearly stationary spin.
+    if (ActiveVehicleId == TEXT("V02") && Surface.Grip < 1 && Lateral > 200 &&
+        ForwardSpeed>100. && ForwardClearance > 500)
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId == TEXT("V03") && Surface.bMud && Command.Throttle > 0.3 &&
         FMath::Abs(Command.Steering)<.20 && ForwardClearance > 1500 &&
