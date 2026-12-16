@@ -330,12 +330,24 @@ void CheckTrackGuidance()
             CHECK(FVector::Dist2D(RouteLine.Last(),D.Gates()[Progress.GetNextGate()].Center)<.01);
         };
         CheckRouteLine(Route);
+        FRacerProgress NavPlayer;
+        CHECK(NavPlayer.Checkpoints.Initialize(D.GetGateCount(),1));
+        auto Nav=ReadTrackNavigationFrame(D,Road,&NavPlayer,Position,Tangent*1500.,true,true);
+        CHECK(Nav.HasDistance&&!Nav.Recovering&&Nav.RouteLine.Num()==RouteLine.Num());
+        CHECK(FMath::IsNearlyEqual(Nav.DistanceCm,Route,.001));
+        auto CountdownNav=ReadTrackNavigationFrame(D,Road,&NavPlayer,Position,Tangent*1500.,true,false);
+        CHECK(CountdownNav.HasDistance&&CountdownNav.RouteLine.IsEmpty()&&!CountdownNav.Recovering);
+        CHECK(!ReadTrackNavigationFrame(D,Road,&NavPlayer,Position,Tangent*1500.,false,true).HasDistance);
+        CHECK(!ReadTrackNavigationFrame(D,Road,nullptr,Position,Tangent*1500.,true,true).HasDistance);
         FCheckpointRecoveryHint Hint;
         CHECK(!ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
         // A point well beyond the still-required start gate.
         const double Beyond=Distances[0]+(Distances[1]-Distances[0])*.5;
         CHECK(D.Sample(Beyond,Position,Tangent,W));
         CHECK(ReadCheckpointRecovery(D,Road,Progress,Position,Hint));
+        Nav=ReadTrackNavigationFrame(D,Road,&NavPlayer,Position,Tangent*1500.,true,true);
+        CHECK(Nav.Recovering&&!Nav.HasDistance&&Nav.RouteLine.IsEmpty());
+        CHECK(Nav.Corner.Kind==ECornerCueKind::None&&Nav.Direction==ETrackTravelDirection::Unknown);
         CHECK(!BuildCheckpointRouteLine(D,Road,Progress,Position,RouteLine));
         CHECK(Hint.Gate==0&&IsInsideRoad(Road,Hint.Approach,50.));
         const auto StartGate=D.Gates()[0];

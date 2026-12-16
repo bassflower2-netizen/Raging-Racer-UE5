@@ -23,6 +23,13 @@ bool FCheckpointDistanceTest::RunTest(const FString& Parameters)
             Track.Sample(Mid,P,F,Width);
             TestTrue(TEXT("Sector midpoint"),ReadCheckpointRouteDistance(Track,Road,Progress,P,Distance));
             TestTrue(TEXT("Distance along track"),FMath::IsNearlyEqual(Distance,Gates[G]-Mid,.001));
+            FRacerProgress Player;
+            Player.Checkpoints=Progress;
+            const auto Nav=ReadTrackNavigationFrame(Track,Road,&Player,P,F*1500.,true,true);
+            TestTrue(TEXT("Shared distance"),Nav.HasDistance&&FMath::IsNearlyEqual(Nav.DistanceCm,Distance,.001));
+            TestTrue(TEXT("Shared route"),!Nav.Recovering&&Nav.RouteLine.Num()>1);
+            const auto Disabled=ReadTrackNavigationFrame(Track,Road,&Player,P,F*1500.,false,true);
+            TestFalse(TEXT("Disabled navigation"),Disabled.HasDistance||Disabled.Recovering||!Disabled.RouteLine.IsEmpty());
             Progress.Cross(G,true,true);
         }
         const double End=Track.GetLength()+Gates[0],Mid=(Gates.Last()+End)*.5;

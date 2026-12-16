@@ -160,3 +160,5 @@ When a valid on-road position is outside the expected checkpoint sector by more 
 The minimap highlights the remaining expected checkpoint sector in green, using the actual centreline vertices and projected player position. It is not a racing line or obstacle-avoidance planner. The route is suppressed when projection is invalid or during recovery, and the orange return marker remains distinct. Verify map legibility, lap wrap, missed checkpoints and respawn in native play.
 
 The minimap header previews the next meaningful left/right corner and its estimated distance, with an orange exclamation mark for sharp bends. Preview distance is speed dependent, 10–65 m subject to circuit length. It is suppressed during recovery, reverse movement, respawn, or invalid projection. Verify both camera orientations and high-speed cornering; thresholds provisional, native layout pending.
+
+Navigation HUD consumers share one per-frame track projection. The minimap, checkpoint distance and warning banner consume the same recovery state; countdown retains distance only and disabled/finished states suppress live cues. Native appearance and frame-time measurement remain pending.

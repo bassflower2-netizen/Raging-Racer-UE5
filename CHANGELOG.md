@@ -641,3 +641,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Speed-sensitive corner preview — 2026-12-16
 - Active route line source/portable CI passed (49825736961 / 49825737006).
 - Minimap header previews next centreline bend of at least 30 degrees, marks sharp turns (75 degrees or more), direction and estimated metres. Speed-dependent 10–65 m horizon capped to half a circuit; suppress stopped/reversing/off-road/recovery/respawn/finished states. Pure HUD readout, not a brake recommendation or racing line. Portable/native square, mirrored direction and wrap regressions authored; CI/native layout and threshold tuning pending.
+
+## Unified navigation frame — 2026-12-16
+- Corner preview source/portable CI passed (49826425490 / 49826425532).
+- Consolidate navigation consumers into a single per-HUD-frame projection and shared distance, route, recovery, direction and corner state. Retain standalone helper entry points for tests; recovery suppresses competing cues; countdown retains distance only, unsupported/disabled/finished states return empty. No changes to driving, crossing or rewards. Portable/native consistency tests authored; CI/native performance pending.

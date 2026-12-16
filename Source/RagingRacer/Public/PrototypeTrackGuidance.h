@@ -55,37 +55,55 @@ namespace RagingRacer
         if(Marks.Num()>GateAccentLimit)return false;
         Out=MoveTemp(Marks);return true;
     }
+    struct FTrackNavigationProjection
+    {
+        double S=0;
+        FVector Forward=FVector::ZeroVector;
+        bool Valid=false;
+    };
+    inline FTrackNavigationProjection ProjectTrackNavigation(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FVector& Position)
+    {
+        FTrackNavigationProjection R;
+        if(Position.ContainsNaN()||!FMath::IsFinite(Track.GetLength())||Track.GetLength()<=0||
+            !IsInsideRoad(Road,Position,0.))return R;
+        double Offset=0,W=0;
+        FVector P;
+        R.Valid=Track.ProjectNearest(Position,R.S,Offset)&&Track.Sample(R.S,P,R.Forward,W)&&Offset<=W;
+        return R;
+    }
     // Distance along the expected centreline sector, not a shortcut across
     // corners. If the driver missed a gate or left the sector, fail closed.
     inline bool ReadCheckpointRouteDistance(const FTrackDefinition& Track,
-        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
-        const FVector& Position,double& OutCm)
+        const FRaceCheckpointState& Progress,const FTrackNavigationProjection& Projection,double& OutCm)
     {
         const auto& Gates=Track.GetGateDistances();
         const int32 Next=Progress.GetNextGate();
         const double Length=Track.GetLength();
         if(Progress.IsFinished()||Gates.Num()<2||!Gates.IsValidIndex(Next)||
-            !FMath::IsFinite(Length)||Length<=0||Position.ContainsNaN()||
-            !IsInsideRoad(Road,Position,0.))return false;
+            !FMath::IsFinite(Length)||Length<=0||!Projection.Valid)return false;
         const double Start=Progress.GetProgress()==0?0.:Gates[(Next+Gates.Num()-1)%Gates.Num()];
         double End=Gates[Next];
         if(End<=Start)End+=Length;
-        double S=0,Offset=0,W=0;
-        FVector P,F;
-        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S,P,F,W)||Offset>W)return false;
+        double S=Projection.S;
         if(End>Length&&S<Start)S+=Length;
         if(S<Start-1.||S>End+1.)return false;
         OutCm=FMath::Clamp(End-S,0.,End-Start);
         return true;
     }
+    inline bool ReadCheckpointRouteDistance(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
+        const FVector& Position,double& OutCm)
+    {
+        return ReadCheckpointRouteDistance(Track,Progress,ProjectTrackNavigation(Track,Road,Position),OutCm);
+    }
     // Draw the remaining expected sector using every actual centreline vertex.
     // No chords across corners; no line when the sector projection is invalid.
     inline bool BuildCheckpointRouteLine(const FTrackDefinition& Track,
-        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
-        const FVector& Position,TArray<FVector>& Out)
+        const FRaceCheckpointState& Progress,double Remaining,TArray<FVector>& Out)
     {
-        double Remaining=0;
-        if(!ReadCheckpointRouteDistance(Track,Road,Progress,Position,Remaining)||Remaining<=1.)return false;
+        if(!FMath::IsFinite(Remaining)||Remaining<=1.||Remaining>Track.GetLength()||
+            Progress.IsFinished()||!Track.GetGateDistances().IsValidIndex(Progress.GetNextGate()))return false;
         const auto& Gates=Track.GetGateDistances();
         const auto& Nodes=Track.GetNodes();
         const double Length=Track.GetLength();
@@ -110,6 +128,14 @@ namespace RagingRacer
         if(Line.Num()<2||Line.Num()>Nodes.Num()+2)return false;
         Out=MoveTemp(Line);return true;
     }
+    inline bool BuildCheckpointRouteLine(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
+        const FVector& Position,TArray<FVector>& Out)
+    {
+        double Remaining=0;
+        return ReadCheckpointRouteDistance(Track,Road,Progress,Position,Remaining)&&
+            BuildCheckpointRouteLine(Track,Progress,Remaining,Out);
+    }
     enum class ECornerCueKind:uint8 { None, Left, Right, SharpLeft, SharpRight };
     struct FTrackCornerCue
     {
@@ -120,18 +146,15 @@ namespace RagingRacer
     // horizon. UE's +Y is right when facing +X. No steering/braking advice
     // or guarantee about the fastest line through obstacles.
     inline FTrackCornerCue ReadTrackCornerCue(const FTrackDefinition& Track,
-        const FTrackRoadPlan& Road,const FVector& Position,const FVector& Velocity)
+        const FTrackNavigationProjection& Projection,const FVector& Velocity)
     {
         const auto& Nodes=Track.GetNodes();
         const int32 Count=Nodes.Num();
         const double Length=Track.GetLength(),Speed=Velocity.Size2D();
-        if(Count<3||Length<=0||!FMath::IsFinite(Length)||Position.ContainsNaN()||
+        if(Count<3||Length<=0||!FMath::IsFinite(Length)||!Projection.Valid||
             Velocity.ContainsNaN()||!FMath::IsFinite(Speed)||Speed<250.||
-            !IsInsideRoad(Road,Position,0.))return {};
-        double S=0,Offset=0,W=0;
-        FVector P,F;
-        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S,P,F,W)||Offset>W||
-            FVector::DotProduct(F,Velocity.GetSafeNormal2D())<.35)return {};
+            FVector::DotProduct(Projection.Forward,Velocity.GetSafeNormal2D())<.35)return {};
+        const double S=Projection.S;
         const double Horizon=FMath::Min(Length*.5,FMath::Clamp(Speed*2.0,1000.,6500.));
         double At=0,Best=Horizon+1.;
         FTrackCornerCue Cue;
@@ -158,6 +181,11 @@ namespace RagingRacer
         }
         return Cue;
     }
+    inline FTrackCornerCue ReadTrackCornerCue(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FVector& Position,const FVector& Velocity)
+    {
+        return ReadTrackCornerCue(Track,ProjectTrackNavigation(Track,Road,Position),Velocity);
+    }
     struct FCheckpointRecoveryHint
     {
         FVector Approach=FVector::ZeroVector;
@@ -168,17 +196,15 @@ namespace RagingRacer
     // directed gate. This is guidance, never automatic steering or teleport.
     inline bool ReadCheckpointRecovery(const FTrackDefinition& Track,
         const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
-        const FVector& Position,FCheckpointRecoveryHint& Out)
+        const FTrackNavigationProjection& Projection,FCheckpointRecoveryHint& Out)
     {
         const auto& Gates=Track.GetGateDistances();
         const int32 Next=Progress.GetNextGate();
         const double Length=Track.GetLength();
         if(Progress.IsFinished()||Gates.Num()<2||!Gates.IsValidIndex(Next)||
-            !FMath::IsFinite(Length)||Length<=0||Position.ContainsNaN()||
-            !IsInsideRoad(Road,Position,0.))return false;
-        double S=0,Offset=0,W=0;
+            !FMath::IsFinite(Length)||Length<=0||!Projection.Valid)return false;
+        double S=Projection.S,W=0;
         FVector P,F;
-        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S,P,F,W)||Offset>W)return false;
         const double Start=Progress.GetProgress()==0?0.:Gates[(Next+Gates.Num()-1)%Gates.Num()];
         double End=Gates[Next];
         if(End<=Start)End+=Length;
@@ -194,23 +220,60 @@ namespace RagingRacer
             FVector::DotProduct(P-Actual[Next].Center,Actual[Next].Forward)>=-25.)return false;
         Out={P,Next};return true;
     }
+    inline bool ReadCheckpointRecovery(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
+        const FVector& Position,FCheckpointRecoveryHint& Out)
+    {
+        return ReadCheckpointRecovery(Track,Road,Progress,ProjectTrackNavigation(Track,Road,Position),Out);
+    }
     enum class ETrackTravelDirection:uint8 { Unknown, Forward, Reverse };
     // Classify actual velocity, not chassis yaw. Suppress ambiguous sharp
     // corners, stationary motion and off-road projections.
     inline ETrackTravelDirection ReadTrackTravelDirection(const FTrackDefinition& Track,
-        const FTrackRoadPlan& Road,const FVector& Position,const FVector& Velocity)
+        const FTrackNavigationProjection& Projection,const FVector& Velocity)
     {
-        if(Position.ContainsNaN()||Velocity.ContainsNaN()||Velocity.Size2D()<250.||
-            !IsInsideRoad(Road,Position,0.))return ETrackTravelDirection::Unknown;
-        double S=0,Offset=0,W=0;
-        FVector P,F,Before,After;
-        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S-180.,P,Before,W)||
-            !Track.Sample(S+180.,P,After,W)||!Track.Sample(S,P,F,W)||Offset>W||
+        if(!Projection.Valid||Velocity.ContainsNaN()||Velocity.Size2D()<250.)
+            return ETrackTravelDirection::Unknown;
+        const double S=Projection.S;
+        double W=0;
+        FVector P,Before,After;
+        if(!Track.Sample(S-180.,P,Before,W)||!Track.Sample(S+180.,P,After,W)||
             FVector::DotProduct(Before,After)<.8)return ETrackTravelDirection::Unknown;
-        const double Alignment=FVector::DotProduct(Velocity.GetSafeNormal2D(),F);
+        const double Alignment=FVector::DotProduct(Velocity.GetSafeNormal2D(),Projection.Forward);
         if(Alignment<-.65)return ETrackTravelDirection::Reverse;
         if(Alignment>.35)return ETrackTravelDirection::Forward;
         return ETrackTravelDirection::Unknown;
+    }
+    inline ETrackTravelDirection ReadTrackTravelDirection(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FVector& Position,const FVector& Velocity)
+    {
+        return ReadTrackTravelDirection(Track,ProjectTrackNavigation(Track,Road,Position),Velocity);
+    }
+    struct FTrackNavigationFrame
+    {
+        bool HasDistance=false,Recovering=false;
+        double DistanceCm=0;
+        FCheckpointRecoveryHint Recovery;
+        FTrackCornerCue Corner;
+        ETrackTravelDirection Direction=ETrackTravelDirection::Unknown;
+        TArray<FVector> RouteLine;
+    };
+    inline FTrackNavigationFrame ReadTrackNavigationFrame(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FRacerProgress* Player,const FVector& Position,
+        const FVector& Velocity,bool Enabled,bool Running)
+    {
+        FTrackNavigationFrame R;
+        if(!Enabled||!Player||Player->Checkpoints.IsFinished())return R;
+        const auto Projection=ProjectTrackNavigation(Track,Road,Position);
+        if(!Projection.Valid)return R;
+        R.HasDistance=ReadCheckpointRouteDistance(Track,Player->Checkpoints,Projection,R.DistanceCm);
+        if(!Running)return R;
+        R.Recovering=ReadCheckpointRecovery(Track,Road,Player->Checkpoints,Projection,R.Recovery);
+        if(R.Recovering)return R;
+        R.Direction=ReadTrackTravelDirection(Track,Projection,Velocity);
+        R.Corner=ReadTrackCornerCue(Track,Projection,Velocity);
+        if(R.HasDistance)BuildCheckpointRouteLine(Track,Player->Checkpoints,R.DistanceCm,R.RouteLine);
+        return R;
     }
     class FWrongWayCue
     {

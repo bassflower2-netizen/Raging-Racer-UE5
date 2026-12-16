@@ -811,6 +811,12 @@ void AGreyboxHUD::DrawHUD()
         DrawCombatCue(Pawn);
         for(int32 I=0;I<3;++I)DrawCombatCue(Mode->GetRivalAt(I));
     }
+    const bool NavigationRunning=Race.GetPhase()==ERacePhase::Running;
+    const bool NavigationEligible=(NavigationRunning||Race.GetPhase()==ERacePhase::Countdown)&&
+        Pawn->IsDriveEligible()&&!Mode->IsCareerSaveBlocked()&&Mode->HasDefinedTrackMap()&&
+        Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount();
+    const auto Navigation=ReadTrackNavigationFrame(Mode->GetPresentationTrackDefinition(),Mode->GetTrackMapRoad(),
+        Mode->GetPlayerRaceProgress(),Pawn->GetActorLocation(),Pawn->GetVelocity(),NavigationEligible,NavigationRunning);
     if(PC && (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
     {
         const auto DrawRacerTag=[&](const ARacerPawn* Racer,const TCHAR* Tag,const FLinearColor& Color)
@@ -873,15 +879,7 @@ void AGreyboxHUD::DrawHUD()
             TextAt(TEXT("CIRCUIT MAP"),FLinearColor::White,MapX+12,MapY+10,Font,.9f);
             // Keep navigation cues in the existing map header, never over
             // the start/finish, respawn or recovery banners.
-            const auto* CornerProgress=Mode->GetPlayerRaceProgress();
-            FCheckpointRecoveryHint CornerRecovery;
-            const bool CanPreview=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&
-                Mode->HasDefinedTrackMap()&&CornerProgress&&
-                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
-                !ReadCheckpointRecovery(Mode->GetPresentationTrackDefinition(),Road,
-                    CornerProgress->Checkpoints,Pawn->GetActorLocation(),CornerRecovery);
-            const auto Corner=CanPreview?ReadTrackCornerCue(Mode->GetPresentationTrackDefinition(),Road,
-                Pawn->GetActorLocation(),Pawn->GetVelocity()):FTrackCornerCue{};
+            const auto& Corner=Navigation.Corner;
             if(Corner.Kind!=ECornerCueKind::None)
             {
                 const bool Sharp=Corner.Kind==ECornerCueKind::SharpLeft||Corner.Kind==ECornerCueKind::SharpRight;
@@ -909,19 +907,10 @@ void AGreyboxHUD::DrawHUD()
                 Loop(Road.LeftEdge,FLinearColor(.68f,.70f,.74f),1);
                 Loop(Road.RightEdge,FLinearColor(.68f,.70f,.74f),1);
             }
-            const auto* NavigationProgress=Mode->GetPlayerRaceProgress();
-            FCheckpointRecoveryHint Recovery;
-            const bool Recovering=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&
-                NavigationProgress&&Mode->HasDefinedTrackMap()&&
-                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
-                ReadCheckpointRecovery(Mode->GetPresentationTrackDefinition(),Road,
-                    NavigationProgress->Checkpoints,Pawn->GetActorLocation(),Recovery);
-            TArray<FVector> RouteLine;
-            if(!Recovering&&Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&
-                NavigationProgress&&Mode->HasDefinedTrackMap()&&
-                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
-                BuildCheckpointRouteLine(Mode->GetPresentationTrackDefinition(),Road,
-                    NavigationProgress->Checkpoints,Pawn->GetActorLocation(),RouteLine))
+            const bool Recovering=Navigation.Recovering;
+            const auto& Recovery=Navigation.Recovery;
+            const auto& RouteLine=Navigation.RouteLine;
+            if(RouteLine.Num()>1)
             {
                 const FLinearColor RouteColor(.24f,.90f,.44f);
                 for(int32 I=1;I<RouteLine.Num();++I)
@@ -1001,13 +990,7 @@ void AGreyboxHUD::DrawHUD()
             const float InfoX=static_cast<float>(Layout.Width-260);
             Panel(FLinearColor(0,0,0,.7f),InfoX,12,248,68);
             TextAt(FString::Printf(TEXT("NEXT CP %d / %d"),Next+1,Gates.Num()),Gold,InfoX+12,20,Font);
-            const auto* PlayerProgress=Mode->GetPlayerRaceProgress();
-            double RouteCm=0;
-            const bool HasRoute=Pawn->IsDriveEligible()&&PlayerProgress&&Mode->HasDefinedTrackMap()&&
-                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
-                ReadCheckpointRouteDistance(Mode->GetPresentationTrackDefinition(),Road,
-                    PlayerProgress->Checkpoints,Pawn->GetActorLocation(),RouteCm);
-            const FString Distance=HasRoute?FString::Printf(TEXT("TRACK DISTANCE: %.0f m"),RouteCm/100.):
+            const FString Distance=Navigation.HasDistance?FString::Printf(TEXT("TRACK DISTANCE: %.0f m"),Navigation.DistanceCm/100.):
                 FString::Printf(TEXT("DIRECT DISTANCE: %.0f m"),FVector::Dist2D(Pawn->GetActorLocation(),Gate.Center)/100.);
             TextAt(Distance,FLinearColor::White,InfoX+12,46,Font,.85f);
         }
@@ -1171,15 +1154,10 @@ void AGreyboxHUD::DrawHUD()
     TextAt(Pawn->IsHeadingCamera()?TEXT("CAM: HEADING UP | C / RS"):TEXT("CAM: NORTH UP | C / RS"),Muted,12,float(Layout.Height-17),Font,.72f);
     FString Status;
     const auto Signal=ReadRaceHUDSignal(Race,Mode->GetPlayerRaceProgress(),3);
-    const bool DirectionEligible=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&!Mode->IsCareerSaveBlocked();
-    const auto Direction=DirectionEligible?ReadTrackTravelDirection(Mode->GetPresentationTrackDefinition(),
-        Mode->GetTrackMapRoad(),Pawn->GetActorLocation(),Pawn->GetVelocity()):ETrackTravelDirection::Unknown;
-    const auto* RecoveryProgress=Mode->GetPlayerRaceProgress();
-    FCheckpointRecoveryHint RecoveryHint;
-    const bool ReturnToGate=DirectionEligible&&RecoveryProgress&&Mode->HasDefinedTrackMap()&&
-        Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
-        ReadCheckpointRecovery(Mode->GetPresentationTrackDefinition(),Mode->GetTrackMapRoad(),
-            RecoveryProgress->Checkpoints,Pawn->GetActorLocation(),RecoveryHint);
+    const bool DirectionEligible=NavigationRunning&&NavigationEligible;
+    const auto Direction=Navigation.Direction;
+    const auto& RecoveryHint=Navigation.Recovery;
+    const bool ReturnToGate=Navigation.Recovering;
     // Deliberate backtracking to re-enter an expected sector must not
     // compete with the wrong-way banner.
     const bool WrongWay=WrongWayCue.Sample(Mode->GetPresentationRaceId(),Race.GetElapsed(),

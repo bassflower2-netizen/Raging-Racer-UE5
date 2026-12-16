@@ -548,3 +548,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Active minimap route line source/portable CI passed (49825736961 / 49825737006); native viewport pending.
 - [ ] Speed-sensitive corner preview: next meaningful centreline bend, left/right, sharp warning and estimated distance, bounded horizon and no control effects. Portable/native tests authored; CI/native tuning pending.
+
+- [x] Speed-sensitive corner preview source/portable CI passed (49826425490 / 49826425532); native tuning pending.
+- [ ] Unified navigation frame: one nearest-centreline projection shared by distance, route, recovery, corner and wrong-way consumers; consistent lifecycle and precedence. Portable/native regressions authored; CI/native performance pending.
