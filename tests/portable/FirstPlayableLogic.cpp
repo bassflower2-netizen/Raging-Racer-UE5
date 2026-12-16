@@ -3046,7 +3046,10 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 }
                 if(Rear>=0)
                 {
-                    const bool Closing=FVector::DotProduct(Cars[Rear].Drive.GetVelocity()-Shooter.Drive.GetVelocity(),F)>100;
+                    // Match live AI closing speed along the actual line
+                    // between the rear target and shooter, not chassis yaw.
+                    const FVector Toward=(Shooter.P-Cars[Rear].P).GetSafeNormal2D();
+                    const bool Closing=FVector::DotProduct(Cars[Rear].Drive.GetVelocity()-Shooter.Drive.GetVelocity(),Toward)>100;
                     const auto P=Shooter.P-F*RearHazardOffset;
                     if(AllowRivalRearAction(Shooter.Brain.IsRouteRecovering()||Shooter.Brain.IsMotionRecovering(),
                        FVector::DotProduct(Shooter.Drive.GetVelocity(),F),false,true)&&
