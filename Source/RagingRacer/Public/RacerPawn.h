@@ -8,6 +8,7 @@
 #include "PrototypeCameraState.h"
 #include "CombatCueState.h"
 #include "RaceAudioSynthesis.h"
+#include "PrototypeDrivingAudio.h"
 #include "RaceAudioMix.h"
 #include "LocalMusicPlaylist.h"
 #include "DriverCatalog.h"
@@ -51,7 +52,7 @@ public:
     bool StepDrive(const RagingRacer::FArcadeDriveInput& Input, double Seconds,
                    FVector& OutPrevious, FVector& OutCurrent, double& OutMotionFraction);
     void ResetDrive();
-    void PlayLocalRaceSound(RagingRacer::ERaceSound Sound);
+    void PlayLocalRaceSound(RagingRacer::ERaceSound Sound,double Strength=1.);
     void SetRaceAudioEnabled(bool bEnabled);
     void SetRaceAudioVolume(float Volume);
     void SetRaceAudioMix(const RagingRacer::FRaceAudioMix& Mix);
@@ -131,6 +132,8 @@ private:
     bool bRaceAudioEnabled=true;
     float RaceAudioVolume=1.f;
     RagingRacer::FRaceAudioMix RaceAudioMix;
+    RagingRacer::FDriveAudioLoad DriveAudioLoad;
+    RagingRacer::FSurfaceAudioCadence SurfaceAudioCadence;
     void UpdateEngineAudio();
     void StopEngineAudio();
     void UpdateAmbientAudio();

@@ -393,10 +393,11 @@ void ARacerPawn::StopOneShotAudio()
     OneShotAudio.Reset();
 }
 
-void ARacerPawn::PlayLocalRaceSound(RagingRacer::ERaceSound Sound)
+void ARacerPawn::PlayLocalRaceSound(RagingRacer::ERaceSound Sound,double Strength)
 {
     using namespace RagingRacer;
-    const double Gain=GetRaceAudioGain(EAudioChannel::Effects);
+    if(!FMath::IsFinite(Strength))return;
+    const double Gain=GetRaceAudioGain(EAudioChannel::Effects)*FMath::Clamp(Strength,0.,1.);
     if(Gain<=0)return;
     if(!IsPlayerControlled()&&Sound!=ERaceSound::Forward&&Sound!=ERaceSound::Rear&&
         Sound!=ERaceSound::Special&&Sound!=ERaceSound::Defense)return;
@@ -464,8 +465,8 @@ void ARacerPawn::UpdateEngineAudio()
     const double Speed=FMath::Clamp(GetVelocity().Size2D()/3000.0,0.0,1.0);
     FVehicleAudioProfile Profile;
     const double Range=ResolveVehicleAudio(ActiveVehicleId,Profile)?Profile.PitchRange:1.6;
-    EngineAudio->SetPitchMultiplier(static_cast<float>(.8+Range*Speed));
-    EngineAudio->SetVolumeMultiplier(float((.07+.10*Speed)*Gain*(IsPlayerControlled()?1.:.65)));
+    EngineAudio->SetPitchMultiplier(static_cast<float>(DriveEnginePitch(Speed,Range,DriveAudioLoad)));
+    EngineAudio->SetVolumeMultiplier(float(DriveEngineVolume(Speed,DriveAudioLoad)*Gain*(IsPlayerControlled()?1.:.65)));
 }
 
 void ARacerPawn::StopAmbientAudio()
@@ -601,6 +602,7 @@ void ARacerPawn::UpdateMusicAudio(double Seconds)
 void ARacerPawn::ResetDrive()
 {
     Drive.Reset(GetActorRotation().Yaw);
+    DriveAudioLoad={};SurfaceAudioCadence.Reset();
     DriveVisual.Reset();DriveVisualAccumulator=0;
     ClearActionVisuals();
     ClearGroundVisuals();
@@ -744,6 +746,20 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
                 RagingRacer::CollisionDirection(GetActorForwardVector(),Hit.Normal)};
         }
         Drive.ResolveWall(Hit.Normal);
+    }
+    RagingRacer::AdvanceDriveAudioLoad(DriveAudioLoad,Input,Seconds);
+    if(IsPlayerControlled()&&CanPlayRaceAudio()&&SurfaceAudioCadence.Ready(Seconds))
+    {
+        RagingRacer::ERaceSound SurfaceCue;
+        double Strength=0;
+        const bool Grounded=!Jump.IsAirborne()&&FMath::Abs(OutCurrent.Z-RagingRacer::GaleDeckZ)<3;
+        if(RagingRacer::SelectSurfaceSound(GroundVisualWorld,ActiveVehicleId,bDefinedIce,bDefinedMud,
+            GetWaterDepth(),Grounded,Drive.GetVelocity().Size2D(),
+            FVector::DotProduct(Drive.GetVelocity(),GetActorRightVector()),Input.Brake,SurfaceCue,Strength))
+        {
+            PlayLocalRaceSound(SurfaceCue,Strength);
+            SurfaceAudioCadence.MarkPlayed();
+        }
     }
     // Cosmetic transforms are throttled independently of fixed-step physics.
     if(!FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
@@ -1478,6 +1494,7 @@ void ARacerPawn::ResolvePendingCollisionDamage()
     if (CollisionCooldown<=0 && Event.Amount>0)
     {
         CollisionCooldown=0.35;
+        if(IsPlayerControlled())PlayLocalRaceSound(RagingRacer::ERaceSound::Collision,FMath::Clamp(Event.Amount/20.,.25,1.));
         ReceiveRaceDamage(Event,nullptr);
     }
     if (bDriveEligible && Landing>0)

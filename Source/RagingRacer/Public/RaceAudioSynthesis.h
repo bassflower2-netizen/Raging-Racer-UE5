@@ -3,18 +3,18 @@
 
 namespace RagingRacer
 {
-    enum class ERaceSound : uint8 { Engine, Forward, Rear, Special, Defense, Hit, Explosion, Respawn, Pickup, Countdown, Go, PositionGain, PositionLoss, FinalLap, Finish, Victory };
+    enum class ERaceSound : uint8 { Engine, Forward, Rear, Special, Defense, Hit, Explosion, Respawn, Pickup, Countdown, Go, PositionGain, PositionLoss, FinalLap, Finish, Victory, TireSkid, Gravel, Mud, Water, Ice, TrackRattle, Collision };
     inline constexpr int32 RaceAudioSampleRate=24000;
-    inline constexpr int32 RaceSoundCount=16;
+    inline constexpr int32 RaceSoundCount=23;
 
     // Original, deterministic placeholder synthesis. Mono signed 16-bit PCM.
     inline bool MakeRaceSound(ERaceSound Sound,TArray<int16>& Out)
     {
         const int32 Index=static_cast<int32>(Sound);
         if(Index<0||Index>=RaceSoundCount)return false;
-        const double Durations[]={.5,.20,.16,.30,.24,.12,.65,.32,.18,.12,.28,.22,.22,.45,.48,.75};
-        const double Frequencies[]={80,155,100,280,420,190,55,360,660,440,880,540,660,600,480,660};
-        const double Sweeps[]={0,-95,-35,400,-160,-80,-30,420,440,0,0,360,-340,240,100,440};
+        const double Durations[]={.5,.20,.16,.30,.24,.12,.65,.32,.18,.12,.28,.22,.22,.45,.48,.75,.32,.28,.32,.32,.30,.28,.25};
+        const double Frequencies[]={80,155,100,280,420,190,55,360,660,440,880,540,660,600,480,660,920,95,65,320,1250,125,85};
+        const double Sweeps[]={0,-95,-35,400,-160,-80,-30,420,440,0,0,360,-340,240,100,440,-210,-40,-20,-180,-360,-25,-50};
         const double Duration=Durations[Index];
         const int32 Count=FMath::RoundToInt(Duration*RaceAudioSampleRate);
         TArray<int16> Samples;Samples.Reserve(Count);
@@ -33,6 +33,14 @@ namespace RagingRacer
             {
                 if(Sound==ERaceSound::Explosion||Sound==ERaceSound::Hit||Sound==ERaceSound::Forward||Sound==ERaceSound::Rear)
                     Signal=.55*Signal+.45*Noise.FRandRange(-1,1);
+                if(Index>=static_cast<int32>(ERaceSound::TireSkid))
+                {
+                    const double NoiseMix[]={.30,.80,.85,.75,.42,.55,.72};
+                    const double Mix=NoiseMix[Index-static_cast<int32>(ERaceSound::TireSkid)];
+                    Signal=(1.-Mix)*Signal+Mix*Noise.FRandRange(-1,1);
+                    if(Sound==ERaceSound::TrackRattle)
+                        Signal*=.65+.35*FMath::Sin(2*PI*24*T);
+                }
                 const double Envelope=FMath::Min(1.0,T/.008)*FMath::Square(1-A);
                 Signal*=Envelope;
             }

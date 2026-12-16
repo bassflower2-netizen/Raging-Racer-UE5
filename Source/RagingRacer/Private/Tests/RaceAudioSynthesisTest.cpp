@@ -1,5 +1,6 @@
 #include "RaceAudioSynthesis.h"
 #include "RaceAnnouncementState.h"
+#include "PrototypeDrivingAudio.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRaceAudioSynthesisTest,"RagingRacer.Audio.OriginalPCM",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -22,6 +23,12 @@ bool FRaceAudioSynthesisTest::RunTest(const FString& Parameters)
         else
             TestEqual(TEXT("Half-second engine loop"),A.Num(),RaceAudioSampleRate/2);
     }
+    FDriveAudioLoad Load;
+    for(int32 I=0;I<10;++I)AdvanceDriveAudioLoad(Load,{1,0,0},.02);
+    TestTrue(TEXT("Throttle changes engine pitch"),DriveEnginePitch(.5,1.5,Load)>DriveEnginePitch(.5,1.5,{}));
+    ERaceSound SurfaceCue;double Strength=0;
+    TestTrue(TEXT("Water cue"),SelectSurfaceSound(TEXT("P05"),TEXT("V05"),false,false,2,true,1200,0,0,SurfaceCue,Strength)&&SurfaceCue==ERaceSound::Water);
+    TestFalse(TEXT("No lunar exterior contact cue"),SelectSurfaceSound(TEXT("P11"),TEXT("V11"),false,false,0,true,1200,300,1,SurfaceCue,Strength));
     FRaceDirectorState Race;
     const auto Player=FGuid::NewGuid(),Rival=FGuid::NewGuid();
     FRaceAnnouncementState State;

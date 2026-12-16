@@ -23,6 +23,7 @@
 #include "CombatHUDReadout.h"
 #include "RaceHUDPresentation.h"
 #include "RaceAnnouncementState.h"
+#include "PrototypeDrivingAudio.h"
 #include "RaceCheckpointState.h"
 #include "RaceDirectorState.h"
 #include "RaceLedger.h"
@@ -479,6 +480,32 @@ void CheckDriveVisual()
         CHECK(S.Steering==-1);
     }
 }
+void CheckDrivingAudio()
+{
+    FDriveAudioLoad Load;
+    for(int32 I=0;I<10;++I)AdvanceDriveAudioLoad(Load,{1,0,0},.02);
+    CHECK(Load.Throttle>.99&&Load.Brake==0);
+    CHECK(DriveEnginePitch(.5,1.5,Load)>DriveEnginePitch(.5,1.5,{}));
+    CHECK(DriveEngineVolume(.5,Load)>DriveEngineVolume(.5,{}));
+    for(int32 I=0;I<10;++I)AdvanceDriveAudioLoad(Load,{0,0,1},.02);
+    CHECK(Load.Throttle<.001&&Load.Brake>.99);
+    CHECK(DriveEnginePitch(.5,1.5,Load)<DriveEnginePitch(.5,1.5,{}));
+    ERaceSound Cue;double Strength=0;
+    CHECK(SelectSurfaceSound(TEXT("P01"),TEXT("V01"),false,false,0,true,1200,0,0,Cue,Strength)&&Cue==ERaceSound::Gravel);
+    CHECK(SelectSurfaceSound(TEXT("P12"),TEXT("V12"),false,false,0,true,1200,300,0,Cue,Strength)&&Cue==ERaceSound::TireSkid);
+    CHECK(SelectSurfaceSound(TEXT("P02"),TEXT("V02"),true,false,0,true,1200,0,0,Cue,Strength)&&Cue==ERaceSound::Ice);
+    CHECK(SelectSurfaceSound(TEXT("P03"),TEXT("V03"),false,true,0,true,1200,0,0,Cue,Strength)&&Cue==ERaceSound::Mud);
+    CHECK(SelectSurfaceSound(TEXT("P05"),TEXT("V05"),false,false,2,true,1200,0,0,Cue,Strength)&&Cue==ERaceSound::Water);
+    CHECK(SelectSurfaceSound(TEXT("P04"),TEXT("V04"),false,false,0,true,1200,300,0,Cue,Strength)&&Cue==ERaceSound::TrackRattle);
+    CHECK(!SelectSurfaceSound(TEXT("P11"),TEXT("V11"),false,false,0,true,1200,300,1,Cue,Strength));
+    CHECK(!SelectSurfaceSound(TEXT("P01"),TEXT("V06"),false,false,0,true,1200,300,1,Cue,Strength));
+    CHECK(!SelectSurfaceSound(TEXT("P01"),TEXT("V01"),false,false,0,false,1200,300,1,Cue,Strength));
+    FSurfaceAudioCadence Cadence;
+    CHECK(Cadence.Ready(.02));Cadence.MarkPlayed();
+    for(int32 I=0;I<20;++I)CHECK(!Cadence.Ready(.02));
+    CHECK(!Cadence.Ready(.02));CHECK(!Cadence.Ready(.02));CHECK(Cadence.Ready(.02));
+    Cadence.Reset();CHECK(Cadence.Ready(.02));
+}
 void CheckRaceAnnouncements()
 {
     TArray<int16> PCM,Again;
@@ -487,7 +514,7 @@ void CheckRaceAnnouncements()
         const auto Sound=static_cast<ERaceSound>(I);
         CHECK(MakeRaceSound(Sound,PCM)&&MakeRaceSound(Sound,Again));
         CHECK(PCM==Again&&PCM.Num()>0&&PCM.Num()<=RaceAudioSampleRate);
-        int32 Peak=0;for(int16 Value:PCM)Peak=FMath::Max(Peak,FMath::Abs(int32(Value)));
+        int32 Peak=0;for(int16 Value:PCM)Peak=FMath::Max(Peak,int32(FMath::Abs(int32(Value))));
         CHECK(Peak>100&&Peak<16384);
     }
     FRaceDirectorState Race;
@@ -2586,7 +2613,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();
+    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();

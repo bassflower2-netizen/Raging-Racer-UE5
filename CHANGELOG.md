@@ -505,3 +505,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Race announcement audio — 2026-12-16
 - Result classification source and portable checks passed (49786708201 / 49786708417).
 - Added five original synthesized cues for gained/lost positions, final lap, finish and victory. Stable rank changes and cooldown limit repeated tones, final lap only once, finish after cleanup. Existing start signals and effects/master mixer respected. No imported music or altered race mechanics; native playback unverified.
+
+## Surface and dynamic engine audio — 2026-12-16
+- Fixed portable announcement test mixed integer/double Max compile failure (49787279992).
+- Added seven original contact/impact sounds, player-only bounded surface feedback, and smoothed throttle/brake engine pitch and gain for audible racers. No changes to physics, damage or resource rules. Surface sounds remain provisional synthesized effects. Added regression checks; CI/native playback pending.
