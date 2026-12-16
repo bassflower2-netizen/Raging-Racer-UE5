@@ -428,3 +428,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Passing traffic prediction source/portable CI passed (49783485447 / 49783485904); native behavior pending.
 - [ ] Rival resource decisions: independent front/rear ammunition deficits, increased critical repair urgency at <=25% health, existing rank/lap strategy weighting and 12% score preference for a previously selected valid pickup. Raw score threshold and road/sweep validation unchanged; value pickups still not deliberately targeted. Portable full-traffic harness uses independent ammo needs, added policy tests. No changes to pickup quantities, spawn rules, player rewards or vehicle stats. Native behavior/balance pending.
+
+- [x] Rival resource policy source/portable CI passed (49783998244 / 49783998305); native behavior pending.
+- [ ] Defined-course bend advisory: sector-constrained projection scans upcoming heading changes up to 2400 cm, including beyond a gate; provisional entry speed accounts for bend severity, nominal segment width, effective local grip/brake and existing driver/race braking margins. Caps requested speed only, disabled in route recovery and legacy routes. Added portable policy, closed-loop and traffic harness integration plus native-value tests; CI/native behavior pending.

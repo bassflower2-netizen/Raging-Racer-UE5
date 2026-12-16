@@ -79,6 +79,7 @@ namespace RagingRacer
             return RecoverySeconds>0 || bBlockedMotion || (Speed<80 && ForwardClearance<250);
         }
         const FGreyboxCourse& GetCourse() const {return Course;}
+        double GetBrakeMargin() const {return Tactics.BrakeMargin;}
         FRivalDefenseState& GetDefenseState(){return Defense;}
         FRivalPassingState& GetPassingState(){return Passing;}
         void SynchronizeRoute(int32 NextGate,const FVector& Position,double Speed=0)
@@ -98,7 +99,7 @@ namespace RagingRacer
         FVector GetRouteCorner() const { return bCheckpointRoute?RouteTarget:Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr,bool bValidatedDefinedTactics=false)
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr,bool bValidatedDefinedTactics=false,double BendSpeedLimit=0)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -161,7 +162,9 @@ namespace RagingRacer
             const double ApproachSpeed = FMath::Sqrt(FMath::Square(CornerSpeed)+2.0*Tuning.Brake*0.65*BrakeDistance/(Tactics.BrakeMargin*Strategy.BrakeMargin));
             const double HeadingSpeed = FMath::Lerp(CruiseSpeed,CornerSpeed,
                 FMath::Clamp(FMath::Abs(Error)/65.0,0.0,1.0));
-            const double DesiredSpeed = FMath::Min(bRouteRecovering?FMath::Min(HeadingSpeed,650.0):HeadingSpeed,ApproachSpeed);
+            double DesiredSpeed = FMath::Min(bRouteRecovering?FMath::Min(HeadingSpeed,650.0):HeadingSpeed,ApproachSpeed);
+            if(!bRouteRecovering&&FMath::IsFinite(BendSpeedLimit)&&BendSpeedLimit>0)
+                DesiredSpeed=FMath::Min(DesiredSpeed,BendSpeedLimit);
             FArcadeDriveInput Input;
             // Steer toward the route while damping sideways velocity on low grip.
             const double DriftCorrection = FMath::Clamp(LateralSpeed/900.0,-0.35,0.35) * FMath::Clamp(1.0-GripFactor,0.0,1.0);

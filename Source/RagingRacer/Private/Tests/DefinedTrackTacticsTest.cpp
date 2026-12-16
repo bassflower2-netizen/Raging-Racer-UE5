@@ -23,6 +23,14 @@ bool FDefinedTrackTacticsTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Bend limits maneuvers"),R<1600);
     TestTrue(TEXT("Near gate horizon"),DefinedStraightHorizon(D,0,0,FVector(1600,0,120),F,R));
     TestTrue(TEXT("Gate limits maneuvers"),R<=400);
+    FUpcomingBend Bend;
+    TestFalse(TEXT("No bend within horizon"),FindUpcomingBend(D,1,1,FVector(4000,0,120),Bend));
+    TestTrue(TEXT("Approaching bend"),FindUpcomingBend(D,1,1,FVector(8600,0,120),Bend));
+    TestTrue(TEXT("Conservative distance"),Bend.Distance>=250&&Bend.Distance<=500);
+    FArcadeDriveTuning Normal,Slippery;
+    Slippery.Grip=2;Slippery.Brake=1600;
+    TestTrue(TEXT("Slippery surface reduces advisory"),BendApproachSpeed(Bend,Slippery,1)<BendApproachSpeed(Bend,Normal,1));
+    TestTrue(TEXT("Larger braking margin reduces advisory"),BendApproachSpeed(Bend,Normal,1.25)<BendApproachSpeed(Bend,Normal,1));
     return true;
 }
 #endif

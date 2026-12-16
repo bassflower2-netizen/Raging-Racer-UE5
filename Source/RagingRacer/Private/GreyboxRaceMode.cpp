@@ -1049,11 +1049,15 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         }
     }
     if(!bDefend) Defense.Stop();
+    const auto EffectiveTuning=Rival->GetEffectiveDriveTuning();
+    const double CurveLimit=bDefinedPrototype&&!Brain.IsRouteRecovering()?
+        DefinedBendSpeedLimit(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
+            Progress->Checkpoints.GetProgress(),Start,EffectiveTuning,Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
     auto Command = Brain.Update(Start,
         Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
-        Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics);
+        EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit);
     Rival->ConsiderAISpecial(Command,ForwardClearance);
     if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
         Rival->RequestSelfAction(EActionSlot::Defense);

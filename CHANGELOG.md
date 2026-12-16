@@ -482,3 +482,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Rival pickup resource strategy — 2026-12-16
 - Passing prediction source and portable checks passed (49783485447 / 49783485904).
 - AI separately assesses front and rear ammunition, prioritizes critical repairs and keeps a modest preference for a still-valid selected pickup to avoid target oscillation. Existing race strategy, route and collision gates preserved. Added portable and UE policy checks; no player/economy changes. CI/native verification pending.
+
+## Predictive rival corner speed — 2026-12-16
+- Rival resource decisions passed source and portable CI (49783998244 / 49783998305).
+- Added a defined-track bend speed advisory based on actual upcoming segment directions, widths, current grip, braking capacity and driver/race margins. Existing route recovery and emergency braking remain authoritative; no physical or driver-stat changes. Added policy checks and portable simulation integration. Native race behavior and balancing remain unverified.

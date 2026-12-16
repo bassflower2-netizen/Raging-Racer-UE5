@@ -1,5 +1,6 @@
 #pragma once
 #include "TrackRoadGeometry.h"
+#include "ArcadeDriveState.h"
 namespace RagingRacer
 {
     // Tactical horizon is independent of the short steering lookahead.
@@ -21,6 +22,61 @@ namespace RagingRacer
             if(FVector::DotProduct(F,Forward)<.995){Remaining=Step-100;break;}
         }
         return Remaining>=100;
+    }
+    struct FUpcomingBend
+    {
+        double Distance=0,DirectionDot=1,HalfWidth=0;
+    };
+    // Sector-constrained projection prevents selecting an unrelated nearby
+    // segment. Unlike the optional maneuver horizon, look past a gate if
+    // the next bend lies just beyond it.
+    inline bool FindUpcomingBend(const FTrackDefinition& D,int32 Gate,int64 Progress,
+        const FVector& Position,FUpcomingBend& Out)
+    {
+        double Fraction=0;
+        if(!D.SectorFraction(Progress,Gate,Position,Fraction))return false;
+        const auto& Gates=D.GetGateDistances();
+        const double Start=Progress==0?0:Gates[(Gate+Gates.Num()-1)%Gates.Num()];
+        double End=Gates[Gate];
+        if(End<=Start)End+=D.GetLength();
+        const double S=Start+Fraction*(End-Start);
+        FVector P,F;double Width=0;
+        if(!D.Sample(S,P,F,Width))return false;
+        for(double Step=100.;Step<=2400.;Step+=100.)
+        {
+            FVector Q,Next;double NextWidth=0;
+            if(!D.Sample(S+Step,Q,Next,NextWidth))return false;
+            const double Dot=FMath::Clamp(FVector::DotProduct(F,Next),-1.,1.);
+            if(Dot<.985)
+            {
+                Out={Step-100.,Dot,FMath::Min(Width,NextWidth)};
+                return true;
+            }
+        }
+        return false;
+    }
+    // Zero denotes no advisory. The cap only reduces the requested AI pace;
+    // no modification to grip, actual braking force, or vehicle stats.
+    inline double BendApproachSpeed(const FUpcomingBend& Bend,const FArcadeDriveTuning& T,
+        double BrakeMargin)
+    {
+        if(!FMath::IsFinite(Bend.Distance)||Bend.Distance<0||Bend.Distance>2400||
+            !FMath::IsFinite(Bend.DirectionDot)||Bend.DirectionDot< -1||Bend.DirectionDot>=.985||
+            !FMath::IsFinite(Bend.HalfWidth)||Bend.HalfWidth<=0||
+            !FMath::IsFinite(T.Grip)||T.Grip<=0||!FMath::IsFinite(T.Brake)||T.Brake<=0||
+            !FMath::IsFinite(BrakeMargin)||BrakeMargin<=0)return 0;
+        const double Severity=FMath::Clamp((1.-Bend.DirectionDot)/.7,0.,1.);
+        const double Grip=FMath::Sqrt(FMath::Clamp(T.Grip/6.,.35,1.3));
+        const double Width=FMath::Sqrt(FMath::Clamp(Bend.HalfWidth/850.,.55,1.1));
+        const double Entry=FMath::Clamp(FMath::Lerp(1250.,850.,Severity)*Grip*Width,650.,1500.);
+        const double Available=FMath::Max(0.,Bend.Distance-200.);
+        return FMath::Sqrt(Entry*Entry+2.*T.Brake*.65*Available/BrakeMargin);
+    }
+    inline double DefinedBendSpeedLimit(const FTrackDefinition& D,int32 Gate,int64 Progress,
+        const FVector& P,const FArcadeDriveTuning& T,double BrakeMargin)
+    {
+        FUpcomingBend Bend;
+        return FindUpcomingBend(D,Gate,Progress,P,Bend)?BendApproachSpeed(Bend,T,BrakeMargin):0.;
     }
     inline bool DefinedTacticalChord(const FTrackRoadPlan& Road,const FVector& A,const FVector& B,double Clearance)
     {

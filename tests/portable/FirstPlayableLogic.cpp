@@ -1454,6 +1454,30 @@ void CheckRivalCombatPolicy()
     CHECK(!ShouldUseThreatDefense(TEXT("V99"),TEXT("V01"),EHitDirection::Rear));
     CHECK(!ShouldUseThreatDefense(TEXT("V01"),TEXT("V99"),EHitDirection::Rear));
 }
+void CheckBendPlanning()
+{
+    const auto D=MakeDesertPrototype();
+    FUpcomingBend Bend;
+    CHECK(!FindUpcomingBend(D,1,1,{4000,0,120},Bend));
+    CHECK(FindUpcomingBend(D,1,1,{8600,0,120},Bend));
+    CHECK(Bend.Distance>=250&&Bend.Distance<=500);
+    CHECK(Bend.DirectionDot>.65&&Bend.DirectionDot<.8);
+    CHECK(!FindUpcomingBend(D,-1,1,{8600,0,120},Bend));
+    const FUpcomingBend Mild{400,.95,850},Sharp{400,.2,850},Narrow{400,.2,450};
+    FArcadeDriveTuning Normal,Slippery;
+    Slippery.Grip=2;Slippery.Brake=1600;
+    CHECK(BendApproachSpeed(Mild,Normal,1)>BendApproachSpeed(Sharp,Normal,1));
+    CHECK(BendApproachSpeed(Sharp,Normal,1)>BendApproachSpeed(Narrow,Normal,1));
+    CHECK(BendApproachSpeed(Sharp,Normal,1)>BendApproachSpeed(Sharp,Slippery,1));
+    CHECK(BendApproachSpeed(Sharp,Normal,1)>BendApproachSpeed(Sharp,Normal,1.25));
+    CHECK(BendApproachSpeed({-1,.2,850},Normal,1)==0);
+    FGreyboxRivalBrain B;
+    B.Initialize(0,.8);
+    B.SetDefinedRouteTarget({5000,0,120});
+    const auto Fast=B.Update({1000,0,120},0,1300,.02);
+    const auto Limited=B.Update({1000,0,120},0,1300,.02,10000,10000,10000,10000,Normal,0,nullptr,nullptr,{},nullptr,false,800);
+    CHECK(Limited.Throttle<Fast.Throttle&&Limited.Brake>=.8);
+}
 void CheckRivals()
 {
     for(int32 W=1;W<=12;++W)
@@ -1621,8 +1645,11 @@ void CheckClosedLoop()
             if(Recovering)++Recoveries;
             const double Forward=Probe(0);
             const double Lateral=FVector::DotProduct(Drive.GetVelocity(),FRotator(0,Drive.GetYaw()+90,0).Vector());
+            const double CurveLimit=Found&&!Recovering?DefinedBendSpeedLimit(D,Progress->Checkpoints.GetNextGate(),
+                Progress->Checkpoints.GetProgress(),P,T,Brain.GetBrakeMargin()):0.;
             auto Input=Brain.Update(P,Drive.GetYaw(),Speed,Dt,Forward,Probe(-35),Probe(35),
-                Brain.NeedsRearProbe(Speed,Forward)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,T,Lateral);
+                Brain.NeedsRearProbe(Speed,Forward)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,T,Lateral,
+                nullptr,nullptr,{},nullptr,false,CurveLimit);
             if(!Drive.Step(Input,T,Dt)){Valid=false;break;}
             const FVector Candidate=P+Drive.GetVelocity()*Dt;
             FVector Next=Candidate;
@@ -2034,9 +2061,12 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 return Full&&C.Effects.HasEffect(EEffectKind::Acceleration)?ApplyAccelerationAbility(LocalTuning,false):LocalTuning;
             };
             if(BestPickup>0&&!Pass)++PickupAimTicks;
+            const auto EffectiveTuning=Effective();
+            const double CurveLimit=Found&&!Recovering?DefinedBendSpeedLimit(D,Progress->Checkpoints.GetNextGate(),
+                Progress->Checkpoints.GetProgress(),C.P,EffectiveTuning,C.Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
-                Effective(),Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics);
+                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit);
             if(Full&&Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&Input.Throttle>.4&&Front>2200&&Speed>600&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
             {
@@ -2416,7 +2446,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();
+    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
