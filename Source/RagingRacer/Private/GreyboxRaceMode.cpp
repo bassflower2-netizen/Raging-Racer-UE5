@@ -929,7 +929,15 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         return Capacity>0?FMath::Clamp(double(Rival->GetActionCharges(Slot))/Capacity,0.,1.):1.;
     };
     const double FrontAmmo=AmmoFraction(EActionSlot::Forward),RearAmmo=AmmoFraction(EActionSlot::Rear);
-    const auto Preferences=ResolveDriverRacePreferences(Rival->GetDriverId());
+    auto Preferences=ResolveDriverRacePreferences(Rival->GetDriverId());
+    // Healthy chasing drivers take more opportunities in the final lap,
+    // but never below the universal passing safety thresholds.
+    if(Progress->Checkpoints.GetCompletedLaps()==2 && Director.GetRank(RacerId)>1 &&
+        HealthFraction>.40 && HealthFraction<=1.)
+    {
+        Preferences.PassClosing=FMath::Max(150.,Preferences.PassClosing-20.);
+        Preferences.PassHorizon=FMath::Max(2400.,Preferences.PassHorizon-100.);
+    }
     const double RepairNeed=RivalResourceNeed(EPickupKind::Repair,HealthFraction,FrontAmmo,RearAmmo)*
         DriverResourcePreference(Preferences,true,HealthFraction);
     const double RechargeNeed=RivalResourceNeed(EPickupKind::Recharge,HealthFraction,FrontAmmo,RearAmmo)*
