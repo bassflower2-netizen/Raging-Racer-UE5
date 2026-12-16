@@ -30,6 +30,25 @@ namespace RagingRacer
         if(!FMath::IsFinite(Score)||Score<.22)return 0.;
         return Score*(PreviouslySelected?1.12:1.);
     }
+    // Only a validated, reachable repair candidate may interrupt optional
+    // passing. Mandatory checkpoint/collision recovery retains precedence.
+    inline bool PrioritizeRivalRepair(double Health,bool RepairSelected,double Score)
+    {
+        return FMath::IsFinite(Health)&&Health>0&&Health<=.40&&RepairSelected&&
+            FMath::IsFinite(Score)&&Score>=.22;
+    }
+    // A lateral pickup diversion is not a racing line. Reduce requested
+    // speed only for meaningful lateral deviation, never increase it.
+    inline double PickupApproachSpeedLimit(const FVector& Route,const FVector& Aim,double Grip)
+    {
+        if(Route.ContainsNaN()||Aim.ContainsNaN()||!FMath::IsFinite(Grip)||Grip<=0||
+            Route.Size2D()<100.||Aim.Size2D()<80.)return 0.;
+        const double Alignment=FVector::DotProduct(Route.GetSafeNormal2D(),Aim.GetSafeNormal2D());
+        if(Alignment>=.985||Alignment<=0.)return 0.;
+        const double Severity=FMath::Clamp((.985-Alignment)/.30,0.,1.);
+        const double GripFactor=FMath::Sqrt(FMath::Clamp(Grip/6.,.4,1.));
+        return FMath::Lerp(1800.,950.,Severity)*GripFactor;
+    }
     inline double PickupRouteScore(const FGreyboxCourse& Course,const FVector& Position,const FVector& Corner,
         const FVector& Candidate,double Need)
     {

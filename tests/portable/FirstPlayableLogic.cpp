@@ -2381,6 +2381,16 @@ void CheckRivals()
     CHECK(PickupCommitmentScore(.21,true)==0);
     CHECK(PickupCommitmentScore(.5,true)>.5);
     CHECK(PickupCommitmentScore(.5,false)==.5);
+    CHECK(PrioritizeRivalRepair(.40,true,.5));
+    CHECK(!PrioritizeRivalRepair(.41,true,.5));
+    CHECK(!PrioritizeRivalRepair(.2,false,.5));
+    CHECK(!PrioritizeRivalRepair(.2,true,.21));
+    CHECK(!PrioritizeRivalRepair(0.,true,.5));
+    CHECK(PickupApproachSpeedLimit(FVector(2000,0,0),FVector(800,0,0),6.)==0.);
+    const double PickupCap=PickupApproachSpeedLimit(FVector(2000,0,0),FVector(400,350,0),6.);
+    CHECK(PickupCap>0&&PickupCap<1800.);
+    CHECK(PickupApproachSpeedLimit(FVector(2000,0,0),FVector(400,350,0),3.)<PickupCap);
+    CHECK(PickupApproachSpeedLimit(FVector(2000,0,0),FVector(-400,350,0),6.)==0.);
     CHECK(PickupCommitmentScore(std::numeric_limits<double>::quiet_NaN(),true)==0);
     CHECK(PickupRouteScore(C,P,Corner,FVector(3100,100,120),1)>0);
     CHECK(PickupRouteScore(C,P,Corner,FVector(1900,100,120),1)==0);
@@ -2802,6 +2812,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,Along,Remaining);
             double BestPickup=0;
+            bool RepairSelected=false;
             if(Full&&Tactics&&Front>350)
             {
                 const double FrontAmmo=double(C.Actions.GetCharges(EActionSlot::Forward))/12.;
@@ -2816,7 +2827,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     bool Clear=true;
                     for(const auto& Other:Cars)
                         if(&Other!=&C&&Active(Other)&&SegmentDistance(C.P,Item.P,Other.P)<Radius+100)Clear=false;
-                    if(Clear){BestPickup=Score;PickupTarget=Item.P;}
+                    if(Clear){BestPickup=Score;PickupTarget=Item.P;RepairSelected=Item.Kind==EPickupKind::Repair;}
                 }
             }
             auto& Passing=C.Brain.GetPassingState();
@@ -2852,7 +2863,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     }
                     return true;
                 };
-                if(Lead&&CanContinuePass(Remaining,Full?C.Life.GetHealth()/100.:1.,Strategy.PassHealth,Front))
+                if(Lead&&!PrioritizeRivalRepair(Full?C.Life.GetHealth()/100.:1.,RepairSelected,BestPickup)&&
+                    CanContinuePass(Remaining,Full?C.Life.GetHealth()/100.:1.,Strategy.PassHealth,Front))
                 {
                     if(Passing.GetSide()!=0)Pass=TrySide(Passing.GetSide());
                     else if(Passing.CanStart()&&CanBeginDriverPass(Preferences,Gap,

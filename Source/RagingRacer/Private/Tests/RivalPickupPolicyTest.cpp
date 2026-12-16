@@ -22,6 +22,14 @@ bool FRivalPickupPolicyTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Outside road ignored"),PickupRouteScore(C,P,Corner,FVector(3300,900,120),1),0.0);
     TestEqual(TEXT("Near corner ignored"),PickupRouteScore(C,FVector(4200,0,120),Corner,FVector(4600,0,120),1),0.0);
     TestEqual(TEXT("Gate crossing diversion ignored"),PickupRouteScore(C,FVector(1000,0,120),Corner,FVector(2200,0,120),1),0.0);
+    TestTrue(TEXT("Critical repair may interrupt passing"),PrioritizeRivalRepair(.4,true,.5));
+    TestFalse(TEXT("Healthy racer keeps passing option"),PrioritizeRivalRepair(.8,true,.5));
+    TestFalse(TEXT("Recharge not urgent repair"),PrioritizeRivalRepair(.2,false,.5));
+    TestFalse(TEXT("Rejected pickup no priority"),PrioritizeRivalRepair(.2,true,.21));
+    TestEqual(TEXT("Straight pickup no cap"),PickupApproachSpeedLimit(FVector(2000,0,0),FVector(800,0,0),6.),0.);
+    const double Cap=PickupApproachSpeedLimit(FVector(2000,0,0),FVector(400,350,0),6.);
+    TestTrue(TEXT("Lateral cap"),Cap>0&&Cap<1800.);
+    TestTrue(TEXT("Low grip reduces cap"),PickupApproachSpeedLimit(FVector(2000,0,0),FVector(400,350,0),3.)<Cap);
     return true;
 }
 #endif

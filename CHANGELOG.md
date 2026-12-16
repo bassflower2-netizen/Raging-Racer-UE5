@@ -681,3 +681,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Career-wide combat totals and coverage — 2026-12-16
 - Combat-stat persistence regression commit source/portable CI passed (49863584178 / 49863584316); native disk tests still unexecuted.
 - Add read-only aggregate across twelve worlds: captured versus all settled races, represented worlds, total confirmed KOs/value pickups and earned credits. Unknown legacy data stays unknown; invalid/overflow aggregate rejected without changing saves. New portable/native tests authored; CI/native UI pending.
+
+## AI urgent repairs and lateral pickup pacing — 2026-12-16
+- Career combat totals source/portable CI passed (49864196824 / 49864196809).
+- A validated repair target takes precedence over optional overtaking at health <=40%; no priority for recharge or rejected pickup. Lateral pickup diversion limits requested AI speed using alignment and grip; no player controls, actual vehicle stats, collision checks or checkpoint changes. Keep emergency recovery and brake logic. Mirror priority in portable mixed-race simulation, add policy regression checks. CI/native behavior pending; tuning provisional.

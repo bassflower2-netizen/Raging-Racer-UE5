@@ -165,6 +165,11 @@ namespace RagingRacer
             double DesiredSpeed = FMath::Min(bRouteRecovering?FMath::Min(HeadingSpeed,650.0):HeadingSpeed,ApproachSpeed);
             if(!bRouteRecovering&&FMath::IsFinite(BendSpeedLimit)&&BendSpeedLimit>0)
                 DesiredSpeed=FMath::Min(DesiredSpeed,BendSpeedLimit);
+            if(bPickup&&!bPassing)
+            {
+                const double PickupLimit=PickupApproachSpeedLimit(Delta,Aim,Tuning.Grip);
+                if(PickupLimit>0)DesiredSpeed=FMath::Min(DesiredSpeed,PickupLimit);
+            }
             FArcadeDriveInput Input;
             // Steer toward the route while damping sideways velocity on low grip.
             const double DriftCorrection = FMath::Clamp(LateralSpeed/900.0,-0.35,0.35) * FMath::Clamp(1.0-GripFactor,0.0,1.0);

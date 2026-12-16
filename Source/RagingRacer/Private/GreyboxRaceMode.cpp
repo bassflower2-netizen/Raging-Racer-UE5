@@ -918,6 +918,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double LeftClearance=Probe(-35),RightClearance=Probe(35);
     FVector PickupTarget;
     double BestPickupScore=0;
+    bool bRepairSelected=false;
     const double HealthFraction=Rival->GetMaxRaceHealth()>0?Rival->GetRaceHealth()/Rival->GetMaxRaceHealth():0;
     const auto Strategy=ResolveRaceStrategy(Director.GetRank(RacerId),GetParticipantCount(),
         Progress->Checkpoints.GetCompletedLaps(),3,HealthFraction);
@@ -948,6 +949,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         FHitResult Hit;
         if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
         BestPickupScore=Score;
+        bRepairSelected=Pickup->GetKind()==EPickupKind::Repair;
         PickupTarget=P;
         CachedPickup=Pickup;
     };
@@ -985,7 +987,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double Remaining=bDefinedTactics?DefinedRemaining:FVector::Dist2D(Corner,Start);
     const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
     const auto& PassCourse=ActiveCourse;
-    if(!bRecoveringRoute&&Lead&&CanContinuePass(Remaining,HealthFraction,Strategy.PassHealth,ForwardClearance))
+    const bool bUrgentRepair=PrioritizeRivalRepair(HealthFraction,bRepairSelected,BestPickupScore);
+    if(!bRecoveringRoute&&!bUrgentRepair&&Lead&&CanContinuePass(Remaining,HealthFraction,Strategy.PassHealth,ForwardClearance))
     {
         const auto TrySide=[&](int32 Side)
         {

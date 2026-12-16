@@ -578,3 +578,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Combat-stat persistence regression source/portable CI passed (49863584178 / 49863584316); native disk tests pending.
 - [ ] Career combat totals and coverage: captured/all settled counts, represented worlds, captured earnings and event totals, overflow checks. No schema change. CI/native UI pending.
+
+- [x] Career combat totals source/portable CI passed (49864196824 / 49864196809); native UI pending.
+- [ ] AI pickup decisions: critical repair priority over optional passing, grip-sensitive lateral pickup approach pace, unchanged safety/route checks; portable/native regressions authored. CI/native balance pending.
