@@ -200,6 +200,45 @@ void AGreyboxHUD::DrawHUD()
         TextAt(TEXT("UP / DOWN: row | B / Backspace: race selection"),Muted,CX-285,CY+190,Font,.9f);
         return;
     }
+    if(Mode->IsCareerOverview())
+    {
+        const TCHAR* Worlds[]={TEXT("DESERT-01"),TEXT("Glacies"),TEXT("Bog-Prime"),TEXT("Vulcanis"),
+            TEXT("Pelagia"),TEXT("Aeolus"),TEXT("Corrosia"),TEXT("Baryon"),TEXT("Mycelia"),TEXT("Rubicon"),TEXT("Selene-V"),TEXT("Aethelgard")};
+        const TCHAR* Vehicles[]={TEXT("Dune-Viper MK-IV"),TEXT("Cryo-Fang X7"),TEXT("Mire-Crusher 8x8"),TEXT("Magma-Breaker V12"),
+            TEXT("Hydro-Dart S9"),TEXT("Gale-Phantom GT"),TEXT("Acid-Runner K2"),TEXT("Gravity-Titan"),TEXT("Spore-Stalker"),TEXT("Canyon-Wraith"),TEXT("Zero-G Striker"),TEXT("Neon-Bastion")};
+        const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
+        const float CX=float(Layout.Width)*.5f,CY=float(Layout.Height)*.5f;
+        const float X=CX-580,Y0=CY-315;
+        Panel(FLinearColor(.025f,.035f,.055f,1),0,0,Layout.Width,Layout.Height);
+        Panel(FLinearColor(.07f,.10f,.15f,1),X,Y0,1160,630);
+        TextAt(TEXT("CAREER | GALACTIC PROGRESS"),Gold,X+24,Y0+18,Font,1.6f);
+        int32 Owned=0;
+        for(int32 I=0;I<12;++I)if(Mode->GetCareerOverviewRow(I).Owned)++Owned;
+        TextAt(FString::Printf(TEXT("Qualified: %d / 12  |  Vehicles: %d / 12  |  Credits: %lld"),
+            Mode->GetQualifiedWorldCount(),Owned,static_cast<long long>(Mode->GetCareerBalance())),Muted,X+24,Y0+57,Font);
+        TextAt(TEXT("PLANET"),Muted,X+24,Y0+94,Font,.9f);
+        TextAt(TEXT("POINTS"),Muted,X+290,Y0+94,Font,.9f);
+        TextAt(TEXT("STATUS"),Muted,X+535,Y0+94,Font,.9f);
+        TextAt(TEXT("HOME CHASSIS"),Muted,X+730,Y0+94,Font,.9f);
+        for(int32 I=0;I<12;++I)
+        {
+            const auto R=Mode->GetCareerOverviewRow(I);
+            const float Y=Y0+119+I*37;
+            const bool Qualified=R.Status==EWorldProgressStatus::Qualified;
+            const bool Locked=R.Status==EWorldProgressStatus::Locked;
+            const FLinearColor Color=Qualified?FLinearColor::Green:Locked?Muted:Gold;
+            Panel(FLinearColor(.10f,.14f,.20f,1),X+15,Y,1130,33);
+            TextAt(FString::Printf(TEXT("P%02d  %s"),I+1,Worlds[I]),Color,X+24,Y+5,Font,.95f);
+            TextAt(FString::Printf(TEXT("%lld / %d"),static_cast<long long>(R.Points),QualificationThreshold),Color,X+290,Y+4,Font,.85f);
+            Panel(FLinearColor(.20f,.24f,.30f,1),X+395,Y+13,115,8);
+            if(R.Fraction>0)Panel(Color,X+395,Y+13,115*float(R.Fraction),8);
+            TextAt(Qualified?TEXT("QUALIFIED"):Locked?TEXT("LOCKED"):TEXT("AVAILABLE"),Color,X+535,Y+5,Font,.9f);
+            TextAt(Vehicles[I],FLinearColor::White,X+730,Y+5,Font,.9f);
+            TextAt(R.Owned?TEXT("OWNED"):TEXT("NOT OWNED"),R.Owned?FLinearColor::Green:Muted,X+990,Y+5,Font,.85f);
+        }
+        TextAt(TEXT("A / ENTER or B / Backspace: return to race selection"),Muted,X+24,Y0+582,Font,1);
+        return;
+    }
     if(Mode->IsSelectingCareerRace())
     {
         const auto& Setup=Mode->GetCareerRaceSetup();
@@ -215,16 +254,16 @@ void AGreyboxHUD::DrawHUD()
         TextAt(TEXT("CAREER | RACE SELECTION"),Gold,CX-285,CY-225,Font,1.5f);
         TextAt(FString::Printf(TEXT("Credits: %lld   |   Qualified: %d / 12"),
             static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,CX-285,CY-180,Font,1);
-        const TCHAR* Labels[]={TEXT("UNLOCKED PLANET"),TEXT("OWNED VEHICLE"),TEXT("START CAREER RACE"),TEXT("GARAGE / DEALER")};
+        const TCHAR* Labels[]={TEXT("UNLOCKED PLANET"),TEXT("OWNED VEHICLE"),TEXT("START CAREER RACE"),TEXT("GARAGE / DEALER"),TEXT("GALACTIC PROGRESS")};
         const FString Values[]={FString::Printf(TEXT("%s | %lld / 50 points"),Worlds[Setup.WorldIndex()],static_cast<long long>(Mode->GetSetupWorldPoints())),
-            FString(Vehicles[Setup.VehicleIndex()]),TEXT(""),TEXT("")};
+            FString(Vehicles[Setup.VehicleIndex()]),TEXT(""),TEXT(""),TEXT("")};
         for(int32 I=0;I<Setup.RowCount();++I)
         {
-            const float Y0=CY-135+I*59;
+            const float Y0=CY-138+I*50;
             const bool Chosen=Setup.GetRow()==I;
-            Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-285,Y0,570,54);
+            Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-285,Y0,570,46);
             TextAt(Labels[I],Chosen?Gold:FLinearColor::White,CX-270,Y0+8,Font,1.05f);
-            if(I<2)TextAt(Values[I],Muted,CX-270,Y0+29,Font,1.0f);
+            if(I<2)TextAt(Values[I],Muted,CX-270,Y0+24,Font,.95f);
         }
         TextAt(TEXT("UP / DOWN: row   LEFT / RIGHT or A: change"),Gold,CX-285,CY+125,Font,.95f);
         TextAt(TEXT("B / Backspace: driver   ESC / VIEW: main menu"),Muted,CX-285,CY+158,Font,.9f);

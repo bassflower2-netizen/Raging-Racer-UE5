@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 namespace RagingRacer
 {
-    enum class ECareerSetupCommand : uint8 { None, Start, Back, Garage };
+    enum class ECareerSetupCommand : uint8 { None, Start, Back, Garage, Overview };
     // Read-only selection; the supplied predicate is the actual access gate
     // in the game. No ownership, credits or progression can be mutated here.
     class FCareerRaceSetup
@@ -10,6 +10,7 @@ namespace RagingRacer
         int32 World=0,Vehicle=0,Row=0;
         bool Armed=false;
         bool GarageEnabled=false;
+        bool OverviewEnabled=false;
         static FString Id(bool IsWorld,int32 Index)
         {return FString::Printf(IsWorld?TEXT("P%02d"):TEXT("V%02d"),Index+1);}
     public:
@@ -19,8 +20,9 @@ namespace RagingRacer
         int32 VehicleIndex() const{return Vehicle;}
         int32 GetRow() const{return Row;}
         void EnableGarage(){GarageEnabled=true;}
+        void EnableOverview(){GarageEnabled=true;OverviewEnabled=true;}
         void RequireRelease(){Armed=false;}
-        int32 RowCount()const{return GarageEnabled?4:3;}
+        int32 RowCount()const{return OverviewEnabled?5:GarageEnabled?4:3;}
         template<class Gate> bool Initialize(const Gate& Allowed)
         {
             World=Vehicle=Row=0;Armed=false;
@@ -52,6 +54,7 @@ namespace RagingRacer
             if(int32(Up)+int32(Down)+int32(Left)+int32(Right)+int32(Confirm)+int32(Back)!=1)return ECareerSetupCommand::None;
             if(Back)return ECareerSetupCommand::Back;
             if(Up||Down){Row=(Row+(Up?RowCount()-1:1))%RowCount();return ECareerSetupCommand::None;}
+            if(Row==4)return Confirm?ECareerSetupCommand::Overview:ECareerSetupCommand::None;
             if(Row==3)return Confirm?ECareerSetupCommand::Garage:ECareerSetupCommand::None;
             if(Row==2)return Confirm&&Allowed(WorldId(),VehicleId())?ECareerSetupCommand::Start:ECareerSetupCommand::None;
             const bool IsWorld=Row==0;

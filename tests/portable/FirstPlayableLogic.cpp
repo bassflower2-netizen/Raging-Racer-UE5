@@ -1,6 +1,7 @@
 // Compile the actual production headers, not a second implementation.
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
+#include "CareerOverview.h"
 #include "CareerAdvanceNotice.h"
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
@@ -145,6 +146,36 @@ void CheckGarageMenu()
     CHECK(S.Resume(TEXT("P04"),TEXT("V07"),Limited));
     CHECK(S.WorldId()==TEXT("P02")&&S.VehicleId()==TEXT("V01"));
     CHECK(S.RowCount()==4);
+}
+void CheckCareerOverview()
+{
+    for(int32 I=0;I<=12;++I)
+        for(int32 W=0;W<12;++W)
+            for(bool Owned:{false,true})
+            {
+                const bool Unlocked=W<=I;
+                const int64 Points=W<I?55:W==I?24:0;
+                const auto R=MakeCareerOverviewRow(Points,Unlocked,Owned);
+                CHECK(R.Points==Points&&R.Owned==Owned);
+                CHECK(R.Fraction>=0&&R.Fraction<=1);
+                CHECK(R.Status==(W<I?EWorldProgressStatus::Qualified:Unlocked?EWorldProgressStatus::Available:EWorldProgressStatus::Locked));
+            }
+    CHECK(MakeCareerOverviewRow(-5,false,false).Points==0);
+    CHECK(MakeCareerOverviewRow(MAX_int64,true,true).Fraction==1);
+    FCareerRaceSetup S;S.EnableOverview();
+    const auto Allowed=[](const FString&,const FString&){return true;};
+    CHECK(S.Resume(TEXT("P03"),TEXT("V02"),Allowed));
+    S.Update(false,false,false,false,false,false,Allowed);
+    S.Update(true,false,false,false,false,false,Allowed);
+    CHECK(S.RowCount()==5&&S.GetRow()==4);
+    S.Update(false,false,false,false,false,false,Allowed);
+    CHECK(S.Update(false,false,false,false,true,false,Allowed)==ECareerSetupCommand::Overview);
+    FCareerOverviewMenu M;M.Open();
+    CHECK(!M.Update(true,false));CHECK(!M.Update(false,false));
+    CHECK(!M.Update(true,true));CHECK(!M.Update(false,false));CHECK(M.Update(false,true));
+    S.RequireRelease();
+    CHECK(S.Update(false,false,false,false,true,false,Allowed)==ECareerSetupCommand::None);
+    CHECK(S.WorldId()==TEXT("P03")&&S.VehicleId()==TEXT("V02"));
 }
 void CheckCareerAdvance()
 {
@@ -1668,7 +1699,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

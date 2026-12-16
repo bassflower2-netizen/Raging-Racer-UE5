@@ -333,3 +333,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Unified result/next race portable and source checks passed (7,530,094 assertions; runs 49691217873 / 49691217970).
 - [ ] Show newly unlocked planet only after successful result settlement, default next selection to newly unlocked world (retain owned vehicle), preserve selections when returning from driver change. Replay does not create another unlock, no P13, failed save never advertises an unlock. Portable exhaustive transition tests authored; UE playtest pending.
+
+- [x] Career advancement source and portable checks passed (7,530,770 assertions, runs 49691626639 / 49691626666).
+- [ ] Read-only galactic progress screen from race setup: all twelve planets, raw points, capped visual progress, locked/available/qualified state and home-chassis ownership, total qualified/owned counts and credits. No save mutation or race start. Preserve selection on return, release-gated navigation; portable regressions authored. Native rendering pending.

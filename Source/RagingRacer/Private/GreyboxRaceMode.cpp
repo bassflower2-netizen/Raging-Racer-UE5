@@ -221,7 +221,7 @@ void AGreyboxRaceMode::PollDriverSelection(const APlayerController* PC)
     GarageConfirmHeld=Confirm;
     const auto Allowed=[this](const FString& W,const FString& V)
     {return RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
-    CareerRaceSetup.EnableGarage();
+    CareerRaceSetup.EnableOverview();
     bSelectingCareerRace=bReturningFromDriver?
         CareerRaceSetup.Resume(CareerRaceSetup.WorldId(),CareerRaceSetup.VehicleId(),Allowed):
         CareerRaceSetup.Initialize(Allowed);
@@ -249,6 +249,11 @@ void AGreyboxRaceMode::PollCareerRaceSetup(const APlayerController* PC)
         bReturningFromDriver=true;
         bSelectingDriver=true;
     }
+    else if(Command==ECareerSetupCommand::Overview)
+    {
+        CareerOverview.Open();
+        bCareerOverview=true;
+    }
     else if(Command==ECareerSetupCommand::Garage)
     {
         PreRaceGarage.Open(CareerRaceSetup.VehicleIndex());
@@ -261,6 +266,18 @@ void AGreyboxRaceMode::PollCareerRaceSetup(const APlayerController* PC)
         SelectedVehicle=CareerRaceSetup.VehicleId();
         bSelectingCareerRace=false;
         GarageConfirmHeld=Confirm;
+    }
+}
+
+void AGreyboxRaceMode::PollCareerOverview(const APlayerController* PC)
+{
+    if(!PC||!PC->IsLocalController()||!bSelectingCareerRace||!bCareerOverview)return;
+    const bool Confirm=PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
+    const bool Back=PC->IsInputKeyDown(EKeys::BackSpace)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right);
+    if(CareerOverview.Update(Confirm,Back))
+    {
+        bCareerOverview=false;
+        CareerRaceSetup.RequireRelease();
     }
 }
 
@@ -1096,6 +1113,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         }
     }
     if(bSelectingDriver) { PollDriverSelection(PC); return; }
+    if(bCareerOverview) { PollCareerOverview(PC); return; }
     if(bPreRaceGarage) { PollPreRaceGarage(PC); return; }
     if(bSelectingCareerRace) { PollCareerRaceSetup(PC); return; }
     const bool bReturn=bUseDemoMenu && PC && PC->IsLocalController() &&
@@ -1143,11 +1161,12 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             {
                 const auto Allowed=[this](const FString& W,const FString& V)
                 {return CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
-                CareerRaceSetup.EnableGarage();
+                CareerRaceSetup.EnableOverview();
                 const FString Unlocked=NewlyUnlockedWorld(Before,GetQualifiedWorldCount(),FinishedCareer);
                 const FString NextWorld=Unlocked.IsEmpty()?SelectedWorld:Unlocked;
                 bSelectingCareerRace=CareerRaceSetup.Resume(NextWorld,SelectedVehicle,Allowed);
                 bPreRaceGarage=false;
+                bCareerOverview=false;
                 if(!bSelectingCareerRace)bCareerSaveBlocked=true;
             }
         }

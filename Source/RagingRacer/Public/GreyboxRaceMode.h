@@ -7,6 +7,7 @@
 #include "GreyboxRivalBrain.h"
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
+#include "CareerOverview.h"
 #include "CareerAdvanceNotice.h"
 #include "CareerGarageMenu.h"
 #include "TrackRoadGeometry.h"
@@ -94,7 +95,16 @@ public:
     bool OwnsNextVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V02")); }
     int64 GetNextVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P02"),TEXT("V02")) : 0; }
     bool IsSelectingDriver() const { return bSelectingDriver; }
-    bool IsSelectingCareerRace() const { return bSelectingCareerRace && !bPreRaceGarage; }
+    bool IsSelectingCareerRace() const { return bSelectingCareerRace && !bPreRaceGarage && !bCareerOverview; }
+    bool IsCareerOverview() const { return bCareerOverview; }
+    RagingRacer::FCareerOverviewRow GetCareerOverviewRow(int32 Index) const
+    {
+        if(!Career||!Career->IsReady()||Index<0||Index>=12)return {};
+        const FString W=FString::Printf(TEXT("P%02d"),Index+1);
+        const FString V=FString::Printf(TEXT("V%02d"),Index+1);
+        const auto& C=Career->GetProgress();
+        return RagingRacer::MakeCareerOverviewRow(C.GetPoints(W),C.IsUnlocked(W),C.OwnsVehicle(V));
+    }
     bool IsPreRaceGarage() const { return bPreRaceGarage; }
     const RagingRacer::FCareerGarageMenu& GetPreRaceGarage() const { return PreRaceGarage; }
     bool GarageVehicleOwned() const { return Career && Career->GetProgress().OwnsVehicle(PreRaceGarage.VehicleId()); }
@@ -180,6 +190,9 @@ private:
     int32 QualifiedBeforeRace=0;
     RagingRacer::FCareerRaceSetup CareerRaceSetup;
     void PollCareerRaceSetup(const APlayerController* PC);
+    bool bCareerOverview=false;
+    RagingRacer::FCareerOverviewMenu CareerOverview;
+    void PollCareerOverview(const APlayerController* PC);
     bool bPreRaceGarage=false;
     RagingRacer::FCareerGarageMenu PreRaceGarage;
     void PollPreRaceGarage(const APlayerController* PC);
