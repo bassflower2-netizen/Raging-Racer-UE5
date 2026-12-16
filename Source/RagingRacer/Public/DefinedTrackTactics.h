@@ -84,13 +84,17 @@ namespace RagingRacer
     inline double DefinedPickupScore(const FTrackRoadPlan& Road,const FVector& P,const FVector& F,
         double Remaining,const FVector& Candidate,double Need)
     {
+        if(P.ContainsNaN()||F.ContainsNaN()||Candidate.ContainsNaN()||!FMath::IsFinite(Remaining))return 0;
         const FVector D=Candidate-P;
         const double Along=FVector::DotProduct(D,F),Distance=D.Size2D();
         if(!FMath::IsFinite(Need)||Need<=0||Remaining<1600||Distance<80||Distance>1600||
             Along<100||Along>Remaining-650||
             FMath::Abs(FVector::DotProduct(D,FVector::CrossProduct(FVector::UpVector,F)))>450||
             !DefinedTacticalChord(Road,P,Candidate,150))return 0;
-        return Need/(1+Distance/800);
+        // Penalize lateral diversion in addition to travel distance.
+        // A straight-ahead pickup keeps its original score.
+        const double Alignment=FMath::Clamp(Along/Distance,0.,1.);
+        return Need/(1+Distance/800+2.*(1.-Alignment));
     }
     inline bool DefinedPassTarget(const FTrackRoadPlan& Road,const FVector& P,const FVector& F,
         double Remaining,const FVector& Lead,int32 Side,FVector& Out)
