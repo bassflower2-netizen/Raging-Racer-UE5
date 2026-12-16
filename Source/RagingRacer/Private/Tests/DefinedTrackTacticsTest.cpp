@@ -15,6 +15,15 @@ bool FDefinedTrackTacticsTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Straight horizon"),DefinedStraightHorizon(D,1,1,P,F,R));
     TestTrue(TEXT("Long enough"),R>=2600);
     TestTrue(TEXT("Repair diversion"),DefinedPickupScore(Road,P,F,R,FVector(4800,200,120),1)>0);
+    const double Direct=DefinedPickupScore(Road,P,F,R,FVector(4800,0,120),1.);
+    const double Left=DefinedPickupScore(Road,P,F,R,FVector(4800,-200,120),1.);
+    const double Right=DefinedPickupScore(Road,P,F,R,FVector(4800,200,120),1.);
+    TestTrue(TEXT("Direct pickup preferred"),Direct>Left&&Direct>Right);
+    TestTrue(TEXT("Symmetric safe diversions"),Left>0&&Right>0&&FMath::IsNearlyEqual(Left,Right,1.e-9));
+    TestTrue(TEXT("Maximum chord length permitted on straight"),DefinedTacticalChord(Road,P,P+FVector(3200,0,0),150.));
+    TestFalse(TEXT("Chord over maximum length rejected"),DefinedTacticalChord(Road,P,P+FVector(3200.01,0,0),150.));
+    TestFalse(TEXT("Negative clearance rejected"),DefinedTacticalChord(Road,P,P+FVector(800,0,0),-1.));
+    TestFalse(TEXT("Excessive elevation change rejected"),DefinedTacticalChord(Road,P,P+FVector(800,0,101),150.));
     TestEqual(TEXT("Offroad rejected"),DefinedPickupScore(Road,P,F,R,FVector(4800,1000,120),1),0.0);
     TestTrue(TEXT("Pass target"),DefinedPassTarget(Road,P,F,R,FVector(4800,0,120),1,T));
     TestTrue(TEXT("Defensive target"),DefinedDefenseTarget(Road,P,F,R,-1,T));
