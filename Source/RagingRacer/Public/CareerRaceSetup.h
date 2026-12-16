@@ -12,7 +12,7 @@ namespace RagingRacer
         bool GarageEnabled=false;
         bool OverviewEnabled=false;
         static FString Id(bool IsWorld,int32 Index)
-        {return FString::Printf(IsWorld?TEXT("P%02d"):TEXT("V%02d"),Index+1);}
+        {return IsWorld ? FString::Printf(TEXT("P%02d"),Index+1) : FString::Printf(TEXT("V%02d"),Index+1);}
     public:
         FString WorldId() const{return Id(true,World);}
         FString VehicleId() const{return Id(false,Vehicle);}
