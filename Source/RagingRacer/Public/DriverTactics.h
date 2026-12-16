@@ -61,11 +61,13 @@ namespace RagingRacer
     }
     inline bool ShouldAttackForward(const FDriverTactics& T,double HealthFraction,int32 Charges)
     {
-        return FMath::IsFinite(HealthFraction)&&HealthFraction>0&&HealthFraction>=T.AttackHealth&&Charges>0;
+        return FMath::IsFinite(HealthFraction)&&HealthFraction>0&&HealthFraction<=1.&&FMath::IsFinite(T.AttackHealth)&&
+            T.AttackHealth>=0.&&T.AttackHealth<=1.&&HealthFraction>=T.AttackHealth&&Charges>0;
     }
     inline bool ShouldDeployRear(const FDriverTactics& T,double Distance,int32 Charges,bool bClosing)
     {
-        return FMath::IsFinite(Distance)&&Distance>=0&&Distance<=T.RearRange&&Charges>0&&
+        return FMath::IsFinite(Distance)&&Distance>=0&&FMath::IsFinite(T.RearRange)&&T.RearRange>=0.&&
+            T.RearReserve>=0&&Distance<=T.RearRange&&Charges>0&&
             (Charges>T.RearReserve||bClosing);
     }
 }
