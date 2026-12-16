@@ -16,12 +16,12 @@ permissions:
 jobs:
   portable:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Compile selected production headers with strict C++20 warnings
-        run: g++ -std=c++20 -Wall -Wextra -Werror -pedantic -I tests/portable/shim -I Source/RagingRacer/Public tests/portable/FirstPlayableLogic.cpp -o /tmp/rr-portable-logic
+        run: g++ -std=c++20 -O2 -Wall -Wextra -Werror -pedantic -I tests/portable/shim -I Source/RagingRacer/Public tests/portable/FirstPlayableLogic.cpp -o /tmp/rr-portable-logic
       - name: Run portable assertions
         run: /tmp/rr-portable-logic

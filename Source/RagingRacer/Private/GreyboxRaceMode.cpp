@@ -60,7 +60,7 @@ void AGreyboxRaceMode::BeginPlay()
         FPlatformMisc::RequestExit(false);
         return;
     }
-    if(bFullRaceSmoke && (bStartupSmoke || bCareerFixture || DefinedWorld!=TEXT("P01")))
+    if(bFullRaceSmoke && (bStartupSmoke || bCareerFixture || DefinedWorld.IsEmpty()))
     {
         bFullRaceSmokeDone=true;
         UE_LOG(LogTemp,Error,TEXT("RAGING_RACER_FULL_RACE_FAILED Invalid launch mode"));
@@ -943,7 +943,7 @@ bool AGreyboxRaceMode::CheckFullRaceSmoke()
         LogFullRaceProgress();
         NextFullRaceReport=Director.GetElapsed()+10.0;
     }
-    if(Director.GetPhase()==ERacePhase::Running && Director.GetElapsed()>900)
+    if(Director.GetPhase()==ERacePhase::Running && Director.GetElapsed()>(ActiveWorld==TEXT("P01")?900.0:1800.0))
         return Fail(TEXT("Simulated race timeout"));
     if(Director.GetPhase()!=ERacePhase::Finished)return false;
     const auto* Player=Director.Find(PlayerId);
@@ -967,8 +967,8 @@ bool AGreyboxRaceMode::CheckFullRaceSmoke()
        Ledger.GetPickupCredits()!=15*Ledger.GetValuePickupCount())
         return Fail(TEXT("Race reward accounting"));
     bFullRaceSmokeDone=true;
-    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_FULL_RACE_PASS Laps=3 RivalsAdvanced=3 Rank=%d RivalsFinished=%d Time=%.3f Credits=%lld"),
-        Player->FinishRank,Finished,Player->FinishTime,static_cast<long long>(Ledger.GetCredits()));
+    UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_FULL_RACE_PASS Laps=3 RivalsAdvanced=3 Rank=%d RivalsFinished=%d Time=%.3f Credits=%lld World=%s"),
+        Player->FinishRank,Finished,Player->FinishTime,static_cast<long long>(Ledger.GetCredits()),*ActiveWorld);
     FPlatformMisc::RequestExit(false);
     return true;
 }
