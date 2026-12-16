@@ -40,6 +40,15 @@ bool FDefinedRouteRecoveryTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Resume after recovery"),ResolveDefinedRoute(D,Road,0,Progress,P,500.,true,Aim,Recovery));
         TestFalse(TEXT("Recovery released"),Recovery);
     }
+    // Failed route resolution must not publish half of a new AI state.
+    D.Sample(D.GetGateDistances()[0]+.5,P,F,W);
+    FTrackRoadPlan EmptyRoad;
+    const FVector PreviousAim(123,456,789);
+    Aim=PreviousAim;
+    Recovery=false;
+    TestFalse(TEXT("No clear chord"),ResolveDefinedRoute(D,EmptyRoad,0,0,P,500.,false,Aim,Recovery));
+    TestTrue(TEXT("Failed route preserves aim"),FVector::Dist2D(Aim,PreviousAim)<.01);
+    TestFalse(TEXT("Failed route preserves recovery state"),Recovery);
     return true;
 }
 #endif
