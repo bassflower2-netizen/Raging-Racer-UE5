@@ -3046,7 +3046,17 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             Cooldown,false,Shooter.P.Z-Attacker.P.Z)&&
                         CommitThreatDefense(Distance,Facing,Cooldown,Shooter.Actions.GetCharges(EActionSlot::Defense));
                 };
-                if(AllArmed&&(DefenseThreat(Rear,EHitDirection::Rear)||DefenseThreat(Front,EHitDirection::Front))&&
+                bool SideThreat=false;
+                if(AllArmed&&Shooter.Vehicle==TEXT("V06"))
+                {
+                    const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
+                    for(double Side:{-1.,1.})
+                    {
+                        const int SideTarget=FindTarget(Source,Shooter.P,Shooter.P+Right*Side*900.,Radius);
+                        if(DefenseThreat(SideTarget,EHitDirection::Side))SideThreat=true;
+                    }
+                }
+                if(AllArmed&&(SideThreat||DefenseThreat(Rear,EHitDirection::Rear)||DefenseThreat(Front,EHitDirection::Front))&&
                     Shooter.Effects.CanStart(EActionSlot::Defense,{})&&Shooter.Actions.TryActivate(EActionSlot::Defense))
                 {
                     CHECK(Shooter.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
