@@ -267,7 +267,9 @@ void AGreyboxHUD::DrawHUD()
             TextAt(FString::Printf(TEXT("WORLD POINTS: %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),FLinearColor::White,X+32,Y0+290,Font);
             TextAt(FString::Printf(TEXT("BALANCE: %lld CR   |   QUALIFIED: %d / 12"),static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,X+32,Y0+322,Font);
             TextAt(Blocked?TEXT("SAVE NOT CONFIRMED - RETRY REQUIRED"):TEXT("RESULT SAVED"),Blocked?FLinearColor::Red:FLinearColor::Green,X+32,Y0+365,Font,1);
-            if(!Blocked&&Mode->IsCareerComplete())TextAt(TEXT("GALACTIC CHAMPION - CAREER COMPLETE"),Gold,X+28,Y0+421,Font,1.1f);
+            const FString Unlocked=Mode->GetNewlyUnlockedWorld();
+            if(!Unlocked.IsEmpty())TextAt(FString::Printf(TEXT("NEW PLANET UNLOCKED: %s"),*Unlocked),Gold,X+28,Y0+421,Font,1.1f);
+            else if(!Blocked&&Mode->IsCareerComplete())TextAt(TEXT("GALACTIC CHAMPION - CAREER COMPLETE"),Gold,X+28,Y0+421,Font,1.1f);
             TextAt(Blocked?TEXT("R / MENU: RETRY SAVE"):TEXT("R / MENU: NEXT RACE / GARAGE"),FLinearColor::White,X+28,Y0+470,Font,1.05f);
             if(!Mode->HasPendingCareerFinish())TextAt(TEXT("ESC / VIEW: MAIN MENU"),Muted,X+28,Y0+505,Font,.95f);
             return;

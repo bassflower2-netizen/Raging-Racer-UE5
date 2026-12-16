@@ -1,6 +1,7 @@
 // Compile the actual production headers, not a second implementation.
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
+#include "CareerAdvanceNotice.h"
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
 #include "CombatHUDReadout.h"
@@ -144,6 +145,20 @@ void CheckGarageMenu()
     CHECK(S.Resume(TEXT("P04"),TEXT("V07"),Limited));
     CHECK(S.WorldId()==TEXT("P02")&&S.VehicleId()==TEXT("V01"));
     CHECK(S.RowCount()==4);
+}
+void CheckCareerAdvance()
+{
+    for(int32 Before=0;Before<=12;++Before)
+        for(int32 After=0;After<=12;++After)
+        {
+            CHECK(NewlyUnlockedWorld(Before,After,false).IsEmpty());
+            const auto World=NewlyUnlockedWorld(Before,After,true);
+            if(Before<11&&After==Before+1)
+                CHECK(World==FString::Printf(TEXT("P%02d"),After+1));
+            else CHECK(World.IsEmpty());
+            CHECK(!NewlyCompletedCareer(Before,After,false));
+            CHECK(NewlyCompletedCareer(Before,After,true)==(Before==11&&After==12));
+        }
 }
 void CheckCareerSetup()
 {
@@ -1653,7 +1668,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckGarageMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

@@ -222,7 +222,10 @@ void AGreyboxRaceMode::PollDriverSelection(const APlayerController* PC)
     const auto Allowed=[this](const FString& W,const FString& V)
     {return RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
     CareerRaceSetup.EnableGarage();
-    bSelectingCareerRace=CareerRaceSetup.Initialize(Allowed);
+    bSelectingCareerRace=bReturningFromDriver?
+        CareerRaceSetup.Resume(CareerRaceSetup.WorldId(),CareerRaceSetup.VehicleId(),Allowed):
+        CareerRaceSetup.Initialize(Allowed);
+    bReturningFromDriver=false;
     if(!bSelectingCareerRace)bCareerSaveBlocked=true;
 }
 
@@ -243,6 +246,7 @@ void AGreyboxRaceMode::PollCareerRaceSetup(const APlayerController* PC)
     {
         bSelectingCareerRace=false;
         DriverSelection.Initialize(SelectedDriver);
+        bReturningFromDriver=true;
         bSelectingDriver=true;
     }
     else if(Command==ECareerSetupCommand::Garage)
@@ -492,6 +496,7 @@ bool AGreyboxRaceMode::StartFixture()
     bool bRewardReady = false;
     if (bCareerFixture)
     {
+        QualifiedBeforeRace=GetQualifiedWorldCount();
         bRewardReady = Career && Career->IsReady() &&
             CareerSession.Begin(Career->GetProgress(),ActiveWorld,SelectedVehicle,PlayerId);
         if (bRewardReady)
@@ -1127,6 +1132,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         // A failed fixture must never be recreated every frame. Retry only
         // on a fresh user input, disposing any partially started race first.
         if(!FixtureStartError.IsEmpty()) Director.Abort();
+        // Capture only the settled unlock, before disposing the result.
+        const int32 Before=QualifiedBeforeRace;
+        const bool FinishedCareer=bCareerFixture && Director.GetPhase()==ERacePhase::Finished;
         ResetFixture();
         if(Director.GetPhase()==ERacePhase::Idle)
         {
@@ -1136,7 +1144,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 const auto Allowed=[this](const FString& W,const FString& V)
                 {return CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
                 CareerRaceSetup.EnableGarage();
-                bSelectingCareerRace=CareerRaceSetup.Resume(SelectedWorld,SelectedVehicle,Allowed);
+                const FString Unlocked=NewlyUnlockedWorld(Before,GetQualifiedWorldCount(),FinishedCareer);
+                const FString NextWorld=Unlocked.IsEmpty()?SelectedWorld:Unlocked;
+                bSelectingCareerRace=CareerRaceSetup.Resume(NextWorld,SelectedVehicle,Allowed);
                 bPreRaceGarage=false;
                 if(!bSelectingCareerRace)bCareerSaveBlocked=true;
             }

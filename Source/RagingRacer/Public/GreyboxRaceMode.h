@@ -7,6 +7,7 @@
 #include "GreyboxRivalBrain.h"
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
+#include "CareerAdvanceNotice.h"
 #include "CareerGarageMenu.h"
 #include "TrackRoadGeometry.h"
 #include "DefinedEnvironmentZones.h"
@@ -50,6 +51,8 @@ public:
     bool IsCareerFixture() const { return bCareerFixture; }
     bool IsCareerSaveBlocked() const { return bCareerSaveBlocked; }
     bool HasPendingCareerFinish() const { return Career && Career->HasPendingFinish(); }
+    FString GetNewlyUnlockedWorld() const
+    { return RagingRacer::NewlyUnlockedWorld(QualifiedBeforeRace,GetQualifiedWorldCount(),!bCareerSaveBlocked && Career && Career->IsReady() && Director.GetPhase()==RagingRacer::ERacePhase::Finished); }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
     const FString& GetActiveWorld() const { return ActiveWorld; }
     const FString& GetSelectedWorld() const { return SelectedWorld; }
@@ -173,6 +176,8 @@ private:
     RagingRacer::FDriverSelection DriverSelection;
     void PollDriverSelection(const APlayerController* PC);
     bool bSelectingCareerRace=false;
+    bool bReturningFromDriver=false;
+    int32 QualifiedBeforeRace=0;
     RagingRacer::FCareerRaceSetup CareerRaceSetup;
     void PollCareerRaceSetup(const APlayerController* PC);
     bool bPreRaceGarage=false;

@@ -330,3 +330,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Pre-race garage menu portable/source checks passed (7,530,088 assertions; runs 49690767370 / 49690767590).
 - [ ] Career result page presents rank/lap times/points/credits/save confirmation; R/Menu returns to the shared pre-race selector and garage after cleanup, preserving authorized world/vehicle. No post-finish purchase polling; in-memory pending finish prevents map exit until retried. Added portable resume checks and native isolated disk purchase/reload regression. UE execution pending.
+
+- [x] Unified result/next race portable and source checks passed (7,530,094 assertions; runs 49691217873 / 49691217970).
+- [ ] Show newly unlocked planet only after successful result settlement, default next selection to newly unlocked world (retain owned vehicle), preserve selections when returning from driver change. Replay does not create another unlock, no P13, failed save never advertises an unlock. Portable exhaustive transition tests authored; UE playtest pending.
