@@ -889,6 +889,9 @@ void AGreyboxHUD::DrawHUD()
         case ERacePhase::Finished:Status=TEXT("RACE COMPLETE | R / MENU");break;
         case ERacePhase::Aborted:Status=TEXT("RACE ABORTED | R / MENU: RESTART");break;
     }
+    EPickupKind CollectedKind=EPickupKind::Value;
+    const bool PickupFeedback=Status.IsEmpty()&&Mode->GetPlayerPickupNotice(CollectedKind)&&!Mode->IsCareerSaveBlocked();
+    if(PickupFeedback)Status=PickupNoticeText(CollectedKind);
     if(Mode->IsCareerSaveBlocked())Status=TEXT("CAREER SAVE BLOCKED - RETRY REQUIRED");
     if(!Status.IsEmpty())
     {
@@ -903,6 +906,11 @@ void AGreyboxHUD::DrawHUD()
                 Panel(Green?FLinearColor(.25f,.9f,.4f):I<Lit?FLinearColor(1.f,.22f,.18f):TrackColor,
                     BannerX+28+I*38,25,28,28);
             TextAt(Status,Green?FLinearColor(.25f,.9f,.4f):Gold,BannerX+164,20,Font,1.8f);
+        }
+        else if(PickupFeedback)
+        {
+            const FVector PickupTint=PickupVisualColor(CollectedKind);
+            TextAt(Status,FLinearColor(float(PickupTint.X),float(PickupTint.Y),float(PickupTint.Z)),BannerX+15,24,Font,1.15f);
         }
         else TextAt(Status,Gold,BannerX+15,24,Font,Signal==ERaceHUDSignal::FinalLap?1.5f:1.f);
     }

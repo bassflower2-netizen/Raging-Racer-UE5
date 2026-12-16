@@ -533,3 +533,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Animated planetary scenery — 2026-12-16
 - Weather motion source and portable checks passed (49790349217 / 49790349121).
 - Added limited procedural vertical animation for existing reeds, lava/acid pools, low ocean shapes and fungal caps on five worlds. Fixed horizontal footprint and base height, at most 12 existing instances per track, 10 Hz, no new mesh groups. Static geological and lunar formations unchanged. Added clearance and deterministic pose regressions; native rendering pending.
+
+## Animated pickup presentation — 2026-12-16
+- Animated scenery source and portable checks passed (49790894698 / 49790894735).
+- Added distinct animated pickup silhouettes using two existing mesh components and a confirmed collection HUD notice. Cosmetic transforms only, original pickup root and contact arbitration unchanged; no changes to credits, repair/ammunition quantities or spawns. Added portable and UE value tests; native rendering pending.

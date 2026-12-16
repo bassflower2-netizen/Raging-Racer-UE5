@@ -466,3 +466,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Weather motion source/portable CI passed (49790349217 / 49790349121); native appearance pending.
 - [ ] Animated scenery details on Bog-Prime, Vulcanis, Pelagia, Corrosia and Mycelia: bounded vertical deformation of selected reeds, pools, low islands and fungal caps, anchored bottom and unchanged horizontal footprint. Up to 12 existing instances per track, distributed along candidate list, 10 Hz updates, no extra meshes, collisions, lighting or physics changes. Other worlds retain static landmarks and existing weather. Portable and UE value tests authored; CI/native appearance pending.
+
+- [x] Animated planetary scenery source/portable CI passed (49790894698 / 49790894735); native appearance pending.
+- [ ] Pickup presentation: distinguish gold rotating credit token, green cross and blue ammo pair using existing two mesh components; deterministic bounded hover and pulse at up to 20 Hz. Root/contact radius, random layout, collection eligibility and rewards unchanged. Confirmed local player collection notice in existing HUD banner for two simulation seconds, lower priority than race/save/respawn alerts; reset per race. No extra physics or audio changes. Portable/native-value tests authored; CI/native appearance pending.

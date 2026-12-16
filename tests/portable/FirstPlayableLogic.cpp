@@ -52,6 +52,7 @@
 #include "DefinedTrackTactics.h"
 #include "RaceMotionBatch.h"
 #include "PickupContact.h"
+#include "PrototypePickupVisual.h"
 #include "PrototypeCombatGeometry.h"
 #include "MagmaCombatRules.h"
 #include <iostream>
@@ -214,6 +215,34 @@ void CheckTrackGuidance()
     }
     TArray<FTrackGuideMark> Marks;
     CHECK(!BuildPrototypeTrackGuidance(FTrackDefinition{},FTrackRoadPlan{},Marks));
+}
+void CheckPickupVisuals()
+{
+    for(auto Kind:{EPickupKind::Value,EPickupKind::Repair,EPickupKind::Recharge})
+        for(double T:{0.,.05,1.,2.,6.,1000.})
+        {
+            FPickupVisualPose A,B;
+            CHECK(SamplePickupVisual(Kind,T,A)&&SamplePickupVisual(Kind,T,B));
+            CHECK((A.MarkerPosition-B.MarkerPosition).SizeSquared()==0);
+            CHECK(A.MarkerPosition.Z>=2.-.00001&&A.MarkerPosition.Z<=18.+.00001);
+            CHECK(A.MarkerScale.X>0&&A.MarkerScale.Y>0&&A.MarkerScale.Z>0);
+            CHECK(A.AccentScale.X>0&&A.AccentScale.Y>0&&A.AccentScale.Z>0);
+            CHECK(A.Yaw>=0&&A.Yaw<360);
+            if(Kind==EPickupKind::Repair)CHECK(A.MarkerScale.X>A.MarkerScale.Y&&A.AccentScale.Y>A.AccentScale.X);
+            if(Kind==EPickupKind::Recharge)CHECK(A.MarkerPosition.Y==-29&&A.AccentPosition.Y==29);
+            if(Kind==EPickupKind::Value)CHECK(A.MarkerScale.X==A.MarkerScale.Y&&A.AccentPosition.Z>A.MarkerPosition.Z);
+        }
+    FPickupVisualPose Bad;
+    CHECK(!SamplePickupVisual(EPickupKind::Value,-1,Bad));
+    CHECK(!SamplePickupVisual(static_cast<EPickupKind>(99),0,Bad));
+    FPickupNotice Notice;EPickupKind K=EPickupKind::Value;
+    CHECK(!Notice.Read(0,K));
+    Notice.Record(EPickupKind::Repair,5);
+    CHECK(Notice.Read(5,K)&&K==EPickupKind::Repair);
+    CHECK(Notice.Read(6.99,K)&&!Notice.Read(7,K)&&!Notice.Read(4,K));
+    Notice.Record(EPickupKind::Recharge,6);
+    CHECK(Notice.Read(7,K)&&K==EPickupKind::Recharge);
+    Notice.Reset();CHECK(!Notice.Read(7,K));
 }
 void CheckPrototypeScenery()
 {
@@ -2722,7 +2751,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
+    CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();

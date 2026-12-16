@@ -566,6 +566,7 @@ bool AGreyboxRaceMode::StartFixture()
     }
     LastAudibleCountdown=INDEX_NONE;
     RaceAnnouncements.Reset();
+    PickupNotice.Reset();
     FixtureStartError.Reset();
     UE_LOG(LogTemp, Display, TEXT("RAGING_RACER_FIXTURE_READY World=%s Defined=%d Racers=%d Gates=%d"),*ActiveWorld,bDefinedPrototype?1:0,Grid.Num(),Gates.Num());
     return true;
@@ -1580,13 +1581,20 @@ bool AGreyboxRaceMode::AdvanceWithPickups(const TArray<RagingRacer::FRacerMotion
         }
         if (bConsume)
         {
-            if(Racer==PlayerRacer.Get())Racer->PlayLocalRaceSound(ERaceSound::Pickup);
+            if(Racer==PlayerRacer.Get())
+            {
+                Racer->PlayLocalRaceSound(ERaceSound::Pickup);
+                PickupNotice.Record(Pickup->GetKind(),Director.GetElapsed());
+            }
             Pickup->Consume();
         }
     });
     const auto& Course=ActiveCourse;
     if(bAdvanced&&Director.GetPhase()==ERacePhase::Running)
     {
+        if(!bStartupSmoke&&!bFullRaceSmoke&&GetNetMode()!=NM_DedicatedServer)
+            for(const auto& Entry:RacePickups)
+                if(IsValid(Entry.Get())&&Entry->IsAvailable())Entry->UpdatePresentation(Director.GetElapsed());
         for(const auto& Motion:Motions)
         {
             if(!Motion.bContinuous||!Motion.bEligible) continue;

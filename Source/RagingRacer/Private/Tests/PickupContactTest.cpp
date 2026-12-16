@@ -1,4 +1,5 @@
 #include "PickupContact.h"
+#include "PrototypePickupVisual.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPickupContactTest,"RagingRacer.Race.PickupContact",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -22,6 +23,15 @@ bool FPickupContactTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Near miss"),FindPickupContact(M,FVector::ZeroVector,100,Time));
     M.bContinuous = false;
     TestFalse(TEXT("Teleport excluded"),FindPickupContact(M,FVector::ZeroVector,200,Time));
+    FPickupVisualPose Pose;
+    TestTrue(TEXT("Repair cross"),SamplePickupVisual(EPickupKind::Repair,1.,Pose)&&
+        Pose.MarkerScale.X>Pose.MarkerScale.Y&&Pose.AccentScale.Y>Pose.AccentScale.X);
+    TestTrue(TEXT("Ammo pair"),SamplePickupVisual(EPickupKind::Recharge,1.,Pose)&&Pose.MarkerPosition.Y==-29&&Pose.AccentPosition.Y==29);
+    FPickupNotice Notice;EPickupKind Kind=EPickupKind::Value;
+    Notice.Record(EPickupKind::Repair,2.);
+    TestTrue(TEXT("Confirmed feedback"),Notice.Read(3.,Kind)&&Kind==EPickupKind::Repair);
+    TestFalse(TEXT("Feedback expires"),Notice.Read(4.,Kind));
+    Notice.Reset();TestFalse(TEXT("Feedback resets"),Notice.Read(2.,Kind));
     return true;
 }
 #endif

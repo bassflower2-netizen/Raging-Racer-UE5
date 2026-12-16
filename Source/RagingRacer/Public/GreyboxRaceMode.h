@@ -4,6 +4,7 @@
 #include "RaceMotionBatch.h"
 #include "RaceLedger.h"
 #include "RaceAnnouncementState.h"
+#include "PrototypePickupVisual.h"
 #include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
 #include "DemoMenuState.h"
@@ -47,6 +48,8 @@ public:
     const ARacerPawn* GetRivalAt(int32 Index) const;
     const AGreyboxPickup* GetPickupAt(int32 Index) const;
     int32 GetPickupSlotCount() const { return RacePickups.Num(); }
+    bool GetPlayerPickupNotice(RagingRacer::EPickupKind& Out) const
+    { return Director.GetPhase()==RagingRacer::ERacePhase::Running&&PickupNotice.Read(Director.GetElapsed(),Out); }
     int32 GetNextPlayerGate() const
     {
         const auto* P=Director.Find(PlayerId);
@@ -173,6 +176,7 @@ private:
     TWeakObjectPtr<AGreyboxPickup> SmokePlayerPickup;
     int32 LastAudibleCountdown=INDEX_NONE;
     RagingRacer::FRaceAnnouncementState RaceAnnouncements;
+    RagingRacer::FPickupNotice PickupNotice;
     RagingRacer::FDemoMenuState DemoMenu;
     bool bUseDemoMenu=false;
     bool bDemoMenuOpen=false;

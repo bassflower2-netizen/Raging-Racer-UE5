@@ -17,11 +17,13 @@ public:
     FGuid GetId() const { return Id; }
     bool IsAvailable() const { return !bClaimed; }
     void Consume();
+    void UpdatePresentation(double Elapsed);
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Accent;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> CubeMesh;
-    UPROPERTY(Transient) TObjectPtr<UStaticMesh> SphereMesh;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> CylinderMesh;
+    double LastPresentation=-1.;
     RagingRacer::EPickupKind Type = RagingRacer::EPickupKind::Value;
     FGuid Id;
     bool bClaimed = false;
