@@ -2934,7 +2934,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     TArray<FTrap> Traps;
     int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
-    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
+    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
@@ -3246,7 +3246,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             if(Mixed)
             {
                 auto Local=SampleDefinedLocalSurface(D,Road,Zones,World,C.P);
-                if(Full&&C.Vehicle==TEXT("V08")&&FMath::IsFinite(Local.Gravity)&&Local.Gravity>1.5&&
+                if(Full&&C.Vehicle==TEXT("V08")&&FMath::IsFinite(Local.Gravity)&&!FMath::IsNearlyEqual(Local.Gravity,1.0)&&
                     !C.Effects.HasEffect(EEffectKind::GravityStability)&&
                     C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
                 {
@@ -3270,6 +3270,16 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         ++CleanseUses;
                     }
                 }
+                // Apply the active mud resistance modifier on the sampled
+                // terrain, just as the live vehicle does.
+                if(Full&&C.Vehicle==TEXT("V03")&&Local.Mud&&Tactics&&!Recovering&&
+                    Front>1500.&&FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>100.&&
+                    !C.Effects.HasEffect(EEffectKind::MudResistance)&&
+                    C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+                {
+                    CHECK(C.Effects.Start(EActionSlot::Special,{}));++MudUses;
+                }
+                Local.MudResistance=C.Effects.HasEffect(EEffectKind::MudResistance);
                 LocalTuning=ComposeDriveTuning({},ComposeLocalSurface(C.Surface,C.Vehicle,Local),{});
                 LocalTuning.Grip*=C.Spores.GripMultiplier();
                 LocalTuning.Acceleration*=C.Spores.AccelerationMultiplier();
@@ -3550,7 +3560,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses);
         CHECK(Kills>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
