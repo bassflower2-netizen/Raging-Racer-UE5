@@ -3024,14 +3024,22 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 auto& Shooter=Cars[Source];
                 if(!Active(Shooter))continue;
                 const auto F=FRotator(0,Shooter.Drive.GetYaw(),0).Vector();
-                const auto Tactics=ResolveDriverTactics("D01");
+                const auto Tactics=ResolveDriverTactics(Shooter.Driver);
+                const auto* ShooterProgress=Shooter.View.Find(Shooter.Id);
+                const bool Recovering=Shooter.Brain.IsRouteRecovering()||Shooter.Brain.IsMotionRecovering();
+                const bool FinalLapChase=ShooterProgress&&ShooterProgress->Checkpoints.GetCompletedLaps()==2&&
+                    Shooter.View.GetRank(Shooter.Id)>1;
+                const double Health=Shooter.Life.GetHealth()/100.;
                 const int Front=FindTarget(Source,Shooter.P,Shooter.P+F*1800.,Radius);
                 const int Rear=FindTarget(Source,Shooter.P,Shooter.P-F*1000.,Radius);
                 if(AllArmed&&Rear>=0&&Shooter.Effects.CanStart(EActionSlot::Defense,{})&&Shooter.Actions.TryActivate(EActionSlot::Defense))
                 {
                     CHECK(Shooter.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
                 }
-                if(Front>=0&&ShouldAttackForward(Tactics,Shooter.Life.GetHealth()/100.,Shooter.Actions.GetCharges(EActionSlot::Forward))&&
+                if(Front>=0&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
+                    FVector::Dist2D(Shooter.P,Cars[Front].P),Cars[Front].Life.GetHealth()/100.,
+                    FVector::DotProduct(Shooter.Drive.GetVelocity()-Cars[Front].Drive.GetVelocity(),
+                        (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
                     Shooter.Actions.TryActivate(EActionSlot::Forward))
                 {
                     Shots.Add({Source,Front,Shooter.P,Shooter.Drive.GetYaw()});++Fired;
@@ -3042,8 +3050,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     const auto P=Shooter.P-F*RearHazardOffset;
                     if(AllowRivalRearAction(Shooter.Brain.IsRouteRecovering()||Shooter.Brain.IsMotionRecovering(),
                        FVector::DotProduct(Shooter.Drive.GetVelocity(),F),false,true)&&
-                       IsInsideRoad(Road,P,60)&&ShouldDeployRear(Tactics,FVector::Dist2D(Shooter.P,Cars[Rear].P),
-                       Shooter.Actions.GetCharges(EActionSlot::Rear),Closing)&&Shooter.Actions.TryActivate(EActionSlot::Rear))
+                       IsInsideRoad(Road,P,60)&&ShouldCommitRearShot(Tactics,Health,FVector::Dist2D(Shooter.P,Cars[Rear].P),
+                       Shooter.Actions.GetCharges(EActionSlot::Rear),Closing,FinalLapChase)&&Shooter.Actions.TryActivate(EActionSlot::Rear))
                     {Traps.Add({Source,P});++Deployed;}
                 }
             }
