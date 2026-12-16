@@ -57,9 +57,9 @@ namespace RagingRacer
     }
     inline bool CommitThreatDefense(double Distance,double Facing,double Cooldown,int32 DefenseCharges)
     {
-        if(DefenseCharges<=0||!FMath::IsFinite(Distance)||Distance<0||Distance>1800||
-            !FMath::IsFinite(Facing)||Facing<.65||Facing>1.00001||
-            !FMath::IsFinite(Cooldown)||Cooldown<0||Cooldown>.4)return false;
+        // Share the threat eligibility bounds with the initial prediction.
+        // Keep the existing reserve policy separate from threat detection.
+        if(DefenseCharges<=0||!IsCredibleWeaponThreat(Distance,Facing,1,Cooldown))return false;
         // Reserve the final defensive charge for a closer opponent or one
         // already aligned and ready to fire.
         return DefenseCharges>1||Distance<=900.||(Facing>=.9&&Cooldown<=.1);
