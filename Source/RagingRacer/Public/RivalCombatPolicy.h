@@ -23,7 +23,10 @@ namespace RagingRacer
     {
         if(CompetingManeuver||!FMath::IsFinite(Speed)||Speed<0||
             !FMath::IsFinite(ForwardClearance)||!FMath::IsFinite(StraightRemaining))return false;
-        const double Required=FMath::Clamp(650.+Speed*.9,1600.,2800.);
+        // At higher speeds the required clear stretch must keep growing;
+        // a fixed upper cap would approve a boost with shrinking reaction time.
+        const double Required=FMath::Max(650.+Speed*.9,1600.);
+        if(!FMath::IsFinite(Required))return false;
         return ForwardClearance>=Required&&StraightRemaining>=Required;
     }
     // AI only: a rear attack should not consume resources while trying
