@@ -3215,14 +3215,32 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 Trap.Age+=Dt;
                 if(Trap.Age>=HazardLifetime){Trap.Used=true;continue;}
                 if(Trap.Age<HazardArmSeconds)continue;
+                EHazardProfile Profile;
+                CHECK(ResolveRearHazard(Cars[Trap.Source].Vehicle,Profile));
+                const double TrapRadius=Profile==EHazardProfile::FireOil?FireOilRadius:
+                    Profile==EHazardProfile::Adhesion?250.:Profile==EHazardProfile::Drift?DriftNailRadius:
+                    Profile==EHazardProfile::Spore?SporeTrapRadius:Profile==EHazardProfile::Gravity?280.:
+                    Profile==EHazardProfile::Proximity?MagmaMineRadius:Profile==EHazardProfile::EMP?240.:
+                    (Profile==EHazardProfile::Oil||Profile==EHazardProfile::Acid)?220.:CaltropRadius;
                 for(int J=0;J<4;++J)
                 {
                     if(J==Trap.Source||!Active(Cars[J]))continue;
                     const auto Delta=Trap.P-Cars[J].P;
-                    if(!HazardInRange(Delta,CaltropRadius)||WallFraction(Trap.P,Cars[J].P,0)<1)continue;
+                    if(!HazardInRange(Delta,TrapRadius)||WallFraction(Trap.P,Cars[J].P,0)<1)continue;
                     const auto Dir=Delta.IsNearlyZero()?EHitDirection::Unknown:
                         ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[J].Drive.GetYaw(),0).Vector(),Delta.GetSafeNormal2D()));
-                    Damage(Trap.Source,J,CaltropDamage*DriverWeaponMultiplier(FindDriver(Cars[Trap.Source].Driver)),EDamageKind::Obstacle,Dir);
+                    const double Base=Profile==EHazardProfile::FireOil?FireOilDamage:
+                        Profile==EHazardProfile::Adhesion?MagneticAdhesionDamage:
+                        Profile==EHazardProfile::Drift?DriftNailDamage:
+                        Profile==EHazardProfile::Gravity?TitanMineDamage:
+                        Profile==EHazardProfile::Proximity?MagmaMineDamage:
+                        Profile==EHazardProfile::Caltrop?CaltropDamage:0.;
+                    const auto Kind=Profile==EHazardProfile::FireOil?EDamageKind::Heat:
+                        (Profile==EHazardProfile::Adhesion||Profile==EHazardProfile::Gravity||
+                         Profile==EHazardProfile::Proximity)?EDamageKind::Blast:EDamageKind::Obstacle;
+                    if(Base>0.)Damage(Trap.Source,J,Base*DriverWeaponMultiplier(FindDriver(Cars[Trap.Source].Driver)),Kind,Dir);
+                    if(Active(Cars[J])&&Profile==EHazardProfile::Spore)
+                        Cars[J].Spores.Apply(SporeTrapDuration,1.);
                     ++TrapHits;Trap.Used=true;break;
                 }
             }
