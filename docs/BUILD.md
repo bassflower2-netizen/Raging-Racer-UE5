@@ -148,3 +148,5 @@ After a successful player finish, the local overhead camera smoothly pulls back 
 Defined tracks now add low-profile cyan brackets around the start/finish checkerboard and amber brackets around other checkpoint lines. All corners must fit the physical road; the shared instanced mesh factory disables collision. Check readability on all planet materials and ensure the existing gate markers, arrows and grid remain clear. Native appearance pending.
 
 Start/finish lighting on defined tracks uses two shadow-free point lights: red during countdown, green for the first 1.25 race seconds, neutral cyan while racing, brighter cyan at finish, off on idle/abort. Pause freezes the simulation-driven signal. Verify visibility, frame time, restart and abort on the twelve world palettes. Native rendering pending; no collision or driving changes.
+
+The next required checkpoint on a defined track is highlighted with green surface brackets. Only accepted forward player crossings advance this overlay; missed gates, ineligible movement and rivals do not. It wraps to the start/finish line and disappears when the race closes. Native rendering and readability pending.

@@ -6,6 +6,21 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRaceGateDecorationTest,"RagingRacer.Track.Gate
 bool FRaceGateDecorationTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
+    FRaceDirectorState Race;
+    const auto Player=FGuid::NewGuid(),Rival=FGuid::NewGuid();
+    TestEqual(TEXT("Idle hidden"),ReadHighlightedGate(Race,Player,2),INDEX_NONE);
+    if(!TestTrue(TEXT("Begin"),Race.Begin({Player,Rival},Player,2,1,0.)))return false;
+    TestEqual(TEXT("Start gate"),ReadHighlightedGate(Race,Player,2),0);
+    TestFalse(TEXT("Wrong direction"),Race.Cross(Player,0,false,true));
+    TestEqual(TEXT("Unchanged after rejection"),ReadHighlightedGate(Race,Player,2),0);
+    Race.Cross(Rival,0,true,true);
+    TestEqual(TEXT("Rival does not change player gate"),ReadHighlightedGate(Race,Player,2),0);
+    Race.Cross(Player,0,true,true);
+    TestEqual(TEXT("Next checkpoint"),ReadHighlightedGate(Race,Player,2),1);
+    Race.Cross(Player,1,true,true);
+    TestEqual(TEXT("Back to start gate"),ReadHighlightedGate(Race,Player,2),0);
+    Race.Cross(Player,0,true,true);
+    TestEqual(TEXT("Finish hidden"),ReadHighlightedGate(Race,Player,2),INDEX_NONE);
     for(int32 I=1;I<=12;++I)
     {
         FTrackDefinition D;

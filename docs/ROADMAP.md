@@ -530,3 +530,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Gate decoration source/portable CI passed (49822002077 / 49822004434); native appearance pending.
 - [ ] Start zone lighting: two optional bounded-radius shadow-free local point lights, authoritative red/green/neutral/finish/off state, update only on state changes, skip smoke/dedicated rendering. No physics or save changes; portable/native tests authored. Native illumination/performance pending.
+
+- [x] Start zone lighting source/portable CI passed (49822560060 / 49822560073); native illumination pending.
+- [ ] Active checkpoint highlight: one optional noncolliding instanced overlay, accepted player checkpoint sequence only, cached validated footprints, update on transition; clear at finish/abort/reset. No proximity-based advancement or gameplay changes. Portable/native tests authored; CI/native visibility pending.

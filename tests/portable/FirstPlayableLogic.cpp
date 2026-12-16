@@ -207,6 +207,34 @@ void CheckTrackFinish()
 }
 void CheckTrackGuidance()
 {
+    FRaceDirectorState GuideRace;
+    const auto Player=FGuid::NewGuid(),Rival=FGuid::NewGuid();
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==INDEX_NONE);
+    CHECK(GuideRace.Begin({Player,Rival},Player,3,1,3.));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==0);
+    CHECK(ReadHighlightedGate(GuideRace,Player,2)==INDEX_NONE);
+    CHECK(ReadHighlightedGate(GuideRace,FGuid::NewGuid(),3)==INDEX_NONE);
+    GuideRace.Advance(3.);
+    CHECK(GuideRace.Cross(Rival,0,true,true));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==0);
+    CHECK(!GuideRace.Cross(Player,1,true,true));
+    CHECK(!GuideRace.Cross(Player,0,false,true));
+    CHECK(!GuideRace.Cross(Player,0,true,false));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==0);
+    CHECK(GuideRace.Cross(Player,0,true,true));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==1);
+    CHECK(!GuideRace.Cross(Player,2,true,true));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==1);
+    CHECK(GuideRace.Cross(Player,1,true,true));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==2);
+    CHECK(GuideRace.Cross(Player,2,true,true));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==0);
+    CHECK(GuideRace.Cross(Player,0,true,true));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==INDEX_NONE);
+    CHECK(GuideRace.Begin({Player},Player,3,1,3.));
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==0);
+    GuideRace.Abort();
+    CHECK(ReadHighlightedGate(GuideRace,Player,3)==INDEX_NONE);
     for(int32 I=1;I<=12;++I)
     {
         FTrackDefinition D;

@@ -6,6 +6,7 @@
 #include "PrototypeWeather.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeSceneryMotion.h"
+#include "PrototypeTrackGuidance.h"
 #include "GreyboxTrack.generated.h"
 
 class UStaticMesh;
@@ -25,6 +26,7 @@ public:
     bool Build(const RagingRacer::FGreyboxCourse& Course = {});
     void UpdatePrototypeWeather(double Seconds,const FVector& Focus);
     void UpdateStartZoneLighting(const RagingRacer::FRaceDirectorState& Race);
+    void UpdateCheckpointHighlight(const RagingRacer::FRaceDirectorState& Race,const FGuid& Player);
 private:
     UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> WeatherMesh;
     RagingRacer::FWeatherProfile WeatherProfile{};
@@ -32,6 +34,9 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> AnimatedFills;
     UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> StartZoneLights;
     RagingRacer::EStartZoneLight LastStartZoneLight=RagingRacer::EStartZoneLight::Off;
+    UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> CheckpointHighlight;
+    TArray<RagingRacer::FGateAccent> HighlightAccents;
+    int32 HighlightGateCount=0,LastHighlightedGate=INDEX_NONE;
     RagingRacer::FWorldLightProfile ActiveWorldLight{};
     RagingRacer::FWorldLightAccent ActiveLightAccent{};
     double LightTime=0,LightAccumulator=0;

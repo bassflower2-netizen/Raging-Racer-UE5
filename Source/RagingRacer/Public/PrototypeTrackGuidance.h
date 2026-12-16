@@ -1,5 +1,6 @@
 #pragma once
 #include "DefinedStartGrid.h"
+#include "RaceDirectorState.h"
 
 namespace RagingRacer
 {
@@ -16,6 +17,17 @@ namespace RagingRacer
         FVector Center,Forward,Size;
     };
     inline constexpr int32 GateAccentLimit=256;
+    // Read-only guidance from the accepted player checkpoint sequence.
+    // Do not infer the next gate from proximity or rival progress.
+    inline int32 ReadHighlightedGate(const FRaceDirectorState& Race,const FGuid& Player,int32 VisualGateCount)
+    {
+        if((Race.GetPhase()!=ERacePhase::Running&&Race.GetPhase()!=ERacePhase::Countdown)||
+            VisualGateCount<2||VisualGateCount>64||Race.GetGateCount()!=VisualGateCount)return INDEX_NONE;
+        const auto* P=Race.Find(Player);
+        if(!P||P->Checkpoints.IsFinished())return INDEX_NONE;
+        const int32 Gate=P->Checkpoints.GetNextGate();
+        return Gate>=0&&Gate<VisualGateCount?Gate:INDEX_NONE;
+    }
     // Low-profile contrasting brackets around the actual gate plane.
     // Every corner must fit the physical road; never add collision or move a gate.
     inline bool BuildGateAccents(const FTrackDefinition& Track,const FTrackRoadPlan& Road,TArray<FGateAccent>& Out)

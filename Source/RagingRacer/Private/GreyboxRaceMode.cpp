@@ -529,6 +529,7 @@ bool AGreyboxRaceMode::StartFixture()
     if(bUseDemoMenu||bCareerFixture)ApplyDemoPawnSettings(Pawn);
     Pawn->SynchronizeLocalActionButtons();
     PlayerId = Id;
+    if(IsValid(Track.Get()))Track->UpdateCheckpointHighlight(Director,PlayerId);
     Gates = MoveTemp(Candidate);
     RaceId = FGuid::NewGuid();
     TrackRecordsAtStart={};
@@ -1459,7 +1460,11 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             break;
         }
     }
-    if(IsValid(Track.Get()))Track->UpdateStartZoneLighting(Director);
+    if(IsValid(Track.Get()))
+    {
+        Track->UpdateStartZoneLighting(Director);
+        Track->UpdateCheckpointHighlight(Director,PlayerId);
+    }
     ERaceSound Announcement;
     if(IsValid(PlayerRacer.Get())&&RaceAnnouncements.Sample(Director,PlayerId,GetParticipantCount(),3,Announcement))
         PlayerRacer->PlayLocalRaceSound(Announcement);
@@ -1484,7 +1489,11 @@ void AGreyboxRaceMode::CloseFixture()
     using namespace RagingRacer;
     if (bFixtureClosed) return;
     bFixtureClosed = true;
-    if(IsValid(Track.Get()))Track->UpdateStartZoneLighting(Director);
+    if(IsValid(Track.Get()))
+    {
+        Track->UpdateStartZoneLighting(Director);
+        Track->UpdateCheckpointHighlight(Director,PlayerId);
+    }
     if (bCareerFixture)
     {
         if (Director.GetPhase() == ERacePhase::Finished && Career)
@@ -1656,7 +1665,11 @@ void AGreyboxRaceMode::ResetFixture()
     FinishCameraStartedAt=-1;
     PlayerRacer = nullptr;
     Director = FRaceDirectorState{};
-    if(IsValid(Track.Get()))Track->UpdateStartZoneLighting(Director);
+    if(IsValid(Track.Get()))
+    {
+        Track->UpdateStartZoneLighting(Director);
+        Track->UpdateCheckpointHighlight(Director,PlayerId);
+    }
     Ledger = FRaceLedger{};
     CareerSession = FCareerRaceSession{};
     bFixtureClosed = false;

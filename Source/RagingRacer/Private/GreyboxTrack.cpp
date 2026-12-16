@@ -389,6 +389,20 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         TArray<FGateAccent> GateAccents;
         if(BuildGateAccents(Definition,Plan,GateAccents))
         {
+            // A single optional overlay reuses validated footprints, with
+            // a small Z offset. No new material per checkpoint or per frame.
+            if(GetNetMode()!=NM_DedicatedServer&&
+                !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
+                !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke")))
+            {
+                CheckpointHighlight=MakeMarkings(FLinearColor(.20f,1.f,.32f));
+                if(IsValid(CheckpointHighlight.Get()))
+                {
+                    HighlightAccents=GateAccents;
+                    HighlightGateCount=Definition.GetGateCount();
+                    CheckpointHighlight->SetVisibility(false);
+                }
+            }
             UInstancedStaticMeshComponent* AccentGroups[2]={};
             for(const auto& Accent:GateAccents)
             {
@@ -431,6 +445,21 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         }
     }
     return Ok;
+}
+
+void AGreyboxTrack::UpdateCheckpointHighlight(const RagingRacer::FRaceDirectorState& Race,const FGuid& Player)
+{
+    using namespace RagingRacer;
+    if(!IsValid(CheckpointHighlight.Get()))return;
+    const int32 Gate=ReadHighlightedGate(Race,Player,HighlightGateCount);
+    if(Gate==LastHighlightedGate)return;
+    LastHighlightedGate=Gate;
+    CheckpointHighlight->ClearInstances();
+    if(Gate!=INDEX_NONE)
+        for(const auto& Accent:HighlightAccents)
+            if(Accent.GateIndex==Gate)
+                CheckpointHighlight->AddInstance(FTransform(Accent.Forward.Rotation(),Accent.Center+FVector(0,0,3),Accent.Size/100.));
+    CheckpointHighlight->SetVisibility(CheckpointHighlight->GetInstanceCount()>0);
 }
 
 void AGreyboxTrack::UpdateStartZoneLighting(const RagingRacer::FRaceDirectorState& Race)

@@ -617,3 +617,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Start zone lighting — 2026-12-16
 - Gate decoration source/portable CI passed (49822002077 / 49822004434).
 - Add two optional local shadow-free point lights at defined start/finish gate. Red countdown, green for first 1.25 simulation seconds, neutral cyan during racing, brighter cyan at finish, off on idle/abort. Update only on phase/color transitions, after simulation advance and on close/reset; excluded from ambient fill animation and smoke/dedicated runs. No new collision, race mechanics or save state. Twelve-world geometry and phase tests authored; CI/native lighting and performance pending.
+
+## Active checkpoint guidance — 2026-12-16
+- Start zone lighting source/portable CI passed (49822560060 / 49822560073).
+- Add one optional noncolliding instanced overlay for the next accepted player gate, using cached geometry-validated gate accent footprints with a 3 cm vertical offset. Green marks change only on checkpoint-state transitions, clear on finish/abort/reset, skip smoke/dedicated rendering. No changes to crossing, rules, AI or saves. Tests cover invalid direction, skipped gate, ineligible crossing, rival progress and wraparound. CI/native visibility pending.
