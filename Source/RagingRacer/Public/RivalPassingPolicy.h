@@ -23,12 +23,16 @@ namespace RagingRacer
         if(Direction.IsNearlyZero()) return false;
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
         const double Gap=FVector::DotProduct(Lead-Position,Direction);
+        if(!FMath::IsFinite(Gap)||Gap<=0.)return false;
         const double SideOffset=FVector::DotProduct(Lead-Position,Right)+Side*340;
         const double Advance=FMath::Clamp(Gap*.65,350.0,850.0);
         const FVector Target=Position+Direction*Advance+Right*SideOffset;
         if(FMath::Abs(SideOffset)>650||!Course.IsClearRoadPosition(Target,110)) return false;
-        for(int32 I=0;I<=8;++I)
-            if(!Course.IsClearRoadPosition(FMath::Lerp(Position,Target,I/8.0),110)) return false;
+        const double Distance=FVector::Dist2D(Position,Target);
+        if(!FMath::IsFinite(Distance)||Distance>3200.)return false;
+        const int32 Steps=FMath::Max(1,FMath::CeilToInt(Distance/50.));
+        for(int32 I=0;I<=Steps;++I)
+            if(!Course.IsClearRoadPosition(FMath::Lerp(Position,Target,double(I)/Steps),110)) return false;
         Out=Target;
         return true;
     }
