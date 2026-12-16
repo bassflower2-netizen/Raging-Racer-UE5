@@ -1,0 +1,70 @@
+#include "RaceHUDPresentation.h"
+#include "MenuChassisPreview.h"
+#include "MenuLoadoutDetails.h"
+#include "PrototypeVehicleAudio.h"
+#include "PrototypeWorldAudio.h"
+#include "PrototypeSpatialAudio.h"
+#include "PrototypeCombatVisual.h"
+#include "PrototypeGroundVisual.h"
+#include "PrototypeWeather.h"
+#include "LocalMusicPlaylist.h"
+#include "DemoMenuState.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPresentationIntegrationTest,"RagingRacer.Presentation.NativeValueTypes",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
+{
+    using namespace RagingRacer;
+    const FIntPoint Sizes[]={FIntPoint(960,540),FIntPoint(1280,720),FIntPoint(1920,1080),FIntPoint(3440,1440),FIntPoint(1024,768),FIntPoint(3840,2160)};
+    for(const auto& Size:Sizes)
+    {
+        const auto L=FGreyboxHUDLayout::Resolve(Size.X,Size.Y,0);
+        const auto R=FRaceHUDPresentation::Build(L);
+        const FRaceHUDRect Rects[]={R.Race,R.Map,R.Checkpoint,R.Conditions,R.Actions[0],R.Actions[1],R.Actions[2],R.Actions[3]};
+        for(int32 I=0;I<8;++I)
+        {
+            TestTrue(TEXT("HUD fits viewport"),Rects[I].Fits(L.Width,L.Height));
+            for(int32 J=0;J<I;++J)TestFalse(TEXT("HUD panels do not overlap"),Rects[I].Overlaps(Rects[J]));
+        }
+    }
+    for(int32 I=0;I<12;++I)
+    {
+        const FString V=VehicleLoadouts[I].VehicleId,W=FString::Printf(TEXT("P%02d"),I+1);
+        TArray<FMenuChassisPart> Parts;
+        TestTrue(TEXT("Catalog chassis preview"),BuildMenuChassisPreview(V,Parts));
+        TestTrue(TEXT("Preview bounded"),Parts.Num()>0&&Parts.Num()<=PrototypeChassisPartLimit);
+        for(int32 K=0;K<6;++K)
+        {
+            FDriverAttributeBar B;
+            TestTrue(TEXT("Driver attribute"),DriverAttributeAt(DriverProfiles[I],K,B));
+            TestTrue(TEXT("Signed bar fits"),B.Start>=0&&B.Start+B.Width<=1);
+        }
+        TArray<int16> PCM;
+        TestTrue(TEXT("Engine PCM"),MakeVehicleEngineSound(V,PCM));
+        TestEqual(TEXT("Engine sample count"),PCM.Num(),RaceAudioSampleRate/2);
+        for(int32 K=0;K<4;++K)
+        {
+            const auto Slot=static_cast<EActionSlot>(K);
+            FMenuActionDetail D;
+            TestTrue(TEXT("Loadout details"),ResolveMenuActionDetail(V,Slot,D));
+            TestEqual(TEXT("Catalog action identity"),FString(D.Name),FString(ActionId(VehicleLoadouts[I],Slot)));
+            TestTrue(TEXT("Action PCM"),MakeVehicleActionSound(V,Slot,PCM));
+            TestTrue(TEXT("Action PCM bounded"),PCM.Num()>0&&PCM.Num()<=RaceAudioSampleRate);
+        }
+        TestTrue(TEXT("World ambient PCM"),MakeWorldAmbientSound(W,PCM));
+        TestEqual(TEXT("World sample count"),PCM.Num(),I==10?0:WorldAudioSamples);
+    }
+    FDemoMenuState Menu;
+    TestTrue(TEXT("Legacy mixer migration"),Menu.DecodeSettings(TEXT("1,1,60,0,1,0")));
+    Menu.AudioMix.Set(0,30);
+    FDemoMenuState Reloaded;
+    TestTrue(TEXT("Mixer round trip"),Reloaded.DecodeSettings(Menu.EncodeSettings()));
+    TestEqual(TEXT("Engine channel retained"),Reloaded.AudioMix.Get(0),30);
+    TestEqual(TEXT("Effects unaffected"),Reloaded.AudioMix.Get(1),100);
+    FMusicWaveInfo Music;
+    TArray<uint8> Invalid;
+    TestFalse(TEXT("Empty wave rejected"),ParseLocalMusicWave(Invalid,Music));
+    TestEqual(TEXT("Playlist wrap"),NextLocalMusicIndex(5,6),0);
+    return true;
+}
+#endif

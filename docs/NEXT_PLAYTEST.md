@@ -1,0 +1,23 @@
+# Next local UE 5.9 playtest — integration gate
+The owner confirmed the previous playable build drove laps and accepted Xbox controls. That does not verify subsequent commits. Source and portable CI do not compile Unreal UObject/Canvas/audio integration.
+
+## Preparation
+Use the existing Windows x64 UE 5.9 installation and project checkout. Close the running game/editor. Keep the existing Saved folder (career/settings/music). Update main with a fast-forward only; do not reset or delete saves.
+From project root, run:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/FirstPlayable.ps1 -Mode ValidateAndPlay
+```
+If multiple engines are found, specify -EngineRoot with the actual UE 5.9 installation. This existing workflow builds, generates/validates the map, runs the native automation suite and startup smoke, then opens the game. Stop if a gate fails. Attach BuildConsole.log and BuildFailureSummary.txt for build failures, or the named editor/smoke log for test failures. Do not claim a packaged release.
+
+## Manual test matrix (not yet executed)
+1. Main menu and all four action cards; check 960x540 and 1920x1080, controller navigation and no clipped text.
+2. Free race P01: acceleration/reverse/steering/brake; X forward, B rear, Y special, A defense. Confirm charges/cooldowns, ordered checkpoints, lap counter and finish rank.
+3. Weather, chassis movement, surface effects, projectiles, destruction/respawn, visual livery in P02/P04/P05/P06/P07/P11/P12.
+4. Career: driver independent of chassis; locked worlds and unowned vehicles inaccessible; earn credits only from confirmed destruction or value pickups; buy/upgrade and reload; abort without settlement. Back up any personal career profile before testing. Native isolated campaign regression covers the 60-win progression.
+5. Mixer: master, engine, effects, ambience independently mute; pause/resume with nearby rivals; local authorized WAV playlist in Saved/Music, track transitions and invalid-file skip. P11 has silent atmosphere.
+6. Performance: observe real frame rate and hitching; check audio stream and effect counts. Prototype visuals not final assets.
+7. For all worlds' automated race completion after build/map preparation:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/Test-AllWorldRaceSmoke.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9"
+```
+Adjust engine path; headless tests do not establish rendered gameplay, audio quality or balance.

@@ -13,6 +13,8 @@
 #include "Components/PointLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 AGreyboxTrack::AGreyboxTrack()
 {
@@ -237,6 +239,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         // One nonblocking mesh group for local ambient particles. No work
         // in headless smoke runs; allocation occurs only once per track.
         if(GetNetMode()!=NM_DedicatedServer &&
+            !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke")) &&
+            !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke")) &&
             ResolvePrototypeWeather(World,WeatherProfile)&&WeatherProfile.Count>0)
         {
             WeatherMesh=MakeMarkings(RGB(WeatherProfile.Color),
