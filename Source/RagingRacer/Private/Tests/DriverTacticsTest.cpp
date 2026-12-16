@@ -24,6 +24,13 @@ bool FDriverTacticsTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Frontal shield not used against rear threat"),ShouldUseThreatDefense(TEXT("V11"),TEXT("V01"),EHitDirection::Rear));
     TestTrue(TEXT("Blast guard against heavy rockets"),ShouldUseThreatDefense(TEXT("V08"),TEXT("V08"),EHitDirection::Rear));
     TestFalse(TEXT("Blast guard not used against laser"),ShouldUseThreatDefense(TEXT("V08"),TEXT("V02"),EHitDirection::Rear));
+    const auto Bold=ResolveDriverRacePreferences(TEXT("D10"));
+    const auto Precise=ResolveDriverRacePreferences(TEXT("D11"));
+    TestTrue(TEXT("Bold driver takes valid opportunity"),CanBeginDriverPass(Bold,800,160,2450));
+    TestFalse(TEXT("Precise driver waits for larger margin"),CanBeginDriverPass(Precise,800,160,2450));
+    TestFalse(TEXT("All drivers respect hard horizon"),CanBeginDriverPass(Bold,800,500,2399));
+    TestTrue(TEXT("Critical repair never deprioritized"),DriverResourcePreference(Bold,true,.20)>=1.);
+    TestTrue(TEXT("Distinct repair preference"),DriverResourcePreference(Precise,true,.60)>DriverResourcePreference(Bold,true,.60));
     FGreyboxRivalBrain A,B;
     A.Initialize(0,.7,{},Fast); B.Initialize(0,.7,{},Heavy);
     TestTrue(TEXT("Different straight pace"),A.Update(FVector(1000,0,120),0,0).Throttle>B.Update(FVector(1000,0,120),0,0).Throttle);

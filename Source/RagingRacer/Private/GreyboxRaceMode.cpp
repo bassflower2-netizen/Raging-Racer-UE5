@@ -917,8 +917,11 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         return Capacity>0?FMath::Clamp(double(Rival->GetActionCharges(Slot))/Capacity,0.,1.):1.;
     };
     const double FrontAmmo=AmmoFraction(EActionSlot::Forward),RearAmmo=AmmoFraction(EActionSlot::Rear);
-    const double RepairNeed=RivalResourceNeed(EPickupKind::Repair,HealthFraction,FrontAmmo,RearAmmo);
-    const double RechargeNeed=RivalResourceNeed(EPickupKind::Recharge,HealthFraction,FrontAmmo,RearAmmo);
+    const auto Preferences=ResolveDriverRacePreferences(Rival->GetDriverId());
+    const double RepairNeed=RivalResourceNeed(EPickupKind::Repair,HealthFraction,FrontAmmo,RearAmmo)*
+        DriverResourcePreference(Preferences,true,HealthFraction);
+    const double RechargeNeed=RivalResourceNeed(EPickupKind::Recharge,HealthFraction,FrontAmmo,RearAmmo)*
+        DriverResourcePreference(Preferences,false,HealthFraction);
     const auto PreviousPickup=CachedPickup;
     const auto& PickupCourse=Brain.GetCourse();
     const bool Scan=Brain.ShouldScanPickups(RunningTime);
@@ -999,7 +1002,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         };
         if(Passing.GetSide()!=0)
             bPass=TrySide(Passing.GetSide());
-        else if(Passing.CanStart()&&CanBeginPass(Gap,Closing,Remaining)&&HealthFraction>Strategy.PassHealth)
+        else if(Passing.CanStart()&&CanBeginDriverPass(Preferences,Gap,Closing,Remaining)&&HealthFraction>Strategy.PassHealth)
         {
             const int32 Preferred=PreferredPassingSide(LeftClearance,RightClearance,
                 FVector::DotProduct(Lead->GetActorLocation()-Start,Across));

@@ -28,6 +28,37 @@ namespace RagingRacer
         if(Id==TEXT("D12")) return {1.08,1.0,.10,900,0};
         return {};
     }
+    // AI decision preferences, not extra driver stats. Aggressive drivers
+    // use the existing minimum safety bounds; cautious ones add margins.
+    struct FDriverRacePreferences
+    {
+        double PassClosing=150;
+        double PassHorizon=2400;
+        double RepairWeight=1;
+        double RechargeWeight=1;
+    };
+    inline FDriverRacePreferences ResolveDriverRacePreferences(const FString& Id)
+    {
+        if(Id==TEXT("D01"))return {155,2400,1.05,1.00};
+        if(Id==TEXT("D02"))return {190,2600,1.10,1.10};
+        if(Id==TEXT("D03"))return {205,2650,1.05,1.15};
+        if(Id==TEXT("D04"))return {175,2500,1.00,1.15};
+        if(Id==TEXT("D05"))return {155,2450,1.15,.95};
+        if(Id==TEXT("D06"))return {150,2400,1.10,.95};
+        if(Id==TEXT("D07"))return {180,2500,1.00,1.10};
+        if(Id==TEXT("D08"))return {220,2700,1.10,1.05};
+        if(Id==TEXT("D09"))return {165,2450,1.05,1.10};
+        if(Id==TEXT("D10"))return {150,2400,.95,1.10};
+        if(Id==TEXT("D11"))return {195,2600,1.15,1.05};
+        if(Id==TEXT("D12"))return {150,2450,1.00,1.05};
+        return {};
+    }
+    inline double DriverResourcePreference(const FDriverRacePreferences& P,bool Repair,double Health)
+    {
+        if(!FMath::IsFinite(Health)||Health<=0||Health>1)return 0;
+        // Never reduce the urgency of a critical repair.
+        return Repair?(Health<=.25?FMath::Max(1.,P.RepairWeight):P.RepairWeight):P.RechargeWeight;
+    }
     inline bool ShouldAttackForward(const FDriverTactics& T,double HealthFraction,int32 Charges)
     {
         return FMath::IsFinite(HealthFraction)&&HealthFraction>0&&HealthFraction>=T.AttackHealth&&Charges>0;

@@ -1478,6 +1478,33 @@ void CheckBendPlanning()
     const auto Limited=B.Update({1000,0,120},0,1300,.02,10000,10000,10000,10000,Normal,0,nullptr,nullptr,{},nullptr,false,800);
     CHECK(Limited.Throttle<Fast.Throttle&&Limited.Brake>=.8);
 }
+void CheckDriverRacePreferences()
+{
+    const auto Aggressive=ResolveDriverRacePreferences(TEXT("D10"));
+    const auto Careful=ResolveDriverRacePreferences(TEXT("D11"));
+    const auto Heavy=ResolveDriverRacePreferences(TEXT("D08"));
+    CHECK(CanBeginDriverPass(Aggressive,800,160,2450));
+    CHECK(!CanBeginDriverPass(Careful,800,160,2450));
+    CHECK(!CanBeginDriverPass(Heavy,800,210,2800));
+    CHECK(CanBeginDriverPass(Heavy,800,230,2800));
+    CHECK(!CanBeginDriverPass(Aggressive,200,500,3000));
+    CHECK(!CanBeginDriverPass(Aggressive,800,500,2399));
+    CHECK(DriverResourcePreference(Aggressive,true,.20)>=1.);
+    CHECK(DriverResourcePreference(Aggressive,true,.60)<DriverResourcePreference(Careful,true,.60));
+    CHECK(DriverResourcePreference(ResolveDriverRacePreferences(TEXT("D03")),false,.8)>
+        DriverResourcePreference(ResolveDriverRacePreferences(TEXT("D06")),false,.8));
+    for(const auto& Driver:DriverProfiles)
+    {
+        const auto P=ResolveDriverRacePreferences(Driver.Id);
+        CHECK(P.PassClosing>=150&&P.PassClosing<=220);
+        CHECK(P.PassHorizon>=2400&&P.PassHorizon<=2700);
+        CHECK(P.RepairWeight>=.95&&P.RepairWeight<=1.15);
+        CHECK(P.RechargeWeight>=.95&&P.RechargeWeight<=1.15);
+        CHECK(!CanBeginDriverPass(P,800,149,3000));
+        CHECK(CanBeginDriverPass(P,800,250,3000));
+        CHECK(DriverResourcePreference(P,true,.25)>=1);
+    }
+}
 void CheckRivals()
 {
     for(int32 W=1;W<=12;++W)
@@ -1973,6 +2000,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             };
             const double Front=Probe(0),Left=Probe(-35),Right=Probe(35);
             const auto Strategy=ResolveRaceStrategy(C.View.GetRank(C.Id),4,Progress->Checkpoints.GetCompletedLaps(),3,Full?C.Life.GetHealth()/100.:1);
+            const auto Preferences=ResolveDriverRacePreferences(C.Driver);
             FVector Along,PassTarget,PickupTarget;
             double Remaining=0;
             const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
@@ -1986,7 +2014,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 {
                     if(Item.Used)continue;
                     const double Score=DefinedPickupScore(Road,C.P,Along,Remaining,Item.P,
-                        RivalResourceNeed(Item.Kind,C.Life.GetHealth()/100.,FrontAmmo,RearAmmo))*Strategy.PickupWeight;
+                        RivalResourceNeed(Item.Kind,C.Life.GetHealth()/100.,FrontAmmo,RearAmmo)*
+                        DriverResourcePreference(Preferences,Item.Kind==EPickupKind::Repair,C.Life.GetHealth()/100.))*Strategy.PickupWeight;
                     if(Score<=BestPickup||Score<.22)continue;
                     bool Clear=true;
                     for(const auto& Other:Cars)
@@ -2030,7 +2059,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(Lead&&CanContinuePass(Remaining,Full?C.Life.GetHealth()/100.:1.,Strategy.PassHealth,Front))
                 {
                     if(Passing.GetSide()!=0)Pass=TrySide(Passing.GetSide());
-                    else if(Passing.CanStart()&&CanBeginPass(Gap,
+                    else if(Passing.CanStart()&&CanBeginDriverPass(Preferences,Gap,
                         FVector::DotProduct(C.Drive.GetVelocity()-Lead->Drive.GetVelocity(),Along),Remaining))
                     {
                         const int Side=PreferredPassingSide(Left,Right,FVector::DotProduct(Lead->P-C.P,Across));
@@ -2446,7 +2475,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();
+    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();

@@ -431,3 +431,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Rival resource policy source/portable CI passed (49783998244 / 49783998305); native behavior pending.
 - [ ] Defined-course bend advisory: sector-constrained projection scans upcoming heading changes up to 2400 cm, including beyond a gate; provisional entry speed accounts for bend severity, nominal segment width, effective local grip/brake and existing driver/race braking margins. Caps requested speed only, disabled in route recovery and legacy routes. Added portable policy, closed-loop and traffic harness integration plus native-value tests; CI/native behavior pending.
+
+- [x] Predictive bend advisory source/portable CI passed (49784605435 / 49784605494); native behavior pending.
+- [ ] Driver-specific AI race preferences: twelve provisional personality profiles for additional overtaking closing-speed/horizon margins and repair/recharge priority. Aggressive drivers retain existing minimum safety checks, cautious profiles only add margins. Critical repair urgency cannot be reduced. Canonical 72 driver stats unchanged. Shared helpers exercised in portable traffic harness and native policy tests; CI/native balance pending.

@@ -1,5 +1,6 @@
 #pragma once
 #include "GreyboxCourse.h"
+#include "DriverTactics.h"
 namespace RagingRacer
 {
     // Provisional short straight-line passing manoeuvre. No teleportation or bonus grip.
@@ -7,6 +8,12 @@ namespace RagingRacer
     {
         return FMath::IsFinite(Gap)&&FMath::IsFinite(ClosingSpeed)&&FMath::IsFinite(Remaining)&&
             Gap>=350&&Gap<=1400&&ClosingSpeed>=150&&Remaining>=2400;
+    }
+    inline bool CanBeginDriverPass(const FDriverRacePreferences& P,double Gap,double ClosingSpeed,double Remaining)
+    {
+        return CanBeginPass(Gap,ClosingSpeed,Remaining)&&
+            FMath::IsFinite(P.PassClosing)&&FMath::IsFinite(P.PassHorizon)&&
+            ClosingSpeed>=P.PassClosing&&Remaining>=P.PassHorizon;
     }
     inline bool MakePassingTarget(const FGreyboxCourse& Course,const FVector& Position,
         const FVector& Corner,const FVector& Lead,int32 Side,FVector& Out)

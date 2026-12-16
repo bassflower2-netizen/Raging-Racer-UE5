@@ -486,3 +486,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Predictive rival corner speed — 2026-12-16
 - Rival resource decisions passed source and portable CI (49783998244 / 49783998305).
 - Added a defined-track bend speed advisory based on actual upcoming segment directions, widths, current grip, braking capacity and driver/race margins. Existing route recovery and emergency braking remain authoritative; no physical or driver-stat changes. Added policy checks and portable simulation integration. Native race behavior and balancing remain unverified.
+
+## Individual AI driver race preferences — 2026-12-16
+- Predictive corner advisory source and portable checks passed (49784605435 / 49784605494).
+- Added twelve driver-specific provisional decision profiles for overtaking and resource preference, based on the canonical biographies. All hard safety gates and critical repair priority retained. No modifications to driver stats, vehicle physics, player actions or rewards. Updated portable traffic and native policy tests; native behavior unverified.
