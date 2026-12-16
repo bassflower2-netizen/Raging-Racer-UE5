@@ -339,3 +339,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Galactic progress portable/source checks passed (7,531,718 assertions; runs 49692129838 / 49692129874).
 - [ ] Generated-map local career pause on ESC/View during countdown or race. Existing coordinator stops stepping vehicles/projectiles/hazards; career uses shared audio/display/camera settings. Restart or return to main requires separate confirmation; abort does not settle ledger, pending finish cannot be discarded. Portable confirmation/release regression and native abort/restart ledger test authored. UE input, audio, HUD and actual pause timing pending; cosmetic world-time effects are not frozen.
+
+- [x] Career pause menu portable/source checks passed (7,531,735 assertions; runs 49692615605 / 49692615344).
+- [ ] Native FullCampaignPersistence regression authored: isolated temporary profile, all twelve worlds, sixty simulated settled wins, twelve aborted attempts, eleven purchases, twelve engine upgrades, independent drivers, authorized track and roster selection, duplicate settlement rejection, exact reward accounting and per-world reload. Existing Test-Editor runner discovers it automatically. This tests campaign persistence inside Unreal automation, not sixty driven races. UE execution pending.
