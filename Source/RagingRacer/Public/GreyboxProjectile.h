@@ -20,6 +20,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> TrailMeshes;
     RagingRacer::FProjectileTrailState Trail;
     RagingRacer::FProjectileVisualProfile VisualProfile{};
+    FVector BaseMarkerScale=FVector(1.);
     bool bTrailEnabled=false;
     void UpdateTrail(const FVector& Position,double Seconds);
     TWeakObjectPtr<ARacerPawn> SourceRacer;

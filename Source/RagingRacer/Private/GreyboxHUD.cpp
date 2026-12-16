@@ -559,8 +559,8 @@ void AGreyboxHUD::DrawHUD()
             if(Cue.Kind!=ECombatCue::Destruction && !Racer->IsRaceBodyVisible())return;
             FVector2D P;
             if(!PC->ProjectWorldLocationToScreen(Cue.Position+FVector(0,0,45),P,true))return;
-            const float X=static_cast<float>(P.X),Y=static_cast<float>(P.Y);
-            if(X<0||Y<0||X>Canvas->ClipX||Y>Canvas->ClipY)return;
+            const float X=static_cast<float>(P.X),CueY=static_cast<float>(P.Y);
+            if(X<0||CueY<0||X>Canvas->ClipX||CueY>Canvas->ClipY)return;
             const bool Explosion=Cue.Kind==ECombatCue::Destruction;
             const bool Respawn=Cue.Kind==ECombatCue::Respawn;
             FLinearColor Color=Respawn?FLinearColor(.25f,.85f,1):Explosion?FLinearColor(1,.48f,.12f):FLinearColor(1,.8f,.3f);
@@ -571,7 +571,7 @@ void AGreyboxHUD::DrawHUD()
                 for(int32 I=0;I<Sides;++I)
                 {
                     const double A=2*PI*I/Sides,B=2*PI*(I+1)/Sides;
-                    DrawLine(X+R*FMath::Cos(A),Y+R*FMath::Sin(A),X+R*FMath::Cos(B),Y+R*FMath::Sin(B),Color,Thickness*Scale);
+                    DrawLine(X+R*FMath::Cos(A),CueY+R*FMath::Sin(A),X+R*FMath::Cos(B),CueY+R*FMath::Sin(B),Color,Thickness*Scale);
                 }
             };
             Ring(Radius,20,Explosion?3:2);
@@ -589,6 +589,26 @@ void AGreyboxHUD::DrawHUD()
             }
             if(Explosion)
             {
+                // Project the delayed shockwaves from the confirmed world
+                // position, not from a guessed target or screen-space hitbox.
+                for(int32 WaveIndex=0;WaveIndex<DestructionWaveCount;++WaveIndex)
+                {
+                    FDestructionWave Wave;
+                    if(!SampleDestructionWave(Progress,WaveIndex,Wave))continue;
+                    const FLinearColor WaveColor=WaveIndex==0?FLinearColor(1.f,.63f,.20f,float(Wave.Alpha)):
+                        FLinearColor(.95f,.86f,.55f,float(Wave.Alpha));
+                    const FVector WaveOrigin=Cue.Position+FVector(0,0,20);
+                    for(int32 SideIndex=0;SideIndex<DestructionWaveSides;++SideIndex)
+                    {
+                        const double AngleA=2*PI*SideIndex/DestructionWaveSides;
+                        const double AngleB=2*PI*(SideIndex+1)/DestructionWaveSides;
+                        const FVector WA=WaveOrigin+FVector(FMath::Cos(AngleA),FMath::Sin(AngleA),0)*Wave.Radius;
+                        const FVector WB=WaveOrigin+FVector(FMath::Cos(AngleB),FMath::Sin(AngleB),0)*Wave.Radius;
+                        FVector2D SA,SB;
+                        if(PC->ProjectWorldLocationToScreen(WA,SA,true)&&PC->ProjectWorldLocationToScreen(WB,SB,true))
+                            DrawLine(float(SA.X),float(SA.Y),float(SB.X),float(SB.Y),WaveColor,1.5f*Scale);
+                    }
+                }
                 FLinearColor DebrisColor(1.f,.72f,.28f,float(1.-Progress));
                 const FVector Origin=Cue.Position+FVector(0,0,45);
                 for(int32 I=0;I<DestructionDebrisCount;++I)

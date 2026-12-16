@@ -1,4 +1,5 @@
 #include "CombatCueState.h"
+#include "PrototypeCombatVisual.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatCueStateTest,"RagingRacer.UI.CombatCueState",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -20,6 +21,20 @@ bool FCombatCueStateTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Respawn retained"),Cue.Kind==ECombatCue::Respawn);
     Cue.Clear();
     TestFalse(TEXT("Race reset clears presentation"),Cue.Sample(2.2,Progress));
+    FDestructionWave Early,Late;
+    TestTrue(TEXT("First wave starts"),SampleDestructionWave(0.,0,Early));
+    TestFalse(TEXT("Second wave delayed"),SampleDestructionWave(.1,1,Late));
+    TestTrue(TEXT("Second wave expands"),SampleDestructionWave(.6,1,Late)&&Late.Radius>35.);
+    TestFalse(TEXT("Waves expire"),SampleDestructionWave(1.,0,Early));
+    for(int32 I=0;I<9;++I)
+    {
+        FProjectileVisualProfile P;
+        if(TestTrue(TEXT("Projectile profile"),ResolveProjectileVisual(static_cast<EProjectileProfile>(I),P)))
+        {
+            const double Pulse=ProjectileVisualPulse(P,.11);
+            TestTrue(TEXT("Bounded core pulse"),Pulse>=.82-.000001&&Pulse<=1.18+.000001);
+        }
+    }
     return true;
 }
 #endif

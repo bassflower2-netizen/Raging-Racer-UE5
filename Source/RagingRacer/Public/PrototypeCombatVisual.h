@@ -3,19 +3,32 @@
 #include "CombatCueState.h"
 namespace RagingRacer
 {
-    struct FProjectileVisualProfile { FVector Color; double Width; };
+    struct FProjectileVisualProfile { FVector Color; double Width; double Pulse=0,Period=.25; };
     inline bool ResolveProjectileVisual(EProjectileProfile Profile,FProjectileVisualProfile& Out)
     {
         const FProjectileVisualProfile Profiles[]={
-            {{1,.57,.18},9},{{.64,.42,1},22},{{1,.30,.08},12},
-            {{.20,.68,1},8},{{.83,.88,.95},4},{{.40,1,.12},13},
-            {{1,.72,.26},18},{{1,.38,.16},7},{{.30,.85,1},15}
+            {{1,.57,.18},9,.06,.24},{{.64,.42,1},22,.18,.38},{{1,.30,.08},12,.08,.28},
+            {{.20,.68,1},8,.12,.20},{{.83,.88,.95},4,0,.25},{{.40,1,.12},13,.16,.42},
+            {{1,.72,.26},18,.08,.32},{{1,.38,.16},7,.06,.22},{{.30,.85,1},15,.15,.30}
         };
         const int32 I=static_cast<int32>(Profile);
         if(I<0||I>=9)return false;
         Out=Profiles[I];return true;
     }
+    // Cosmetic envelope only. Neither projectile sweep radius nor travel
+    // direction depends on the marker or its trail.
+    inline double ProjectileVisualPulse(const FProjectileVisualProfile& P,double Age)
+    {
+        if(!FMath::IsFinite(Age)||Age<0||!FMath::IsFinite(P.Period)||P.Period<.15||
+            !FMath::IsFinite(P.Pulse))return 1.;
+        return 1.+FMath::Clamp(P.Pulse,0.,.18)*FMath::Sin(2*PI*FMath::Fmod(Age,P.Period)/P.Period);
+    }
     inline constexpr int32 ProjectileTrailSegments=3;
+    inline double ProjectileTrailWidth(const FProjectileVisualProfile& P,double Age,int32 Index,double Width)
+    {
+        if(Index<0||Index>=ProjectileTrailSegments||!FMath::IsFinite(Width)||Width<=0)return 0.;
+        return Width*(.85+.15*ProjectileVisualPulse(P,FMath::Max(0.,Age-Index*.025)));
+    }
     struct FTrailSegment { FVector A,B; double Width; };
     // Small rolling history of committed samples. Never predicts beyond the
     // projectile, never spawns hit events, and drops history on a discontinuity.
@@ -56,6 +69,18 @@ namespace RagingRacer
         return {6,12,75,{1,.78,.26}};
     }
     inline constexpr int32 DestructionDebrisCount=8;
+    inline constexpr int32 DestructionWaveCount=2,DestructionWaveSides=24;
+    struct FDestructionWave { double Radius,Alpha; };
+    inline bool SampleDestructionWave(double Progress,int32 Index,FDestructionWave& Out)
+    {
+        if(!FMath::IsFinite(Progress)||Progress<0||Progress>=1||
+            Index<0||Index>=DestructionWaveCount)return false;
+        const double Delay=Index==0?0.:.20;
+        if(Progress<Delay)return false;
+        const double T=(Progress-Delay)/(1.-Delay);
+        Out={35.+(Index==0?310.:235.)*T,(1.-T)*(Index==0?.72:.42)};
+        return true;
+    }
     // Deterministic cosmetic fragments; no physics bodies or damage.
     inline bool SampleDestructionDebris(double Progress,int32 Index,FVector& A,FVector& B)
     {

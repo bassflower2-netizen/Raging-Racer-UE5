@@ -472,6 +472,20 @@ void CheckCombatVisual()
     {
         FProjectileVisualProfile P;CHECK(ResolveProjectileVisual(static_cast<EProjectileProfile>(I),P));
         CHECK(P.Width>0&&P.Width<=22&&!P.Color.ContainsNaN());
+        CHECK(P.Pulse>=0&&P.Pulse<=.18&&P.Period>=.15);
+        for(double Time:{0.,.02,.1,.25,1.,10.})
+        {
+            const double Pulse=ProjectileVisualPulse(P,Time);
+            CHECK(Pulse>=.82-.000001&&Pulse<=1.18+.000001);
+            CHECK(FMath::IsNearlyEqual(Pulse,ProjectileVisualPulse(P,Time+P.Period),.000001));
+            for(int32 J=0;J<ProjectileTrailSegments;++J)
+            {
+                const double Width=ProjectileTrailWidth(P,Time,J,P.Width);
+                CHECK(Width>=P.Width*.97-.000001&&Width<=P.Width*1.03+.000001);
+            }
+        }
+        CHECK(ProjectileVisualPulse(P,-1.)==1.);
+        CHECK(ProjectileTrailWidth(P,0.,-1,P.Width)==0.);
         FProjectileTrailState T;T.Reset({0,0,0});
         FTrailSegment S;CHECK(!T.Segment(0,P.Width,S));
         for(int32 J=1;J<=8;++J)CHECK(T.Advance({double(J*30),double(J*J),0},.025));
@@ -499,6 +513,18 @@ void CheckCombatVisual()
         FVector A,B;CHECK(!SampleCombatBurst(Kind,1,0,A,B));
         CHECK(!SampleCombatBurst(Kind,0,P.Rays,A,B));
     }
+    FDestructionWave Wave;
+    CHECK(SampleDestructionWave(0.,0,Wave)&&Wave.Radius==35.&&Wave.Alpha==.72);
+    CHECK(!SampleDestructionWave(.19,1,Wave));
+    CHECK(SampleDestructionWave(.20,1,Wave)&&Wave.Radius==35.);
+    for(int32 I=0;I<DestructionWaveCount;++I)
+    {
+        FDestructionWave A,B;
+        CHECK(SampleDestructionWave(.3,I,A)&&SampleDestructionWave(.9,I,B));
+        CHECK(A.Radius<B.Radius&&A.Alpha>B.Alpha&&B.Alpha>0&&B.Radius<345.);
+        CHECK(!SampleDestructionWave(1.,I,Wave));
+    }
+    CHECK(!SampleDestructionWave(.5,DestructionWaveCount,Wave));
     for(int32 I=0;I<DestructionDebrisCount;++I)
     {
         FVector A,B;

@@ -472,3 +472,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Animated pickup presentation source/portable CI passed (49791462998 / 49791463023); native appearance pending.
 - [ ] Animated action visuals: shared bounded temporal poses for all 48 canonical vehicle/slot profiles. Forward muzzle proxy recedes/shrinks, rear deployment proxy moves back/shrinks, specials pulse, defense proxy deploys. Additional cylinder/tint distinctions for single-hit, lock disruption and blast guards. Existing four mesh components, activation durations, effect cancellation, body/cloak visibility and collision unchanged. Portable/native-value tests authored; CI/native appearance pending.
+
+- [x] Animated vehicle action visuals source/portable CI passed (49791954214 / 49791954095); native appearance pending.
+- [ ] Nine projectile visual profiles with bounded core pulse and phase-offset trail width, preserving three existing trail segments and explicit independent sweep radius. Confirmed destruction cue gains two delayed fading world-projected shockwaves (24 sides each) within its existing .8-second lifetime. Existing cloak/event/cleanup rules retained; rename nested HUD Y to avoid shadowing. Portable/native-value tests authored; CI/native appearance pending.

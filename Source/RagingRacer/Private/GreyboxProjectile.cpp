@@ -54,7 +54,8 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
     const double Radius=bHeavy ? .6 : bRotary || bRearNail ? .24 : bPlasma ? .7 : .35;
     // Rockets and nails read as directional silhouettes. Plasma stays round.
     const bool bEnergy=bPlasma||bRotary||bVacuum||bAcid;
-    Marker->SetRelativeScale3D(bEnergy?FVector(Radius):FVector(Radius*2.8,Radius*.8,Radius*.8));
+    BaseMarkerScale=bEnergy?FVector(Radius):FVector(Radius*2.8,Radius*.8,Radius*.8);
+    Marker->SetRelativeScale3D(BaseMarkerScale);
     Age = 0;
     bTrailEnabled=GetNetMode()!=NM_DedicatedServer &&
         !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke")) &&
@@ -91,6 +92,7 @@ void AGreyboxProjectile::UpdateTrail(const FVector& Position,double Seconds)
 {
     using namespace RagingRacer;
     if(!bTrailEnabled||!Trail.Advance(Position,Seconds))return;
+    Marker->SetRelativeScale3D(BaseMarkerScale*ProjectileVisualPulse(VisualProfile,Age));
     for(int32 I=0;I<TrailMeshes.Num();++I)
     {
         auto* Mesh=TrailMeshes[I].Get();
@@ -100,7 +102,8 @@ void AGreyboxProjectile::UpdateTrail(const FVector& Position,double Seconds)
         {Mesh->SetVisibility(false);continue;}
         const FVector Delta=S.B-S.A;
         Mesh->SetWorldLocationAndRotation((S.A+S.B)*.5,Delta.Rotation());
-        Mesh->SetWorldScale3D(FVector(Delta.Size()/100.,S.Width/100.,S.Width/100.));
+        const double Width=ProjectileTrailWidth(VisualProfile,Age,I,S.Width);
+        Mesh->SetWorldScale3D(FVector(Delta.Size()/100.,Width/100.,Width/100.));
         Mesh->SetVisibility(true);
     }
 }

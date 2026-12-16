@@ -541,3 +541,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Animated vehicle action visuals — 2026-12-16
 - Pickup presentation source and portable checks passed (49791462998 / 49791463023).
 - Added bounded time-dependent poses for all 48 action profiles, with distinct front/rear/special/defense envelopes and additional guard silhouettes. Existing four visual components and effect/visibility authority retained; no new gameplay effects, damage, collision or resource changes. Added regression checks for all loadouts, expiration and hidden body visibility. Native rendering pending.
+
+## Projectile and destruction presentation — 2026-12-16
+- Animated vehicle action visuals source and portable checks passed (49791954214 / 49791954095).
+- Added distinct bounded core and trail animation envelopes for nine projectile profiles, two delayed world-projected destruction shockwaves and a HUD local-name shadowing fix. No changes to projectile sweeps, hit damage, action values, or respawn timing. Existing mesh count and combat cue lifecycle retained; native appearance pending.
