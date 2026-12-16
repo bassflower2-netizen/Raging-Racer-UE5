@@ -1394,13 +1394,17 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     const double Lateral = FMath::Abs(FVector::DotProduct(GetVelocity(),GetActorRightVector()));
     if (ActiveVehicleId == TEXT("V02") && Surface.Grip < 1 && Lateral > 200 && ForwardClearance > 500)
         RequestSelfAction(EActionSlot::Special);
-    else if (ActiveVehicleId == TEXT("V03") && Surface.bMud && Command.Throttle > 0.3 && ForwardClearance > 1500)
+    else if (ActiveVehicleId == TEXT("V03") && Surface.bMud && Command.Throttle > 0.3 &&
+        FMath::Abs(Command.Steering)<.20 && ForwardClearance > 1500 &&
+        FVector::DotProduct(GetVelocity(),GetActorForwardVector())>100.)
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId==TEXT("V06") && Command.Throttle>0.3 &&
         FMath::Abs(Command.Steering)<.20 && ForwardClearance<800 && ForwardClearance>300 &&
         FVector::DotProduct(GetVelocity(),GetActorForwardVector())>700)
         RequestSelfAction(EActionSlot::Special);
-    else if (ActiveVehicleId == TEXT("V05") && GetWaterDepth()>0 && Command.Throttle>0.4 && ForwardClearance>1800 && FMath::Abs(Command.Steering)<0.15)
+    else if (ActiveVehicleId == TEXT("V05") && GetWaterDepth()>0 && Command.Throttle>0.4 &&
+        ForwardClearance>1800 && FMath::Abs(Command.Steering)<0.15 &&
+        FVector::DotProduct(GetVelocity(),GetActorForwardVector())>100.)
         RequestSelfAction(EActionSlot::Special);
     else if (bAllowAcceleration && (ActiveVehicleId == TEXT("V01") || ActiveVehicleId == TEXT("V04")) && FMath::Abs(Command.Steering) < 0.10 &&
         Command.Throttle > 0.4 && ForwardClearance > 2200 && GetVelocity().Size() > 600)
