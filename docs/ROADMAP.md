@@ -311,3 +311,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Local surface profile matrix passed (7,344 samples; 3,984,112 assertions across suite; run 49686986742 / source 49686986825).
 - [ ] Defined heat uses legacy vertical limits 0–300 cm. Portable controlled exposure tests for all chassis on P04/P07, guard mitigation/expiry and exact uncredited environmental respawn; controlled special action scenarios for twelve chassis including lift and jump/return. This is not a full mixed damage/flight race; actual UE sweeps and action dispatch remain untested. Mixed traffic run still pending at commit time.
+
+- [x] Mixed four-car environment handling matrix passed on all 12 worlds (48 finishers, 144 laps, 7,069,105 assertions overall, portable run 49687407174/source 49687407101). Home chassis won all scenarios but always started first; not a controlled balance result.
+- [ ] Two additional mixed full-distance traffic trials on Vulcanis and Corrosia include post-motion heat/corrosion, specialist shields with finite charges, environmental deaths, exact one-second respawn with unchanged checkpoint progress, and zero kill credits. Require all eight finishers and unique ranks. Controlled guard sample reset corrected a test-only resource exhaustion; latest rerun pending. Mixed projectile/hazard combat and 3D flight remain separate.

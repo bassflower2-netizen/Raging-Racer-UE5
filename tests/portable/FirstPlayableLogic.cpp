@@ -807,7 +807,7 @@ void CheckClosedLoop()
 
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
-void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173,const char* World="P01",bool Mixed=false)
+void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173,const char* World="P01",bool Mixed=false,bool EnvironmentalDamage=false)
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
@@ -824,6 +824,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     CHECK(BuildDefinedTrackObstacles(D,Road,Zones,Obstacles));
     // Keep the established combat fixture separate from the traffic matrix.
     CHECK(!Combat || (!Mixed && FString(World)==TEXT("P01")));
+    const bool HeatWorld=FString(World)==TEXT("P04");
+    const bool AcidWorld=FString(World)==TEXT("P07");
+    CHECK(!EnvironmentalDamage || (Mixed && !Combat && (HeatWorld||AcidWorld)));
     const auto ClearPosition=[&](const FVector& P)
     {
         return IsInsideRoad(Road,P,160)&&ClearsDefinedRouteObstacles(Obstacles,P);
@@ -845,6 +848,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         FString Vehicle=TEXT("V01"),Driver=TEXT("D01");
         FSporeStatus Spores;
         int ZoneTicks=0,WindTicks=0,SporeTicks=0;
+        int EnvironmentalDeaths=0,EnvironmentalRespawns=0,EnvironmentalGuards=0;
+        double EnvironmentalDamageTaken=0,EnvironmentalDamagePrevented=0;
         FRaceDirectorState View;
         FVehicleLifeState Life;
         FVehicleActionState Actions;
@@ -921,7 +926,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     int Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
     {
-        if(Combat)
+        if(Combat||EnvironmentalDamage)
         {
             for(auto& C:Cars)
             {
@@ -936,6 +941,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         CHECK(C.P.Equals(FVector(Spawn.X,Spawn.Y,Spawn.Z)));
                         C.Drive.Reset(Spawn.Yaw);C.Brain.ResetTransientManeuvers();C.Actions.SetActive(true);
                         C.Deferred=true;++Respawns;
+                        if(EnvironmentalDamage)++C.EnvironmentalRespawns;
                     }
                 }
                 else { C.Actions.Advance(Dt);C.Effects.Advance(Dt); }
@@ -947,7 +953,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 }
             }
             // Inject a confirmed hit at a known step; no projectile flight is claimed.
-            if(!Autonomous&&Step==100)
+            if(Combat&&!Autonomous&&Step==100)
             {
                 auto& Source=Cars[0];auto& Target=Cars[3];
                 CHECK(Source.Actions.TryActivate(EActionSlot::Rear)!=nullptr);
@@ -1313,6 +1319,38 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             C.P=C.Next;
             if(C.View.GetPhase()==ERacePhase::Finished){C.Finished=true;++Finished;}
         }
+        // Environment damage is resolved only after committed movement and
+        // finish adjudication, as in the race coordinator. No attacker or
+        // reward event is synthesized for a terrain-caused destruction.
+        if(EnvironmentalDamage)
+            for(auto& C:Cars)
+            {
+                if(!Active(C))continue;
+                const double Raw=HeatWorld?
+                    HeatDamageInZone(IsDefinedHeat(D,Road,Zones,C.P),C.Surface.HeatExposure,Dt):
+                    DefinedCorrosionDamage(D,Road,Zones,C.P,C.Surface.CorrosionExposure,Dt);
+                if(Raw<=0)continue;
+                const bool Specialist=HeatWorld?C.Vehicle==TEXT("V04"):C.Vehicle==TEXT("V07");
+                if(Specialist&&C.Effects.CanStart(EActionSlot::Defense,{})&&C.Actions.CanActivate(EActionSlot::Defense))
+                {
+                    CHECK(C.Actions.TryActivate(EActionSlot::Defense)!=nullptr);
+                    CHECK(C.Effects.Start(EActionSlot::Defense,{}));
+                    ++C.EnvironmentalGuards;
+                }
+                const auto Kind=HeatWorld?EDamageKind::Heat:EDamageKind::Corrosion;
+                const double Applied=ResolveVehicleDamage(C.Effects,{Raw,Kind,EHitDirection::Unknown});
+                C.EnvironmentalDamageTaken+=Applied;
+                C.EnvironmentalDamagePrevented+=Raw-Applied;
+                if(C.Life.ApplyDamage(Applied,{C.P.X,C.P.Y,C.P.Z,C.Drive.GetYaw()})==EHealthChange::Destroyed)
+                {
+                    ++C.EnvironmentalDeaths;
+                    C.DestroyedStep=Step;
+                    C.DestructionProgress=C.View.Find(C.Id)->Checkpoints.GetProgress();
+                    C.Actions.SetActive(false);C.Effects.Clear();C.Spores.Clear();
+                    C.Drive.Reset(C.Drive.GetYaw());
+                    C.Brain.ResetTransientManeuvers();
+                }
+            }
         for(auto& Observer:Cars)
         {
             if(Observer.Finished)continue;
@@ -1331,7 +1369,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     for(int I=0;I<4;++I)
     {
         const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
-        std::cout << (Mixed?"Mixed":Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " " << World << " car=" << I+1 << " rank=" << Result->FinishRank
+        std::cout << (EnvironmentalDamage?"EnvironmentalRace":Mixed?"Mixed":Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " " << World << " car=" << I+1 << " rank=" << Result->FinishRank
             << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
         if(Mixed)
@@ -1342,9 +1380,32 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK((C.WindTicks>0)==(FString(World)==TEXT("P06")));
             CHECK((C.SporeTicks>0)==(FString(World)==TEXT("P09")));
         }
+        if(EnvironmentalDamage)
+        {
+            std::cout << "EnvironmentalRace damage " << World << " car=" << I+1
+                << " damage=" << C.EnvironmentalDamageTaken << " mitigated=" << C.EnvironmentalDamagePrevented
+                << " guards=" << C.EnvironmentalGuards << " deaths=" << C.EnvironmentalDeaths
+                << " respawns=" << C.EnvironmentalRespawns << std::endl;
+            CHECK(C.EnvironmentalDamageTaken>0);
+            CHECK(C.EnvironmentalDeaths==C.EnvironmentalRespawns);
+            CHECK(C.Ledger.GetCredits()==0&&C.Ledger.GetConfirmedDestructions()==0);
+            const bool Specialist=HeatWorld?C.Vehicle==TEXT("V04"):C.Vehicle==TEXT("V07");
+            if(Specialist)
+            {
+                CHECK(C.EnvironmentalGuards>0&&C.EnvironmentalGuards<=3);
+                CHECK(C.EnvironmentalDamagePrevented>0);
+            }
+            else CHECK(C.EnvironmentalGuards==0&&C.EnvironmentalDamagePrevented==0);
+        }
         if(C.Finished)Ranks.insert(Result->FinishRank);
     }
     CHECK(Finished==4);
+    if(EnvironmentalDamage)
+    {
+        int Deaths=0;
+        for(const auto& C:Cars)Deaths+=C.EnvironmentalDeaths;
+        CHECK(Deaths>0);
+    }
     CHECK(Ranks==std::set<int32>({1,2,3,4}));
     for(const auto& C:Cars)CHECK(C.View.Find(C.Id)->LapTimes.Num()==3);
     if(Combat&&!Autonomous)
@@ -1472,6 +1533,8 @@ int main()
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World,true);
+    CheckTrafficRace(false,false,false,false,173,"P04",true,true);
+    CheckTrafficRace(false,false,false,false,173,"P07",true,true);
     CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
