@@ -21,3 +21,6 @@ If multiple engines are found, specify -EngineRoot with the actual UE 5.9 instal
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/Test-AllWorldRaceSmoke.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9"
 ```
 Adjust engine path; headless tests do not establish rendered gameplay, audio quality or balance.
+
+## Interpreting interactive launch evidence
+The menu can be opened and closed without starting a race. This is a valid menu-only session, not a race pass. The launcher writes `LaunchEvidence.json` with observed menu and defined four-racer fixture markers and world IDs. A packaged launch records the same fields in PackageManifest.json. A fixture readiness marker is not a full race completion or a visual/audio pass. Both scripts reject subsequent fixture/runtime failure markers. Headless startup and full-race smoke requirements remain unchanged.

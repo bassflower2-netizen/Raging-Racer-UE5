@@ -83,12 +83,16 @@ if ($LaunchAfterPackage) {
     ) -Wait -PassThru
     if ($Game.ExitCode -ne 0) { throw "Packaged game exited $($Game.ExitCode). Inspect: $RuntimeLog" }
     if (-not (Test-Path -LiteralPath $RuntimeLog -PathType Leaf)) { throw "Missing runtime log: $RuntimeLog" }
-    if (-not (Select-String -LiteralPath $RuntimeLog -Pattern 'RAGING_RACER_FIXTURE_READY World=P01 Defined=1' -SimpleMatch -Quiet) -or
-        (Select-String -LiteralPath $RuntimeLog -Pattern 'RAGING_RACER_FIXTURE_FAILED|RAGING_RACER_RUNTIME_FAILED' -Quiet)) {
-        throw "Packaged Desert fixture did not initialize or execute cleanly. Inspect: $RuntimeLog"
-    }
-    $Manifest['fixtureReadyObserved'] = $true
+    . (Join-Path $PSScriptRoot 'Assert-InteractiveLaunch.ps1')
+    $Evidence = Get-RRInteractiveLaunchEvidence -LogPath $RuntimeLog
+    $Manifest['menuReadyObserved'] = $Evidence.menuReadyObserved
+    $Manifest['fixtureReadyObserved'] = $Evidence.fixtureReadyObserved
+    $Manifest['worldsObserved'] = $Evidence.worldsObserved
     $Manifest['runtimeLog'] = $RuntimeLog
     $Manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Run 'PackageManifest.json') -Encoding UTF8
-    Write-Host 'Packaged Desert fixture reported readiness. Full driving and race acceptance still require manual testing.'
+    if ($Evidence.fixtureReadyObserved) {
+        Write-Host "Packaged race initialized on: $($Evidence.worldsObserved -join ', '). Manual acceptance required."
+    } else {
+        Write-Host 'Packaged menu initialized; no race was started or verified.'
+    }
 }

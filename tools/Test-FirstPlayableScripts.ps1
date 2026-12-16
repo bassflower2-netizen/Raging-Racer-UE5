@@ -251,7 +251,11 @@ Write-Host 'PASS: full race assistant mode invokes the optional native three-lap
 
 # All launch paths must reject internal runtime aborts, even when the
 # Unreal process exits normally after initially reporting fixture readiness.
-foreach ($Name in @('Start-FirstPlayable.ps1','Package-FirstPlayable.ps1','Test-StartupSmoke.ps1','Test-FullRaceSmoke.ps1')) {
+foreach ($Name in @('Start-FirstPlayable.ps1','Package-FirstPlayable.ps1')) {
+    $Source = Get-Content -LiteralPath (Join-Path $Tools $Name) -Raw
+    if ($Source -notmatch 'Get-RRInteractiveLaunchEvidence') { throw "Interactive gate missing from $Name" }
+}
+foreach ($Name in @('Assert-InteractiveLaunch.ps1','Test-StartupSmoke.ps1','Test-FullRaceSmoke.ps1')) {
     $Source = Get-Content -LiteralPath (Join-Path $Tools $Name) -Raw
     if ($Source -notmatch 'RAGING_RACER_FIXTURE_FAILED\|RAGING_RACER_RUNTIME_FAILED') {
         throw "Runtime failure gate missing from $Name"
@@ -287,4 +291,33 @@ try {
     Write-Host 'PASS: source fingerprint is location-independent and detects file changes and renames'
 } finally {
     if (Test-Path -LiteralPath $FingerprintTemp) { Remove-Item -LiteralPath $FingerprintTemp -Recurse -Force }
+}
+
+
+. (Join-Path $Tools 'Assert-InteractiveLaunch.ps1')
+$InteractiveLog = Join-Path ([System.IO.Path]::GetTempPath()) ('RR interactive ' + [Guid]::NewGuid().ToString('N') + '.log')
+try {
+    Set-Content -LiteralPath $InteractiveLog -Value 'LogTemp: Display: RAGING_RACER_MENU_READY'
+    $E = Get-RRInteractiveLaunchEvidence -LogPath $InteractiveLog
+    if (-not $E.menuReadyObserved -or $E.fixtureReadyObserved -or $E.runtimeVerified) { throw 'Menu-only evidence incorrect' }
+    Add-Content -LiteralPath $InteractiveLog -Value @(
+        'LogTemp: Display: RAGING_RACER_FIXTURE_READY World=P07 Defined=1 Racers=4 Gates=12',
+        'LogTemp: Display: RAGING_RACER_FIXTURE_READY World=P12 Defined=1 Racers=4 Gates=18'
+    )
+    $E = Get-RRInteractiveLaunchEvidence -LogPath $InteractiveLog
+    if (-not $E.menuReadyObserved -or -not $E.fixtureReadyObserved -or $E.worldsObserved.Count -ne 2 -or
+        $E.worldsObserved[0] -ne 'P07' -or $E.worldsObserved[1] -ne 'P12' -or $E.runtimeVerified) { throw 'Multi-world evidence incorrect' }
+    Add-Content -LiteralPath $InteractiveLog -Value 'LogTemp: Error: RAGING_RACER_RUNTIME_FAILED'
+    $Rejected = $false
+    try { Get-RRInteractiveLaunchEvidence -LogPath $InteractiveLog | Out-Null } catch { $Rejected = $true }
+    if (-not $Rejected) { throw 'Runtime error accepted after valid race marker' }
+    foreach ($Bad in @('Unrelated log line','RAGING_RACER_FIXTURE_READY World=P13 Defined=1 Racers=4 Gates=12','RAGING_RACER_FIXTURE_READY World=P01 Defined=1 Racers=3 Gates=12','RAGING_RACER_FIXTURE_READY World=P01 Defined=0 Racers=4 Gates=12')) {
+        Set-Content -LiteralPath $InteractiveLog -Value $Bad
+        $Rejected = $false
+        try { Get-RRInteractiveLaunchEvidence -LogPath $InteractiveLog | Out-Null } catch { $Rejected = $true }
+        if (-not $Rejected) { throw "Invalid fixture accepted: $Bad" }
+    }
+    Write-Host 'PASS: menu-only, multiple-world, invalid fixture and runtime failure evidence (mock logs)'
+} finally {
+    if (Test-Path -LiteralPath $InteractiveLog) { Remove-Item -LiteralPath $InteractiveLog -Force }
 }

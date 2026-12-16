@@ -484,7 +484,7 @@ void ARacerPawn::StopMusicTrack()
 {
     if(IsValid(MusicAudio.Get())){MusicAudio->Stop();MusicAudio->DestroyComponent();}
     MusicAudio=nullptr;MusicWave=nullptr;
-    MusicFileBytes.Reset();MusicInfo={};MusicQueued=0;MusicDrainSeconds=0;bMusicPaused=false;
+    MusicFileBytes.Empty();MusicInfo={};MusicQueued=0;MusicDrainSeconds=0;bMusicPaused=false;
 }
 
 void ARacerPawn::ResetMusicPlaylist()

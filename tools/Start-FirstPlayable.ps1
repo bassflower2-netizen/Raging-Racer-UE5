@@ -5,7 +5,7 @@ Build and launch the local Desert first-playable candidate (not a packaged relea
 Requires Windows x64, UE 5.9 and the C++ toolchain. Creates or validates
 its own local start map using the Unreal Editor; no manual level setup.
 Build is mandatory; -RunTests also executes the existing headless regression suite.
-No career save is opened. Every launch gets a separate log under Saved/DemoRuns.
+Starts in the local menu. A career save is opened only if the user chooses career. Every launch gets a separate log under Saved/DemoRuns.
 -PrepareOnly builds and generates the map without opening a game window.
 .EXAMPLE
 powershell -NoProfile -File tools/Start-FirstPlayable.ps1 -EngineRoot "C:\Program Files\Epic Games\UE_5.9" -RunTests
@@ -77,7 +77,7 @@ if ($PrepareOnly) {
 }
 $Log = Join-Path $Run 'FirstPlayable.log'
 $MapUrl = '/Game/Maps/FirstPlayableGenerated?DefinedWorld=P01?game=/Script/RagingRacer.GreyboxRaceMode'
-Write-Host "Launching Desert development race. No career progression. Log: $Log"
+Write-Host "Launching local menu. Free racing does not change career progress. Log: $Log"
 Write-Host 'Controls: WASD / triggers + left stick; Space/RB brake; 1/2/3/4 or X/B/Y/A; Esc/View pause; R/Menu restart after finish.'
 $Arguments = @(
     ('"' + $Project + '"'),
@@ -92,10 +92,12 @@ if ($Process.ExitCode -ne 0) {
 if (-not (Test-Path -LiteralPath $Log -PathType Leaf)) {
     throw "Standalone session produced no expected log: $Log"
 }
-if (-not (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_FIXTURE_READY' -SimpleMatch -Quiet)) {
-    throw "Race fixture did not report readiness. Inspect RAGING_RACER_FIXTURE_FAILED in: $Log"
+. (Join-Path $PSScriptRoot 'Assert-InteractiveLaunch.ps1')
+$Evidence = Get-RRInteractiveLaunchEvidence -LogPath $Log
+$Evidence | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Run 'LaunchEvidence.json') -Encoding UTF8
+if ($Evidence.fixtureReadyObserved) {
+    Write-Host "Race fixture initialized on: $($Evidence.worldsObserved -join ', '). Complete the manual smoke test."
+} else {
+    Write-Host 'Menu initialized and session exited normally; no race was started or verified.'
 }
-if (Select-String -LiteralPath $Log -Pattern 'RAGING_RACER_FIXTURE_FAILED|RAGING_RACER_RUNTIME_FAILED' -Quiet) {
-    throw "Race initialization or execution reported a failure. Inspect: $Log"
-}
-Write-Host "Fixture reported readiness and process exited normally. This does not certify race playability. Complete the manual smoke test."
+Write-Host 'This evidence does not certify rendered gameplay or race completion.'

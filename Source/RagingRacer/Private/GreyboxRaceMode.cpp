@@ -79,6 +79,7 @@ void AGreyboxRaceMode::BeginPlay()
         DemoMenu.bRaceSetupEnabled=true;
         DemoMenu.bCareerEntryEnabled=true;
         DemoMenu.Open();
+        UE_LOG(LogTemp,Display,TEXT("RAGING_RACER_MENU_READY"));
     }
     if (bCareerFixture)
     {
