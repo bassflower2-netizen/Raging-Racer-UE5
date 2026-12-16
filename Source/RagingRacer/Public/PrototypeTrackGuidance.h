@@ -110,6 +110,54 @@ namespace RagingRacer
         if(Line.Num()<2||Line.Num()>Nodes.Num()+2)return false;
         Out=MoveTemp(Line);return true;
     }
+    enum class ECornerCueKind:uint8 { None, Left, Right, SharpLeft, SharpRight };
+    struct FTrackCornerCue
+    {
+        ECornerCueKind Kind=ECornerCueKind::None;
+        double DistanceCm=0;
+    };
+    // Read the next meaningful centreline bend within a speed-dependent
+    // horizon. UE's +Y is right when facing +X. No steering/braking advice
+    // or guarantee about the fastest line through obstacles.
+    inline FTrackCornerCue ReadTrackCornerCue(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FVector& Position,const FVector& Velocity)
+    {
+        const auto& Nodes=Track.GetNodes();
+        const int32 Count=Nodes.Num();
+        const double Length=Track.GetLength(),Speed=Velocity.Size2D();
+        if(Count<3||Length<=0||!FMath::IsFinite(Length)||Position.ContainsNaN()||
+            Velocity.ContainsNaN()||!FMath::IsFinite(Speed)||Speed<250.||
+            !IsInsideRoad(Road,Position,0.))return {};
+        double S=0,Offset=0,W=0;
+        FVector P,F;
+        if(!Track.ProjectNearest(Position,S,Offset)||!Track.Sample(S,P,F,W)||Offset>W||
+            FVector::DotProduct(F,Velocity.GetSafeNormal2D())<.35)return {};
+        const double Horizon=FMath::Min(Length*.5,FMath::Clamp(Speed*2.0,1000.,6500.));
+        double At=0,Best=Horizon+1.;
+        FTrackCornerCue Cue;
+        for(int32 I=0;I<Count;++I)
+        {
+            double Ahead=At-S;
+            if(Ahead<0)Ahead+=Length;
+            if(Ahead>=100.&&Ahead<=Horizon&&Ahead<Best)
+            {
+                const FVector In=(Nodes[I]-Nodes[(I+Count-1)%Count]).GetSafeNormal2D();
+                const FVector Out=(Nodes[(I+1)%Count]-Nodes[I]).GetSafeNormal2D();
+                const double Dot=FVector::DotProduct(In,Out);
+                const double Turn=FVector::CrossProduct(In,Out).Z;
+                // At least 30 degrees; sharp at 75 degrees or more.
+                if(Dot<=.8660254037844386&&FMath::Abs(Turn)>.01)
+                {
+                    const bool Sharp=Dot<=.2588190451025207;
+                    Cue={Turn>0?(Sharp?ECornerCueKind::SharpRight:ECornerCueKind::Right):
+                        (Sharp?ECornerCueKind::SharpLeft:ECornerCueKind::Left),Ahead};
+                    Best=Ahead;
+                }
+            }
+            At+=FVector::Dist2D(Nodes[I],Nodes[(I+1)%Count]);
+        }
+        return Cue;
+    }
     struct FCheckpointRecoveryHint
     {
         FVector Approach=FVector::ZeroVector;

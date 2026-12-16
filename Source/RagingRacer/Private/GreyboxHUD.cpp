@@ -871,7 +871,27 @@ void AGreyboxHUD::DrawHUD()
         {
             Panel(FLinearColor(0,0,0,.82f),MapX,MapY,248,238);
             TextAt(TEXT("CIRCUIT MAP"),FLinearColor::White,MapX+12,MapY+10,Font,.9f);
-            TextAt(TEXT("+X"),FLinearColor(.6f,.6f,.6f),MapX+208,MapY+10,Font,.8f);
+            // Keep navigation cues in the existing map header, never over
+            // the start/finish, respawn or recovery banners.
+            const auto* CornerProgress=Mode->GetPlayerRaceProgress();
+            FCheckpointRecoveryHint CornerRecovery;
+            const bool CanPreview=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&
+                Mode->HasDefinedTrackMap()&&CornerProgress&&
+                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
+                !ReadCheckpointRecovery(Mode->GetPresentationTrackDefinition(),Road,
+                    CornerProgress->Checkpoints,Pawn->GetActorLocation(),CornerRecovery);
+            const auto Corner=CanPreview?ReadTrackCornerCue(Mode->GetPresentationTrackDefinition(),Road,
+                Pawn->GetActorLocation(),Pawn->GetVelocity()):FTrackCornerCue{};
+            if(Corner.Kind!=ECornerCueKind::None)
+            {
+                const bool Sharp=Corner.Kind==ECornerCueKind::SharpLeft||Corner.Kind==ECornerCueKind::SharpRight;
+                const bool Left=Corner.Kind==ECornerCueKind::Left||Corner.Kind==ECornerCueKind::SharpLeft;
+                TextAt(FString::Printf(TEXT("%s%s %.0fm"),Sharp?TEXT("! "):TEXT(""),
+                    Left?TEXT("LEFT"):TEXT("RIGHT"),Corner.DistanceCm/100.),
+                    Sharp?FLinearColor(1.f,.48f,.12f):FLinearColor(.85f,.88f,.92f),
+                    MapX+136,MapY+10,Font,.76f);
+            }
+            else TextAt(TEXT("+X"),FLinearColor(.6f,.6f,.6f),MapX+208,MapY+10,Font,.8f);
             const auto Segment=[&](const FVector& A,const FVector& B,const FLinearColor& Color,float Width)
             {
                 FVector2D P,Q;

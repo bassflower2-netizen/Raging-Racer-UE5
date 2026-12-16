@@ -637,3 +637,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Active sector route line — 2026-12-16
 - Checkpoint recovery source/portable CI passed (49825108109 / 49825107996).
 - Minimap highlights the remaining expected sector in green, from centreline projection through every actual circuit vertex to the next required gate, including wraparound. Hidden outside the expected sector, during recovery, after finish or while respawning. Distinct return marker remains. Not an obstacle-avoiding racing line or autopilot. Portable/native tests authored for all twelve circuits; CI/native layout pending.
+
+## Speed-sensitive corner preview — 2026-12-16
+- Active route line source/portable CI passed (49825736961 / 49825737006).
+- Minimap header previews next centreline bend of at least 30 degrees, marks sharp turns (75 degrees or more), direction and estimated metres. Speed-dependent 10–65 m horizon capped to half a circuit; suppress stopped/reversing/off-road/recovery/respawn/finished states. Pure HUD readout, not a brake recommendation or racing line. Portable/native square, mirrored direction and wrap regressions authored; CI/native layout and threshold tuning pending.

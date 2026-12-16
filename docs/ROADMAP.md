@@ -545,3 +545,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Checkpoint recovery guidance source/portable CI passed (49825108109 / 49825107996); native viewport pending.
 - [ ] Active minimap route line: exact remaining centreline sector polyline with intermediate vertices and lap wrap, no chords across corners, hide on invalid projection/recovery/finish, bounded by node count. Tests authored; CI/native appearance pending.
+
+- [x] Active minimap route line source/portable CI passed (49825736961 / 49825737006); native viewport pending.
+- [ ] Speed-sensitive corner preview: next meaningful centreline bend, left/right, sharp warning and estimated distance, bounded horizon and no control effects. Portable/native tests authored; CI/native tuning pending.

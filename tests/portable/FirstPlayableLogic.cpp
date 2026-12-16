@@ -235,6 +235,24 @@ void CheckTrackGuidance()
     CHECK(ReadHighlightedGate(GuideRace,Player,3)==0);
     GuideRace.Abort();
     CHECK(ReadHighlightedGate(GuideRace,Player,3)==INDEX_NONE);
+    // Deterministic clockwise and counterclockwise square circuits.
+    for(double Sign:{-1.,1.})
+    {
+        FTrackDefinition CornerTrack;
+        CHECK(CornerTrack.Initialize({FVector(0,0,0),FVector(8000,0,0),FVector(8000,Sign*8000,0),FVector(0,Sign*8000,0)},
+            {600.,600.,600.,600.},{2000.,10000.,18000.,26000.}));
+        FTrackRoadPlan CornerRoad;CHECK(BuildTrackRoadPlan(CornerTrack,CornerRoad));
+        const auto Expected=Sign>0?ECornerCueKind::SharpRight:ECornerCueKind::SharpLeft;
+        const FVector P(6000,0,0);
+        auto C=ReadTrackCornerCue(CornerTrack,CornerRoad,P,FVector(1500,0,0));
+        CHECK(C.Kind==Expected&&FMath::IsNearlyEqual(C.DistanceCm,2000.,.001));
+        CHECK(ReadTrackCornerCue(CornerTrack,CornerRoad,P,FVector(300,0,0)).Kind==ECornerCueKind::None);
+        CHECK(ReadTrackCornerCue(CornerTrack,CornerRoad,P,FVector(-1500,0,0)).Kind==ECornerCueKind::None);
+        CHECK(ReadTrackCornerCue(CornerTrack,CornerRoad,P,FVector::ZeroVector).Kind==ECornerCueKind::None);
+        CHECK(ReadTrackCornerCue(CornerTrack,CornerRoad,FVector(4000,Sign*4000,0),FVector(1500,0,0)).Kind==ECornerCueKind::None);
+        C=ReadTrackCornerCue(CornerTrack,CornerRoad,FVector(0,Sign*2000,0),FVector(0,-Sign*1500,0));
+        CHECK(C.Kind==Expected&&FMath::IsNearlyEqual(C.DistanceCm,2000.,.001));
+    }
     FWrongWayCue Wrong;
     const auto Reverse=ETrackTravelDirection::Reverse,Forward=ETrackTravelDirection::Forward;
     CHECK(!Wrong.Sample(Player,0.,true,Reverse));
@@ -288,6 +306,8 @@ void CheckTrackGuidance()
         CHECK(ReadTrackTravelDirection(D,Road,Mid,Along*1000.)==ETrackTravelDirection::Forward);
         CHECK(ReadTrackTravelDirection(D,Road,Mid,Along*(-1000.))==ETrackTravelDirection::Reverse);
         CHECK(ReadTrackTravelDirection(D,Road,Mid,FVector::ZeroVector)==ETrackTravelDirection::Unknown);
+        const auto Corner=ReadTrackCornerCue(D,Road,Mid,Along*3500.);
+        if(Corner.Kind!=ECornerCueKind::None)CHECK(Corner.DistanceCm>=100.&&Corner.DistanceCm<=6500.);
         CHECK(ReadTrackTravelDirection(D,Road,Mid+FVector(10000000,0,0),Along*(-1000.))==ETrackTravelDirection::Unknown);
         const auto& Distances=D.GetGateDistances();
         FRaceCheckpointState Progress;
