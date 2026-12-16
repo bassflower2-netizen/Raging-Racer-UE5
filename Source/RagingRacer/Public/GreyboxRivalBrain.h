@@ -180,14 +180,16 @@ namespace RagingRacer
             // Prefer a clearer forward diagonal; brake if neither side offers space.
             const double StoppingDistance = FMath::Square(FMath::Max(0.0,Speed))/(2.0*Tuning.Brake*0.65)*Tactics.BrakeMargin*Strategy.BrakeMargin;
             const double LookAhead = FMath::Clamp(FMath::Max(Speed*0.65,StoppingDistance)+250.0,250.0,3000.0);
-            // A verified passing lane can preserve pace, but never bypass emergency braking.
-            if (ForwardClearance < LookAhead && (!bPassing || ForwardClearance<350))
+            // A verified passing lane can preserve pace, but never bypass
+            // speed-dependent emergency braking while still facing traffic.
+            const double EmergencyDistance=FMath::Max(Speed*0.45,StoppingDistance)+150.;
+            if (ForwardClearance < LookAhead && (!bPassing || ForwardClearance<FMath::Max(350.,EmergencyDistance)))
             {
                 Input.Throttle = FMath::Min(Input.Throttle,0.2);
                 if (FMath::Max(LeftClearance,RightClearance) > ForwardClearance + 150)
                     Input.Steering = FMath::Clamp(Input.Steering * 0.35 +
                         (LeftClearance > RightClearance ? -0.75 : 0.75),-1.0,1.0);
-                if (ForwardClearance < FMath::Max(Speed*0.45,StoppingDistance)+150)
+                if (ForwardClearance < EmergencyDistance)
                     Input.Brake = FMath::Max(Input.Brake,0.85);
             }
             return Input;
