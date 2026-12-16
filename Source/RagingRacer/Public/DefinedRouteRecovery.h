@@ -91,7 +91,10 @@ namespace RagingRacer
             const FVector Left=Target-Side*250.;
             const FVector Right=Target+Side*250.;
             const bool PreferLeft=FVector::Dist2D(P,Left)<=FVector::Dist2D(P,Right);
-            for(double Shift:{PreferLeft?-250.0:250.0,PreferLeft?250.0:-250.0})
+            // Try a smaller lateral displacement when the preferred full
+            // lane offset is blocked, before shortening forward lookahead.
+            for(double Shift:{PreferLeft?-250.0:250.0,PreferLeft?-125.0:125.0,
+                PreferLeft?250.0:-250.0,PreferLeft?125.0:-125.0})
             {
                 const FVector Alternate=Target+Side*Shift;
                 if(DefinedRouteChord(Road,Obstacles,P,Alternate,CandidateRecovery))
