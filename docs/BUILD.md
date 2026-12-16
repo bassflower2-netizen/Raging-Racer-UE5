@@ -194,3 +194,5 @@ Checkpoint navigation now maps periodic centreline coordinates to the nearest re
 AI straight maneuver and bend preview calculations now use the same expected-sector projection as rank interpolation. A tolerated coordinate just past an unconfirmed required gate has zero remaining straight horizon, not almost one lap. Checkpoint acceptance and rank interpolation bounds remain unchanged. Native behavior pending.
 
 Defined-course AI route recovery uses the same expected-sector projection as rank and tactical planning when valid; outside the sector it still follows the physical ring toward the required gate approach. A tolerated coordinate just beyond a gate is clamped for normal lookahead. Existing recovery release, obstacle checks, actual checkpoint acceptance and race scoring remain unchanged. Native behavior pending.
+
+AI near a still-required gate now distinguishes the physical approach side from positions on or beyond the gate plane, even within the sector projection tolerance. The latter must reapproach for a valid directed crossing. Existing gate scoring, player controls and obstacle clearance remain unchanged. Native behavior pending.

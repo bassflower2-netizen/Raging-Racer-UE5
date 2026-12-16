@@ -599,3 +599,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Shared tactical projection source/portable CI passed (49868027535 / 49868027654); native behavior pending.
 - [ ] AI route recovery uses the same accepted-sector coordinate, correct wrap-safe return direction and existing clearance checks; initial/closing gate regression across twelve worlds. CI/native pending.
+
+- [x] AI route recovery sector consistency source/portable CI passed (49868667861 / 49868667440); native pending.
+- [ ] Unconfirmed gate-plane reapproach: detect physical plane side despite clamped sector tolerance; preserve legitimate approach and scoring, twelve-world regression. CI/native pending.

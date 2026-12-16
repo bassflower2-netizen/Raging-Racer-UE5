@@ -53,7 +53,18 @@ namespace RagingRacer
         double ToBefore=FMath::Fmod(Before-S,Length);
         if(ToBefore<0.)ToBefore+=Length;
         const double Behind=ValidSector?End-S:0.;
-        Recovering=!ValidSector||(WasRecovering&&Behind<400.);
+        // Gate sweeps require a strictly negative starting plane distance.
+        // A tolerated sector projection on or beyond an unconfirmed gate
+        // must therefore reapproach, even without a previous recovery flag.
+        bool MissedPlane=false;
+        if(ValidSector&&Behind<=1.)
+        {
+            FVector GateCenter,GateForward;
+            double GateWidth=0.;
+            if(!D.Sample(End,GateCenter,GateForward,GateWidth))return false;
+            MissedPlane=FVector::DotProduct(P-GateCenter,GateForward)>=0.;
+        }
+        Recovering=!ValidSector||MissedPlane||(WasRecovering&&Behind<400.);
         double Direction=1,Distance=FMath::Clamp(Speed*.55,450.0,750.0);
         if(Recovering)
         {

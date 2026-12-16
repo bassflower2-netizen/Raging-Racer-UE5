@@ -709,3 +709,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## AI route recovery sector consistency — 2026-12-16
 - Shared expected-sector tactical projection source/portable CI passed (49868027535 / 49868027654).
 - Use the exact clamped expected-sector coordinate for normal route guidance and recovery hysteresis. Out-of-sector recovery still uses nearest road and signed periodic approach direction. Avoid treating a tolerated position just past a required gate as an entire lap away; no checkpoint credit, teleport or collision bypass. Portable regression for first and closing gate across twelve worlds plus native test authored. CI/native pending.
+
+## AI unconfirmed gate-plane reapproach — 2026-12-16
+- AI route recovery sector consistency source/portable CI passed (49868667861 / 49868667440).
+- Correct remaining near-gate case: when an expected-sector projection is within the 1 cm tolerance and the pawn is physically on or beyond the unconfirmed directed gate plane, enter recovery immediately, without requiring the previous recovery flag. Strict negative-to-nonnegative gate sweep remains authoritative. Near-side approach continues forward, return-side target retains existing clearance validation. Update initial/closing gate tests across twelve worlds and native regression. CI/native pending.

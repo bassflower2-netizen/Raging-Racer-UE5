@@ -2328,15 +2328,20 @@ void CheckBendPlanning()
         for(int64 Progress:{int64(0),int64(Gates.Num())})
         {
             const double TargetGate=Gates[0]+(Progress==0?0.:Track.GetLength());
-            CHECK(Track.Sample(TargetGate+.5,P,F,W));
+            CHECK(Track.Sample(TargetGate-.5,P,F,W));
             CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,1200.,false,Aim,Recovering));
             CHECK(!Recovering);
             CHECK(Track.Sample(TargetGate+300.,Expected,F,W));
             CHECK(FVector::Dist2D(Aim,Expected)<.01);
-            CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,1200.,true,Aim,Recovering));
-            CHECK(Recovering);
             CHECK(Track.Sample(TargetGate-450.,Expected,F,W));
-            CHECK(FVector::Dist2D(Aim,Expected)<.01);
+            for(double PlaneOffset:{0.,.5})
+            {
+                CHECK(Track.Sample(TargetGate+PlaneOffset,P,F,W));
+                CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,1200.,false,Aim,Recovering));
+                CHECK(Recovering&&FVector::Dist2D(Aim,Expected)<.01);
+                CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,1200.,true,Aim,Recovering));
+                CHECK(Recovering&&FVector::Dist2D(Aim,Expected)<.01);
+            }
             CHECK(Track.Sample(TargetGate-450.,P,F,W));
             CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,500.,true,Aim,Recovering));
             CHECK(!Recovering);

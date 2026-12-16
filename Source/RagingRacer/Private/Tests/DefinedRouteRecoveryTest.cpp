@@ -23,13 +23,19 @@ bool FDefinedRouteRecoveryTest::RunTest(const FString& Parameters)
     for(int64 Progress:{int64(0),int64(D.GetGateCount())})
     {
         const double Gate=D.GetGateDistances()[0]+(Progress==0?0.:D.GetLength());
-        D.Sample(Gate+.5,P,F,W);
+        D.Sample(Gate-.5,P,F,W);
         TestTrue(TEXT("Near gate route"),ResolveDefinedRoute(D,Road,0,Progress,P,1200.,false,Aim,Recovery));
         D.Sample(Gate+300.,Expected,F,W);
-        TestTrue(TEXT("No false full-lap lookahead"),!Recovery&&FVector::Dist2D(Aim,Expected)<.01);
-        TestTrue(TEXT("Recover from same position"),ResolveDefinedRoute(D,Road,0,Progress,P,1200.,true,Aim,Recovery));
+        TestTrue(TEXT("Valid approach proceeds"),!Recovery&&FVector::Dist2D(Aim,Expected)<.01);
         D.Sample(Gate-450.,Expected,F,W);
-        TestTrue(TEXT("Correct recovery side"),Recovery&&FVector::Dist2D(Aim,Expected)<.01);
+        for(double PlaneOffset:{0.,.5})
+        {
+            D.Sample(Gate+PlaneOffset,P,F,W);
+            TestTrue(TEXT("Unconfirmed plane reapproach"),ResolveDefinedRoute(D,Road,0,Progress,P,1200.,false,Aim,Recovery));
+            TestTrue(TEXT("Correct recovery side"),Recovery&&FVector::Dist2D(Aim,Expected)<.01);
+            TestTrue(TEXT("Retain recovery"),ResolveDefinedRoute(D,Road,0,Progress,P,1200.,true,Aim,Recovery));
+            TestTrue(TEXT("Same approach side"),Recovery&&FVector::Dist2D(Aim,Expected)<.01);
+        }
         D.Sample(Gate-450.,P,F,W);
         TestTrue(TEXT("Resume after recovery"),ResolveDefinedRoute(D,Road,0,Progress,P,500.,true,Aim,Recovery));
         TestFalse(TEXT("Recovery released"),Recovery);
