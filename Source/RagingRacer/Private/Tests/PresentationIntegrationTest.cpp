@@ -2,6 +2,7 @@
 #include "PrototypeCameraState.h"
 #include "MenuChassisPreview.h"
 #include "MenuLoadoutDetails.h"
+#include "MenuCatalogStrip.h"
 #include "PrototypeVehicleAudio.h"
 #include "PrototypeWorldAudio.h"
 #include "PrototypeSpatialAudio.h"
@@ -21,6 +22,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPresentationIntegrationTest,"RagingRacer.Prese
 bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
+    TArray<FCareerOverviewRow> CatalogRows;
+    for(int32 I=0;I<12;++I)CatalogRows.Add(MakeCareerOverviewRow(I==0?50:0,I<3,I<2));
+    TArray<FMenuCatalogCell> CatalogCells;
+    if(TestTrue(TEXT("Catalog strip"),BuildMenuCatalogStrip(CatalogRows,EMenuCatalogKind::Vehicle,2,CatalogCells)))
+    {
+        TestTrue(TEXT("Ownership and purchase availability"),CatalogCells.Num()==12&&
+            CatalogCells[0].State==EMenuCatalogState::Owned&&CatalogCells[2].State==EMenuCatalogState::Available&&
+            CatalogCells[2].Selected&&CatalogCells[3].State==EMenuCatalogState::Locked);
+    }
     const FIntPoint Sizes[]={FIntPoint(960,540),FIntPoint(1280,720),FIntPoint(1920,1080),FIntPoint(3440,1440),FIntPoint(1024,768),FIntPoint(3840,2160)};
     for(const auto& Size:Sizes)
     {

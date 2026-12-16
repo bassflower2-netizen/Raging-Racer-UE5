@@ -5,6 +5,7 @@
 #include "PrototypeCombatVisual.h"
 #include "MenuChassisPreview.h"
 #include "MenuLoadoutDetails.h"
+#include "MenuCatalogStrip.h"
 #include "MinimapProjection.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
@@ -94,6 +95,28 @@ void AGreyboxHUD::DrawHUD()
                 TextAt(FString::Printf(TEXT("%.1fs active"),D.EffectDuration),FLinearColor(.65f,.7f,.8f),X+118,RY+3,Font,.64f);
         }
     };
+    const auto CatalogStrip=[&](EMenuCatalogKind Kind,int32 Selected,float X,float PosY)
+    {
+        TArray<FCareerOverviewRow> Rows;
+        if(Kind!=EMenuCatalogKind::Free)
+            for(int32 I=0;I<12;++I)Rows.Add(Mode->GetCareerOverviewRow(I));
+        TArray<FMenuCatalogCell> Cells;
+        if(!BuildMenuCatalogStrip(Rows,Kind,Selected,Cells))return;
+        const FLinearColor Highlight(1.f,.7f,.22f),Quiet(.65f,.7f,.8f);
+        TextAt(Kind==EMenuCatalogKind::World?TEXT("PLANET PROGRESS"):
+            Kind==EMenuCatalogKind::Free?TEXT("DEVELOPMENT VEHICLES"):TEXT("CHASSIS COLLECTION"),Quiet,X,PosY,Font,.72f);
+        for(const auto& Cell:Cells)
+        {
+            const float CellX=X+Cell.Index*46.f;
+            const FLinearColor Color=Cell.State==EMenuCatalogState::Locked?FLinearColor(.46f,.49f,.55f):
+                Cell.State==EMenuCatalogState::Owned||Cell.State==EMenuCatalogState::Qualified?FLinearColor(.32f,.85f,.48f):
+                Cell.State==EMenuCatalogState::Available?FLinearColor(.32f,.72f,1.f):Quiet;
+            Panel(Cell.Selected?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CellX,PosY+17,42,37);
+            Panel(Cell.Selected?Highlight:Color,CellX,PosY+17,42,3);
+            TextAt(FString::Printf(TEXT("%02d"),Cell.Index+1),Cell.Selected?Highlight:FLinearColor::White,CellX+8,PosY+21,Font,.82f);
+            TextAt(MenuCatalogStateText(Cell.State),Color,CellX+3,PosY+37,Font,.60f);
+        }
+    };
     float Y = 20;
     const auto Line = [&](const FString& Text, const FLinearColor& Color = FLinearColor::White)
     {
@@ -165,8 +188,9 @@ void AGreyboxHUD::DrawHUD()
             ChassisPreview(Menu.VehicleId(),CX+346,CY-250,120);
             ActionDetails(Menu.VehicleId(),CX+338,CY-112);
             TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),FLinearColor::White,CX+338,CY+177,Font,.66f);
-            TextAt(TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+170,Font,.9f);
-            TextAt(TEXT("ESC / B: BACK   |   No career rewards"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+199,Font,.85f);
+            CatalogStrip(EMenuCatalogKind::Free,V,CX-275,CY+151);
+            TextAt(TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+211,Font,.85f);
+            TextAt(TEXT("ESC / B: BACK   |   No career rewards"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+235,Font,.80f);
         }
         else if(Menu.Page==EDemoMenuPage::Controls)
         {
@@ -342,9 +366,10 @@ void AGreyboxHUD::DrawHUD()
         }
         if(Mode->GarageVehicleOwned())
             TextAt(FString::Printf(TEXT("Installed value: %d cr | Remaining: %d cr"),Portfolio.Invested,Portfolio.Remaining),Muted,CX-285,CY+119,Font,.78f);
-        TextAt(Mode->GetGarageFeedback(),Gold,CX-285,CY+139,Font,.9f);
-        TextAt(TEXT("LEFT / RIGHT on vehicle: browse | A / ENTER: buy"),Muted,CX-285,CY+164,Font,.9f);
-        TextAt(TEXT("UP / DOWN: row | B / Backspace: race selection"),Muted,CX-285,CY+190,Font,.9f);
+        TextAt(Mode->GetGarageFeedback(),Gold,CX-285,CY+139,Font,.85f);
+        CatalogStrip(EMenuCatalogKind::Vehicle,Garage.VehicleIndex(),CX-275,CY+163);
+        TextAt(TEXT("LEFT / RIGHT: browse | A / ENTER: buy | UP / DOWN: row"),Muted,CX-285,CY+221,Font,.77f);
+        TextAt(TEXT("B / Backspace: race selection"),Muted,CX-285,CY+241,Font,.77f);
         return;
     }
     if(Mode->IsCareerOverview())
@@ -425,9 +450,11 @@ void AGreyboxHUD::DrawHUD()
             TextAt(Labels[I],Chosen?Gold:FLinearColor::White,CX-270,Y0+8,Font,1.05f);
             if(I<2)TextAt(Values[I],Muted,CX-270,Y0+24,Font,.95f);
         }
-        TextAt(TEXT("UP / DOWN: row   LEFT / RIGHT or A: change"),Gold,CX-285,CY+125,Font,.95f);
-        TextAt(TEXT("B / Backspace: driver   ESC / VIEW: main menu"),Muted,CX-285,CY+158,Font,.9f);
-        TextAt(TEXT("Locked worlds and unowned chassis are skipped."),Muted,CX-285,CY+191,Font,.9f);
+        CatalogStrip(Setup.GetRow()==0?EMenuCatalogKind::World:EMenuCatalogKind::Vehicle,
+            Setup.GetRow()==0?Setup.WorldIndex():Setup.VehicleIndex(),CX-275,CY+112);
+        TextAt(TEXT("UP / DOWN: row   LEFT / RIGHT or A: change"),Gold,CX-285,CY+171,Font,.85f);
+        TextAt(TEXT("B / Backspace: driver   ESC / VIEW: main menu"),Muted,CX-285,CY+195,Font,.83f);
+        TextAt(TEXT("Locked worlds and unowned chassis are skipped."),Muted,CX-285,CY+219,Font,.80f);
         return;
     }
     if (!Mode->GetFixtureStartError().IsEmpty())

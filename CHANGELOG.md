@@ -549,3 +549,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Rear hazard visual profiles — 2026-12-16
 - Projectile/destruction source and portable checks passed (49792549751 / 49792549122).
 - Added eleven distinct basic-shape/color profiles for rear hazards and a bounded arming accent. Cosmetic components only; original gameplay distances, timing and damage unchanged. Added portable and UE value tests; native rendering pending.
+
+## Vehicle and world catalog navigation — 2026-12-16
+- Rear hazard source and portable checks passed (49793027393 / 49793027044).
+- Added twelve-cell read-only catalog status strips to free setup, career selection and garage. Actual progression/ownership state drives labels; test mode remains separate. No input, ownership, balance or access-gate changes. Added regression checks; native visual verification pending.

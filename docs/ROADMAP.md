@@ -478,3 +478,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Projectile and destruction presentation source/portable CI passed (49792549751 / 49792549122); native appearance pending.
 - [ ] Eleven rear hazard appearance profiles using existing marker sizes, differentiated basic shape/color and one decorative noncolliding accent. Accent rotates and pulses after existing arming threshold, capped at 20 Hz and suppressed in dedicated/smoke runs. Root remains stationary at original spawn location; damage, lifetime, owner immunity, trigger radius, obstruction trace and single-use semantics unchanged. Portable/native-value tests authored; CI/native appearance pending.
+
+- [x] Rear hazard visual profiles source/portable CI passed (49793027393 / 49793027044); native appearance pending.
+- [ ] Read-only twelve-cell catalog strip in development race setup, career race selection and pre-race garage. Career states derived from actual overview rows (owned/available/locked and world qualified/available/locked), free setup clearly marked TEST. Selection highlight and text labels complement colors; existing controller navigation, selection gates, purchases and rewards unchanged. Footer layout adjusted. Portable/native-value tests authored; CI/native rendering pending.

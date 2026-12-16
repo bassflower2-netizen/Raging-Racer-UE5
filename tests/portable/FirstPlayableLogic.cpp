@@ -8,6 +8,7 @@
 #include "PrototypeChassisVisual.h"
 #include "MenuChassisPreview.h"
 #include "MenuLoadoutDetails.h"
+#include "MenuCatalogStrip.h"
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
 #include "PrototypeCombatVisual.h"
@@ -824,6 +825,29 @@ void CheckRaceHUDPresentation()
     for(int32 I=1;I<4;++I)CHECK(!Rows[I].Finished&&Rows[I].FinishTime<0);
     StandingsRace.Advance(100);
     CHECK(BuildHUDStandings(StandingsRace,Grid,3,Rows)&&Rows[0].FinishTime==StandingsRace.GetElapsed());
+}
+void CheckMenuCatalogStrip()
+{
+    TArray<FCareerOverviewRow> Rows;
+    for(int32 I=0;I<12;++I)
+        Rows.Add(MakeCareerOverviewRow(I==0?50:0,I<3,I<2));
+    TArray<FMenuCatalogCell> Cells;
+    for(int32 Selected=0;Selected<12;++Selected)
+        for(auto Kind:{EMenuCatalogKind::Vehicle,EMenuCatalogKind::World,EMenuCatalogKind::Free})
+        {
+            CHECK(BuildMenuCatalogStrip(Rows,Kind,Selected,Cells)&&Cells.Num()==12);
+            for(int32 I=0;I<12;++I)
+            {
+                CHECK(Cells[I].Index==I&&Cells[I].Selected==(I==Selected));
+                const auto Expected=Kind==EMenuCatalogKind::Free?EMenuCatalogState::Free:
+                    Kind==EMenuCatalogKind::Vehicle?(I<2?EMenuCatalogState::Owned:I==2?EMenuCatalogState::Available:EMenuCatalogState::Locked):
+                    I==0?EMenuCatalogState::Qualified:I<3?EMenuCatalogState::Available:EMenuCatalogState::Locked;
+                CHECK(Cells[I].State==Expected);
+            }
+        }
+    CHECK(!BuildMenuCatalogStrip(Rows,EMenuCatalogKind::Vehicle,-1,Cells));
+    CHECK(!BuildMenuCatalogStrip({},EMenuCatalogKind::World,0,Cells));
+    CHECK(BuildMenuCatalogStrip({},EMenuCatalogKind::Free,0,Cells)&&Cells.Num()==12);
 }
 void CheckMenuLoadoutDetails()
 {
@@ -2823,7 +2847,7 @@ void CheckUpgradeEconomy()
 int main()
 {
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
