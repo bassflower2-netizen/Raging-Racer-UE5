@@ -53,6 +53,17 @@ namespace RagingRacer
         if(Id==TEXT("D12"))return {150,2450,1.00,1.05};
         return {};
     }
+    inline FDriverRacePreferences AdaptDriverPassing(FDriverRacePreferences P,int32 Rank,int32 CompletedLaps,int32 TotalLaps,double Health)
+    {
+        if(Rank>1 && TotalLaps>0 && CompletedLaps==TotalLaps-1 &&
+            FMath::IsFinite(Health)&&Health>.40&&Health<=1. &&
+            FMath::IsFinite(P.PassClosing)&&FMath::IsFinite(P.PassHorizon))
+        {
+            P.PassClosing=FMath::Max(150.,P.PassClosing-20.);
+            P.PassHorizon=FMath::Max(2400.,P.PassHorizon-100.);
+        }
+        return P;
+    }
     inline double DriverResourcePreference(const FDriverRacePreferences& P,bool Repair,double Health)
     {
         if(!FMath::IsFinite(Health)||Health<=0||Health>1)return 0;
