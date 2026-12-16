@@ -336,3 +336,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Career advancement source and portable checks passed (7,530,770 assertions, runs 49691626639 / 49691626666).
 - [ ] Read-only galactic progress screen from race setup: all twelve planets, raw points, capped visual progress, locked/available/qualified state and home-chassis ownership, total qualified/owned counts and credits. No save mutation or race start. Preserve selection on return, release-gated navigation; portable regressions authored. Native rendering pending.
+
+- [x] Galactic progress portable/source checks passed (7,531,718 assertions; runs 49692129838 / 49692129874).
+- [ ] Generated-map local career pause on ESC/View during countdown or race. Existing coordinator stops stepping vehicles/projectiles/hazards; career uses shared audio/display/camera settings. Restart or return to main requires separate confirmation; abort does not settle ledger, pending finish cannot be discarded. Portable confirmation/release regression and native abort/restart ledger test authored. UE input, audio, HUD and actual pause timing pending; cosmetic world-time effects are not frozen.

@@ -50,7 +50,7 @@ void AGreyboxHUD::DrawHUD()
         Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
         Panel(Accent,CX-310,CY-270,620,5);
         TextAt(TEXT("RAGING RACER"),FLinearColor::White,CX-268,CY-235,Font,2.1f);
-        TextAt(Menu.bPause?TEXT("RACE PAUSED"):TEXT("FIRST PLAYABLE | LOCAL MODES"),Accent,CX-265,CY-180,Font,1.05f);
+        TextAt(Menu.bPause?(Menu.bCareerPause?TEXT("CAREER | RACE PAUSED"):TEXT("RACE PAUSED")):TEXT("FIRST PLAYABLE | LOCAL MODES"),Accent,CX-265,CY-180,Font,1.05f);
         if(Menu.Page==EDemoMenuPage::Main)
         {
             const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),Menu.HasCareerEntry()?TEXT("CAREER"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
@@ -63,6 +63,14 @@ void AGreyboxHUD::DrawHUD()
                 TextAt(Rows[I],Chosen?Accent:FLinearColor::White,CX-245,RY+13,Font,1.15f);
             }
             TextAt(TEXT("UP / DOWN or D-PAD     ENTER / A: SELECT"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+195,Font,.9f);
+        }
+        else if(Menu.Page==EDemoMenuPage::ConfirmAbort)
+        {
+            TextAt(Menu.PendingAbort==EDemoMenuCommand::Restart?TEXT("RESTART CAREER RACE?"):TEXT("LEAVE CAREER RACE?"),Accent,CX-265,CY-100,Font,1.35f);
+            TextAt(TEXT("Current race points and credits will be discarded."),FLinearColor::White,CX-265,CY-43,Font,1);
+            TextAt(TEXT("Previously saved progress remains unchanged."),FLinearColor::White,CX-265,CY-8,Font,1);
+            TextAt(TEXT("A / ENTER: CONFIRM"),Accent,CX-265,CY+70,Font,1.1f);
+            TextAt(TEXT("B / ESC / VIEW: CANCEL"),FLinearColor::White,CX-265,CY+112,Font,1.1f);
         }
         else if(Menu.Page==EDemoMenuPage::RaceSetup)
         {

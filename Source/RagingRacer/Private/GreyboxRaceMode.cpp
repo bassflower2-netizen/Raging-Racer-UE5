@@ -82,6 +82,7 @@ void AGreyboxRaceMode::BeginPlay()
     }
     if (bCareerFixture)
     {
+        LoadDemoSettings();
         const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("CareerPrototype"));
         IFileManager::Get().MakeDirectory(*Directory,true);
         Career = MakeUnique<RagingRacer::FCareerTransactions>(FPaths::Combine(Directory,TEXT("profile.bin")));
@@ -184,12 +185,28 @@ void AGreyboxRaceMode::PollDemoMenu(const APlayerController* PC)
     }
     else if(Command==EDemoMenuCommand::Restart || Command==EDemoMenuCommand::MainMenu)
     {
+        // A live career race may be abandoned only after menu confirmation.
+        // Never dispose a pending result or implicitly settle an aborted race.
+        if(bCareerFixture && (HasPendingCareerFinish()||bCareerSaveBlocked))return;
+        if(bCareerFixture && Director.GetPhase()!=ERacePhase::Running && Director.GetPhase()!=ERacePhase::Countdown)return;
         Director.Abort();
         ResetFixture();
         if(Director.GetPhase()==ERacePhase::Idle)
         {
             DemoMenu.Open();
-            bDemoMenuOpen=Command==EDemoMenuCommand::MainMenu;
+            if(bCareerFixture)
+            {
+                bDemoMenuOpen=false;
+                if(Command==EDemoMenuCommand::MainMenu)
+                {
+                    UGameplayStatics::OpenLevel(this,FName(TEXT("/Game/Maps/FirstPlayableGenerated")),true,TEXT(""));
+                    return;
+                }
+                // Restart the same authorized pair; start next tick with a
+                // new race ID and empty ledger. No previous rewards survive.
+                bDemoReturnHeld=PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left);
+            }
+            else bDemoMenuOpen=Command==EDemoMenuCommand::MainMenu;
         }
     }
     else if(Command==EDemoMenuCommand::StartRace)bDemoMenuOpen=false;
@@ -505,7 +522,7 @@ bool AGreyboxRaceMode::StartFixture()
             if(IsValid(Rival.Get()))Rival->ConfigureDefinedEnvironment(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones);
     }
     RivalPickupTargets.SetNum(Rivals.Num());
-    if(bUseDemoMenu)ApplyDemoPawnSettings(Pawn);
+    if(bUseDemoMenu||bCareerFixture)ApplyDemoPawnSettings(Pawn);
     Pawn->SynchronizeLocalActionButtons();
     PlayerId = Id;
     Gates = MoveTemp(Candidate);
@@ -1102,6 +1119,15 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         const bool Return=PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left);
         const bool Edge=Return&&!bDemoReturnHeld;
         bDemoReturnHeld=Return;
+        if(Edge && !bCareerSaveBlocked && !HasPendingCareerFinish() &&
+            FixtureStartError.IsEmpty() &&
+            (Director.GetPhase()==ERacePhase::Running || Director.GetPhase()==ERacePhase::Countdown))
+        {
+            DemoMenu.Open(true,true);
+            bDemoMenuOpen=true;
+            if(IsValid(PlayerRacer.Get()))PlayerRacer->SetRaceAudioEnabled(false);
+            return;
+        }
         // Leave only outside a live race, and never interrupt a pending
         // settlement/recovery transaction. Profile remains on disk.
         if(Edge && !HasPendingCareerFinish() && (bSelectingDriver || bSelectingCareerRace || bCareerSaveBlocked ||
@@ -1219,7 +1245,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         PlayerRacer->PollLocalActions();
         // Keep the live camera toggle and saved menu setting synchronized.
         // Persist only when the mode actually changes, never every frame.
-        if(bUseDemoMenu && DemoMenu.bHeading!=PlayerRacer->IsHeadingCamera())
+        if((bUseDemoMenu||bCareerFixture) && DemoMenu.bHeading!=PlayerRacer->IsHeadingCamera())
         {
             DemoMenu.bHeading=PlayerRacer->IsHeadingCamera();
             SaveDemoSettings();

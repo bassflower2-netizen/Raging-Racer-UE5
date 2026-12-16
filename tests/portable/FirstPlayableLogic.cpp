@@ -225,6 +225,35 @@ void CheckCareerSetup()
         CHECK(S.Update(false,false,false,false,true,false,Deny)==ECareerSetupCommand::None);
     }
 }
+void CheckCareerPause()
+{
+    FDemoMenuState M;
+    M.bRaceSetupEnabled=true;M.bCareerEntryEnabled=true;
+    const auto Press=[&](bool U,bool D,bool A,bool B)
+    {M.Update(false,false,false,false);return M.Update(U,D,A,B);};
+    M.Open(true,true);
+    CHECK(M.bCareerPause&&M.MainRowCount()==4);
+    CHECK(M.Update(false,false,false,true)==EDemoMenuCommand::None);
+    CHECK(Press(false,false,false,true)==EDemoMenuCommand::Resume);
+    M.Open(true,true);
+    Press(false,true,false,false);
+    CHECK(Press(false,false,true,false)==EDemoMenuCommand::None);
+    CHECK(M.Page==EDemoMenuPage::ConfirmAbort&&M.PendingAbort==EDemoMenuCommand::Restart);
+    CHECK(M.Update(false,false,true,false)==EDemoMenuCommand::None);
+    CHECK(Press(false,false,false,true)==EDemoMenuCommand::None);
+    CHECK(M.Page==EDemoMenuPage::Main&&M.PendingAbort==EDemoMenuCommand::None);
+    CHECK(Press(false,false,true,false)==EDemoMenuCommand::None);
+    CHECK(Press(false,false,true,false)==EDemoMenuCommand::Restart);
+    M.Open(true,true);Press(true,false,false,false);
+    CHECK(Press(false,false,true,false)==EDemoMenuCommand::None);
+    CHECK(M.Page==EDemoMenuPage::ConfirmAbort&&M.PendingAbort==EDemoMenuCommand::MainMenu);
+    CHECK(Press(false,false,true,true)==EDemoMenuCommand::None);
+    CHECK(Press(false,false,true,false)==EDemoMenuCommand::MainMenu);
+    M.Open(true);Press(false,true,false,false);
+    CHECK(Press(false,false,true,false)==EDemoMenuCommand::Restart);
+    CHECK(!M.bCareerPause);
+    M.Open();CHECK(M.MainRowCount()==6);
+}
 void CheckMenu()
 {
     FDemoMenuState M;
@@ -1699,7 +1728,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

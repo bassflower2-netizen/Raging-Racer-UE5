@@ -3,7 +3,7 @@
 
 namespace RagingRacer
 {
-    enum class EDemoMenuPage : uint8 { Main, Controls, Settings, RaceSetup };
+    enum class EDemoMenuPage : uint8 { Main, Controls, Settings, RaceSetup, ConfirmAbort };
     enum class EDemoMenuCommand : uint8 { None, StartRace, Quit, Resume, Restart, MainMenu, StartCareer };
     struct FDemoMenuState
     {
@@ -56,10 +56,13 @@ namespace RagingRacer
         }
         bool bArmed=false;
         bool bPause=false;
+        bool bCareerPause=false;
+        EDemoMenuCommand PendingAbort=EDemoMenuCommand::None;
 
-        void Open(bool bInPause=false)
+        void Open(bool bInPause=false,bool bInCareer=false)
         {
             Page=EDemoMenuPage::Main;Selected=0;bArmed=false;bPause=bInPause;
+            bCareerPause=bInPause&&bInCareer;PendingAbort=EDemoMenuCommand::None;
         }
 
         EDemoMenuCommand Update(bool Up,bool Down,bool Confirm,bool Back,bool Left=false,bool Right=false)
@@ -69,6 +72,22 @@ namespace RagingRacer
             if(!bArmed)return EDemoMenuCommand::None;
             bArmed=false;
             if(int32(Up)+int32(Down)+int32(Confirm)+int32(Back)+int32(Left)+int32(Right)!=1)return EDemoMenuCommand::None;
+            if(Page==EDemoMenuPage::ConfirmAbort)
+            {
+                if(Back)
+                {
+                    Page=EDemoMenuPage::Main;PendingAbort=EDemoMenuCommand::None;
+                    return EDemoMenuCommand::None;
+                }
+                if(Confirm)
+                {
+                    const auto Command=PendingAbort;
+                    PendingAbort=EDemoMenuCommand::None;
+                    Page=EDemoMenuPage::Main;
+                    return bPause&&bCareerPause?Command:EDemoMenuCommand::None;
+                }
+                return EDemoMenuCommand::None;
+            }
             if(Page==EDemoMenuPage::RaceSetup)
             {
                 if(!HasRaceSetup() || Back){Page=EDemoMenuPage::Main;Selected=3;return EDemoMenuCommand::None;}
@@ -114,10 +133,14 @@ namespace RagingRacer
                 switch(Selected)
                 {
                     case 0:return bPause?EDemoMenuCommand::Resume:EDemoMenuCommand::StartRace;
-                    case 1:if(bPause)return EDemoMenuCommand::Restart;Page=EDemoMenuPage::Controls;break;
+                    case 1:
+                        if(bCareerPause){PendingAbort=EDemoMenuCommand::Restart;Page=EDemoMenuPage::ConfirmAbort;break;}
+                        if(bPause)return EDemoMenuCommand::Restart;
+                        Page=EDemoMenuPage::Controls;break;
                     case 2:Page=EDemoMenuPage::Settings;SettingsRow=0;break;
                     case 3:
                         if(HasRaceSetup()){Page=EDemoMenuPage::RaceSetup;SetupRow=0;break;}
+                        if(bCareerPause){PendingAbort=EDemoMenuCommand::MainMenu;Page=EDemoMenuPage::ConfirmAbort;break;}
                         return bPause?EDemoMenuCommand::MainMenu:EDemoMenuCommand::Quit;
                     case 4:if(HasRaceSetup())return HasCareerEntry()?EDemoMenuCommand::StartCareer:EDemoMenuCommand::Quit;break;
                     case 5:if(HasCareerEntry())return EDemoMenuCommand::Quit;break;
