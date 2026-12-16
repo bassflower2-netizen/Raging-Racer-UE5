@@ -565,6 +565,7 @@ bool AGreyboxRaceMode::StartFixture()
             return ReportFixtureStartFailure(TEXT("Smoke fixture cardinality"));
     }
     LastAudibleCountdown=INDEX_NONE;
+    RaceAnnouncements.Reset();
     FixtureStartError.Reset();
     UE_LOG(LogTemp, Display, TEXT("RAGING_RACER_FIXTURE_READY World=%s Defined=%d Racers=%d Gates=%d"),*ActiveWorld,bDefinedPrototype?1:0,Grid.Num(),Gates.Num());
     return true;
@@ -1447,6 +1448,9 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             break;
         }
     }
+    ERaceSound Announcement;
+    if(IsValid(PlayerRacer.Get())&&RaceAnnouncements.Sample(Director,PlayerId,GetParticipantCount(),3,Announcement))
+        PlayerRacer->PlayLocalRaceSound(Announcement);
 }
 
 void AGreyboxRaceMode::HandleConfirmedKill(ARacerPawn* Source, ARacerPawn* Target, uint64 LifeId)
@@ -1489,6 +1493,11 @@ void AGreyboxRaceMode::CloseFixture()
     if (IsValid(PlayerRacer.Get())) PlayerRacer->EndCombat();
     for (const auto& Rival : Rivals)
         if (IsValid(Rival.Get())) Rival->EndCombat();
+    // Play after teardown, which stops all earlier one-shots. CloseFixture
+    // is idempotent and only a confirmed finish can produce this signal.
+    ERaceSound FinishAnnouncement;
+    if(IsValid(PlayerRacer.Get())&&ReadFinishAnnouncement(Director,PlayerId,FinishAnnouncement))
+        PlayerRacer->PlayLocalRaceSound(FinishAnnouncement);
 }
 
 bool AGreyboxRaceMode::SpawnPickups()

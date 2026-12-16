@@ -3,6 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "RaceMotionBatch.h"
 #include "RaceLedger.h"
+#include "RaceAnnouncementState.h"
 #include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
 #include "DemoMenuState.h"
@@ -171,6 +172,7 @@ private:
     RagingRacer::FGreyboxRivalBrain SmokePlayerBrain;
     TWeakObjectPtr<AGreyboxPickup> SmokePlayerPickup;
     int32 LastAudibleCountdown=INDEX_NONE;
+    RagingRacer::FRaceAnnouncementState RaceAnnouncements;
     RagingRacer::FDemoMenuState DemoMenu;
     bool bUseDemoMenu=false;
     bool bDemoMenuOpen=false;

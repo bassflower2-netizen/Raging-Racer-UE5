@@ -3,18 +3,18 @@
 
 namespace RagingRacer
 {
-    enum class ERaceSound : uint8 { Engine, Forward, Rear, Special, Defense, Hit, Explosion, Respawn, Pickup, Countdown, Go };
+    enum class ERaceSound : uint8 { Engine, Forward, Rear, Special, Defense, Hit, Explosion, Respawn, Pickup, Countdown, Go, PositionGain, PositionLoss, FinalLap, Finish, Victory };
     inline constexpr int32 RaceAudioSampleRate=24000;
-    inline constexpr int32 RaceSoundCount=11;
+    inline constexpr int32 RaceSoundCount=16;
 
     // Original, deterministic placeholder synthesis. Mono signed 16-bit PCM.
     inline bool MakeRaceSound(ERaceSound Sound,TArray<int16>& Out)
     {
         const int32 Index=static_cast<int32>(Sound);
         if(Index<0||Index>=RaceSoundCount)return false;
-        const double Durations[]={.5,.20,.16,.30,.24,.12,.65,.32,.18,.12,.28};
-        const double Frequencies[]={80,155,100,280,420,190,55,360,660,440,880};
-        const double Sweeps[]={0,-95,-35,400,-160,-80,-30,420,440,0,0};
+        const double Durations[]={.5,.20,.16,.30,.24,.12,.65,.32,.18,.12,.28,.22,.22,.45,.48,.75};
+        const double Frequencies[]={80,155,100,280,420,190,55,360,660,440,880,540,660,600,480,660};
+        const double Sweeps[]={0,-95,-35,400,-160,-80,-30,420,440,0,0,360,-340,240,100,440};
         const double Duration=Durations[Index];
         const int32 Count=FMath::RoundToInt(Duration*RaceAudioSampleRate);
         TArray<int16> Samples;Samples.Reserve(Count);

@@ -22,6 +22,7 @@
 #include "PrototypeWeather.h"
 #include "CombatHUDReadout.h"
 #include "RaceHUDPresentation.h"
+#include "RaceAnnouncementState.h"
 #include "RaceCheckpointState.h"
 #include "RaceDirectorState.h"
 #include "RaceLedger.h"
@@ -477,6 +478,49 @@ void CheckDriveVisual()
         CHECK(!S.Advance(0,.02,std::numeric_limits<double>::quiet_NaN(),0));
         CHECK(S.Steering==-1);
     }
+}
+void CheckRaceAnnouncements()
+{
+    TArray<int16> PCM,Again;
+    for(int32 I=0;I<RaceSoundCount;++I)
+    {
+        const auto Sound=static_cast<ERaceSound>(I);
+        CHECK(MakeRaceSound(Sound,PCM)&&MakeRaceSound(Sound,Again));
+        CHECK(PCM==Again&&PCM.Num()>0&&PCM.Num()<=RaceAudioSampleRate);
+        int32 Peak=0;for(int16 Value:PCM)Peak=FMath::Max(Peak,FMath::Abs(int32(Value)));
+        CHECK(Peak>100&&Peak<16384);
+    }
+    FRaceDirectorState Race;
+    const auto Player=FGuid::NewGuid(),Rival=FGuid::NewGuid();
+    FRaceAnnouncementState Announce;
+    ERaceSound Cue=ERaceSound::Engine;
+    CHECK(Race.Begin({Player,Rival},Player,2,3,3));
+    CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    Race.Advance(3);CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    Race.Advance(2);CHECK(Race.Cross(Rival,0,true,true));
+    CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    Race.Advance(.4);
+    CHECK(Announce.Sample(Race,Player,2,3,Cue)&&Cue==ERaceSound::PositionLoss);
+    CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    CHECK(Race.Cross(Player,0,true,true));CHECK(Race.Cross(Player,1,true,true));
+    Race.Advance(2);
+    CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    Race.Advance(.4);
+    CHECK(Announce.Sample(Race,Player,2,3,Cue)&&Cue==ERaceSound::PositionGain);
+    CHECK(Race.Cross(Player,0,true,true));
+    Race.Advance(1);CHECK(Race.Cross(Player,1,true,true));
+    Race.Advance(1);CHECK(Race.Cross(Player,0,true,true));
+    CHECK(Announce.Sample(Race,Player,2,3,Cue)&&Cue==ERaceSound::FinalLap);
+    CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    CHECK(!ReadFinishAnnouncement(Race,Player,Cue));
+    Race.Advance(1);CHECK(Race.Cross(Player,1,true,true));
+    Race.Advance(1);CHECK(Race.Cross(Player,0,true,true));
+    CHECK(ReadFinishAnnouncement(Race,Player,Cue)&&Cue==ERaceSound::Victory);
+    CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    Announce.Reset();
+    CHECK(Race.Begin({Player,Rival},Player,2,3,0));
+    CHECK(!Announce.Sample(Race,Player,2,3,Cue));
+    Race.Abort();CHECK(!ReadFinishAnnouncement(Race,Player,Cue));
 }
 void CheckRaceHUDPresentation()
 {
@@ -2542,7 +2586,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();
+    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();

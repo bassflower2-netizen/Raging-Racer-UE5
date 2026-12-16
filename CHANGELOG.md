@@ -501,3 +501,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## Race result classification — 2026-12-16
 - Added four-driver classification to both result screens, displaying actual finish times only for confirmed finishers and clearly labelled last order/lap for unfinished rivals. Victory heading, two-column layout, no changes to race termination, rewards or persistence. Portable and Unreal-value tests added. Native rendering pending.
+
+## Race announcement audio — 2026-12-16
+- Result classification source and portable checks passed (49786708201 / 49786708417).
+- Added five original synthesized cues for gained/lost positions, final lap, finish and victory. Stable rank changes and cooldown limit repeated tones, final lap only once, finish after cleanup. Existing start signals and effects/master mixer respected. No imported music or altered race mechanics; native playback unverified.

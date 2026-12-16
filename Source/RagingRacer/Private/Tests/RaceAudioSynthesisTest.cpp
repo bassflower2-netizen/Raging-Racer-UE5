@@ -1,4 +1,5 @@
 #include "RaceAudioSynthesis.h"
+#include "RaceAnnouncementState.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRaceAudioSynthesisTest,"RagingRacer.Audio.OriginalPCM",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -21,6 +22,20 @@ bool FRaceAudioSynthesisTest::RunTest(const FString& Parameters)
         else
             TestEqual(TEXT("Half-second engine loop"),A.Num(),RaceAudioSampleRate/2);
     }
+    FRaceDirectorState Race;
+    const auto Player=FGuid::NewGuid(),Rival=FGuid::NewGuid();
+    FRaceAnnouncementState State;
+    ERaceSound Cue=ERaceSound::Engine;
+    TestTrue(TEXT("Begin"),Race.Begin({Player,Rival},Player,2,2,0));
+    TestFalse(TEXT("No false initial rank cue"),State.Sample(Race,Player,2,2,Cue));
+    Race.Advance(2);Race.Cross(Player,0,true,true);
+    Race.Advance(2);Race.Cross(Player,1,true,true);
+    Race.Advance(2);Race.Cross(Player,0,true,true);
+    TestTrue(TEXT("Final lap announcement"),State.Sample(Race,Player,2,2,Cue)&&Cue==ERaceSound::FinalLap);
+    TestFalse(TEXT("Final lap once"),State.Sample(Race,Player,2,2,Cue));
+    Race.Advance(2);Race.Cross(Player,1,true,true);
+    Race.Advance(2);Race.Cross(Player,0,true,true);
+    TestTrue(TEXT("Victory only after confirmed finish"),ReadFinishAnnouncement(Race,Player,Cue)&&Cue==ERaceSound::Victory);
     return true;
 }
 #endif
