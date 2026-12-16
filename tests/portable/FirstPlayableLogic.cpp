@@ -2638,6 +2638,12 @@ void CheckRivals()
     CHECK(PickupApproachSpeedLimit(FVector(2000,0,0),FVector(-400,350,0),6.)==0.);
     CHECK(PickupCommitmentScore(std::numeric_limits<double>::quiet_NaN(),true)==0);
     CHECK(PickupRouteScore(C,P,Corner,FVector(3100,100,120),1)>0);
+    const double DirectPickup=PickupRouteScore(C,P,Corner,FVector(3100,0,120),1.);
+    const double LeftPickup=PickupRouteScore(C,P,Corner,FVector(3100,-100,120),1.);
+    const double RightPickup=PickupRouteScore(C,P,Corner,FVector(3100,100,120),1.);
+    CHECK(DirectPickup>LeftPickup && DirectPickup>RightPickup);
+    CHECK(LeftPickup>0 && RightPickup>0);
+    CHECK(std::abs(LeftPickup-RightPickup)<1.e-9);
     CHECK(PickupRouteScore(C,P,Corner,FVector(1900,100,120),1)==0);
     CHECK(ResolveRaceStrategy(4,4,2,3,1).Pace>1);
     CHECK(ResolveRaceStrategy(4,4,2,3,.1).Pace<1);
