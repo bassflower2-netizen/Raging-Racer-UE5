@@ -2934,7 +2934,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     TArray<FTrap> Traps;
     int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
-    int Boosts=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
+    int Boosts=0,CloakUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
@@ -3061,7 +3061,22 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 {
                     CHECK(Shooter.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
                 }
-                if(Front>=0&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
+                if(Full&&Rear>=0&&Shooter.Vehicle==TEXT("V09")&&!IsCloaked(Shooter.Effects))
+                {
+                    const auto& Attacker=Cars[Rear];
+                    const double Distance=FVector::Dist2D(Shooter.P,Attacker.P);
+                    const double Facing=FVector::DotProduct(FRotator(0,Attacker.Drive.GetYaw(),0).Vector(),
+                        (Shooter.P-Attacker.P).GetSafeNormal2D());
+                    const double Cooldown=Attacker.Actions.GetRemaining(EActionSlot::Forward);
+                    if(IsCredibleWeaponThreat(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
+                        Cooldown,false,Shooter.P.Z-Attacker.P.Z)&&
+                        CommitThreatDefense(Distance,Facing,Cooldown,Shooter.Actions.GetCharges(EActionSlot::Special))&&
+                        Shooter.Effects.CanStart(EActionSlot::Special,{})&&Shooter.Actions.TryActivate(EActionSlot::Special))
+                    {
+                        CHECK(Shooter.Effects.Start(EActionSlot::Special,{}));++CloakUses;
+                    }
+                }
+                if(Front>=0&&!IsCloaked(Cars[Front].Effects)&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
                     FVector::Dist2D(Shooter.P,Cars[Front].P),Cars[Front].Life.GetHealth()/100.,
                     FVector::DotProduct(Shooter.Drive.GetVelocity()-Cars[Front].Drive.GetVelocity(),
                         (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
@@ -3089,7 +3104,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 const double Seconds=FMath::Min(Dt,DefaultProjectileLifetime-Shot.Age);
                 if(Seconds<=0){Shot.Used=true;continue;}
                 Shot.Age+=Seconds;
-                if(Shot.Target>=0&&Active(Cars[Shot.Target]))
+                if(Shot.Target>=0&&Active(Cars[Shot.Target])&&CanMaintainGuidance(Cars[Shot.Target].Effects))
                     Shot.Yaw=GuidedProjectileYaw(Shot.Yaw,Cars[Shot.Target].P-Shot.P,Seconds);
                 else Shot.Target=-1;
                 const auto F=FRotator(0,Shot.Yaw,0).Vector();
@@ -3514,7 +3529,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses);
         CHECK(Kills>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
