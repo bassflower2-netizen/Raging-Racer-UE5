@@ -23,6 +23,15 @@ bool FDefinedTrackTacticsTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Bend limits maneuvers"),R<1600);
     TestTrue(TEXT("Near gate horizon"),DefinedStraightHorizon(D,0,0,FVector(1600,0,120),F,R));
     TestTrue(TEXT("Gate limits maneuvers"),R<=400);
+    double S=0,Start=0,End=0,W=0;
+    FVector Near,Along;
+    D.Sample(D.GetGateDistances()[0]+.5,Near,Along,W);
+    TestTrue(TEXT("Tolerated gate projection"),D.ProjectExpectedSector(0,0,Near,S,Start,End));
+    TestTrue(TEXT("Clamped to required gate"),FMath::IsNearlyEqual(S,End,.001));
+    TestFalse(TEXT("No optional maneuver beyond required gate"),DefinedStraightHorizon(D,0,0,Near,F,R));
+    TestTrue(TEXT("Zero remaining"),FMath::IsNearlyEqual(R,0.,.001));
+    D.Sample(D.GetLength()+D.GetGateDistances()[0]+.5,Near,Along,W);
+    TestFalse(TEXT("Closing sector cannot wrap another lap"),DefinedStraightHorizon(D,0,D.GetGateCount(),Near,F,R));
     FUpcomingBend Bend;
     TestFalse(TEXT("No bend within horizon"),FindUpcomingBend(D,1,1,FVector(4000,0,120),Bend));
     TestTrue(TEXT("Approaching bend"),FindUpcomingBend(D,1,1,FVector(8600,0,120),Bend));

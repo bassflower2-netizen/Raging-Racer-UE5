@@ -7,13 +7,13 @@ namespace RagingRacer
     inline bool DefinedStraightHorizon(const FTrackDefinition& D,int32 Gate,int64 Progress,
         const FVector& P,FVector& Forward,double& Remaining)
     {
-        double S=0,Offset=0,Fraction=0,W=0;
+        double S=0,Start=0,End=0,W=0;
         FVector Center;
-        if(!D.ProjectNearest(P,S,Offset)||!D.SectorFraction(Progress,Gate,P,Fraction)||
+        if(!D.ProjectExpectedSector(Progress,Gate,P,S,Start,End)||
             !D.Sample(S,Center,Forward,W))return false;
-        const double L=D.GetLength();
-        const double ToGate=FMath::Fmod(D.GetGateDistances()[Gate]-S+L,L);
-        Remaining=FMath::Min(3000.0,ToGate);
+        // A tolerated projection just past the required gate is clamped
+        // to the gate, not interpreted as another full circuit.
+        Remaining=FMath::Min(3000.0,End-S);
         // Keep optional maneuvers away from any change in segment heading.
         for(double Step=100;Step<=Remaining;Step+=100)
         {
@@ -33,13 +33,8 @@ namespace RagingRacer
     inline bool FindUpcomingBend(const FTrackDefinition& D,int32 Gate,int64 Progress,
         const FVector& Position,FUpcomingBend& Out)
     {
-        double Fraction=0;
-        if(!D.SectorFraction(Progress,Gate,Position,Fraction))return false;
-        const auto& Gates=D.GetGateDistances();
-        const double Start=Progress==0?0:Gates[(Gate+Gates.Num()-1)%Gates.Num()];
-        double End=Gates[Gate];
-        if(End<=Start)End+=D.GetLength();
-        const double S=Start+Fraction*(End-Start);
+        double S=0,Start=0,End=0;
+        if(!D.ProjectExpectedSector(Progress,Gate,Position,S,Start,End))return false;
         FVector P,F;double Width=0;
         if(!D.Sample(S,P,F,Width))return false;
         for(double Step=100.;Step<=2400.;Step+=100.)

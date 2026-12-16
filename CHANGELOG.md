@@ -701,3 +701,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Checkpoint navigation periodic sector correction — 2026-12-16
 - AI defensive threat refinement source/portable CI passed (49866793006 / 49866792957).
 - Share nearest periodic sector projection between distance and recovery guidance, rather than shifting all positions below the last accepted gate forward a full lap. Preserve strict 1 cm distance tolerance and 100 cm recovery grace, reject invalid projection, keep actual gate order and scoring unchanged. Portable/native regressions cover closing-sector boundaries and initial seam. CI/native UI pending.
+
+## Shared expected-sector projection for AI tactics — 2026-12-16
+- Checkpoint navigation correction source/portable CI passed (49867330692 / 49867330856).
+- Extract existing rank interpolation's expected-sector projection as exact clamped arc coordinate; use it for straight maneuver horizon and upcoming bend prediction. No change to rank interpolation bounds, gate order or scoring. Avoid full-lap modulo when a projection is tolerated just past the required gate; optional passing/boost/pickup horizon becomes zero instead. Portable regression across twelve worlds at initial/closing gate and native test authored. CI/native pending.

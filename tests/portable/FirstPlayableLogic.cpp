@@ -2306,6 +2306,32 @@ void CheckBendPlanning()
     CHECK(Bend.Distance>=250&&Bend.Distance<=500);
     CHECK(Bend.DirectionDot>.65&&Bend.DirectionDot<.8);
     CHECK(!FindUpcomingBend(D,-1,1,{8600,0,120},Bend));
+    for(int32 I=1;I<=12;++I)
+    {
+        FTrackDefinition Track;
+        CHECK(ResolveDefinedWorld(FString::Printf(TEXT("P%02d"),I),Track));
+        const auto& Gates=Track.GetGateDistances();
+        double W=0,Remaining=0,S=0,Start=0,End=0,Fraction=0;
+        FVector P,F,Along;
+        CHECK(Track.Sample(Gates[0]+.5,P,F,W));
+        CHECK(Track.ProjectExpectedSector(0,0,P,S,Start,End));
+        CHECK(FMath::IsNearlyEqual(S,End,.001));
+        CHECK(Track.SectorFraction(0,0,P,Fraction)&&Fraction<1.);
+        CHECK(!DefinedStraightHorizon(Track,0,0,P,Along,Remaining));
+        CHECK(FMath::IsNearlyEqual(Remaining,0.,.001));
+        CHECK(Track.Sample(Gates[0]-200.,P,F,W));
+        CHECK(DefinedStraightHorizon(Track,0,0,P,Along,Remaining));
+        CHECK(FMath::IsNearlyEqual(Remaining,200.,.001));
+        const double ClosingEnd=Track.GetLength()+Gates[0];
+        CHECK(Track.Sample(ClosingEnd+.5,P,F,W));
+        CHECK(Track.ProjectExpectedSector(Gates.Num(),0,P,S,Start,End));
+        CHECK(FMath::IsNearlyEqual(S,ClosingEnd,.001));
+        CHECK(!DefinedStraightHorizon(Track,0,Gates.Num(),P,Along,Remaining));
+        CHECK(FMath::IsNearlyEqual(Remaining,0.,.001));
+        CHECK(Track.Sample(ClosingEnd-200.,P,F,W));
+        CHECK(DefinedStraightHorizon(Track,0,Gates.Num(),P,Along,Remaining));
+        CHECK(FMath::IsNearlyEqual(Remaining,200.,.001));
+    }
     const FUpcomingBend Mild{400,.95,850},Sharp{400,.2,850},Narrow{400,.2,450};
     FArcadeDriveTuning Normal,Slippery;
     Slippery.Grip=2;Slippery.Brake=1600;

@@ -593,3 +593,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] AI defensive threat refinement source/portable CI passed (49866793006 / 49866792957); native behavior pending.
 - [ ] Checkpoint navigation periodic sector correction: shared nearest interval mapping, preserve distance/recovery grace and reject invalid projection; tests across twelve worlds. CI/native UI pending.
+
+- [x] Checkpoint navigation periodic correction source/portable CI passed (49867330692 / 49867330856); native UI pending.
+- [ ] Shared expected-sector projection for AI straight/bend planning and rank interpolation; fix modulo horizon at tolerated gate boundary. Twelve-world regression coverage; CI/native pending.

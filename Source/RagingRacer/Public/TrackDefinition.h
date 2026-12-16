@@ -153,7 +153,11 @@ namespace RagingRacer
             if(Distance>=Length)Distance=0;
             return true;
         }
-        bool SectorFraction(int64 Progress,int32 NextGate,const FVector& Position,double& Out) const
+        // Shared projection constrained to the accepted checkpoint sector.
+        // Return its exact clamped arc coordinate; rank interpolation and
+        // tactical lookahead consume this same candidate selection.
+        bool ProjectExpectedSector(int64 Progress,int32 NextGate,const FVector& Position,
+            double& OutS,double& OutStart,double& OutEnd) const
         {
             if(Length<=0||Position.ContainsNaN()||Progress<0||!GateDistances.IsValidIndex(NextGate)) return false;
             const double Start=Progress==0?0:GateDistances[(NextGate+GateDistances.Num()-1)%GateDistances.Num()];
@@ -174,7 +178,15 @@ namespace RagingRacer
                 }
             }
             if(Best==MAX_dbl)return false;
-            Out=FMath::Clamp((BestS-Start)/(End-Start),0.0,.999999);
+            OutS=FMath::Clamp(BestS,Start,End);
+            OutStart=Start;OutEnd=End;
+            return true;
+        }
+        bool SectorFraction(int64 Progress,int32 NextGate,const FVector& Position,double& Out) const
+        {
+            double S=0,Start=0,End=0;
+            if(!ProjectExpectedSector(Progress,NextGate,Position,S,Start,End))return false;
+            Out=FMath::Clamp((S-Start)/(End-Start),0.0,.999999);
             return true;
         }
     };
