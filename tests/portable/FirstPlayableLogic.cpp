@@ -2951,7 +2951,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     struct FTrap {int Source;FVector P;double Age=0;bool Used=false;};
     TArray<FShot> Shots;
     TArray<FTrap> Traps;
-    int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
+    int Fired=0,ProjectilesSpawned=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
     int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,LiftUses=0,JumpUses=0,ReturnUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
@@ -3102,7 +3102,17 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     Shooter.Actions.TryActivate(EActionSlot::Forward))
                 {
                     const bool Guided=Shooter.Vehicle==TEXT("V01")||Shooter.Vehicle==TEXT("V08");
-                    Shots.Add({Source,Guided?Front:-1,Shooter.P,Shooter.Drive.GetYaw()});++Fired;
+                    const auto SpawnShot=[&](double Angle)
+                    {
+                        Shots.Add({Source,Guided?Front:-1,Shooter.P,Shooter.Drive.GetYaw()+Angle});
+                        ++ProjectilesSpawned;
+                    };
+                    if(Shooter.Vehicle==TEXT("V04"))
+                        for(double Angle:MagmaSalvoAngles)SpawnShot(Angle);
+                    else if(Shooter.Vehicle==TEXT("V10"))
+                        for(double Angle:RapidRocketAngles)SpawnShot(Angle);
+                    else SpawnShot(0.);
+                    ++Fired;
                 }
                 if(Rear>=0)
                 {
@@ -3669,11 +3679,12 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     if(Autonomous)
     {
         std::cout << (Full?"Full":AllArmed?"AllArmed":"Autonomous") << " combat shots=" << Fired << " hits=" << ShotHits
-            << " traps=" << Deployed << " trap hits=" << TrapHits << " respawns=" << Respawns
+            << " projectiles=" << ProjectilesSpawned << " traps=" << Deployed << " trap hits=" << TrapHits << " respawns=" << Respawns
             << " defense uses=" << DefenseUses << " mitigated hits=" << MitigatedHits << std::endl;
         CHECK(Fired>0&&ShotHits>0);
         CHECK(Deployed>0&&TrapHits>0);
-        CHECK(ShotHits<=Fired&&TrapHits<=Deployed);
+        CHECK(ProjectilesSpawned>=Fired&&ProjectilesSpawned<=3*Fired);
+        CHECK(ShotHits<=ProjectilesSpawned&&TrapHits<=Deployed);
         int SpentFront=0,SpentRear=0,SpentDefense=0,SpentSpecial=0;
         int64 TotalCredits=0;
         int64 Kills=0;
