@@ -78,6 +78,18 @@ namespace RagingRacer
             {2000,17000,26750,36200,45650,54700,63900,74350,85350,97300});
         return D;
     }
+    inline FTrackDefinition MakeMyceliaPrototype()
+    {
+        FTrackDefinition D;
+        // Fungal forest perimeter with a recessed inner bend.
+        D.Initialize({FVector(0,0,120),FVector(10500,0,120),FVector(17000,5500,120),
+            FVector(18000,13500,120),FVector(11000,20500,120),FVector(4500,17000,120),
+            FVector(-2500,23500,120),FVector(-11000,20000,120),FVector(-14500,10500,120),
+            FVector(-7500,3500,120)},
+            {950,900,850,900,800,850,900,800,750,900},
+            {2000,14750,23050,32000,40650,49150,58500,68150,78150,87250});
+        return D;
+    }
     inline FString ResolveDefinedWorldOption(const FString& Options,bool Career)
     {
         if(Career)return {};
@@ -96,6 +108,7 @@ namespace RagingRacer
             else if(Part==TEXT("DefinedWorld=P06"))Candidate=TEXT("P06");
             else if(Part==TEXT("DefinedWorld=P07"))Candidate=TEXT("P07");
             else if(Part==TEXT("DefinedWorld=P08"))Candidate=TEXT("P08");
+            else if(Part==TEXT("DefinedWorld=P09"))Candidate=TEXT("P09");
             if(!Candidate.IsEmpty())
             {
                 if(!World.IsEmpty()&&World!=Candidate)return {};
@@ -125,6 +138,7 @@ namespace RagingRacer
         else if(World==TEXT("P06"))D=MakeAeolusPrototype();
         else if(World==TEXT("P07"))D=MakeCorrosiaPrototype();
         else if(World==TEXT("P08"))D=MakeBaryonPrototype();
+        else if(World==TEXT("P09"))D=MakeMyceliaPrototype();
         else return false;
         FTrackRoadPlan Plan;
         if(!BuildTrackRoadPlan(D,Plan))return false;

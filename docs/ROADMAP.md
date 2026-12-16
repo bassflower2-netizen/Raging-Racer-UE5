@@ -279,3 +279,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Corrosia source and portable C++ CI passed (runs 49682175451 / 49682175419); native playtest pending.
 - [ ] Baryon opt-in defined prototype: ten segments and gates, two high-gravity and two low-gravity zones, common location query for drive tuning, HUD and AI special; existing Gravity-Titan stabilization and legacy arcade factors retained. CI and native testing pending.
+
+- [x] Baryon source and portable C++ CI passed (runs 49682667634 / 49682667659); native playtest pending.
+- [ ] Mycelia opt-in defined prototype: ten segments and gates, organic floor and spore zones, two alternating blocking root obstacles, pickup clearance and shared local surface/spore effects. CI and native testing pending.

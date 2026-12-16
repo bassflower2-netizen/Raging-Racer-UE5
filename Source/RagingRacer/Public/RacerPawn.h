@@ -61,6 +61,7 @@ public:
     void ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
         const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones);
     int32 GetWaterDepth() const;
+    int32 GetLocalOrganicZone() const;
     void ResolveAcidDamage(double Seconds);
     void ApplyEnvironmentalSpores();
     bool ApplySporeTrap(double Seconds);

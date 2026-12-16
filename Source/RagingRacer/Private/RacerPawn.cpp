@@ -224,7 +224,7 @@ void ARacerPawn::ResetDrive()
 void ARacerPawn::ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
     const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
 {
-    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy && !RaceCourse.bCorrosive && !RaceCourse.bGravity))return;
+    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy && !RaceCourse.bCorrosive && !RaceCourse.bGravity && !RaceCourse.bOrganic))return;
     EnvironmentDefinition=Definition;
     EnvironmentRoad=Road;
     EnvironmentZones=Zones;
@@ -244,13 +244,19 @@ double ARacerPawn::GetLocalGravity() const
         EnvironmentZones,GetActorLocation()):RaceCourse.GravityAt(GetActorLocation());
 }
 
+int32 ARacerPawn::GetLocalOrganicZone() const
+{
+    return bDefinedEnvironment?RagingRacer::DefinedOrganicZoneAt(EnvironmentDefinition,EnvironmentRoad,
+        EnvironmentZones,GetActorLocation()):RaceCourse.OrganicZoneAt(GetActorLocation());
+}
+
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
     const bool Anchor=Actions->GetEffects().HasEffect(EEffectKind::GravityStability);
     const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(ApplyDefinedSurface(Surface,ActiveVehicleId,bDefinedIce,bDefinedMud),ActiveVehicleId,GetWaterDepth()),
         GravityImpairment.Gravity(GetLocalGravity(),Anchor),Anchor);
-    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyUrbanSurface(ApplyLunarSurface(LocalSurface,RaceCourse.LunarGravityAt(GetActorLocation())),RaceCourse.UrbanZoneAt(GetActorLocation())),RaceCourse.OrganicZoneAt(GetActorLocation())),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
+    auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyUrbanSurface(ApplyLunarSurface(LocalSurface,RaceCourse.LunarGravityAt(GetActorLocation())),RaceCourse.UrbanZoneAt(GetActorLocation())),GetLocalOrganicZone()),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::Acceleration))
@@ -1092,7 +1098,7 @@ bool ARacerPawn::ApplyGravityImpairment(double Seconds)
 void ARacerPawn::ApplyEnvironmentalSpores()
 {
     if (!HasAuthority() || !bDriveEligible) return;
-    if (RaceCourse.OrganicZoneAt(GetActorLocation())==2)
+    if (GetLocalOrganicZone()==2)
         Spores.Apply(1.5,Surface.SporeExposure);
 }
 

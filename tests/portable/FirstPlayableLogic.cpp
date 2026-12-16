@@ -309,7 +309,7 @@ void CheckDrive()
 }
 void CheckTracks()
 {
-    for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08"})
+    for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09"})
     {
         std::cout << "Track: " << World << std::endl;
         FTrackDefinition D;
@@ -347,15 +347,20 @@ void CheckTracks()
             CHECK(Offset<1.e-6);
             CHECK(FMath::Abs(Distance-S)<1.e-6);
         }
+        const auto Zones=DefinedWorldZones(World);
+        TArray<FDefinedRootObstacle> Roots;
+        CHECK(BuildDefinedRootObstacles(D,Road,Zones,Roots));
+        CHECK(Roots.Num()==(FString(World)==TEXT("P09")?2:0));
         for(int32 Seed=0;Seed<64;++Seed)
         {
-            const auto Slots=MakeDefinedPickupLayout(D,Seed);
+            const auto Slots=MakeDefinedPickupLayout(D,Seed,Zones);
             CHECK(Slots.Num()==12);
             int32 Counts[3]={};
             for(int32 I=0;I<Slots.Num();++I)
             {
                 ++Counts[static_cast<int32>(Slots[I].Kind)];
                 CHECK(IsInsideRoad(Road,Slots[I].Position,240));
+                CHECK(ClearsDefinedRoots(Roots,Slots[I].Position));
                 for(int32 J=0;J<I;++J)CHECK(FVector::Dist2D(Slots[I].Position,Slots[J].Position)>=500);
             }
             for(int32 Count:Counts)CHECK(Count==4);

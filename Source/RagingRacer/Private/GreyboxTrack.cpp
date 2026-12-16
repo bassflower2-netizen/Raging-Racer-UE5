@@ -1,6 +1,7 @@
 #include "GreyboxTrack.h"
 #include "PrototypeVisualPalette.h"
 #include "TrackRoadGeometry.h"
+#include "DefinedRootObstacles.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -58,6 +59,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
     if(!HasAuthority()||!Cube||DefinedRoad||!Pieces.IsEmpty())return false;
     FTrackRoadPlan Plan;
     if(!BuildTrackRoadPlan(Definition,Plan)||!ValidateDefinedZones(Definition,Zones))return false;
+    TArray<FDefinedRootObstacle> Roots;
+    if(!BuildDefinedRootObstacles(Definition,Plan,Zones,Roots))return false;
     DefinedRoad=NewObject<UProceduralMeshComponent>(this);
     if(!DefinedRoad)return false;
     AddInstanceComponent(DefinedRoad);
@@ -91,6 +94,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             Zone.Kind==EDefinedZoneKind::CorrosiveMist?FLinearColor(.65,.72,.24,1):
             Zone.Kind==EDefinedZoneKind::HighGravity?FLinearColor(.58,.13,.64,1):
             Zone.Kind==EDefinedZoneKind::LowGravity?FLinearColor(.26,.65,.95,1):
+            Zone.Kind==EDefinedZoneKind::OrganicFloor?FLinearColor(.22,.38,.08,1):
+            Zone.Kind==EDefinedZoneKind::Spores?FLinearColor(.80,.48,.72,1):
             FLinearColor(.35,.75,1,1);
         for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(ZoneColor);}
         DefinedRoad->CreateMeshSection_LinearColor(Section,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);
@@ -105,6 +110,16 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             Ok &= Added;
             if(Added)TintPrototypeMesh(Pieces.Last().Get(),0,FLinearColor(.65,.31,.12));
         }
+    for(const auto& Root:Roots)
+    {
+        const bool Added=AddPiece(Root.Center,Root.Size,true,Root.Forward.Rotation().Yaw);
+        Ok &= Added;
+        if(Added)
+        {
+            Pieces.Last()->ComponentTags.Add(TEXT("OrganicRoot"));
+            TintPrototypeMesh(Pieces.Last().Get(),0,FLinearColor(.30,.19,.09));
+        }
+    }
     int32 GateIndex=0;
     for(const auto& Gate:Definition.Gates())
     {

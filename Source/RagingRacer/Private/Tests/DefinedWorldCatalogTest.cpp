@@ -27,7 +27,9 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Corrosia career remains isolated"),ResolveDefinedWorldOption(TEXT("?DefinedWorld=P07"),true).IsEmpty());
     TestEqual(TEXT("Baryon selection"),ResolveLaunchWorld(TEXT("?DefinedWorld=P08"),false,DemoMap),FString(TEXT("P08")));
     TestTrue(TEXT("Baryon career remains isolated"),ResolveDefinedWorldOption(TEXT("?DefinedWorld=P08"),true).IsEmpty());
-    for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04"),TEXT("P05"),TEXT("P06"),TEXT("P07"),TEXT("P08")})
+    TestEqual(TEXT("Mycelia selection"),ResolveLaunchWorld(TEXT("?DefinedWorld=P09"),false,DemoMap),FString(TEXT("P09")));
+    TestTrue(TEXT("Mycelia career remains isolated"),ResolveDefinedWorldOption(TEXT("?DefinedWorld=P09"),true).IsEmpty());
+    for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03"),TEXT("P04"),TEXT("P05"),TEXT("P06"),TEXT("P07"),TEXT("P08"),TEXT("P09")})
     {
         FTrackDefinition GridDefinition;
         FTrackRoadPlan GridRoad;

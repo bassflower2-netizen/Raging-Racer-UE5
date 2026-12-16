@@ -349,7 +349,7 @@ bool AGreyboxRaceMode::StartFixture()
     if(bFullRaceSmoke){SmokePlayerBrain.Initialize(0,.70,Course);SmokePlayerPickup.Reset();}
     ActiveTrackDefinition=Definition;
     ActiveZones=bDefinedPrototype?DefinedWorldZones(DefinedWorld):TArray<FDefinedEnvironmentZone>{};
-    if(bDefinedPrototype && (ActiveWorld==TEXT("P05") || ActiveWorld==TEXT("P06") || ActiveWorld==TEXT("P07") || ActiveWorld==TEXT("P08")))
+    if(bDefinedPrototype && (ActiveWorld==TEXT("P05") || ActiveWorld==TEXT("P06") || ActiveWorld==TEXT("P07") || ActiveWorld==TEXT("P08") || ActiveWorld==TEXT("P09")))
     {
         Pawn->ConfigureDefinedEnvironment(ActiveTrackDefinition,ActiveRoadPlan,ActiveZones);
         for(const auto& Rival:Rivals)
@@ -1247,7 +1247,7 @@ bool AGreyboxRaceMode::SpawnPickups()
     PickupSeed = (bStartupSmoke||bFullRaceSmoke)?173:static_cast<int32>(FGuid::NewGuid().A);
     FGreyboxCourse Course;
     if (!FGreyboxCourse::Resolve(ActiveWorld,Course)) return false;
-    const auto Layout=bDefinedPrototype?MakeDefinedPickupLayout(ActiveTrackDefinition,PickupSeed):MakeGreyboxPickupLayout(PickupSeed,Course);
+    const auto Layout=bDefinedPrototype?MakeDefinedPickupLayout(ActiveTrackDefinition,PickupSeed,ActiveZones):MakeGreyboxPickupLayout(PickupSeed,Course);
     if (Layout.Num()!=12) return false;
     for (const auto& Slot : Layout)
     {
