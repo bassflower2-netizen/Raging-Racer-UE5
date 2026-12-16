@@ -98,6 +98,7 @@ struct FMath {
     static double Exp(double V){return std::exp(V);}
     static double Sqrt(double V){return std::sqrt(V);}
     static double Pow(double V,double E){return std::pow(V,E);}
+    static double Sin(double V){return std::sin(V);}
     static double Fmod(double V,double M){return std::fmod(V,M);}
     static double Square(double V){return V*V;}
     static bool IsNearlyEqual(double A,double B,double Tol=1.e-8){return Abs(A-B)<=Tol;}

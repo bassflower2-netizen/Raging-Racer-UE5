@@ -12,6 +12,7 @@
 #include "LocalDriveInput.h"
 #include "DefinedWorldCatalog.h"
 #include "LocalSurfaceComposition.h"
+#include "AeolusWindRules.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
 #include "DefinedRouteRecovery.h"
@@ -653,7 +654,7 @@ void CheckClosedLoop()
 
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
-void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173,const char* World="P01")
+void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173,const char* World="P01",bool Mixed=false)
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
@@ -669,7 +670,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     TArray<FDefinedTrackObstacle> Obstacles;
     CHECK(BuildDefinedTrackObstacles(D,Road,Zones,Obstacles));
     // Keep the established combat fixture separate from the traffic matrix.
-    CHECK(!Combat || FString(World)==TEXT("P01"));
+    CHECK(!Combat || (!Mixed && FString(World)==TEXT("P01")));
     const auto ClearPosition=[&](const FVector& P)
     {
         return IsInsideRoad(Road,P,160)&&ClearsDefinedRouteObstacles(Obstacles,P);
@@ -687,6 +688,10 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         FArcadeDriveState Drive;
         FGreyboxRivalBrain Brain;
         FArcadeDriveTuning Tuning;
+        FWorldDriveProfile Surface;
+        FString Vehicle=TEXT("V01"),Driver=TEXT("D01");
+        FSporeStatus Spores;
+        int ZoneTicks=0,WindTicks=0,SporeTicks=0;
         FRaceDirectorState View;
         FVehicleLifeState Life;
         FVehicleActionState Actions;
@@ -709,14 +714,22 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     {
         auto& C=Cars[I];
         C.P=Grid[I];
-        C.Brain.Initialize(0,Cruise[I],Course,ResolveDriverTactics("D01"));
-        FWorldDriveProfile Surface;
-        CHECK(ResolveWorldDrive(World,"V01",Surface));
-        C.Tuning=ApplyDriverDrive(ComposeDriveTuning({},Surface,{}),FindDriver("D01"));
+        if(Mixed)
+        {
+            // Home specialist plus three distinct visiting chassis; drivers
+            // rotate independently of the vehicle. Across all worlds every
+            // canonical identity occurs in the grid.
+            int32 W=(World[1]-'0')*10+World[2]-'0';
+            C.Vehicle=FString::Printf(TEXT("V%02d"),(W-1+I*3)%12+1);
+            C.Driver=FString::Printf(TEXT("D%02d"),(W+4+I*5)%12+1);
+        }
+        C.Brain.Initialize(0,Cruise[I],Course,ResolveDriverTactics(C.Driver));
+        CHECK(ResolveWorldDrive(World,C.Vehicle,C.Surface));
+        C.Tuning=ApplyDriverDrive(ComposeDriveTuning({},C.Surface,{}),FindDriver(C.Driver));
         CHECK(C.View.Begin(Ids,C.Id,Gates.Num(),3,0));
         CHECK(C.Life.Initialize(100));
-        CHECK(C.Actions.Initialize("V01"));C.Actions.SetActive(true);
-        CHECK(C.Effects.Initialize("V01"));
+        CHECK(C.Actions.Initialize(C.Vehicle));C.Actions.SetActive(true);
+        CHECK(C.Effects.Initialize(C.Vehicle));
         CHECK(C.Ledger.Begin(RaceId,C.Id,ERaceMode::Development));
     }
     const auto SegmentDistance=[](const FVector& A,const FVector& B,const FVector& P)
@@ -988,8 +1001,24 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             }
             if(!Pass)Passing.Stop();else ++C.PassTicks;
             const double Lateral=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw()+90,0).Vector());
+            FArcadeDriveTuning LocalTuning=C.Tuning;
+            FVector Wind=FVector::ZeroVector;
+            if(Mixed)
+            {
+                const auto Local=SampleDefinedLocalSurface(D,Road,Zones,World,C.P);
+                if(FindDefinedZone(D,Road,Zones,C.P))++C.ZoneTicks;
+                C.Spores.Advance(Dt);
+                if(Local.OrganicZone==2)C.Spores.Apply(1.5,C.Surface.SporeExposure);
+                LocalTuning=ComposeDriveTuning({},ComposeLocalSurface(C.Surface,C.Vehicle,Local),{});
+                LocalTuning.Grip*=C.Spores.GripMultiplier();
+                LocalTuning.Acceleration*=C.Spores.AccelerationMultiplier();
+                if(C.Spores.IsActive())++C.SporeTicks;
+                LocalTuning=ApplyDriverDrive(LocalTuning,FindDriver(C.Driver));
+                Wind=DefinedWindAcceleration(D,Road,Zones,C.P,Step*Dt,C.Surface.WindExposure);
+                if(!Wind.IsNearlyZero())++C.WindTicks;
+            }
             const auto Effective=[&](){
-                return Full&&C.Effects.HasEffect(EEffectKind::Acceleration)?ApplyAccelerationAbility(C.Tuning,false):C.Tuning;
+                return Full&&C.Effects.HasEffect(EEffectKind::Acceleration)?ApplyAccelerationAbility(LocalTuning,false):LocalTuning;
             };
             if(BestPickup>0&&!Pass)++PickupAimTicks;
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
@@ -1001,7 +1030,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++Boosts;
             }
             if(Full&&C.Effects.HasEffect(EEffectKind::Acceleration))++BoostTicks;
-            CHECK(C.Drive.Step(Input,Effective(),Dt));
+            CHECK(C.Drive.Step(Input,Effective(),Dt,Wind));
             C.Next=C.P+C.Drive.GetVelocity()*Dt;C.Fraction=1;
         }
         // Approximate sequential swept pawn movement. Stop at contact, remove
@@ -1149,9 +1178,17 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     for(int I=0;I<4;++I)
     {
         const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
-        std::cout << (Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " " << World << " car=" << I+1 << " rank=" << Result->FinishRank
+        std::cout << (Mixed?"Mixed":Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " " << World << " car=" << I+1 << " rank=" << Result->FinishRank
             << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
+        if(Mixed)
+        {
+            std::cout << "Mixed environment " << World << " car=" << I+1 << " zone ticks=" << C.ZoneTicks
+                << " wind ticks=" << C.WindTicks << " spore ticks=" << C.SporeTicks << std::endl;
+            if(!Zones.IsEmpty())CHECK(C.ZoneTicks>0);
+            CHECK((C.WindTicks>0)==(FString(World)==TEXT("P06")));
+            CHECK((C.SporeTicks>0)==(FString(World)==TEXT("P09")));
+        }
         if(C.Finished)Ranks.insert(Result->FinishRank);
     }
     CHECK(Finished==4);
@@ -1280,6 +1317,8 @@ int main()
     CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
+    for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
+        CheckTrafficRace(false,false,false,false,173,World,true);
     CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);
     CHECK(FCombatHUDReadout::Fraction(101,100)==1);
