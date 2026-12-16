@@ -70,6 +70,9 @@ namespace RagingRacer
             const double B=FVector::DotProduct(Candidate-Gate.Center,Gate.Forward);
             if(A<0&&B>=0&&FMath::Abs(A)<1800) return 0;
         }
-        return Need/(1+Distance/800);
+        // Penalize lateral diversion in addition to travel distance.
+        // A straight-ahead pickup keeps its original score.
+        const double Alignment=FMath::Clamp(Along/Distance,0.,1.);
+        return Need/(1+Distance/800+2.*(1.-Alignment));
     }
 }
