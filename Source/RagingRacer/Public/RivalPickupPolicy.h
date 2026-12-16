@@ -5,7 +5,8 @@ namespace RagingRacer
     // Bounded local diversion on the current straight, never a shortcut.
     inline double PickupNeed(EPickupKind Kind,double HealthFraction,double AmmoFraction)
     {
-        if(!FMath::IsFinite(HealthFraction)||!FMath::IsFinite(AmmoFraction)) return 0;
+        if(!FMath::IsFinite(HealthFraction)||!FMath::IsFinite(AmmoFraction)||
+            HealthFraction<=0.||HealthFraction>1.||AmmoFraction<0.||AmmoFraction>1.) return 0;
         if(Kind==EPickupKind::Repair) return HealthFraction<.75?2.0*(1-FMath::Clamp(HealthFraction,0.0,1.0)):0;
         if(Kind==EPickupKind::Recharge) return AmmoFraction<.55?1-FMath::Clamp(AmmoFraction,0.0,1.0):0;
         return 0;
@@ -17,7 +18,7 @@ namespace RagingRacer
         if(!FMath::IsFinite(Health)||!FMath::IsFinite(FrontAmmo)||!FMath::IsFinite(RearAmmo)||
             Health<=0||Health>1||FrontAmmo<0||FrontAmmo>1||RearAmmo<0||RearAmmo>1)return 0;
         if(Kind==EPickupKind::Repair)
-            return PickupNeed(Kind,Health,1.)*(Health<=.25?1.25:1.);
+            return PickupNeed(Kind,Health,1.)*(Health<=.30?1.25:1.);
         if(Kind!=EPickupKind::Recharge)return 0;
         const double FrontNeed=FrontAmmo<.55?.85*(1.-FrontAmmo):0.;
         const double RearNeed=RearAmmo<.40?.55*(1.-RearAmmo):0.;
