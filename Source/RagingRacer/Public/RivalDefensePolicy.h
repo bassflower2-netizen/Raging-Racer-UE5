@@ -5,7 +5,7 @@ namespace RagingRacer
     // Provisional early defensive line choice; never steer into an alongside car.
     inline bool CanDefendLine(int32 Rank,double Health,double Gap,double Closing,double Remaining)
     {
-        return Rank==1 && FMath::IsFinite(Health) && Health>=.45 &&
+        return Rank==1 && FMath::IsFinite(Health) && Health>=.45 && Health<=1. &&
             FMath::IsFinite(Gap)&&Gap>=650&&Gap<=1800 &&
             FMath::IsFinite(Closing)&&Closing>=100 &&
             FMath::IsFinite(Remaining)&&Remaining>=2600;
@@ -18,8 +18,11 @@ namespace RagingRacer
         if(Direction.IsNearlyZero()) return false;
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
         const FVector Target=Position+Direction*850+Right*(Side*180);
-        for(int32 I=0;I<=8;++I)
-            if(!Course.IsClearRoadPosition(FMath::Lerp(Position,Target,I/8.0),130)) return false;
+        const double Distance=FVector::Dist2D(Position,Target);
+        if(!FMath::IsFinite(Distance)||Distance>3200.)return false;
+        const int32 Steps=FMath::Max(1,FMath::CeilToInt(Distance/50.));
+        for(int32 I=0;I<=Steps;++I)
+            if(!Course.IsClearRoadPosition(FMath::Lerp(Position,Target,double(I)/Steps),130)) return false;
         for(const auto& Gate:Course.Gates())
             if(FVector::DotProduct(Position-Gate.Center,Gate.Forward)<0 &&
                FVector::DotProduct(Target-Gate.Center,Gate.Forward)>=0) return false;
