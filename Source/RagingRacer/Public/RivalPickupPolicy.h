@@ -61,8 +61,11 @@ namespace RagingRacer
         const FVector Direction=Route.GetSafeNormal2D();
         const double Along=FVector::DotProduct(Delta,Direction);
         if(Along<100||Along>Remaining-650||FMath::Abs(FVector::DotProduct(Delta,FVector::CrossProduct(FVector::UpVector,Direction)))>450) return 0;
-        for(int32 I=0;I<=8;++I)
-            if(!Course.IsClearRoadPosition(FMath::Lerp(Position,Candidate,I/8.0),110)) return 0;
+        // Limit road-clearance sample spacing to 50 cm, matching the
+        // defined-track tactical chord resolution rather than eight steps.
+        const int32 Steps=FMath::Max(1,FMath::CeilToInt(Distance/50.));
+        for(int32 I=0;I<=Steps;++I)
+            if(!Course.IsClearRoadPosition(FMath::Lerp(Position,Candidate,double(I)/Steps),110)) return 0;
         // Never divert across an unpassed gate plane; resume the normal route first.
         for(const auto& Gate:Course.Gates())
         {
