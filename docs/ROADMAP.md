@@ -321,3 +321,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Optimized portable suite passed (7,529,834 assertions; 1,728 roster cases; 26 environmental destructions and matching respawns; all eight damage-race finishers). Source/Windows script checks passed at 6d30277792166a8823aa1b4366fbd09275ffdde6 (runs 49689321211 / 49689321269 / 49689321225).
 - [ ] Main menu exposes CAREER entry via fresh absolute map travel. Return to development menu from driver selection, save error or completed/aborted career race on generated map. Existing profile format, unlocks and development settings unchanged; no live-race exit. Portable and native menu-state regression extended; actual travel/save behavior requires UE playtest.
+
+- [x] Career entry menu source and portable checks passed at 3e1a547fd45414432d70091ec607289e8bba4c3c (49689816774, 49689816746).
+- [ ] Career pre-race selector after driver confirmation. Latest unlocked world as default, owned starter vehicle by default, both independently navigable through the existing access gate, no schema or ownership changes. Portable selection regression across 12 unlock patterns and native actual career progression test authored; UE playtest pending.

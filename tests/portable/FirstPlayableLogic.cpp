@@ -1,5 +1,6 @@
 // Compile the actual production headers, not a second implementation.
 #include "DemoMenuState.h"
+#include "CareerRaceSetup.h"
 #include "VehicleActionState.h"
 #include "CombatHUDReadout.h"
 #include "RaceCheckpointState.h"
@@ -103,6 +104,40 @@ void CheckCheckpoints()
             CHECK(!C.Cross(1,true,true));
             CHECK(C.GetProgress()==int64(Laps)*Gates+1);
         }
+}
+void CheckCareerSetup()
+{
+    // Selection logic is portable; the native test below the game source
+    // separately supplies actual FCareerProgress authorization.
+    for(int32 Count=1;Count<=12;++Count)
+    {
+        const auto Allowed=[&](const FString& W,const FString& V)
+        {
+            bool WOk=false,VOk=false;
+            for(int32 I=1;I<=Count;++I)
+            {
+                WOk= WOk || W==FString::Printf(TEXT("P%02d"),I);
+                VOk= VOk || ((I==1||I%2==0)&&V==FString::Printf(TEXT("V%02d"),I));
+            }
+            return WOk&&VOk;
+        };
+        FCareerRaceSetup S;CHECK(S.Initialize(Allowed));
+        CHECK(S.WorldIndex()==Count-1&&S.VehicleIndex()==0);
+        const auto Press=[&](bool U,bool D,bool L,bool R,bool A,bool B)
+        {S.Update(false,false,false,false,false,false,Allowed);return S.Update(U,D,L,R,A,B,Allowed);};
+        CHECK(S.Update(false,false,false,false,true,false,Allowed)==ECareerSetupCommand::None);
+        for(int32 I=0;I<Count;++I){Press(false,false,false,true,false,false);CHECK(Allowed(S.WorldId(),S.VehicleId()));}
+        CHECK(S.WorldIndex()==Count-1);
+        Press(false,true,false,false,false,false);
+        for(int32 I=0;I<1+Count/2;++I){Press(false,false,true,false,false,false);CHECK(Allowed(S.WorldId(),S.VehicleId()));}
+        CHECK(S.VehicleIndex()==0);
+        Press(false,true,false,false,false,false);
+        CHECK(Press(false,false,false,false,true,false)==ECareerSetupCommand::Start);
+        CHECK(Press(false,false,false,false,false,true)==ECareerSetupCommand::Back);
+        const auto Deny=[](const FString&,const FString&){return false;};
+        S.Update(false,false,false,false,false,false,Deny);
+        CHECK(S.Update(false,false,false,false,true,false,Deny)==ECareerSetupCommand::None);
+    }
 }
 void CheckMenu()
 {
@@ -1578,7 +1613,7 @@ int main()
 {
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerSetup();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

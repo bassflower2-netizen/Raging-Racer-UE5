@@ -6,6 +6,7 @@
 #include "CareerTransactions.h"
 #include "GreyboxRivalBrain.h"
 #include "DemoMenuState.h"
+#include "CareerRaceSetup.h"
 #include "TrackRoadGeometry.h"
 #include "DefinedEnvironmentZones.h"
 #include "DefinedTrackObstacles.h"
@@ -88,6 +89,9 @@ public:
     bool OwnsNextVehicle() const { return Career && Career->GetProgress().OwnsVehicle(TEXT("V02")); }
     int64 GetNextVehiclePrice() const { return Career ? Career->GetProgress().GetOfferPrice(TEXT("P02"),TEXT("V02")) : 0; }
     bool IsSelectingDriver() const { return bSelectingDriver; }
+    bool IsSelectingCareerRace() const { return bSelectingCareerRace; }
+    const RagingRacer::FCareerRaceSetup& GetCareerRaceSetup() const { return CareerRaceSetup; }
+    int64 GetSetupWorldPoints() const { return Career ? Career->GetProgress().GetPoints(CareerRaceSetup.WorldId()) : 0; }
     const RagingRacer::FDriverSelection& GetDriverSelection() const { return DriverSelection; }
     const FString& GetSelectedDriver() const { return SelectedDriver; }
     const FString& GetSelectedVehicle() const { return SelectedVehicle; }
@@ -159,6 +163,9 @@ private:
     bool bSelectingDriver = false;
     RagingRacer::FDriverSelection DriverSelection;
     void PollDriverSelection(const APlayerController* PC);
+    bool bSelectingCareerRace=false;
+    RagingRacer::FCareerRaceSetup CareerRaceSetup;
+    void PollCareerRaceSetup(const APlayerController* PC);
     bool bCareerSaveBlocked = false;
     bool bFixtureClosed = false;
     TUniquePtr<RagingRacer::FCareerTransactions> Career;

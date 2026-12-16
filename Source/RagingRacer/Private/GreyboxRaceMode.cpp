@@ -219,6 +219,38 @@ void AGreyboxRaceMode::PollDriverSelection(const APlayerController* PC)
     SelectedDriver=Career->GetProgress().GetDriverId();
     bSelectingDriver=false;
     GarageConfirmHeld=Confirm;
+    const auto Allowed=[this](const FString& W,const FString& V)
+    {return RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
+    bSelectingCareerRace=CareerRaceSetup.Initialize(Allowed);
+    if(!bSelectingCareerRace)bCareerSaveBlocked=true;
+}
+
+void AGreyboxRaceMode::PollCareerRaceSetup(const APlayerController* PC)
+{
+    using namespace RagingRacer;
+    if(!PC || !PC->IsLocalController() || bCareerSaveBlocked || !Career || !Career->IsReady())return;
+    const auto Allowed=[this](const FString& W,const FString& V)
+    {return CanEnterGreyboxCareer(Career->GetProgress(),W,V);};
+    const bool Confirm=PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
+    const auto Command=CareerRaceSetup.Update(
+        PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up),
+        PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down),
+        PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Left),
+        PC->IsInputKeyDown(EKeys::Right)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Right),
+        Confirm,PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right)||PC->IsInputKeyDown(EKeys::BackSpace),Allowed);
+    if(Command==ECareerSetupCommand::Back)
+    {
+        bSelectingCareerRace=false;
+        DriverSelection.Initialize(SelectedDriver);
+        bSelectingDriver=true;
+    }
+    else if(Command==ECareerSetupCommand::Start && Allowed(CareerRaceSetup.WorldId(),CareerRaceSetup.VehicleId()))
+    {
+        SelectedWorld=CareerRaceSetup.WorldId();
+        SelectedVehicle=CareerRaceSetup.VehicleId();
+        bSelectingCareerRace=false;
+        GarageConfirmHeld=Confirm;
+    }
 }
 
 bool AGreyboxRaceMode::ReportFixtureStartFailure(const TCHAR* Stage)
@@ -235,7 +267,7 @@ bool AGreyboxRaceMode::StartFixture()
 {
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
-    if (!PC || bCareerSaveBlocked || bSelectingDriver) return false;
+    if (!PC || bCareerSaveBlocked || bSelectingDriver || bSelectingCareerRace) return false;
     if (!bCareerFixture)
     {
         if(bUseDemoMenu && DemoMenu.bRaceSetupEnabled)
@@ -996,7 +1028,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         bDemoReturnHeld=Return;
         // Leave only outside a live race, and never interrupt a pending
         // settlement/recovery transaction. Profile remains on disk.
-        if(Edge && (bSelectingDriver || bCareerSaveBlocked ||
+        if(Edge && (bSelectingDriver || bSelectingCareerRace || bCareerSaveBlocked ||
             Director.GetPhase()==ERacePhase::Finished || Director.GetPhase()==ERacePhase::Aborted) &&
             (Director.GetPhase()!=ERacePhase::Running && Director.GetPhase()!=ERacePhase::Countdown))
         {
@@ -1005,6 +1037,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         }
     }
     if(bSelectingDriver) { PollDriverSelection(PC); return; }
+    if(bSelectingCareerRace) { PollCareerRaceSetup(PC); return; }
     const bool bReturn=bUseDemoMenu && PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left));
     const bool bReturnEdge=bReturn&&!bDemoReturnHeld;
