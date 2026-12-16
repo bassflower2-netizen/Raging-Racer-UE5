@@ -224,7 +224,7 @@ void ARacerPawn::ResetDrive()
 void ARacerPawn::ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
     const RagingRacer::FTrackRoadPlan& Road,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones)
 {
-    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy && !RaceCourse.bCorrosive))return;
+    if(!HasAuthority() || (!RaceCourse.bAquatic && !RaceCourse.bWindy && !RaceCourse.bCorrosive && !RaceCourse.bGravity))return;
     EnvironmentDefinition=Definition;
     EnvironmentRoad=Road;
     EnvironmentZones=Zones;
@@ -238,12 +238,18 @@ int32 ARacerPawn::GetWaterDepth() const
         RaceCourse.WaterDepthAt(GetActorLocation());
 }
 
+double ARacerPawn::GetLocalGravity() const
+{
+    return bDefinedEnvironment?RagingRacer::DefinedGravityAt(EnvironmentDefinition,EnvironmentRoad,
+        EnvironmentZones,GetActorLocation()):RaceCourse.GravityAt(GetActorLocation());
+}
+
 RagingRacer::FArcadeDriveTuning ARacerPawn::GetEffectiveDriveTuning() const
 {
     using namespace RagingRacer;
     const bool Anchor=Actions->GetEffects().HasEffect(EEffectKind::GravityStability);
     const auto LocalSurface=ApplyGravitySurface(ApplyWaterSurface(ApplyDefinedSurface(Surface,ActiveVehicleId,bDefinedIce,bDefinedMud),ActiveVehicleId,GetWaterDepth()),
-        GravityImpairment.Gravity(RaceCourse.GravityAt(GetActorLocation()),Anchor),Anchor);
+        GravityImpairment.Gravity(GetLocalGravity(),Anchor),Anchor);
     auto EffectiveTuning = ComposeDriveTuning(Tuning,ApplyMudResistance(ApplyGravelSurface(ApplyOrganicSurface(ApplyUrbanSurface(ApplyLunarSurface(LocalSurface,RaceCourse.LunarGravityAt(GetActorLocation())),RaceCourse.UrbanZoneAt(GetActorLocation())),RaceCourse.OrganicZoneAt(GetActorLocation())),RaceCourse.IsGravel(GetActorLocation())),Actions->GetEffects().HasEffect(EEffectKind::MudResistance)),RaceUpgrades);
     if (Actions->GetEffects().HasEffect(RagingRacer::EEffectKind::GripBoost))
         EffectiveTuning.Grip *= 1.5;
@@ -797,7 +803,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         return;
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V08") &&
-        (GravityImpairment.IsActive() || !FMath::IsNearlyEqual(RaceCourse.GravityAt(GetActorLocation()),1.0)))
+        (GravityImpairment.IsActive() || !FMath::IsNearlyEqual(GetLocalGravity(),1.0)))
     {
         RequestSelfAction(EActionSlot::Special);
         return;

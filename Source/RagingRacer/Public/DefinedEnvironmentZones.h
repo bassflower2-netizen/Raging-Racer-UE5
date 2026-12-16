@@ -24,6 +24,7 @@ namespace RagingRacer
     }
     inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
     {
+        if(World==TEXT("P08"))return {{EDefinedZoneKind::HighGravity,4500,10500},{EDefinedZoneKind::LowGravity,24000,30000},{EDefinedZoneKind::HighGravity,43500,48000},{EDefinedZoneKind::LowGravity,71500,78000}};
         if(World==TEXT("P07"))return {{EDefinedZoneKind::Corrosion,12000,15500},{EDefinedZoneKind::CorrosiveMist,19500,23500},{EDefinedZoneKind::Corrosion,50000,54500},{EDefinedZoneKind::CorrosiveMist,67500,72500}};
         if(World==TEXT("P06"))return {{EDefinedZoneKind::Wind,4000,9500,1},{EDefinedZoneKind::Wind,21000,25000,-1},{EDefinedZoneKind::Wind,38000,42000,1},{EDefinedZoneKind::Wind,62000,67500,-1}};
         if(World==TEXT("P05"))return {{EDefinedZoneKind::ShallowWater,11200,15500},{EDefinedZoneKind::DeepWater,18500,22000},{EDefinedZoneKind::ShallowWater,33000,37000},{EDefinedZoneKind::DeepWater,50000,55000}};
@@ -49,6 +50,15 @@ namespace RagingRacer
         if(Zone->Kind==EDefinedZoneKind::ShallowWater)return 1;
         if(Zone->Kind==EDefinedZoneKind::DeepWater)return 2;
         return 0;
+    }
+    inline double DefinedGravityAt(const FTrackDefinition& D,const FTrackRoadPlan& Road,
+        const TArray<FDefinedEnvironmentZone>& Zones,const FVector& Position)
+    {
+        const auto* Zone=FindDefinedZone(D,Road,Zones,Position);
+        if(!Zone || Position.Z<0 || Position.Z>450)return 1.0;
+        if(Zone->Kind==EDefinedZoneKind::HighGravity)return 2.5;
+        if(Zone->Kind==EDefinedZoneKind::LowGravity)return 0.35;
+        return 1.0;
     }
     // Overlay quads on short straight subsegments; never affect collision.
     inline bool BuildDefinedZoneOverlay(const FTrackDefinition& D,const FTrackRoadPlan& Road,

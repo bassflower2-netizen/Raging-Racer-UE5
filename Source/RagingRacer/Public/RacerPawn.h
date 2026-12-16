@@ -104,7 +104,7 @@ public:
     bool ApplyGravityImpairment(double Seconds);
     int32 GetUrbanZone() const { return RaceCourse.UrbanZoneAt(GetActorLocation()); }
     double GetLunarGravity() const { return RaceCourse.LunarGravityAt(GetActorLocation()); }
-    double GetLocalGravity() const { return RaceCourse.GravityAt(GetActorLocation()); }
+    double GetLocalGravity() const;
     bool IsGravityImpaired() const { return GravityImpairment.IsActive(); }
     bool ApplyAcid(double Seconds,double Rate,ARacerPawn* Source);
     bool IsCorroding() const { return Acid.IsActive(); }

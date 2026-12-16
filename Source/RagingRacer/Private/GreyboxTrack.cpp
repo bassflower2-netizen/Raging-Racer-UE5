@@ -89,6 +89,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
             Zone.Kind==EDefinedZoneKind::Wind?(Zone.WindSide>0?FLinearColor(.72,.80,.85,1):FLinearColor(.48,.60,.78,1)):
             Zone.Kind==EDefinedZoneKind::Corrosion?FLinearColor(.35,.95,.04,1):
             Zone.Kind==EDefinedZoneKind::CorrosiveMist?FLinearColor(.65,.72,.24,1):
+            Zone.Kind==EDefinedZoneKind::HighGravity?FLinearColor(.58,.13,.64,1):
+            Zone.Kind==EDefinedZoneKind::LowGravity?FLinearColor(.26,.65,.95,1):
             FLinearColor(.35,.75,1,1);
         for(const auto& P:V){U.Add(FVector2D(P.X/100,P.Y/100));Colors.Add(ZoneColor);}
         DefinedRoad->CreateMeshSection_LinearColor(Section,V,T,N,U,Colors,TArray<FProcMeshTangent>{},false);

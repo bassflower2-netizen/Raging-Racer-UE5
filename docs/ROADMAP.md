@@ -276,3 +276,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Aeolus source and portable C++ CI passed (runs 49681742398 / 49681742418); native playtest pending.
 - [ ] Corrosia opt-in defined prototype: ten segments and gates, two acid pool and two corrosive mist sections, existing vehicle-dependent corrosion and active defenses, height limits preserved. CI and native testing pending.
+
+- [x] Corrosia source and portable C++ CI passed (runs 49682175451 / 49682175419); native playtest pending.
+- [ ] Baryon opt-in defined prototype: ten segments and gates, two high-gravity and two low-gravity zones, common location query for drive tuning, HUD and AI special; existing Gravity-Titan stabilization and legacy arcade factors retained. CI and native testing pending.
