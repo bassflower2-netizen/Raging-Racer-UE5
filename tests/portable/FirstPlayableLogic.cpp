@@ -2258,6 +2258,16 @@ void CheckRivalCombatPolicy()
     CHECK(!AllowRivalAcceleration(1200.,2500.,2500.,true));
     CHECK(!AllowRivalAcceleration(2300.,3000.,2500.,false));
     CHECK(AllowRivalAcceleration(2300.,3000.,2800.,false));
+    // Above the former 2800 cm cap, both clearance and straight horizon
+    // must continue increasing with speed.
+    CHECK(!AllowRivalAcceleration(3000.,3000.,4000.,false));
+    CHECK(!AllowRivalAcceleration(3000.,4000.,3000.,false));
+    CHECK(AllowRivalAcceleration(3000.,3350.,3350.,false));
+    CHECK(!AllowRivalAcceleration(3000.,3349.9,3350.,false));
+    CHECK(!AllowRivalAcceleration(3000.,3350.,3349.9,false));
+    CHECK(!AllowRivalAcceleration(3000.,4000.,4000.,true));
+    CHECK(!AllowRivalAcceleration(-1.,4000.,4000.,false));
+    CHECK(!AllowRivalAcceleration(3000.,std::numeric_limits<double>::infinity(),4000.,false));
     CHECK(!AllowRivalAcceleration(std::numeric_limits<double>::quiet_NaN(),3000.,3000.,false));
     CHECK(IsCredibleWeaponThreat(900,.8,1,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,true,0.));
