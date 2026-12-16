@@ -195,6 +195,8 @@ namespace RagingRacer
                     // Invalidate the committed pass so the next planning tick
                     // must re-evaluate traffic instead of immediately retrying.
                     if(bPassing)Passing.Stop();
+                    // Defensive positioning is also subordinate to emergency avoidance.
+                    if(bDefending)Defense.Stop();
                 }
             }
             return Input;
