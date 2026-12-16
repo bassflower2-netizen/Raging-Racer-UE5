@@ -512,3 +512,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [ ] Persistent split portable build fix (49815055888): use standard uint32_t from cstdint; source passed (49815055855). New CI pending.
 - [ ] Clarify stored split reference versus aggregate PB in career setup and confirmed results. Native journal v4/v5 compatibility, size, duplicate replay and malformed count checks; portable optional timing and obsolete layout cases. No schema or economy changes. Native execution pending.
+
+- [x] Persistent split compatibility/reference correction source/portable CI passed (49815529089 / 49815529056); native storage/viewport pending.
+- [ ] Start presentation: three sequential red circular lamps, green release, bounded pulse and progress strip from simulation countdown/elapsed. No independent timer or change to input release, audio or race rules. Portable/native-value tests authored; CI/native appearance pending.

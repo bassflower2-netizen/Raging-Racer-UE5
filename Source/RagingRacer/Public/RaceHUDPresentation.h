@@ -78,6 +78,38 @@ namespace RagingRacer
             return ERaceHUDSignal::FinalLap;
         return ERaceHUDSignal::None;
     }
+    struct FStartLightPresentation
+    {
+        int32 Lit=0,Number=0;
+        bool Green=false,Visible=false;
+        double Accent=0,Progress=0;
+    };
+    // Read-only cue from the authoritative simulation clock; no independent
+    // animation timer, delayed throttle release or additional race state.
+    inline FStartLightPresentation ReadStartLights(const FRaceDirectorState& Race)
+    {
+        FStartLightPresentation R;
+        if(Race.GetPhase()==ERacePhase::Countdown)
+        {
+            const double Remaining=Race.GetCountdown();
+            if(!FMath::IsFinite(Remaining)||Remaining<=0)return R;
+            R.Visible=true;
+            R.Number=Remaining>2?3:Remaining>1?2:1;
+            R.Lit=4-R.Number;
+            const double Age=FMath::Clamp(double(R.Number)-Remaining,0.,1.);
+            R.Accent=1.-.4*Age;
+            R.Progress=FMath::Clamp((3.-Remaining)/3.,0.,1.);
+        }
+        else if(Race.GetPhase()==ERacePhase::Running)
+        {
+            const double Elapsed=Race.GetElapsed();
+            if(!FMath::IsFinite(Elapsed)||Elapsed<0||Elapsed>=1.25)return R;
+            R.Visible=true;R.Green=true;R.Lit=3;
+            R.Accent=1.-.35*FMath::Clamp(Elapsed/1.25,0.,1.);
+            R.Progress=1.-Elapsed/1.25;
+        }
+        return R;
+    }
     struct FLapHUDTiming
     {
         double Current=-1,Last=-1,Best=-1,Delta=0;

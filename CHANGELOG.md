@@ -593,3 +593,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Split compatibility and reference presentation — 2026-12-16
 - Persistent split integration source CI passed (49815055855); portable CI failed (49815055888) because the adapter does not define uint32. Use explicit standard fixed-width unsigned type in geometry hashing; unchanged hash algorithm. Retest pending.
 - Career setup and confirmed result show the stored split lap separately from aggregate lap PB. Added native journal v4/v5 size, round-trip, idempotent application and valid-CRC invalid-field regression checks; portable invalid timing, historical PB and layout fallback checks. Native compilation and execution pending.
+
+## Start presentation — 2026-12-16
+- Split compatibility/reference presentation source and portable CI passed (49815529089 / 49815529056).
+- Replaced decreasing square countdown lamps with three sequential circular red lights and green GO, pulse envelope, remaining countdown numeral and progress strip driven by the existing race clock. GO cue expires after the existing 1.25-second window. No timing, audio, pause, controls or physics changes. Portable and native-value tests authored; CI/native layout pending.

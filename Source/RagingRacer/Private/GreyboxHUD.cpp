@@ -1086,12 +1086,26 @@ void AGreyboxHUD::DrawHUD()
         const bool StartSignal=Signal==ERaceHUDSignal::Countdown||Signal==ERaceHUDSignal::Go;
         if(StartSignal&&!Mode->IsCareerSaveBlocked()&&(Signal==ERaceHUDSignal::Countdown||Pawn->IsDriveEligible()))
         {
-            const bool Green=Signal==ERaceHUDSignal::Go;
-            const int32 Lit=Green?3:FMath::Clamp(FMath::CeilToInt(Race.GetCountdown()),1,3);
+            const auto Lights=ReadStartLights(Race);
+            const FLinearColor SignalColor=Lights.Green?FLinearColor(.25f,.9f,.4f):FLinearColor(1.f,.22f,.18f);
+            Panel(FLinearColor(.10f,.13f,.17f,1),BannerX+12,18,142,40);
             for(int32 I=0;I<3;++I)
-                Panel(Green?FLinearColor(.25f,.9f,.4f):I<Lit?FLinearColor(1.f,.22f,.18f):TrackColor,
-                    BannerX+28+I*38,25,28,28);
-            TextAt(Status,Green?FLinearColor(.25f,.9f,.4f):Gold,BannerX+164,20,Font,1.8f);
+            {
+                const bool Lit=I<Lights.Lit;
+                const float Bright=Lit?float((Lights.Green||I==Lights.Lit-1)?Lights.Accent:.8):0.f;
+                const FLinearColor Color=Lit?FLinearColor(SignalColor.R*Bright,SignalColor.G*Bright,SignalColor.B*Bright,1):TrackColor;
+                const float X=BannerX+24+I*42;
+                for(int32 J=0;J<12;++J)
+                {
+                    const double T=2*(J+.5)/12.-1.;
+                    const float W=32*float(FMath::Sqrt(FMath::Max(0.,1-T*T)));
+                    Panel(Color,X+(32-W)*.5f,22+J*32.f/12,W,32.f/12+.2f);
+                }
+            }
+            TextAt(Lights.Green?TEXT("GO!"):TEXT("GET READY"),Lights.Green?SignalColor:Muted,BannerX+172,18,Font,.94f);
+            TextAt(Lights.Green?TEXT("RACE LIVE"):FString::FromInt(Lights.Number),Lights.Green?SignalColor:Gold,BannerX+340,18,Font,1.45f);
+            Panel(TrackColor,BannerX+172,53,310,4);
+            if(Lights.Progress>0)Panel(SignalColor,BannerX+172,53,float(310*Lights.Progress),4);
         }
         else if(PickupFeedback)
         {
