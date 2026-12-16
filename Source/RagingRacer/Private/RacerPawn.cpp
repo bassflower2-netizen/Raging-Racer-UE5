@@ -1450,10 +1450,16 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
             }
         }
     }
-    if (auto* RearThreat=FindPrototypeTarget(true,Endpoint); IsValid(RearThreat) && !RearThreat->IsCloaked())
+    // Finish threat collection and commit protection before offensive actions
+    // can destroy a candidate or change the current effect state.
+    auto* RearThreat=FindPrototypeTarget(true,Endpoint);
+    auto* FrontThreat=FindPrototypeTarget(false,Endpoint);
+    ConsiderDefense(RearThreat,EHitDirection::Rear);
+    ConsiderDefense(FrontThreat,EHitDirection::Front);
+    if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
+    if (IsValid(RearThreat) && !RearThreat->IsCloaked())
     {
         if (ActiveVehicleId==TEXT("V09")&&CredibleThreat(RearThreat)) RequestSelfAction(EActionSlot::Special);
-        ConsiderDefense(RearThreat,EHitDirection::Rear);
         const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
         const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
         const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
@@ -1464,9 +1470,8 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
             ShouldDeployRear(Tactics,Distance,GetActionCharges(EActionSlot::Rear),Closing) &&
             Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
     }
-    if (auto* Threat=FindPrototypeTarget(false,Endpoint); IsValid(Threat) && !Threat->IsCloaked())
+    if (auto* Threat=FrontThreat; IsValid(Threat) && !Threat->IsCloaked() && Threat->IsDriveEligible())
     {
-        ConsiderDefense(Threat,EHitDirection::Front);
         const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
         const FVector Toward=(Threat->GetActorLocation()-GetActorLocation()).GetSafeNormal2D();
         const double Closing=FVector::DotProduct(GetVelocity()-Threat->GetVelocity(),Toward);
@@ -1475,7 +1480,6 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
         if(ShouldCommitForwardShot(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
             Distance,TargetHealth,Closing)&&Actions->GetState().CanActivate(EActionSlot::Forward))RequestForwardWeapon();
     }
-    if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
 }
 
 bool ARacerPawn::RequestRearWeapon(bool* PlacementBlocked)
