@@ -1486,9 +1486,19 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
     ConsiderDefense(RearThreat,EHitDirection::Rear);
     ConsiderDefense(FrontThreat,EHitDirection::Front);
     if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
-    if (IsValid(RearThreat) && !RearThreat->IsCloaked())
+    if (IsValid(RearThreat) && !RearThreat->IsCloaked() && RearThreat->IsDriveEligible())
     {
-        if (ActiveVehicleId==TEXT("V09")&&CredibleThreat(RearThreat)) RequestSelfAction(EActionSlot::Special);
+        // Preserve cloak charges for credible attacks, never refresh an
+        // existing cloak, and keep the final charge for imminent threats.
+        if (ActiveVehicleId==TEXT("V09") && !IsCloaked() && !IsEMPActive() &&
+            Actions->GetState().CanActivate(EActionSlot::Special) && CredibleThreat(RearThreat))
+        {
+            const FVector Aim=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
+            if(CommitThreatDefense(FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation()),
+                FVector::DotProduct(RearThreat->GetActorForwardVector(),Aim),
+                RearThreat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special)))
+                RequestSelfAction(EActionSlot::Special);
+        }
         const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
         const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
         const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
