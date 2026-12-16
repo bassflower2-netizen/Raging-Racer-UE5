@@ -944,12 +944,18 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
         const double TargetAlong=FVector::DotProduct(Lane,Direction);
         const double TargetAcross=FVector::DotProduct(Lane,Right);
+        if(Target.ContainsNaN()||Direction.ContainsNaN()||
+            !FMath::IsFinite(TargetAlong)||!FMath::IsFinite(TargetAcross)||
+            TargetAlong<=0.||FMath::Abs(Direction.SizeSquared2D()-1.)>.001)
+            return true;
+        const FVector OwnVelocity=Rival->GetVelocity();
         const auto Threatens=[&](const ARacerPawn* Other)
         {
             if(!IsValid(Other)||Other==Rival||Other==Excluded||!Other->IsDriveEligible())return false;
             const FVector Offset=Other->GetActorLocation()-Start;
             if(FMath::Abs(Offset.Z)>=180.)return false;
-            const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
+            const FVector Relative=Other->GetVelocity()-OwnVelocity;
+            if(Offset.ContainsNaN()||Relative.ContainsNaN())return true;
             return PassingLaneThreat(FVector::DotProduct(Offset,Direction),
                 FVector::DotProduct(Offset,Right),FVector::DotProduct(Relative,Direction),
                 FVector::DotProduct(Relative,Right),TargetAlong,TargetAcross);
