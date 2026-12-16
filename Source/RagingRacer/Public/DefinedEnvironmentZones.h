@@ -2,7 +2,7 @@
 #include "TrackRoadGeometry.h"
 namespace RagingRacer
 {
-    enum class EDefinedZoneKind : uint8 { Ice, Mud, Heat, ShallowWater, DeepWater, Wind, Corrosion, HighGravity, LowGravity, Spores, Gravel, Lunar, Urban, CorrosiveMist, OrganicFloor, ZeroGravity };
+    enum class EDefinedZoneKind : uint8 { Ice, Mud, Heat, ShallowWater, DeepWater, Wind, Corrosion, HighGravity, LowGravity, Spores, Gravel, Lunar, Urban, CorrosiveMist, OrganicFloor, ZeroGravity, SlickPavement };
     struct FDefinedEnvironmentZone
     {
         EDefinedZoneKind Kind=EDefinedZoneKind::Ice;
@@ -24,6 +24,7 @@ namespace RagingRacer
     }
     inline TArray<FDefinedEnvironmentZone> DefinedWorldZones(const FString& World)
     {
+        if(World==TEXT("P12"))return {{EDefinedZoneKind::Urban,4500,14000},{EDefinedZoneKind::SlickPavement,30000,36500},{EDefinedZoneKind::Urban,65000,73000},{EDefinedZoneKind::SlickPavement,97000,106000}};
         if(World==TEXT("P11"))return {{EDefinedZoneKind::Lunar,4500,12000},{EDefinedZoneKind::ZeroGravity,25000,31000},{EDefinedZoneKind::Lunar,66500,74500},{EDefinedZoneKind::ZeroGravity,100000,108000}};
         if(World==TEXT("P10"))return {{EDefinedZoneKind::Gravel,14500,20500},{EDefinedZoneKind::Gravel,33500,38200},{EDefinedZoneKind::Gravel,69000,75000}};
         if(World==TEXT("P09"))return {{EDefinedZoneKind::OrganicFloor,12000,17000},{EDefinedZoneKind::Spores,21000,25000},{EDefinedZoneKind::OrganicFloor,55500,61000},{EDefinedZoneKind::Spores,75000,81000}};
@@ -91,6 +92,15 @@ namespace RagingRacer
             if(Zone->Kind==EDefinedZoneKind::ZeroGravity)return 0.0;
         }
         return .35;
+    }
+    inline int32 DefinedUrbanZoneAt(const FTrackDefinition& D,const FTrackRoadPlan& Road,
+        const TArray<FDefinedEnvironmentZone>& Zones,const FVector& Position)
+    {
+        const auto* Zone=FindDefinedZone(D,Road,Zones,Position);
+        if(!Zone || Position.Z<0 || Position.Z>180)return 0;
+        if(Zone->Kind==EDefinedZoneKind::Urban)return 1;
+        if(Zone->Kind==EDefinedZoneKind::SlickPavement)return 2;
+        return 0;
     }
     // Overlay quads on short straight subsegments; never affect collision.
     inline bool BuildDefinedZoneOverlay(const FTrackDefinition& D,const FTrackRoadPlan& Road,

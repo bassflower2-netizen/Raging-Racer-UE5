@@ -288,3 +288,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Rubicon source and portable C++ CI passed (runs 49683675027 / 49683675007); native playtest pending.
 - [ ] Selene-V opt-in defined prototype: eleven segments and gates, two .16g and two zero-g zones, ambient .35g, four blocking meteor obstacles, shared local gravity for flight, HUD and drive; existing V11 launch/return and AI retained. CI and native testing pending.
+
+- [x] Selene-V source and portable C++ CI passed (runs 49684117679 / 49684117776); native playtest pending.
+- [ ] Aethelgard opt-in defined prototype: twelve segments and gates, two expressway and two slick sections, four paired urban barriers, shared local urban grip and pickup clearance; existing Neon-Bastion actions retained. All twelve defined courses now authored; CI and native testing pending, menu/career routing not yet migrated.

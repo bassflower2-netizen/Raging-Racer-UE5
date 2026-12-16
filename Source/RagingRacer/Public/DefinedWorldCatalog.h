@@ -114,6 +114,18 @@ namespace RagingRacer
             {2000,18800,28350,39000,49850,59900,71050,82700,93000,104000,115950});
         return D;
     }
+    inline FTrackDefinition MakeAethelgardPrototype()
+    {
+        FTrackDefinition D;
+        // Expressway, clipped city corners and an orthogonal industrial detour.
+        D.Initialize({FVector(0,0,120),FVector(21000,0,120),FVector(26000,5000,120),
+            FVector(26000,16500,120),FVector(21000,21500,120),FVector(13000,21500,120),
+            FVector(13000,30000,120),FVector(1000,30000,120),FVector(-5000,24000,120),
+            FVector(-15000,24000,120),FVector(-15000,8000,120),FVector(-7000,0,120)},
+            {1100,950,900,850,750,650,950,850,800,900,850,1000},
+            {2000,24550,33800,43100,50650,58900,69150,79400,88600,101650,115300,124450});
+        return D;
+    }
     inline FString ResolveDefinedWorldOption(const FString& Options,bool Career)
     {
         if(Career)return {};
@@ -135,6 +147,7 @@ namespace RagingRacer
             else if(Part==TEXT("DefinedWorld=P09"))Candidate=TEXT("P09");
             else if(Part==TEXT("DefinedWorld=P10"))Candidate=TEXT("P10");
             else if(Part==TEXT("DefinedWorld=P11"))Candidate=TEXT("P11");
+            else if(Part==TEXT("DefinedWorld=P12"))Candidate=TEXT("P12");
             if(!Candidate.IsEmpty())
             {
                 if(!World.IsEmpty()&&World!=Candidate)return {};
@@ -167,6 +180,7 @@ namespace RagingRacer
         else if(World==TEXT("P09"))D=MakeMyceliaPrototype();
         else if(World==TEXT("P10"))D=MakeRubiconPrototype();
         else if(World==TEXT("P11"))D=MakeSelenePrototype();
+        else if(World==TEXT("P12"))D=MakeAethelgardPrototype();
         else return false;
         FTrackRoadPlan Plan;
         if(!BuildTrackRoadPlan(D,Plan))return false;
