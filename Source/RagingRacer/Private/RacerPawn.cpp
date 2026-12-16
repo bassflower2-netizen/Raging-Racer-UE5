@@ -1432,7 +1432,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
 }
 
-void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
+void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapChase)
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12"))) return;
@@ -1520,7 +1520,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
         const double TargetHealth=Threat->GetMaxRaceHealth()>0?
             FMath::Clamp(Threat->GetRaceHealth()/Threat->GetMaxRaceHealth(),0.,1.):0.;
         if(ShouldCommitForwardShot(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
-            Distance,TargetHealth,Closing)&&Actions->GetState().CanActivate(EActionSlot::Forward))RequestForwardWeapon();
+            Distance,TargetHealth,Closing,bFinalLapChase&&!bRecoveringRoute)&&Actions->GetState().CanActivate(EActionSlot::Forward))RequestForwardWeapon();
     }
 }
 
