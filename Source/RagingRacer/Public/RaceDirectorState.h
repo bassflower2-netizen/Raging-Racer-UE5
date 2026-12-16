@@ -4,6 +4,33 @@
 namespace RagingRacer
 {
     enum class ERacePhase : uint8 { Idle, Countdown, Running, Finished, Aborted };
+    // Bounded, player-only cumulative timing. The reference is one actual
+    // completed fastest lap, not a combination of unrelated sector bests.
+    struct FRaceSplitTiming
+    {
+        static constexpr int32 MaxGates=64;
+        TArray<double> Current,Best;
+        int32 LastGate=INDEX_NONE;
+        double LastTime=-1,Delta=0;
+        bool HasDelta=false;
+        void Cross(int32 Gate,int32 Gates,double LapElapsed)
+        {
+            if(Gates<2||Gates>MaxGates||Gate<0||Gate>=Gates)return;
+            if(Gate==0&&LapElapsed<0){Current.Reset();return;}
+            if(!FMath::IsFinite(LapElapsed)||LapElapsed<0)return;
+            const int32 Index=Gate==0?Gates-1:Gate-1;
+            if(Index!=Current.Num()||(!Current.IsEmpty()&&LapElapsed<Current.Last()))
+            {Current.Reset();LastGate=INDEX_NONE;LastTime=-1;HasDelta=false;return;}
+            Current.Add(LapElapsed);
+            LastGate=Gate;LastTime=LapElapsed;HasDelta=Best.Num()==Gates;
+            Delta=HasDelta?LapElapsed-Best[Index]:0.;
+            if(Gate==0)
+            {
+                if(LapElapsed>0&&(!HasDelta||LapElapsed<Best.Last()))Best=Current;
+                Current.Reset();
+            }
+        }
+    };
     struct FRacerProgress
     {
         FRaceCheckpointState Checkpoints;
@@ -12,6 +39,7 @@ namespace RagingRacer
         double SectorFraction = 0;
         double LapStartedAt = -1;
         TArray<double> LapTimes;
+        FRaceSplitTiming Splits;
     };
 
     // Trusted simulation supplies gate events in chronological order.
@@ -76,6 +104,8 @@ namespace RagingRacer
             auto* Entry = Racers.Find(Racer);
             if (!Entry || !Entry->Checkpoints.Cross(Gate, bForward, bEligible)) return false;
             Entry->SectorFraction=0;
+            if(Racer==Player)
+                Entry->Splits.Cross(Gate,GateCount,Entry->LapStartedAt>=0?Elapsed-Entry->LapStartedAt:-1.);
             // Gate zero is the start/finish line; exclude the grid approach.
             if(Gate==0)
             {

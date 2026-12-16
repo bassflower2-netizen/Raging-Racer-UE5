@@ -500,3 +500,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Saved track records presentation source/portable CI passed (49812288011 / 49812287945); native viewport pending.
 - [ ] Live personal-best timing: frozen career baseline at successful race start, signed completed-lap delta, strict confirmed result accolades (first/race/lap/both), exact aggregate transition guard, ties neutral, legacy and free-race fallback. Portable/native-value regressions authored. Real sector comparisons require future sector timing data; CI/native pending.
+
+- [x] Live personal-best timing source/portable CI passed (49813206666 / 49813206883); native viewport pending.
+- [ ] Checkpoint split timing: bounded player-only cumulative gate samples, compare against one actual fastest completed lap in the current race. Invalid gate events never produce split data; first grid crossing excluded, strict faster-lap replacement, fresh race resets history. HUD displays current split or signed session reference delta independently of saved lap PB. No persistent sector history yet. Portable/native tests authored; CI/native pending.

@@ -577,3 +577,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Live personal-best comparison — 2026-12-16
 - Saved records presentation passed source/portable CI (49812288011 / 49812287945).
 - Freeze confirmed per-planet records at each career race start. The live timing panel shows the saved lap target before the first completed lap, then the last completed lap's signed millisecond delta against that target. Free races and careers without saved timing retain session-relative comparisons. Result accolades distinguish first saved record, strictly improved race and lap times, and ties. Require the exact confirmed aggregate transition, suppress blocked or conflicting saves. No sector ghost or estimated in-progress delta; no new persistence or rewards. Portable/native-value tests authored; CI and native viewport pending.
+
+## Checkpoint split timing — 2026-12-16
+- Live personal-best comparison passed source/portable CI (49813206666 / 49813206883).
+- Player-only cumulative split timing reads accepted chronological gate events, excluding the initial grid approach. The HUD compares each checkpoint to the same checkpoint in the fastest completed lap of this race; the first lap shows actual splits. Reference replacement requires a strictly faster completed lap. Reset at new race, max 64 gates; no ranking, rewards, physics or save schema changes. Portable/native regressions authored; CI/native layout pending. Persistent split records are not yet implemented.

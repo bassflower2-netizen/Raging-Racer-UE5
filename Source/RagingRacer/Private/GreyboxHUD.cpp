@@ -922,12 +922,12 @@ void AGreyboxHUD::DrawHUD()
     Panel(Gold,R.Timing.X,R.Timing.Y,R.Timing.W,3);
     const auto TimingText=[](double Seconds)
     {return Seconds>=0?FString::Printf(TEXT("%.3f s"),Seconds):FString(TEXT("--"));};
-    TextAt(TEXT("CURRENT LAP"),Muted,24,TimingY+10,Font,.8f);
-    TextAt(TimingText(LapTiming.Current),FLinearColor::White,172,TimingY+10,Font,1.05f);
-    TextAt(TEXT("LAST LAP"),Muted,24,TimingY+36,Font,.8f);
-    TextAt(TimingText(LapTiming.Last),FLinearColor::White,172,TimingY+36,Font,.95f);
-    TextAt(TEXT("BEST LAP"),Muted,24,TimingY+60,Font,.8f);
-    TextAt(TimingText(LapTiming.Best),Gold,172,TimingY+60,Font,.95f);
+    TextAt(TEXT("CURRENT LAP"),Muted,24,TimingY+7,Font,.8f);
+    TextAt(TimingText(LapTiming.Current),FLinearColor::White,172,TimingY+7,Font,.95f);
+    TextAt(TEXT("LAST LAP"),Muted,24,TimingY+27,Font,.8f);
+    TextAt(TimingText(LapTiming.Last),FLinearColor::White,172,TimingY+27,Font,.9f);
+    TextAt(TEXT("BEST LAP"),Muted,24,TimingY+47,Font,.8f);
+    TextAt(TimingText(LapTiming.Best),Gold,172,TimingY+47,Font,.9f);
     const auto& StartRecords=Mode->GetTrackRecordsAtStart();
     int32 PersonalDelta=0;
     if(Mode->IsCareerFixture()&&StartRecords.IsValid()&&StartRecords.Finishes>0)
@@ -935,13 +935,28 @@ void AGreyboxHUD::DrawHUD()
         if(SavedLapDeltaMs(StartRecords,LapTiming.Last,PersonalDelta))
             TextAt(FString::Printf(TEXT("LAST VS SAVED PB  %+.3f s"),double(PersonalDelta)/1000.),
                 PersonalDelta<0?FLinearColor(.28f,.9f,.42f):PersonalDelta>0?FLinearColor(1.f,.42f,.25f):Muted,
-                24,TimingY+84,Font,.8f);
-        else TextAt(FString::Printf(TEXT("SAVED LAP PB  %.3f s"),double(StartRecords.BestLapMs)/1000.),Muted,24,TimingY+84,Font,.8f);
+                24,TimingY+67,Font,.8f);
+        else TextAt(FString::Printf(TEXT("SAVED LAP PB  %.3f s"),double(StartRecords.BestLapMs)/1000.),Muted,24,TimingY+67,Font,.8f);
     }
     else if(LapTiming.HasDelta)
         TextAt(FString::Printf(TEXT("VS PREVIOUS BEST  %+.3f s"),LapTiming.Delta),
             LapTiming.Delta<0?FLinearColor(.28f,.9f,.42f):LapTiming.Delta>0?FLinearColor(1.f,.42f,.25f):Muted,
-            24,TimingY+84,Font,.8f);
+            24,TimingY+67,Font,.8f);
+
+    if(const auto* Progress=Mode->GetPlayerRaceProgress())
+    {
+        const auto& Split=Progress->Splits;
+        if(Split.LastGate!=INDEX_NONE)
+        {
+            const FString Label=Split.LastGate==0?FString(TEXT("LAP END")):
+                FString::Printf(TEXT("CP %d"),Split.LastGate+1);
+            const FString Value=Split.HasDelta?FString::Printf(TEXT("%s VS LAP  %+.3f s"),*Label,Split.Delta):
+                FString::Printf(TEXT("%s SPLIT  %.3f s"),*Label,Split.LastTime);
+            const auto Color=!Split.HasDelta?Muted:Split.Delta<0?FLinearColor(.28f,.9f,.42f):
+                Split.Delta>0?FLinearColor(1.f,.42f,.25f):Muted;
+            TextAt(Value,Color,24,TimingY+87,Font,.8f);
+        }
+    }
 
     // All four cards read the live resource state; same layout in career and free race.
     const FLinearColor SlotColors[]={FLinearColor(.25f,.65f,1),FLinearColor(1,.32f,.25f),FLinearColor(1,.78f,.2f),FLinearColor(.3f,.9f,.42f)};
