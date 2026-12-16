@@ -2346,6 +2346,27 @@ void CheckBendPlanning()
             CHECK(ResolveDefinedRoute(Track,Road,0,Progress,P,500.,true,Aim,Recovering));
             CHECK(!Recovering);
         }
+        // Route resolution is transactional even when no chord is available.
+        FTrackRoadPlan EmptyRoad;
+        for(int64 Progress:{int64(0),int64(Gates.Num())})
+        {
+            const double TargetGate=Gates[0]+(Progress==0?0.:Track.GetLength());
+            CHECK(Track.Sample(TargetGate+.5,P,F,W));
+            for(bool PreviousRecovery:{false,true})
+            {
+                const FVector PreviousAim(123,456,789);
+                Aim=PreviousAim;
+                Recovering=PreviousRecovery;
+                CHECK(!ResolveDefinedRoute(Track,EmptyRoad,0,Progress,P,500.,PreviousRecovery,Aim,Recovering));
+                CHECK(FVector::Dist2D(Aim,PreviousAim)<.01&&Aim.Z==PreviousAim.Z);
+                CHECK(Recovering==PreviousRecovery);
+            }
+            CHECK(Track.Sample(TargetGate-450.,P,F,W));
+            Aim=FVector(123,456,789);
+            Recovering=true;
+            CHECK(!ResolveDefinedRoute(Track,EmptyRoad,0,Progress,P,500.,true,Aim,Recovering));
+            CHECK(Recovering&&Aim.X==123&&Aim.Y==456&&Aim.Z==789);
+        }
         const double ClosingEnd=Track.GetLength()+Gates[0];
         CHECK(Track.Sample(ClosingEnd+.5,P,F,W));
         CHECK(Track.ProjectExpectedSector(Gates.Num(),0,P,S,Start,End));
