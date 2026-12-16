@@ -2245,6 +2245,20 @@ void CheckRivalCombatPolicy()
     CHECK(!ShouldCommitForwardShot(Careful,.1,12,100,1,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,0,100,.2,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,12,1801,.2,300));
+    for(const auto& Driver:DriverProfiles)
+    {
+        const auto T=ResolveDriverTactics(Driver.Id);
+        for(double Health:{.40,.40001,1.})
+            for(int Charges:{0,1,2,3})
+            {
+                const bool Expected=Charges>((T.RearReserve>0&&Health<=.40)?2:1);
+                CHECK(ShouldCommitForwardShot(T,Health,Charges,1000,1,0,true)==Expected);
+                CHECK(ShouldCommitForwardShot(T,Health,Charges,1000,1,0,false)==
+                    (Charges>(T.RearReserve>0?2:1)));
+                CHECK(!ShouldCommitForwardShot(T,Health,Charges,1801,.2,300,true));
+                CHECK(!ShouldCommitForwardShot(T,Health,Charges,1000,0,300,true));
+            }
+    }
     CHECK(AllowRivalRearAction(false,500.,false,true));
     CHECK(!AllowRivalRearAction(true,500.,false,true));
     CHECK(!AllowRivalRearAction(false,-300.,false,true));
