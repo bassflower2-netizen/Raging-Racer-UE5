@@ -1376,7 +1376,12 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V10"))
     {
         if (Jump.IsAirborne()) RequestSelfAction(EActionSlot::Defense);
-        else if (ForwardClearance>300 && ForwardClearance<800 && GetVelocity().Size()>700)
+        // Do not initiate a voluntary jump while braking, frozen, reversing
+        // or turning sharply. Airborne protection remains independent.
+        else if (!IsFrozen() && !IsEMPActive() && Command.Throttle>0.3 &&
+            Command.Brake<=0. && FMath::Abs(Command.Steering)<.20 &&
+            ForwardClearance>300 && ForwardClearance<800 &&
+            FVector::DotProduct(GetVelocity(),GetActorForwardVector())>700)
             RequestSelfAction(EActionSlot::Special);
         return;
     }
