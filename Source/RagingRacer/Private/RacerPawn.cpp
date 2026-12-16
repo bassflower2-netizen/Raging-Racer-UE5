@@ -77,6 +77,17 @@ ARacerPawn::ARacerPawn()
         Part->SetCastShadow(false);
         ActionVisualParts.Add(Part);
     }
+    for(int32 I=0;I<RagingRacer::GroundVisualLimit;++I)
+    {
+        auto* Part=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("GroundVisual%02d"),I));
+        Part->SetupAttachment(Body);
+        Part->SetAbsolute(true,true,true);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetCanEverAffectNavigation(false);
+        Part->SetCastShadow(false);
+        GroundVisualParts.Add(Part);
+    }
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
     Camera->SetupAttachment(Hull);
     Camera->SetAbsolute(false,true,false);
@@ -133,6 +144,51 @@ void ARacerPawn::ApplyDriveVisualPose()
             Mesh->SetRelativeRotation(FRotator(Pose.Pitch,Pose.Yaw,Pose.Roll));
             Mesh->SetRelativeScale3D(Pose.Size/100.);
         }
+    }
+}
+
+void ARacerPawn::ClearGroundVisuals()
+{
+    GroundVisual.Clear();GroundVisualAccumulator=0;
+    for(auto& Mesh:GroundVisualParts)if(IsValid(Mesh.Get())&&Mesh->GetStaticMesh())Mesh->SetStaticMesh(nullptr);
+}
+
+void ARacerPawn::UpdateGroundVisuals(const FVector& Previous,const FVector& Current,double Seconds,bool Braking)
+{
+    using namespace RagingRacer;
+    GroundVisual.Advance(Seconds);
+    GroundVisualAccumulator+=Seconds;
+    if(GroundVisualAccumulator<.10)return;
+    GroundVisualAccumulator=0;
+    const double Speed=FVector::Dist2D(Previous,Current)/Seconds;
+    const bool Grounded=!Jump.IsAirborne()&&FMath::Abs(Current.Z-GaleDeckZ)<3;
+    const auto Profile=GroundVisualProfile(GroundVisualWorld,ActiveVehicleId,bDefinedIce,bDefinedMud,GetWaterDepth(),Braking,Speed,Grounded);
+    if(Profile.Kind!=EGroundVisualKind::None)
+    {
+        const FVector Heading=GetActorForwardVector(),Side=GetActorRightVector();
+        for(double Sign:{-1.,1.})
+        {
+            FVector P=Current-Heading*55+Side*(Sign*48);
+            P.Z=Profile.Rising?20:5;
+            const int32 I=GroundVisual.Emit(Profile,P,GetActorRotation().Yaw);
+            if(GroundVisualParts.IsValidIndex(I))
+                if(auto* Mesh=GroundVisualParts[I].Get())
+                {
+                    Mesh->SetStaticMesh(Profile.Rising&&ChassisSphere?ChassisSphere.Get():ChassisBox.Get());
+                    TintPrototypeMesh(Mesh,0,FLinearColor(float(Profile.Color.X),float(Profile.Color.Y),float(Profile.Color.Z)));
+                }
+        }
+    }
+    for(int32 I=0;I<GroundVisualParts.Num();++I)
+    {
+        auto* Mesh=GroundVisualParts[I].Get();
+        if(!IsValid(Mesh))continue;
+        const auto* M=GroundVisual.Get(I);
+        FVector P,Size;
+        if(!M||!SampleGroundVisual(*M,P,Size))
+        {if(Mesh->GetStaticMesh())Mesh->SetStaticMesh(nullptr);continue;}
+        Mesh->SetWorldLocationAndRotation(P,FRotator(0,M->Yaw,0));
+        Mesh->SetWorldScale3D(Size/100.);
     }
 }
 
@@ -302,6 +358,7 @@ void ARacerPawn::ResetDrive()
     Drive.Reset(GetActorRotation().Yaw);
     DriveVisual.Reset();DriveVisualAccumulator=0;
     ClearActionVisuals();
+    ClearGroundVisuals();
     ApplyDriveVisualPose();
     CameraFraming.Reset();
     if(Camera && IsPlayerControlled())Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
@@ -447,6 +504,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
     if(!FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
         !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke"))&&Body->IsVisible())
     {
+        UpdateGroundVisuals(OutPrevious,OutCurrent,Seconds,Input.Brake>.2);
         const double Travel=FVector::DotProduct(OutCurrent-OutPrevious,GetActorForwardVector());
         if(DriveVisual.Advance(Travel,Seconds))
         {
@@ -512,6 +570,7 @@ bool ARacerPawn::InitializeCombat(const FString& VehicleId, double Health, const
     RaceCourse = CandidateCourse;
     EnvironmentTime = 0;
     ActiveVehicleId = VehicleId;
+    GroundVisualWorld=WorldId;
     bPawnCollisionDeferred = false;
     Hull->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
     Actions->OnActionActivated.RemoveAll(this);
@@ -572,6 +631,7 @@ void ARacerPawn::AdvanceCombat(double Seconds)
     if(IsPlayerControlled())UpdateEngineAudio();
     if (bDriveEligible) Body->SetVisibility(!IsCloaked() || IsPlayerControlled(),true);
     UpdateActionVisuals(Seconds);
+    if(!IsRaceBodyVisible())ClearGroundVisuals();
     if (bDriveEligible && GaleBurst.Advance(Seconds)) SpawnGaleFollowup();
 }
 

@@ -4,6 +4,7 @@
 #include "ArcadeDriveState.h"
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
+#include "PrototypeGroundVisual.h"
 #include "PrototypeCameraState.h"
 #include "CombatCueState.h"
 #include "RaceAudioSynthesis.h"
@@ -152,6 +153,7 @@ protected:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ChassisParts;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ActionVisualParts;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> GroundVisualParts;
     UPROPERTY() TObjectPtr<UStaticMesh> ChassisBox;
     UPROPERTY() TObjectPtr<UStaticMesh> ChassisCylinder;
     UPROPERTY() TObjectPtr<UStaticMesh> ChassisSphere;
@@ -163,6 +165,11 @@ private:
     RagingRacer::FDriveVisualState DriveVisual;
     double DriveVisualAccumulator=0;
     void ApplyDriveVisualPose();
+    RagingRacer::FGroundVisualState GroundVisual;
+    FString GroundVisualWorld;
+    double GroundVisualAccumulator=0;
+    void ClearGroundVisuals();
+    void UpdateGroundVisuals(const FVector& Previous,const FVector& Current,double Seconds,bool Braking);
     RagingRacer::FActionVisualState ActionVisual;
     RagingRacer::FActionVisualProfile ActionVisualProfiles[4];
     void ClearActionVisuals();

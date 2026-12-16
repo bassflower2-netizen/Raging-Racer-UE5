@@ -21,7 +21,7 @@ namespace RagingRacer
     // projectile, never spawns hit events, and drops history on a discontinuity.
     class FProjectileTrailState
     {
-        FVector Points[ProjectileTrailSegments+1]{};
+        FVector Points[ProjectileTrailSegments+1]={FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector};
         int32 Count=0;
         double Accumulator=0;
     public:
@@ -31,24 +31,20 @@ namespace RagingRacer
         {
             if(P.ContainsNaN()||!FMath::IsFinite(Seconds)||Seconds<=0||Seconds>.05)return false;
             if(Count==0){Reset(P);return true;}
-            if((P-Points[Count-1]).SizeSquared()>1000.*1000.){Reset(P);return true;}
+            if((P-Points[0]).SizeSquared()>1000.*1000.){Reset(P);return true;}
             Accumulator+=Seconds;
             if(Accumulator<.025)return true;
             Accumulator=0;
-            if(Count==ProjectileTrailSegments+1)
-            {
-                for(int32 I=0;I<ProjectileTrailSegments;++I)Points[I]=Points[I+1];
-                --Count;
-            }
-            Points[Count++]=P;
+            for(int32 I=ProjectileTrailSegments;I>0;--I)Points[I]=Points[I-1];
+            Points[0]=P;
+            Count=FMath::Min(Count+1,ProjectileTrailSegments+1);
             return true;
         }
         bool Segment(int32 Index,double Width,FTrailSegment& Out)const
         {
-            if(Index<0||Index>=Count-1||!FMath::IsFinite(Width)||Width<=0)return false;
-            const int32 K=Count-2-Index;
-            if((Points[K+1]-Points[K]).SizeSquared()<1)return false;
-            Out={Points[K],Points[K+1],Width*(1.-.24*Index)};
+            if(Index<0||Index>=ProjectileTrailSegments||Index>=Count-1||!FMath::IsFinite(Width)||Width<=0)return false;
+            if((Points[Index]-Points[Index+1]).SizeSquared()<1)return false;
+            Out={Points[Index+1],Points[Index],Width*(1.-.24*Index)};
             return true;
         }
     };

@@ -9,6 +9,7 @@
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
 #include "PrototypeCombatVisual.h"
+#include "PrototypeGroundVisual.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -129,6 +130,37 @@ void CheckPrototypeScenery()
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
     }
+}
+void CheckGroundVisual()
+{
+    using K=EGroundVisualKind;
+    for(int32 I=1;I<=12;++I)
+    {
+        const auto W=FString::Printf(TEXT("P%02d"),I);
+        CHECK(GroundVisualProfile(W,TEXT("V01"),false,false,0,true,900,true).Kind==K::Skid);
+        CHECK(GroundVisualProfile(W,TEXT("V01"),true,false,0,true,900,true).Kind==K::Snow);
+        CHECK(GroundVisualProfile(W,TEXT("V01"),false,true,0,true,900,true).Kind==K::Mud);
+        CHECK(GroundVisualProfile(W,TEXT("V05"),false,false,2,true,900,true).Kind==K::Spray);
+        CHECK(GroundVisualProfile(W,TEXT("V06"),false,false,0,true,900,true).Kind==K::None);
+        CHECK(GroundVisualProfile(W,TEXT("V01"),false,false,0,true,0,true).Kind==K::None);
+        CHECK(GroundVisualProfile(W,TEXT("V10"),false,false,0,true,900,false).Kind==K::None);
+    }
+    FGroundVisualState S;
+    const auto P=GroundVisualProfile(TEXT("P01"),TEXT("V01"),false,false,0,false,900,true);
+    CHECK(P.Kind==K::Dust);
+    for(int32 I=0;I<GroundVisualLimit*2;++I)
+        CHECK(S.Emit(P,{double(I),0,20},0)==I%GroundVisualLimit);
+    const auto* M=S.Get(0);
+    CHECK(M&&M->Position.X==GroundVisualLimit);
+    S.Advance(.3);
+    FVector Pos,Size;
+    CHECK(SampleGroundVisual(*S.Get(0),Pos,Size));
+    CHECK(Pos.Z>20&&Size.X>22);
+    S.Advance(.4);
+    for(int32 I=0;I<GroundVisualLimit;++I)CHECK(!S.Get(I));
+    CHECK(S.Emit(P,{0,0,20},0)==0);
+    S.Clear();CHECK(!S.Get(0));
+    CHECK(S.Emit({},FVector::ZeroVector,0)==INDEX_NONE);
 }
 void CheckCombatVisual()
 {
@@ -1941,7 +1973,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
