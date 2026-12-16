@@ -2934,7 +2934,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     TArray<FTrap> Traps;
     int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
-    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
+    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
@@ -3291,7 +3291,10 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(!Wind.IsNearlyZero())++C.WindTicks;
             }
             const auto Effective=[&](){
-                auto Result=Full&&C.Effects.HasEffect(EEffectKind::Acceleration)?ApplyAccelerationAbility(LocalTuning,false):LocalTuning;
+                auto Result=LocalTuning;
+                if(Full&&C.Effects.HasEffect(EEffectKind::GripBoost))Result.Grip*=1.5;
+                if(Full&&C.Effects.HasEffect(EEffectKind::Acceleration))
+                    Result=C.Vehicle==TEXT("V12")?ApplyUrbanDash(Result):ApplyAccelerationAbility(Result,C.Vehicle==TEXT("V04"));
                 return ApplyHydroJet(Result,WaterDepth,Full&&C.Effects.HasEffect(EEffectKind::WaterPropulsion));
             };
             if(BestPickup>0&&!Pass)++PickupAimTicks;
@@ -3301,6 +3304,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
                 EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit);
+            if(Full&&C.Vehicle==TEXT("V02")&&C.Surface.Grip<1.&&FMath::Abs(Lateral)>200.&&
+                !Recovering&&Input.Throttle>0&&Input.Brake<=0&&Front>500.&&
+                FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>100.&&
+                !C.Effects.HasEffect(EEffectKind::GripBoost)&&
+                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+            {
+                CHECK(C.Effects.Start(EActionSlot::Special,{}));++GripUses;
+            }
             if(Full&&C.Vehicle==TEXT("V05")&&WaterDepth>0&&!Recovering&&Input.Brake<=0&&
                 Input.Throttle>.4&&Front>1800&&FMath::Abs(Input.Steering)<.15&&
                 FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>100.&&
@@ -3574,7 +3585,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses);
         CHECK(Kills>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
