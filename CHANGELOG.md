@@ -517,3 +517,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Chassis finish profiles — 2026-12-16
 - Adaptive camera source and portable checks passed (49788275448 / 49788275317).
 - Shared twelve vehicle finish profiles for garage schematic and race meshes; individualized metal/glass/dark tints, optional roughness/metallic parameters on existing dynamic instances. Color-only fallback if unsupported. Existing chassis geometry, main/accent colors, race markers, damage and driving unchanged. No imported assets or runtime shader creation. Added finish-value regressions; native rendering pending.
+
+## World-specific track finish — 2026-12-16
+- Chassis finish profiles source and portable checks passed (49788811660 / 49788811495).
+- Added twelve road finish/marking palettes, optional existing-material scalar overrides and bounded decorative road accents. One additional instanced noncolliding group, avoids gates and environment zones. No changes to tracks, physics or scenery lighting. Added deterministic placement and clearance tests; native rendering pending.

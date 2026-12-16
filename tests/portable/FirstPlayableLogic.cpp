@@ -18,6 +18,7 @@
 #include "LocalMusicPlaylist.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeTrackGuidance.h"
+#include "PrototypeTrackFinish.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
 #include "CombatHUDReadout.h"
@@ -112,6 +113,39 @@ void CheckWorldLighting()
         const auto Previous=L.SunIntensity;
         CHECK(!ResolveWorldLighting(TEXT("P13"),L)&&L.SunIntensity==Previous);
     }
+}
+void CheckTrackFinish()
+{
+    for(int32 I=1;I<=12;++I)
+    {
+        const auto World=FString::Printf(TEXT("P%02d"),I);
+        FTrackFinishProfile Finish;
+        CHECK(ResolveTrackFinish(World,Finish));
+        CHECK(Finish.Roughness>=0&&Finish.Roughness<=1&&Finish.Metallic>=0&&Finish.Metallic<=1);
+        for(const auto& Tint:{Finish.EdgeTint,Finish.CenterTint,Finish.SurfaceAccent})
+            CHECK(!Tint.ContainsNaN()&&Tint.X>=0&&Tint.X<=1&&Tint.Y>=0&&Tint.Y<=1&&Tint.Z>=0&&Tint.Z<=1);
+        FTrackDefinition D;CHECK(ResolveDefinedWorld(World,D));
+        FTrackRoadPlan Road;CHECK(BuildTrackRoadPlan(D,Road));
+        const auto Zones=DefinedWorldZones(World);
+        TArray<FSurfaceAccent> Accents,Again;
+        CHECK(BuildSurfaceAccents(D,Road,Zones,Finish,Accents));
+        CHECK(BuildSurfaceAccents(D,Road,Zones,Finish,Again));
+        CHECK(Accents.Num()>0&&Accents.Num()<=SurfaceAccentLimit&&Accents.Num()==Again.Num());
+        for(int32 K=0;K<Accents.Num();++K)
+        {
+            const auto& A=Accents[K];
+            CHECK(!A.Center.ContainsNaN()&&A.Size.Z==1.);
+            CHECK((A.Center-Again[K].Center).SizeSquared()==0);
+            const auto R=FVector::CrossProduct(FVector::UpVector,A.Forward);
+            for(double X:{-1.,1.})for(double Y:{-1.,1.})
+                CHECK(IsInsideRoad(Road,A.Center+A.Forward*(X*A.Size.X*.5)+R*(Y*A.Size.Y*.5),70.));
+        }
+    }
+    FTrackFinishProfile Sand,City;
+    CHECK(ResolveTrackFinish(TEXT("P01"),Sand)&&ResolveTrackFinish(TEXT("P12"),City));
+    CHECK(Sand.Roughness>City.Roughness&&!ResolveTrackFinish(TEXT("P13"),City));
+    TArray<FSurfaceAccent> Marks;
+    CHECK(!BuildSurfaceAccents(FTrackDefinition{},FTrackRoadPlan{}, {},Sand,Marks));
 }
 void CheckTrackGuidance()
 {
@@ -2635,7 +2669,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
+    CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();

@@ -10,6 +10,7 @@
 #include "PrototypeWeather.h"
 #include "DefinedWorldCatalog.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeTrackFinish.h"
 #include "LocalMusicPlaylist.h"
 #include "DemoMenuState.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -62,6 +63,11 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
         if(!TestTrue(TEXT("Defined world"),ResolveDefinedWorld(W,Definition)) ||
             !TestTrue(TEXT("Road geometry"),BuildTrackRoadPlan(Definition,Road)) ||
             !TestTrue(TEXT("World scenery"),BuildPrototypeWorldScenery(W,Definition,Road,Scenery)))return false;
+        FTrackFinishProfile TrackFinish;
+        TArray<FSurfaceAccent> SurfaceAccents;
+        TestTrue(TEXT("World surface profile"),ResolveTrackFinish(W,TrackFinish));
+        TestTrue(TEXT("Bounded surface details"),BuildSurfaceAccents(Definition,Road,DefinedWorldZones(W),TrackFinish,SurfaceAccents)&&
+            SurfaceAccents.Num()>0&&SurfaceAccents.Num()<=SurfaceAccentLimit);
         int32 Landmarks=0;
         for(const auto& P:Scenery.Parts)
         {

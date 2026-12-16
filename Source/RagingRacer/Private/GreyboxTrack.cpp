@@ -3,6 +3,7 @@
 #include "TrackRoadGeometry.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeTrackGuidance.h"
+#include "PrototypeTrackFinish.h"
 #include "PrototypeWorldLighting.h"
 #include "DefinedTrackObstacles.h"
 #include "ProceduralMeshComponent.h"
@@ -75,6 +76,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
     if(!BuildDefinedTrackObstacles(Definition,Plan,Zones,Obstacles))return false;
     FWorldScenery Scenery;
     const bool HasScenery=BuildPrototypeWorldScenery(World,Definition,Plan,Scenery);
+    FTrackFinishProfile FinishProfile;
+    const bool HasFinish=ResolveTrackFinish(World,FinishProfile);
     const auto RGB=[](const FVector& V){return FLinearColor(float(V.X),float(V.Y),float(V.Z));};
     DefinedRoad=NewObject<UProceduralMeshComponent>(this);
     if(!DefinedRoad)return false;
@@ -90,7 +93,8 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         TArray<FLinearColor>{},TArray<FProcMeshTangent>{},true);
     bool Ok=DefinedRoad->IsRegistered();
     UMaterialInterface* PaletteBase=Cube->GetMaterial(0);
-    TintPrototypeMesh(DefinedRoad.Get(),0,HasScenery?RGB(Scenery.Road):FLinearColor(.16,.12,.08),PaletteBase);
+    if(TintPrototypeMesh(DefinedRoad.Get(),0,HasScenery?RGB(Scenery.Road):FLinearColor(.16,.12,.08),PaletteBase)&&HasFinish)
+        ApplyPrototypeFinishScalars(DefinedRoad.Get(),0,FinishProfile.Roughness,FinishProfile.Metallic);
     // Distinct nonblocking mesh sections; material styling remains provisional.
     int32 Section=1;
     for(const auto& Zone:Zones)
@@ -242,7 +246,7 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
         if(BuildPrototypeTrackGuidance(Definition,Plan,Guides))
         {
             UInstancedStaticMeshComponent* GuideGroups[3]={};
-            const FLinearColor GuideColors[]={FLinearColor(.90f,.94f,1.f),
+            const FLinearColor GuideColors[]={HasFinish?RGB(FinishProfile.EdgeTint):FLinearColor(.90f,.94f,1.f),
                 FLinearColor(1.f,.40f,.045f),FLinearColor(.76f,.89f,1.f)};
             for(const auto& Guide:Guides)
             {
@@ -273,7 +277,17 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                 WeatherMesh->SetVisibility(false);
             }
         }
-        auto* Markings=MakeMarkings(FLinearColor(.91,.73,.36));
+        // Low-profile surface details share one instanced, nonblocking mesh.
+        // Leave gates and environment overlays visually distinct.
+        TArray<FSurfaceAccent> SurfaceAccents;
+        if(HasFinish&&BuildSurfaceAccents(Definition,Plan,Zones,FinishProfile,SurfaceAccents)&&!SurfaceAccents.IsEmpty())
+        {
+            auto* SurfaceMesh=MakeMarkings(RGB(FinishProfile.SurfaceAccent));
+            if(IsValid(SurfaceMesh))
+                for(const auto& Accent:SurfaceAccents)
+                    SurfaceMesh->AddInstance(FTransform(Accent.Forward.Rotation(),Accent.Center,Accent.Size/100.0));
+        }
+        auto* Markings=MakeMarkings(HasFinish?RGB(FinishProfile.CenterTint):FLinearColor(.91,.73,.36));
         if(IsValid(Markings))
         {
             const double Length=Definition.GetLength();
