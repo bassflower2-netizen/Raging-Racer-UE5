@@ -3095,7 +3095,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     const bool Closing=FVector::DotProduct(Cars[Rear].Drive.GetVelocity()-Shooter.Drive.GetVelocity(),Toward)>100;
                     const auto P=Shooter.P-F*RearHazardOffset;
                     if(AllowRivalRearAction(Shooter.Brain.IsRouteRecovering()||Shooter.Brain.IsMotionRecovering(),
-                       FVector::DotProduct(Shooter.Drive.GetVelocity(),F),false,true)&&
+                       FVector::DotProduct(Shooter.Drive.GetVelocity(),F),Shooter.Jump.IsAirborne()||
+                       FMath::Abs(Shooter.P.Z-GaleDeckZ)>80.,true)&&
                        IsInsideRoad(Road,P,60)&&ShouldCommitRearShot(Tactics,Health,FVector::Dist2D(Shooter.P,Cars[Rear].P),
                        Shooter.Actions.GetCharges(EActionSlot::Rear),Closing,FinalLapChase)&&Shooter.Actions.TryActivate(EActionSlot::Rear))
                     {Traps.Add({Source,P});++Deployed;}
@@ -3116,7 +3117,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(Hit>=0)
                 {
                     const auto Dir=ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[Hit].Drive.GetYaw(),0).Vector(),F*-1));
-                    Damage(Shot.Source,Hit,MicroProjectileDamage*DriverWeaponMultiplier(FindDriver("D01")),EDamageKind::Projectile,Dir);
+                    Damage(Shot.Source,Hit,MicroProjectileDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),EDamageKind::Projectile,Dir);
                     ++ShotHits;Shot.Used=true;
                 }
                 else if(WallFraction(Shot.P,End,MicroProjectileRadius)<1||Shot.Age>=DefaultProjectileLifetime)Shot.Used=true;
@@ -3135,7 +3136,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     if(!HazardInRange(Delta,CaltropRadius)||WallFraction(Trap.P,Cars[J].P,0)<1)continue;
                     const auto Dir=Delta.IsNearlyZero()?EHitDirection::Unknown:
                         ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[J].Drive.GetYaw(),0).Vector(),Delta.GetSafeNormal2D()));
-                    Damage(Trap.Source,J,CaltropDamage*DriverWeaponMultiplier(FindDriver("D01")),EDamageKind::Obstacle,Dir);
+                    Damage(Trap.Source,J,CaltropDamage*DriverWeaponMultiplier(FindDriver(Cars[Trap.Source].Driver)),EDamageKind::Obstacle,Dir);
                     ++TrapHits;Trap.Used=true;break;
                 }
             }
