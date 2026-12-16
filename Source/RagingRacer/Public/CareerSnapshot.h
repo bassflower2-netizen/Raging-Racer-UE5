@@ -1,17 +1,18 @@
 #pragma once
 #include "CareerUpgrades.h"
 #include "CareerTrackRecords.h"
+#include "CareerCombatRecords.h"
 
 namespace RagingRacer
 {
     inline constexpr int32 CareerWorldCount = 12;
-    inline constexpr int32 CareerSchemaVersion = 7;
+    inline constexpr int32 CareerSchemaVersion = 8;
     inline constexpr int32 LegacyCareerWorldCount = 3;
     inline constexpr int32 SecondCareerWorldCount = 4;
     inline int32 CareerSlotsForSchema(int32 Schema)
     {
         return Schema == 1 ? LegacyCareerWorldCount : Schema == 2 ? SecondCareerWorldCount :
-            (Schema == 3 || Schema == 4 || Schema == 5 || Schema == 6 || Schema == CareerSchemaVersion) ? CareerWorldCount : 0;
+            (Schema == 3 || Schema == 4 || Schema == 5 || Schema == 6 || Schema == 7 || Schema == CareerSchemaVersion) ? CareerWorldCount : 0;
     }
     inline uint8 CareerUpgradeLimitForSchema(int32 Schema)
     {
@@ -32,6 +33,7 @@ namespace RagingRacer
         FString DriverId = TEXT("D01");
         int64 Points[CareerWorldCount] = {};
         FCareerTrackRecords TrackRecords[CareerWorldCount] = {};
+        FCareerCombatRecords CombatRecords[CareerWorldCount] = {};
         TSet<FGuid> SettledRaces;
         TSet<FString> OwnedVehicles;
         TMap<FString, FVehicleUpgrades> InstalledUpgrades;

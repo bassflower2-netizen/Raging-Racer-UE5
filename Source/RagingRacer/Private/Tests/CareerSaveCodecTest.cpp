@@ -105,7 +105,15 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Decode driver"),FCareerSaveCodec::Decode(Bytes,Loaded));
     TestEqual(TEXT("Driver retained"),Loaded.GetDriverId(),FString(TEXT("D12")));
     // Rebuild historical v4 CRC with original one-level upgrades and driver byte.
-    auto Legacy6=Bytes;
+    constexpr int32 CombatBytes=36;
+    auto Legacy7=Bytes;
+    Legacy7.RemoveAt(Legacy7.Num()-4-12*CombatBytes,12*CombatBytes);
+    Legacy7[4]=7;
+    const uint32 CRC7=FCrc::MemCrc32(Legacy7.GetData(),Legacy7.Num()-4);
+    for(int32 I=0;I<4;++I)Legacy7[Legacy7.Num()-4+I]=uint8(CRC7>>(8*I));
+    TestTrue(TEXT("V7 migration"),FCareerSaveCodec::Decode(Legacy7,Loaded));
+    TestEqual(TEXT("Legacy combat history unknown"),Loaded.GetCombatRecords(TEXT("P01")).CapturedRaces,0);
+    auto Legacy6=Legacy7;
     constexpr int32 SplitBytes=8+4*MaxSavedSplitGates;
     Legacy6.RemoveAt(Legacy6.Num()-4-12*SplitBytes,12*SplitBytes);
     Legacy6[4]=6;
@@ -137,7 +145,7 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Legacy default"),Loaded.GetDriverId(),FString(TEXT("D01")));
     TestTrue(TEXT("Legacy champion preserved"),Loaded.IsCareerComplete());
     auto Invalid=Bytes;
-    Invalid[Invalid.Num()-5-12*28-12*SplitBytes]=13;
+    Invalid[Invalid.Num()-5-12*28-12*SplitBytes-12*CombatBytes]=13;
     const uint32 CRC4=FCrc::MemCrc32(Invalid.GetData(),Invalid.Num()-4);
     for(int32 I=0;I<4;++I) Invalid[Invalid.Num()-4+I]=uint8(CRC4>>(8*I));
     TestFalse(TEXT("Invalid driver with correct CRC"),FCareerSaveCodec::Decode(Invalid,Loaded));
@@ -160,6 +168,12 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Split retained"),Loaded.GetTrackRecords(TEXT("P01")).Split.Equals(Timing.Split));
     TestFalse(TEXT("Duplicate timed settlement"),Loaded.Settle(TimedRace,TEXT("P01"),{0,10},{1,62000,19000}));
     TestEqual(TEXT("Duplicate preserves best"),Loaded.GetTrackRecords(TEXT("P01")).BestRaceMs,63000);
+    const FRaceRewardSummary Combat{2,40,1,15,55};
+    TestTrue(TEXT("Captured combat settlement"),Maxed.Settle(FGuid::NewGuid(),TEXT("P01"),{55,9},{},&Combat));
+    TestTrue(TEXT("Encode v8"),FCareerSaveCodec::Encode(Maxed,Bytes));
+    TestTrue(TEXT("Decode v8"),FCareerSaveCodec::Decode(Bytes,Loaded));
+    const auto CombatSaved=Loaded.GetCombatRecords(TEXT("P01"));
+    TestTrue(TEXT("Exact combat fields"),CombatSaved.CapturedRaces==1&&CombatSaved.Destructions==2&&CombatSaved.Pickups==1&&CombatSaved.DestructionCredits==40&&CombatSaved.PickupCredits==15);
     return true;
 }
 #endif

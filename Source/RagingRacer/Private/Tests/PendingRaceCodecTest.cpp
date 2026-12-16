@@ -85,6 +85,20 @@ bool FPendingRaceCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Bad decode preserves prior split"),Loaded.Timing.Split.Equals(R.Timing.Split));
     R.Timing.Split.CumulativeMs[2]=19999;
     TestFalse(TEXT("Mismatched lap reference"),FPendingRaceCodec::Encode(R,Bytes));
+    R.Race=FGuid::NewGuid();
+    R.Timing={};
+    R.bHasRewardSummary=true;
+    R.RewardSummary={1,20,1,15,35};
+    TestTrue(TEXT("Encode v6 untimed summary"),FPendingRaceCodec::Encode(R,Bytes));
+    TestEqual(TEXT("V6 fixed size"),Bytes.Num(),360);
+    TestTrue(TEXT("Decode v6"),FPendingRaceCodec::Decode(Bytes,Loaded));
+    TestTrue(TEXT("Captured summary"),Loaded.bHasRewardSummary&&Loaded.RewardSummary.Total==35&&Loaded.Timing.Rank==0);
+    TestTrue(TEXT("Apply summary"),Loaded.Apply(C));
+    TestTrue(TEXT("Replay summary"),Loaded.Apply(C));
+    const auto Combat=C.GetCombatRecords(TEXT("P01"));
+    TestTrue(TEXT("Recorded exactly once"),Combat.CapturedRaces==1&&Combat.Destructions==1&&Combat.Pickups==1);
+    R.RewardSummary.Total=36;
+    TestFalse(TEXT("Reject mismatch"),FPendingRaceCodec::Encode(R,Bytes));
     return true;
 }
 #endif

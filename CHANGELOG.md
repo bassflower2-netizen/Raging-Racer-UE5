@@ -665,3 +665,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Shared race reward statistics — 2026-12-16
 - Confirmed credit feedback source/portable CI passed (49861068918 / 49861068844).
 - Expose read-only reward summary directly from both ledgers; add live KO/value counts and career finish source breakdown, reuse same summary for free-race results. Confirmed race totals remain distinct from saved profile balance. No schema, reward or settlement change. Portable/native tests cover duplicates, totals and post-finish retention; CI/native layout pending.
+
+## Persistent career combat statistics — 2026-12-16
+- Shared reward statistics source/portable CI passed (49861631286 / 49861631326).
+- Add optional per-world captured-race counts, confirmed destruction/value-pickup counts and source credit totals to profile v8. Capture only within existing unique career settlement; old profiles remain unknown history. Journal v6 carries fixed-width reward breakdown with optional timing/splits; stage/retry/replay use sealed session summary. Keep older formats readable, verify exact journal identity, no new reward sources or balance changes. Optional statistics do not block valid points/credit settlement on aggregate overflow. Portable domain/native codec tests authored; CI/native migration and disk retry validation pending. UI display follows separately.

@@ -97,6 +97,8 @@ namespace RagingRacer
         Record.Rank = Rank;
         Record.Credits = Session.GetCredits();
         Record.Timing=Recorded;
+        Record.bHasRewardSummary=true;
+        Record.RewardSummary=Session.GetRewardSummary();
         auto Status = Journal.Stage(Record);
         if (Status == ESaveStatus::Valid)
         {
@@ -176,6 +178,8 @@ namespace RagingRacer
         Record.Rank = PendingRank;
         Record.Credits = PendingSession.GetCredits();
         Record.Timing=PendingTiming;
+        Record.bHasRewardSummary=true;
+        Record.RewardSummary=PendingSession.GetRewardSummary();
         const auto StageStatus = Journal.Stage(Record);
         if (StageStatus != ESaveStatus::Valid) { bBlocked = true; return StageStatus; }
         TArray<uint8> Bytes;

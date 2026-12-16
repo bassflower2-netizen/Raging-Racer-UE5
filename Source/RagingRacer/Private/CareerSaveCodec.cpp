@@ -85,6 +85,13 @@ namespace RagingRacer
                     for(auto& Ms:Split.CumulativeMs)Ar << Ms;
                     if(Ar.IsError()||!S.TrackRecords[I].IsValid())return false;
                 }
+            if(S.SchemaVersion>=8)
+                for(int32 I=0;I<Slots;++I)
+                {
+                    auto& R=S.CombatRecords[I];
+                    Ar << R.CapturedRaces << R.Destructions << R.DestructionCredits << R.Pickups << R.PickupCredits;
+                    if(Ar.IsError()||!R.IsValid())return false;
+                }
             return !Ar.IsError();
         }
     }

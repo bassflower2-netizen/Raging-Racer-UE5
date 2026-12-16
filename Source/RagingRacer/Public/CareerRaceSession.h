@@ -58,9 +58,10 @@ namespace RagingRacer
             FRaceLedger CandidateLedger = Ledger;
             FRaceReward Reward;
             if (!CandidateLedger.Finish(RaceId, Rank, Reward)) return false;
+            const auto Summary=CandidateLedger.GetSummary();
             FCareerProgress CandidateCareer = Career;
             if (!CandidateCareer.CanEnterRace(World, Vehicle) ||
-                !CandidateCareer.Settle(RaceId, World, Reward,Timing.Rank==Rank?Timing:FRecordedRaceTiming{})) return false;
+                !CandidateCareer.Settle(RaceId, World, Reward,Timing.Rank==Rank?Timing:FRecordedRaceTiming{},&Summary)) return false;
             Career = MoveTemp(CandidateCareer);
             Ledger = MoveTemp(CandidateLedger);
             bActive = false;

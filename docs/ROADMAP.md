@@ -566,3 +566,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Confirmed credit feedback source/portable CI passed (49861068918 / 49861068844); native layout pending.
 - [ ] Shared reward statistics: live confirmed KO/value counts and matching career/free result breakdown directly from ledger summary; no new persistent fields. Tests authored; CI/native layout pending.
+
+- [x] Shared reward statistics source/portable CI passed (49861631286 / 49861631326); native layout pending.
+- [ ] Persistent career combat statistics: profile v8 and pending journal v6, captured per-world counts and credit source amounts, old formats retain unknown history, settlement/replay deduplication. Tests authored; CI/native save migration pending; career UI follows.

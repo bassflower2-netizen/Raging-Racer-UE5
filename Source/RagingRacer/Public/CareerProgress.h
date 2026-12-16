@@ -12,6 +12,7 @@ namespace RagingRacer
         FString DriverId = TEXT("D01");
         int64 Points[CareerWorldCount] = {};
         FCareerTrackRecords TrackRecords[CareerWorldCount] = {};
+        FCareerCombatRecords CombatRecords[CareerWorldCount] = {};
         TSet<FGuid> SettledRaces;
         TSet<FString> OwnedVehicles = { TEXT("V01") };
         TMap<FString, FVehicleUpgrades> InstalledUpgrades;
@@ -39,6 +40,11 @@ namespace RagingRacer
         {
             const int32 Index=WorldIndex(World);
             return Index==INDEX_NONE?FCareerTrackRecords{}:TrackRecords[Index];
+        }
+        FCareerCombatRecords GetCombatRecords(const FString& World)const
+        {
+            const int32 Index=WorldIndex(World);
+            return Index==INDEX_NONE?FCareerCombatRecords{}:CombatRecords[Index];
         }
         bool IsUnlocked(const FString& World) const
         {
@@ -106,7 +112,7 @@ namespace RagingRacer
             S.ProfileId = ProfileId;
             S.Credits = Credits;
             S.DriverId = DriverId;
-            for (int32 I=0; I<CareerWorldCount; ++I){S.Points[I]=Points[I];S.TrackRecords[I]=TrackRecords[I];}
+            for (int32 I=0; I<CareerWorldCount; ++I){S.Points[I]=Points[I];S.TrackRecords[I]=TrackRecords[I];S.CombatRecords[I]=CombatRecords[I];}
             S.SettledRaces = SettledRaces;
             S.OwnedVehicles = OwnedVehicles;
             S.InstalledUpgrades = InstalledUpgrades;
@@ -134,6 +140,15 @@ namespace RagingRacer
                 RecordedFinishes+=R.Finishes;
             }
             if(RecordedFinishes>S.SettledRaces.Num())return false;
+            int64 Captured=0;
+            for(int32 I=0;I<CareerWorldCount;++I)
+            {
+                const auto& R=S.CombatRecords[I];
+                if(!R.IsValid()||((S.SchemaVersion<8||I>=Slots)&&R.CapturedRaces!=0)||
+                    (I>0&&R.CapturedRaces>0&&S.Points[I-1]<QualificationThreshold))return false;
+                Captured+=R.CapturedRaces;
+            }
+            if(Captured>S.SettledRaces.Num())return false;
             for (const auto& Id : S.SettledRaces) if (!Id.IsValid()) return false;
             for (const auto& Id : S.OwnedVehicles)
             {
@@ -150,7 +165,7 @@ namespace RagingRacer
             ProfileId = S.ProfileId;
             Credits = S.Credits;
             DriverId = S.DriverId;
-            for (int32 I=0; I<CareerWorldCount; ++I){Points[I]=S.Points[I];TrackRecords[I]=S.TrackRecords[I];}
+            for (int32 I=0; I<CareerWorldCount; ++I){Points[I]=S.Points[I];TrackRecords[I]=S.TrackRecords[I];CombatRecords[I]=S.CombatRecords[I];}
             SettledRaces = S.SettledRaces;
             OwnedVehicles = S.OwnedVehicles;
             InstalledUpgrades = S.InstalledUpgrades;
@@ -158,7 +173,7 @@ namespace RagingRacer
         }
         // Only a trusted, successfully finished career ledger may supply this reward.
         // Race/world binding and durable atomic settlement belong to the session/save layer.
-        bool Settle(const FGuid& Race, const FString& World, const FRaceReward& Reward,const FRecordedRaceTiming& Timing={})
+        bool Settle(const FGuid& Race, const FString& World, const FRaceReward& Reward,const FRecordedRaceTiming& Timing={},const FRaceRewardSummary* Summary=nullptr)
         {
             const int32 Index = WorldIndex(World);
             const int32 P = Reward.CareerPoints;
@@ -170,6 +185,8 @@ namespace RagingRacer
             Points[Index] += P;
             SettledRaces.Add(Race);
             if(Timing.IsValid()&&PointsForRank(Timing.Rank)==P)TrackRecords[Index].Record(Timing);
+            // Optional statistics cannot block valid rewards.
+            if(Summary)CombatRecords[Index].Record(*Summary,Reward.Credits);
             return true;
         }
     };
