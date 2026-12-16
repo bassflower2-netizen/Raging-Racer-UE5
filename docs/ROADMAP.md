@@ -359,3 +359,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Drivetrain animation portable/source checks passed (7,560,499 assertions; runs 49695240603 / 49695240470).
 - [ ] Prototype action cues for all 48 chassis-slot combinations using existing accepted action broadcast and effect state. Four reusable nonblocking meshes per pawn; short forward/rear flashes, special and defense markers, duration and early consumed guard respected; clear on reset/death, do not reveal cloaked rivals. Portable profile/timing tests authored. Native material, visibility, performance pending. These are local cues, not final projectile trails, full shields, or a change to weapon geometry.
+
+- [x] Action cues portable/source checks passed (7,561,173 assertions; runs 49695696624 / 49695696582).
+- [ ] Nine projectile appearance profiles with three short noncolliding rolling trail segments per projectile, sampled from committed flight, discarded on destruction/expiry or discontinuity. Projected confirmed hit, destruction and respawn bursts also enabled in career; separate existing development tags/map unchanged. Portable history and burst geometry tests authored; actual renderer, material colors, GPU/CPU cost and native compile pending. No changed damage, sweeps or respawn timing; not final particle explosions.

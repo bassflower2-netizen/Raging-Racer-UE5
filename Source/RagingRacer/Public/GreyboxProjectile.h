@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "CombatDispatch.h"
+#include "PrototypeCombatVisual.h"
 #include "GameFramework/Actor.h"
 #include "GreyboxProjectile.generated.h"
 class ARacerPawn;
@@ -16,6 +17,11 @@ public:
     void Step(double Seconds);
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> TrailMeshes;
+    RagingRacer::FProjectileTrailState Trail;
+    RagingRacer::FProjectileVisualProfile VisualProfile{};
+    bool bTrailEnabled=false;
+    void UpdateTrail(const FVector& Position,double Seconds);
     TWeakObjectPtr<ARacerPawn> SourceRacer;
     TWeakObjectPtr<ARacerPawn> TargetRacer;
     double Age = 0;

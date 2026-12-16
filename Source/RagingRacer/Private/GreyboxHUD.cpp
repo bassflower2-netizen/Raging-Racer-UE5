@@ -1,6 +1,7 @@
 #include "GreyboxHUD.h"
 #include "GreyboxHUDLayout.h"
 #include "CombatHUDReadout.h"
+#include "PrototypeCombatVisual.h"
 #include "MinimapProjection.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
@@ -355,8 +356,7 @@ void AGreyboxHUD::DrawHUD()
         }
     }
     if (!Pawn) return;
-    if(!Mode->IsCareerFixture() && PC &&
-        (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
+    if(PC && (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
     {
         // Presentation-only world-projected feedback from confirmed combat events.
         // No debug-drawing dependency, no gameplay collision and no hidden opponent cues.
@@ -386,16 +386,24 @@ void AGreyboxHUD::DrawHUD()
             };
             Ring(Radius,20,Explosion?3:2);
             if(Explosion||Respawn)Ring(Radius*.65f,16,1.5f);
-            if(Explosion)
-                for(int32 I=0;I<8;++I)
-                {
-                    const double A=2*PI*I/8;
-                    DrawLine(X+Radius*.65f*FMath::Cos(A),Y+Radius*.65f*FMath::Sin(A),
-                        X+Radius*1.35f*FMath::Cos(A),Y+Radius*1.35f*FMath::Sin(A),Color,2*Scale);
-                }
+            const auto Burst=CombatBurstProfile(Cue.Kind);
+            for(int32 I=0;I<Burst.Rays;++I)
+            {
+                FVector A,B;
+                if(!SampleCombatBurst(Cue.Kind,Progress,I,A,B))continue;
+                FVector2D SA,SB;
+                const FVector Origin=Cue.Position+FVector(0,0,45);
+                if(PC->ProjectWorldLocationToScreen(Origin+A,SA,true)&&
+                   PC->ProjectWorldLocationToScreen(Origin+B,SB,true))
+                    DrawLine(float(SA.X),float(SA.Y),float(SB.X),float(SB.Y),Color,2*Scale);
+            }
         };
         DrawCombatCue(Pawn);
         for(int32 I=0;I<3;++I)DrawCombatCue(Mode->GetRivalAt(I));
+    }
+    if(!Mode->IsCareerFixture() && PC &&
+        (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
+    {
         const auto DrawRacerTag=[&](const ARacerPawn* Racer,const TCHAR* Tag,const FLinearColor& Color)
         {
             if(!IsValid(Racer) || !Racer->IsRaceBodyVisible())return;

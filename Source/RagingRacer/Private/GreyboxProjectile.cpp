@@ -1,4 +1,7 @@
 #include "GreyboxProjectile.h"
+#include "PrototypeVisualPalette.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "PrototypeCombatGeometry.h"
 #include "RacerPawn.h"
 #include "MireCombatRules.h"
@@ -22,6 +25,8 @@ AGreyboxProjectile::AGreyboxProjectile()
     if (Shape.Succeeded()) Marker->SetStaticMesh(Shape.Object);
     Marker->SetRelativeScale3D(FVector(0.35));
     Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Marker->SetGenerateOverlapEvents(false);
+    Marker->SetCanEverAffectNavigation(false);
 }
 
 void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, RagingRacer::EProjectileProfile Profile)
@@ -51,7 +56,53 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
     const bool bEnergy=bPlasma||bRotary||bVacuum||bAcid;
     Marker->SetRelativeScale3D(bEnergy?FVector(Radius):FVector(Radius*2.8,Radius*.8,Radius*.8));
     Age = 0;
+    bTrailEnabled=GetNetMode()!=NM_DedicatedServer &&
+        !FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke")) &&
+        !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke")) &&
+        ResolveProjectileVisual(Profile,VisualProfile);
+    if(bTrailEnabled)
+    {
+        const auto& C=VisualProfile.Color;
+        const FLinearColor Tint(float(C.X),float(C.Y),float(C.Z));
+        TintPrototypeMesh(Marker.Get(),0,Tint);
+        Trail.Reset(GetActorLocation());
+        for(int32 I=0;I<ProjectileTrailSegments;++I)
+        {
+            auto* Mesh=NewObject<UStaticMeshComponent>(this);
+            if(!IsValid(Mesh))break;
+            AddInstanceComponent(Mesh);
+            Mesh->SetupAttachment(Marker);
+            Mesh->SetAbsolute(true,true,true);
+            Mesh->SetStaticMesh(Marker->GetStaticMesh());
+            Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Mesh->SetGenerateOverlapEvents(false);
+            Mesh->SetCanEverAffectNavigation(false);
+            Mesh->SetCastShadow(false);
+            Mesh->SetVisibility(false);
+            Mesh->RegisterComponent();
+            TintPrototypeMesh(Mesh,0,Tint);
+            TrailMeshes.Add(Mesh);
+        }
+    }
     Damage = (bVacuum ? RagingRacer::VacuumPlasmaDamage : bRapid ? RagingRacer::RapidRocketDamage : bHeavy ? RagingRacer::TitanRocketDamage : bAcid ? RagingRacer::AcidImpactDamage : bRotary ? RagingRacer::GalePlasmaDamage : bRearNail ? RagingRacer::GaleNailDamage : bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : MicroProjectileDamage) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+}
+
+void AGreyboxProjectile::UpdateTrail(const FVector& Position,double Seconds)
+{
+    using namespace RagingRacer;
+    if(!bTrailEnabled||!Trail.Advance(Position,Seconds))return;
+    for(int32 I=0;I<TrailMeshes.Num();++I)
+    {
+        auto* Mesh=TrailMeshes[I].Get();
+        if(!IsValid(Mesh))continue;
+        FTrailSegment S;
+        if(!Trail.Segment(I,VisualProfile.Width,S))
+        {Mesh->SetVisibility(false);continue;}
+        const FVector Delta=S.B-S.A;
+        Mesh->SetWorldLocationAndRotation((S.A+S.B)*.5,Delta.Rotation());
+        Mesh->SetWorldScale3D(FVector(Delta.Size()/100.,S.Width/100.,S.Width/100.));
+        Mesh->SetVisibility(true);
+    }
 }
 
 void AGreyboxProjectile::Step(double Seconds)
@@ -91,5 +142,6 @@ void AGreyboxProjectile::Step(double Seconds)
         return;
     }
     SetActorLocation(End);
+    UpdateTrail(GetActorLocation(),Seconds);
     if (Age>=Lifetime) Destroy();
 }

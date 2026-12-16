@@ -1,0 +1,73 @@
+#pragma once
+#include "CombatDispatch.h"
+#include "CombatCueState.h"
+namespace RagingRacer
+{
+    struct FProjectileVisualProfile { FVector Color; double Width; };
+    inline bool ResolveProjectileVisual(EProjectileProfile Profile,FProjectileVisualProfile& Out)
+    {
+        const FProjectileVisualProfile Profiles[]={
+            {{1,.57,.18},9},{{.64,.42,1},22},{{1,.30,.08},12},
+            {{.20,.68,1},8},{{.83,.88,.95},4},{{.40,1,.12},13},
+            {{1,.72,.26},18},{{1,.38,.16},7},{{.30,.85,1},15}
+        };
+        const int32 I=static_cast<int32>(Profile);
+        if(I<0||I>=9)return false;
+        Out=Profiles[I];return true;
+    }
+    inline constexpr int32 ProjectileTrailSegments=3;
+    struct FTrailSegment { FVector A,B; double Width; };
+    // Small rolling history of committed samples. Never predicts beyond the
+    // projectile, never spawns hit events, and drops history on a discontinuity.
+    class FProjectileTrailState
+    {
+        FVector Points[ProjectileTrailSegments+1]{};
+        int32 Count=0;
+        double Accumulator=0;
+    public:
+        void Reset(const FVector& P)
+        {Count=P.ContainsNaN()?0:1;Points[0]=P;Accumulator=0;}
+        bool Advance(const FVector& P,double Seconds)
+        {
+            if(P.ContainsNaN()||!FMath::IsFinite(Seconds)||Seconds<=0||Seconds>.05)return false;
+            if(Count==0){Reset(P);return true;}
+            if((P-Points[Count-1]).SizeSquared()>1000.*1000.){Reset(P);return true;}
+            Accumulator+=Seconds;
+            if(Accumulator<.025)return true;
+            Accumulator=0;
+            if(Count==ProjectileTrailSegments+1)
+            {
+                for(int32 I=0;I<ProjectileTrailSegments;++I)Points[I]=Points[I+1];
+                --Count;
+            }
+            Points[Count++]=P;
+            return true;
+        }
+        bool Segment(int32 Index,double Width,FTrailSegment& Out)const
+        {
+            if(Index<0||Index>=Count-1||!FMath::IsFinite(Width)||Width<=0)return false;
+            const int32 K=Count-2-Index;
+            if((Points[K+1]-Points[K]).SizeSquared()<1)return false;
+            Out={Points[K],Points[K+1],Width*(1.-.24*Index)};
+            return true;
+        }
+    };
+    struct FCombatBurstProfile { int32 Rays; double StartRadius,EndRadius; FVector Color; };
+    inline FCombatBurstProfile CombatBurstProfile(ECombatCue Kind)
+    {
+        if(Kind==ECombatCue::Destruction)return {12,25,220,{1,.46,.12}};
+        if(Kind==ECombatCue::Respawn)return {8,100,24,{.25,.85,1}};
+        return {6,12,75,{1,.78,.26}};
+    }
+    inline bool SampleCombatBurst(ECombatCue Kind,double Progress,int32 Ray,FVector& A,FVector& B)
+    {
+        const auto P=CombatBurstProfile(Kind);
+        if(!FMath::IsFinite(Progress)||Progress<0||Progress>=1||Ray<0||Ray>=P.Rays)return false;
+        const double Angle=6.283185307179586*Ray/P.Rays;
+        const FVector Dir(FMath::Sin(Angle+1.5707963267948966),FMath::Sin(Angle),0);
+        const double Radius=FMath::Lerp(P.StartRadius,P.EndRadius,Progress);
+        A=Dir*(Radius*.65);
+        B=Dir*Radius;
+        return true;
+    }
+}

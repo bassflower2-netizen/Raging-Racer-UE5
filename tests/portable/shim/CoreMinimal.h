@@ -58,6 +58,7 @@ struct FString {
         return A.find(B)!=std::string::npos;
     }
     int32 Len() const { return static_cast<int32>(Value.size()); }
+    char operator[](int32 I)const{return Value.at(I);}
     bool IsEmpty() const { return Value.empty(); }
     auto begin() const { return Value.begin(); }
     auto end() const { return Value.end(); }

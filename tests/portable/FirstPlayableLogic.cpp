@@ -8,6 +8,7 @@
 #include "PrototypeChassisVisual.h"
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
+#include "PrototypeCombatVisual.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -127,6 +128,40 @@ void CheckPrototypeScenery()
         CHECK(!BuildPrototypeWorldScenery(TEXT("P13"),D,Road,A));
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
+    }
+}
+void CheckCombatVisual()
+{
+    for(int32 I=0;I<9;++I)
+    {
+        FProjectileVisualProfile P;CHECK(ResolveProjectileVisual(static_cast<EProjectileProfile>(I),P));
+        CHECK(P.Width>0&&P.Width<=22&&!P.Color.ContainsNaN());
+        FProjectileTrailState T;T.Reset({0,0,0});
+        FTrailSegment S;CHECK(!T.Segment(0,P.Width,S));
+        for(int32 J=1;J<=8;++J)CHECK(T.Advance({double(J*30),double(J*J),0},.025));
+        for(int32 J=0;J<ProjectileTrailSegments;++J)
+        {
+            CHECK(T.Segment(J,P.Width,S));
+            CHECK(S.B.X==double((8-J)*30)&&S.A.X==double((7-J)*30));
+            CHECK(S.Width>0&&S.Width<=P.Width);
+        }
+        CHECK(!T.Segment(ProjectileTrailSegments,P.Width,S));
+        CHECK(T.Advance({10000,0,0},.025));CHECK(!T.Segment(0,P.Width,S));
+        CHECK(!T.Advance({0,0,0},0));
+    }
+    for(auto Kind:{ECombatCue::Hit,ECombatCue::Destruction,ECombatCue::Respawn})
+    {
+        const auto P=CombatBurstProfile(Kind);
+        for(double Progress:{0.,.25,.5,.99})
+            for(int32 I=0;I<P.Rays;++I)
+            {
+                FVector A,B;CHECK(SampleCombatBurst(Kind,Progress,I,A,B));
+                CHECK(!A.ContainsNaN()&&!B.ContainsNaN());
+                CHECK(FMath::IsNearlyEqual(B.Size(),FMath::Lerp(P.StartRadius,P.EndRadius,Progress),.00001));
+                CHECK(A.Size()<B.Size());
+            }
+        FVector A,B;CHECK(!SampleCombatBurst(Kind,1,0,A,B));
+        CHECK(!SampleCombatBurst(Kind,0,P.Rays,A,B));
     }
 }
 void CheckActionVisual()
@@ -1906,7 +1941,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

@@ -65,3 +65,5 @@ Prototype ambient weather now uses a bounded noncolliding instanced particle fie
 Vehicle greybox drivetrain markers now animate from actual signed swept movement. Wheel markings rotate, track markers scroll, and thruster nozzle scale pulses with motion. Cosmetic only; no physics or action changes, native visualization pending.
 
 Prototype action visuals now accompany the existing validated four-slot action activations, including short weapon cues and duration-linked special/defense markers. Effects do not change damage, cooldowns or resource use; expired markers are removed and reset on death. Native appearance pending.
+
+Projectile prototypes now have profile-specific tint and bounded three-segment flight trails; confirmed hit/destruction/respawn cues are also drawn in career. No new gameplay collision or damage. Native rendering and performance remain unverified.
