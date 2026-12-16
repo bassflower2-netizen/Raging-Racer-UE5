@@ -416,3 +416,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Damage presentation source and portable C++ CI passed (49781358321 / 49781358494); native presentation pending.
 - [ ] World landmark layer: twelve canon-aligned landmark styles from dune ridges, glaciers, swamps and volcanic cones to raised islands, giant fungi, mesas, craters and ruined towers. At most 48 extra visual instances within the existing 192-part/9-group scenery budget, deterministic placement and whole-road footprint clearance. Extended portable and native-value tests; rendering, sightlines and performance not measured in Unreal.
+
+- [!] Landmark source checks passed (49781842386), portable compilation failed (49781842231): test FVector shim lacks unary minus. Replaced three unary negations with equivalent signed scalar products; no intended geometry change. Retest pending.
+- [ ] Track guidance: regular contrasting wall-top reflectors and paired orange approach markings, start-grid strips derived from actual validated starting positions, three nonblocking instanced groups and bounded 160-mark plan. Existing checkerboard/checkpoint chevrons, track collision and race rules unchanged. Twelve-world portable geometry assertions added. Native readability and rendering pending.

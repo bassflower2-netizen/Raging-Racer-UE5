@@ -17,6 +17,7 @@
 #include "PrototypeSpatialAudio.h"
 #include "LocalMusicPlaylist.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeTrackGuidance.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
 #include "CombatHUDReadout.h"
@@ -108,6 +109,46 @@ void CheckWorldLighting()
         const auto Previous=L.SunIntensity;
         CHECK(!ResolveWorldLighting(TEXT("P13"),L)&&L.SunIntensity==Previous);
     }
+}
+void CheckTrackGuidance()
+{
+    for(int32 I=1;I<=12;++I)
+    {
+        FTrackDefinition D;
+        CHECK(ResolveDefinedWorld(FString::Printf(TEXT("P%02d"),I),D));
+        FTrackRoadPlan Road;CHECK(BuildTrackRoadPlan(D,Road));
+        TArray<FTrackGuideMark> Marks,Again;
+        CHECK(BuildPrototypeTrackGuidance(D,Road,Marks));
+        CHECK(BuildPrototypeTrackGuidance(D,Road,Again));
+        CHECK(Marks.Num()==Again.Num()&&Marks.Num()<=TrackGuideLimit);
+        int32 Edges=0,Corners=0,Grid=0;
+        for(int32 K=0;K<Marks.Num();++K)
+        {
+            const auto& M=Marks[K];
+            CHECK(!M.Center.ContainsNaN()&&!M.Forward.ContainsNaN()&&!M.Size.ContainsNaN());
+            CHECK(M.Size.X>0&&M.Size.Y>0&&M.Size.Z>0);
+            CHECK(FMath::IsNearlyEqual(M.Forward.Size2D(),1.,.000001));
+            CHECK(M.Kind==Again[K].Kind&&(M.Center-Again[K].Center).SizeSquared()==0);
+            if(M.Kind==ETrackGuideKind::Grid)
+            {
+                ++Grid;
+                const auto R=FVector::CrossProduct(FVector::UpVector,M.Forward);
+                for(double A:{-1.,1.})for(double B:{-1.,1.})
+                    CHECK(IsInsideRoad(Road,M.Center+M.Forward*(A*M.Size.X*.5)+R*(B*M.Size.Y*.5),50.));
+            }
+            else
+            {
+                Edges+=M.Kind==ETrackGuideKind::Edge;
+                Corners+=M.Kind==ETrackGuideKind::Corner;
+                CHECK(M.Size.Y<=100&&M.Size.Z==10);
+            }
+        }
+        CHECK(Edges==2*D.GetNodes().Num());
+        CHECK(Corners==4*D.GetNodes().Num());
+        CHECK(Grid>0&&Grid<=8);
+    }
+    TArray<FTrackGuideMark> Marks;
+    CHECK(!BuildPrototypeTrackGuidance(FTrackDefinition{},FTrackRoadPlan{},Marks));
 }
 void CheckPrototypeScenery()
 {
@@ -2300,7 +2341,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();
+    CheckUpgradeEconomy();CheckTrackGuidance();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();

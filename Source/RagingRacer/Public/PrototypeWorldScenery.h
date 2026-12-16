@@ -125,21 +125,21 @@ namespace RagingRacer
                     case ESceneryTheme::Swamp: // Flooded roots and reed clumps.
                         Place(S::Sphere,0,{0,0,0},{1120,830,35});
                         Place(S::Box,2,F*160,{130,130,620});
-                        Place(S::Box,1,-F*180,{95,95,440});break;
+                        Place(S::Box,1,F*(-180.),{95,95,440});break;
                     case ESceneryTheme::Volcano: // Basalt cone and lava apron.
                         Place(S::Cone,0,{0,0,0},{1250,1250,950});
                         Place(S::Sphere,1,F*360,{900,600,45});break;
                     case ESceneryTheme::Ocean: // Low coral island with reef spires.
                         Place(S::Sphere,0,{0,0,0},{1300,890,110});
                         Place(S::Cone,1,F*200,{300,300,390});
-                        Place(S::Cone,2,-F*250,{260,260,280});break;
+                        Place(S::Cone,2,F*(-250.),{260,260,280});break;
                     case ESceneryTheme::Islands: // Raised rock island with a suspended shelf.
                         Place(S::Sphere,2,{0,0,0},{1050,760,560},330);
                         Place(S::Box,1,{0,0,0},{720,550,45},840);break;
                     case ESceneryTheme::Acid: // Broad acidic pool and mineral chimneys.
                         Place(S::Sphere,1,{0,0,0},{1300,880,35});
                         Place(S::Cone,0,F*220,{310,310,670});
-                        Place(S::Cone,2,-F*260,{240,240,470});break;
+                        Place(S::Cone,2,F*(-260.),{240,240,470});break;
                     case ESceneryTheme::Gravity: // Low, dense boulder formations.
                         Place(S::Box,2,{0,0,0},{1150,770,340});
                         Place(S::Box,0,F*300,{550,460,260},220);break;

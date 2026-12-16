@@ -466,3 +466,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Twelve-world landmark layer — 2026-12-16
 - Damage presentation source and portable checks passed (49781358321 / 49781358494).
 - Added sparse, individually themed landmark clusters with deterministic scale/spacing, existing instanced mesh groups and conservative road clearance. No changed track layout, physics, obstacles, rewards or collision. Primitive prototype art, not final landscape assets. Extended scenery regression assertions; CI/native verification pending.
+
+## Track guidance and landmark portability fix — 2026-12-16
+- Corrected three unary FVector negations that failed portable compilation (49781842231); equivalent signed scalar multiplication, unchanged intended positions.
+- Added wall-top reflectors, orange corner approach markers and road-validated starting-grid strips using the existing nonblocking instance factory. Added twelve-world deterministic placement and bounds tests. No collision, physics, layout or progression changes. CI and native verification pending.

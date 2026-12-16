@@ -2,6 +2,7 @@
 #include "PrototypeVisualPalette.h"
 #include "TrackRoadGeometry.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeTrackGuidance.h"
 #include "PrototypeWorldLighting.h"
 #include "DefinedTrackObstacles.h"
 #include "ProceduralMeshComponent.h"
@@ -234,6 +235,21 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
                     Mesh=MakeMarkings(RGB(Scenery.Colors[P.Tint]),Shape);
                 }
                 if(IsValid(Mesh))Mesh->AddInstance(FTransform(FRotator(0,P.Yaw,0),P.Center,P.Size/100.0));
+            }
+        }
+        // Visual guidance uses the same noncolliding instance factory.
+        TArray<FTrackGuideMark> Guides;
+        if(BuildPrototypeTrackGuidance(Definition,Plan,Guides))
+        {
+            UInstancedStaticMeshComponent* GuideGroups[3]={};
+            const FLinearColor GuideColors[]={FLinearColor(.90f,.94f,1.f),
+                FLinearColor(1.f,.40f,.045f),FLinearColor(.76f,.89f,1.f)};
+            for(const auto& Guide:Guides)
+            {
+                const int32 I=static_cast<int32>(Guide.Kind);
+                auto*& Mesh=GuideGroups[I];
+                if(!Mesh)Mesh=MakeMarkings(GuideColors[I]);
+                if(IsValid(Mesh))Mesh->AddInstance(FTransform(Guide.Forward.Rotation(),Guide.Center,Guide.Size/100.0));
             }
         }
         // One nonblocking mesh group for local ambient particles. No work
