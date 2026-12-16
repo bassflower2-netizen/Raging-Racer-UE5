@@ -107,6 +107,35 @@ namespace RagingRacer
             }
             return Result;
         }
+        // Stable quantized geometry fingerprint, not a cryptographic identity.
+        // Increment the seed if road/gate interpretation changes.
+        int32 SplitLayoutRevision() const
+        {
+            if(Length<=0||GateDistances.Num()<2||GateDistances.Num()>64)return 0;
+            uint32 Hash=2166136261u;
+            const auto Mix=[&](uint32 V){for(int32 I=0;I<4;++I){Hash^=(V>>(I*8))&255u;Hash*=16777619u;}};
+            const auto Quantize=[&](double V,double Scale)
+            {
+                const double Q=V*Scale;
+                if(!FMath::IsFinite(Q)||FMath::Abs(Q)>2000000000.)return false;
+                Mix(uint32(int32(Q>=0?Q+.5:Q-.5)));return true;
+            };
+            Mix(1);Mix(uint32(Nodes.Num()));Mix(uint32(GateDistances.Num()));
+            for(int32 I=0;I<Nodes.Num();++I)
+            {
+                const auto& N=Nodes[I];
+                if(!Quantize(N.X,10)||!Quantize(N.Y,10)||!Quantize(N.Z,10)||!Quantize(Widths[I],10))return 0;
+            }
+            const auto Actual=Gates();
+            if(Actual.Num()!=GateDistances.Num())return 0;
+            for(const auto& G:Actual)
+            {
+                if(!Quantize(G.Center.X,10)||!Quantize(G.Center.Y,10)||!Quantize(G.Center.Z,10)||
+                    !Quantize(G.Forward.X,1000000)||!Quantize(G.Forward.Y,1000000)||
+                    !Quantize(G.HalfWidth,10)||!Quantize(G.HalfHeight,10))return 0;
+            }
+            return int32((Hash&0x7fffffffu)|1u);
+        }
         bool ProjectNearest(const FVector& Position,double& Distance,double& Offset) const
         {
             if(Length<=0||Position.ContainsNaN())return false;

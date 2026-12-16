@@ -598,6 +598,7 @@ void AGreyboxHUD::DrawHUD()
                 FRecordedRaceTiming Recorded;
                 if(MakeRecordedRaceTiming(Result->FinishRank,Result->FinishTime,Result->LapTimes,Recorded))
                 {
+                    MakeSavedLapSplits(Mode->GetSplitLayoutRevision(),Result->Splits.Best,Recorded.BestLapMs,Recorded.Split);
                     const auto Notice=ReadTrackRecordNotice(Mode->GetTrackRecordsAtStart(),Records,Recorded,true);
                     const TCHAR* Message=Notice.First?TEXT("FIRST SAVED RECORD"):
                         Notice.Race&&Notice.Lap?TEXT("NEW RACE & LAP PB"):
@@ -950,10 +951,15 @@ void AGreyboxHUD::DrawHUD()
         {
             const FString Label=Split.LastGate==0?FString(TEXT("LAP END")):
                 FString::Printf(TEXT("CP %d"),Split.LastGate+1);
-            const FString Value=Split.HasDelta?FString::Printf(TEXT("%s VS LAP  %+.3f s"),*Label,Split.Delta):
+            int32 SavedDelta=0;
+            const bool Saved=Mode->IsCareerFixture()&&ReadSavedSplitDelta(StartRecords.Split,Mode->GetSplitLayoutRevision(),
+                Race.GetGateCount(),Split.LastGate,Split.LastTime,SavedDelta);
+            const double Delta=Saved?double(SavedDelta)/1000.:Split.Delta;
+            const FString Value=Saved?FString::Printf(TEXT("%s VS SAVED SPLIT  %+.3f s"),*Label,Delta):
+                Split.HasDelta?FString::Printf(TEXT("%s VS LAP  %+.3f s"),*Label,Delta):
                 FString::Printf(TEXT("%s SPLIT  %.3f s"),*Label,Split.LastTime);
-            const auto Color=!Split.HasDelta?Muted:Split.Delta<0?FLinearColor(.28f,.9f,.42f):
-                Split.Delta>0?FLinearColor(1.f,.42f,.25f):Muted;
+            const auto Color=!(Saved||Split.HasDelta)?Muted:Delta<0?FLinearColor(.28f,.9f,.42f):
+                Delta>0?FLinearColor(1.f,.42f,.25f):Muted;
             TextAt(Value,Color,24,TimingY+87,Font,.8f);
         }
     }

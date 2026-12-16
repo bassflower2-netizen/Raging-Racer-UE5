@@ -26,7 +26,9 @@ bool FCareerTransactionsTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Debit"), Owner.GetProgress().GetCredits(), int64(60));
     FCareerRaceSession StaleRace;
     StaleRace.Begin(Stale.GetProgress(), TEXT("P01"), TEXT("V01"), Player);
-    TestTrue(TEXT("Stale finish rejected"), Stale.FinishRace(StaleRace, StaleRace.GetRaceId(), 1,{1,62000,19000}) == ESaveStatus::Conflict);
+    FRecordedRaceTiming Timing{1,62000,19000};
+    TestTrue(TEXT("Capture retry split"),MakeSavedLapSplits(42,{6.,13.,19.},19000,Timing.Split));
+    TestTrue(TEXT("Stale finish rejected"), Stale.FinishRace(StaleRace, StaleRace.GetRaceId(), 1,Timing) == ESaveStatus::Conflict);
     TestFalse(TEXT("Blocked until reload"), Stale.IsReady());
     TestEqual(TEXT("Failed write does not publish"), Stale.GetProgress().GetCredits(), int64(0));
     TestTrue(TEXT("Explicit reload"), Stale.Load() == ESaveStatus::Valid);
@@ -41,6 +43,7 @@ bool FCareerTransactionsTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Retry adds points once"), Stale.GetProgress().GetPoints(TEXT("P01")), int64(20));
     TestEqual(TEXT("Retry records exactly once"),Stale.GetProgress().GetTrackRecords(TEXT("P01")).Finishes,2);
     TestEqual(TEXT("Retry retains best lap"),Stale.GetProgress().GetTrackRecords(TEXT("P01")).BestLapMs,19000);
+    TestTrue(TEXT("Retry retains split"),Stale.GetProgress().GetTrackRecords(TEXT("P01")).Split.Equals(Timing.Split));
     TestTrue(TEXT("Repeat retry blocked"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Conflict);
     TestTrue(TEXT("Duplicate finish rejected"), Owner.FinishRace(Race, Race.GetRaceId(), 1) == ESaveStatus::Invalid);
     IFileManager::Get().DeleteDirectory(*Dir, false, true);

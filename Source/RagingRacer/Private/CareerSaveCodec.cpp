@@ -77,6 +77,14 @@ namespace RagingRacer
                     Ar << R.Finishes << R.Wins << R.Podiums << R.BestRaceMs << R.BestLapMs << R.TotalRaceMs;
                     if(Ar.IsError()||!R.IsValid())return false;
                 }
+            if(S.SchemaVersion>=7)
+                for(int32 I=0;I<Slots;++I)
+                {
+                    auto& Split=S.TrackRecords[I].Split;
+                    Ar << Split.LayoutRevision << Split.GateCount;
+                    for(auto& Ms:Split.CumulativeMs)Ar << Ms;
+                    if(Ar.IsError()||!S.TrackRecords[I].IsValid())return false;
+                }
             return !Ar.IsError();
         }
     }

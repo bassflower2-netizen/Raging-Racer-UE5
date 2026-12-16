@@ -105,7 +105,15 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Decode driver"),FCareerSaveCodec::Decode(Bytes,Loaded));
     TestEqual(TEXT("Driver retained"),Loaded.GetDriverId(),FString(TEXT("D12")));
     // Rebuild historical v4 CRC with original one-level upgrades and driver byte.
-    auto Legacy5=Bytes;
+    auto Legacy6=Bytes;
+    constexpr int32 SplitBytes=8+4*MaxSavedSplitGates;
+    Legacy6.RemoveAt(Legacy6.Num()-4-12*SplitBytes,12*SplitBytes);
+    Legacy6[4]=6;
+    const uint32 CRC6=FCrc::MemCrc32(Legacy6.GetData(),Legacy6.Num()-4);
+    for(int32 I=0;I<4;++I)Legacy6[Legacy6.Num()-4+I]=uint8(CRC6>>(8*I));
+    TestTrue(TEXT("V6 migration"),FCareerSaveCodec::Decode(Legacy6,Loaded));
+    TestEqual(TEXT("Legacy splits unknown"),Loaded.GetTrackRecords(TEXT("P01")).Split.GateCount,0);
+    auto Legacy5=Legacy6;
     Legacy5.RemoveAt(Legacy5.Num()-4-12*28,12*28);
     Legacy5[4]=5;
     const uint32 CRC5=FCrc::MemCrc32(Legacy5.GetData(),Legacy5.Num()-4);
@@ -129,7 +137,7 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Legacy default"),Loaded.GetDriverId(),FString(TEXT("D01")));
     TestTrue(TEXT("Legacy champion preserved"),Loaded.IsCareerComplete());
     auto Invalid=Bytes;
-    Invalid[Invalid.Num()-5-12*28]=13;
+    Invalid[Invalid.Num()-5-12*28-12*SplitBytes]=13;
     const uint32 CRC4=FCrc::MemCrc32(Invalid.GetData(),Invalid.Num()-4);
     for(int32 I=0;I<4;++I) Invalid[Invalid.Num()-4+I]=uint8(CRC4>>(8*I));
     TestFalse(TEXT("Invalid driver with correct CRC"),FCareerSaveCodec::Decode(Invalid,Loaded));
@@ -142,11 +150,14 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Level five retained"),int32(Loaded.GetUpgrades(TEXT("V01")).GetLevel(EUpgradeCategory::Engine)),5);
     TestEqual(TEXT("Balance retained"),Loaded.GetCredits(),int64(330));
     const auto TimedRace=FGuid::NewGuid();
-    TestTrue(TEXT("Timed settlement"),Maxed.Settle(TimedRace,TEXT("P01"),{0,10},{1,63000,20000}));
+    FRecordedRaceTiming Timing{1,63000,20000};
+    TestTrue(TEXT("Capture split"),MakeSavedLapSplits(42,{8.,14.,20.},20000,Timing.Split));
+    TestTrue(TEXT("Timed settlement"),Maxed.Settle(TimedRace,TEXT("P01"),{0,10},Timing));
     TestTrue(TEXT("Encode timed profile"),FCareerSaveCodec::Encode(Maxed,Bytes));
     TestTrue(TEXT("Decode timed profile"),FCareerSaveCodec::Decode(Bytes,Loaded));
     TestEqual(TEXT("Recorded finish"),Loaded.GetTrackRecords(TEXT("P01")).Finishes,1);
     TestEqual(TEXT("Best lap retained"),Loaded.GetTrackRecords(TEXT("P01")).BestLapMs,20000);
+    TestTrue(TEXT("Split retained"),Loaded.GetTrackRecords(TEXT("P01")).Split.Equals(Timing.Split));
     TestFalse(TEXT("Duplicate timed settlement"),Loaded.Settle(TimedRace,TEXT("P01"),{0,10},{1,62000,19000}));
     TestEqual(TEXT("Duplicate preserves best"),Loaded.GetTrackRecords(TEXT("P01")).BestRaceMs,63000);
     return true;

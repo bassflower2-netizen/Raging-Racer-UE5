@@ -9,14 +9,14 @@ namespace RagingRacer
     {
         constexpr uint32 Magic = 0x52525031;
         // Fixed-width encoding, no untrusted variable-length allocation.
-        constexpr int32 LegacyRecordBytes = 56, TimedRecordBytes = 64;
+        constexpr int32 LegacyRecordBytes = 56, TimedRecordBytes = 64, SplitRecordBytes=64+8+4*MaxSavedSplitGates;
         bool Transfer(FArchive& Ar, FPendingRaceRecord& R)
         {
             uint32 Header = Magic;
             // Keep the historical format for untimed results; v4 adds two fixed timing fields.
-            uint32 Schema = R.Timing.IsValid()?4:3;
+            uint32 Schema = R.Timing.IsValid()?(R.Timing.Split.GateCount>0?5:4):3;
             Ar << Header << Schema;
-            if (Ar.IsError() || Header != Magic || (Schema>4 || CareerSlotsForSchema(Schema)==0)) return false;
+            if (Ar.IsError() || Header != Magic || (Schema>5 || CareerSlotsForSchema(Schema)==0)) return false;
             Ar << R.Race << R.Profile << R.Rank << R.Credits;
             uint8 World = 0, Vehicle = 0;
             uint16 Reserved = 0;
@@ -33,10 +33,17 @@ namespace RagingRacer
                 R.World = FString::Printf(TEXT("P%02d"), int32(World));
                 R.Vehicle = FString::Printf(TEXT("V%02d"), int32(Vehicle));
             }
-            if(Schema==4)
+            if(Schema>=4)
             {
                 Ar << R.Timing.RaceMs << R.Timing.BestLapMs;
                 R.Timing.Rank=R.Rank;
+                if(Schema==5)
+                {
+                    auto& Split=R.Timing.Split;
+                    Ar << Split.LayoutRevision << Split.GateCount;
+                    for(auto& Ms:Split.CumulativeMs)Ar << Ms;
+                    if(Split.GateCount==0)return false;
+                }
                 if(!R.Timing.IsValid())return false;
             }
             return !Ar.IsError()&&R.IsValid();
@@ -49,7 +56,7 @@ namespace RagingRacer
         auto Copy = Record;
         TArray<uint8> Bytes;
         FMemoryWriter Writer(Bytes, true);
-        if (!Transfer(Writer, Copy) || Bytes.Num() != (Record.Timing.IsValid()?TimedRecordBytes:LegacyRecordBytes)) return false;
+        if (!Transfer(Writer, Copy) || Bytes.Num() != (Record.Timing.IsValid()?(Record.Timing.Split.GateCount>0?SplitRecordBytes:TimedRecordBytes):LegacyRecordBytes)) return false;
         uint32 CRC = FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());
         Writer << CRC;
         if (Writer.IsError()) return false;
@@ -59,7 +66,7 @@ namespace RagingRacer
 
     bool FPendingRaceCodec::Decode(const TArray<uint8>& Bytes, FPendingRaceRecord& Out)
     {
-        if (Bytes.Num()!=LegacyRecordBytes+4&&Bytes.Num()!=TimedRecordBytes+4)return false;
+        if (Bytes.Num()!=LegacyRecordBytes+4&&Bytes.Num()!=TimedRecordBytes+4&&Bytes.Num()!=SplitRecordBytes+4)return false;
         const int32 RecordBytes=Bytes.Num()-4;
         FMemoryReader Reader(Bytes, true);
         FPendingRaceRecord Candidate;

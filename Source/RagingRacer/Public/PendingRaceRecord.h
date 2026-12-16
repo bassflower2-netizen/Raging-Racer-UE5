@@ -17,7 +17,7 @@ namespace RagingRacer
         bool IsValid() const
         {
             return Race.IsValid() && Profile.IsValid() && Rank > 0 && Credits >= 0
-                && ((Timing.Rank==0&&Timing.RaceMs==0&&Timing.BestLapMs==0)||(Timing.IsValid()&&Timing.Rank==Rank))
+                && ((Timing.Rank==0&&Timing.RaceMs==0&&Timing.BestLapMs==0&&Timing.Split.IsValid()&&Timing.Split.GateCount==0)||(Timing.IsValid()&&Timing.Rank==Rank))
                 && CanonicalCareerIndex(World,TEXT('P'))!=INDEX_NONE
                 && CanonicalCareerIndex(Vehicle,TEXT('V'))!=INDEX_NONE;
         }

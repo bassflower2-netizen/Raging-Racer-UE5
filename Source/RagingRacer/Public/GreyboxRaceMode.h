@@ -70,6 +70,7 @@ public:
         return bCareerFixture && !bCareerSaveBlocked && Career && Career->IsReady()
             ? Career->GetProgress().GetTrackRecords(World) : RagingRacer::FCareerTrackRecords{};
     }
+    int32 GetSplitLayoutRevision() const { return SplitLayoutRevision; }
     const RagingRacer::FCareerTrackRecords& GetTrackRecordsAtStart() const { return TrackRecordsAtStart; }
     int64 GetCareerPoints() const { return Career ? Career->GetProgress().GetPoints(ActiveWorld) : 0; }
     const FString& GetActiveWorld() const { return ActiveWorld; }
@@ -214,6 +215,7 @@ private:
     bool bReturningFromDriver=false;
     int32 QualifiedBeforeRace=0;
     RagingRacer::FCareerTrackRecords TrackRecordsAtStart;
+    int32 SplitLayoutRevision=0;
     RagingRacer::FCareerRaceSetup CareerRaceSetup;
     void PollCareerRaceSetup(const APlayerController* PC);
     bool bCareerOverview=false;

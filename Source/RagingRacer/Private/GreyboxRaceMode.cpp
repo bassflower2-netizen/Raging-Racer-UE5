@@ -531,6 +531,7 @@ bool AGreyboxRaceMode::StartFixture()
     Gates = MoveTemp(Candidate);
     RaceId = FGuid::NewGuid();
     TrackRecordsAtStart={};
+    SplitLayoutRevision=ActiveTrackDefinition.SplitLayoutRevision();
     bool bRewardReady = false;
     if (bCareerFixture)
     {
@@ -1481,7 +1482,10 @@ void AGreyboxRaceMode::CloseFixture()
         {
             FRecordedRaceTiming Timing;
             if(const auto* Result=Director.Find(PlayerId))
-                MakeRecordedRaceTiming(Result->FinishRank,Result->FinishTime,Result->LapTimes,Timing);
+            {
+                if(MakeRecordedRaceTiming(Result->FinishRank,Result->FinishTime,Result->LapTimes,Timing))
+                    MakeSavedLapSplits(SplitLayoutRevision,Result->Splits.Best,Timing.BestLapMs,Timing.Split);
+            }
             bCareerSaveBlocked = Career->FinishRace(CareerSession,RaceId,Director.GetRank(PlayerId),Timing) != ESaveStatus::Valid;
         }
         else CareerSession.Abort();

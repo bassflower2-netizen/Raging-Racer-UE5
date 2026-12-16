@@ -506,3 +506,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [ ] Checkpoint split portable CI correction: replace three unsupported TArray Reset calls; source previously passed (49813756510), portable failed (49813756659), retest pending.
 - [ ] Persistent split reference foundation: 64 fixed cumulative millisecond entries, canonical empty state, nondecreasing samples, exact complete-lap time, mandatory layout revision and matching gate count. Invalid input preserves previous reference. Before storage integration, bind explicit track revisions to actual geometry, carry optional reference through atomic settlement/journal/retry/replay, and migrate old saves without inferring splits. No schema or runtime changes in this foundation.
+
+- [x] Split correction and reference foundation source/portable CI passed (49814288927 / 49814288994).
+- [ ] Persistent split reference integration: profile v7, journal v5, fixed-width validated fields; runtime captures fastest completed lap on quantized geometry revision; confirmed atomic settlement/replay/retry; compatible saved split HUD with session fallback. Legacy aggregate bests remain independent of captured split reference. Native codec/migration/replay/retry and portable regression checks authored. CI and UE pending; fingerprint collisions and physics-only changes not detected.

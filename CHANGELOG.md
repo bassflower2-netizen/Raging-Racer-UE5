@@ -585,3 +585,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Persistent split reference contract — 2026-12-16
 - Checkpoint split source CI passed (49813756510); portable CI (49813756659) failed because the portable TArray adapter lacks Reset(). Replaced the three new calls with empty-array assignment supported by both environments. Retest pending.
 - Added validated bounded fixed-width cumulative millisecond split reference with mandatory layout revision, gate count, complete-lap agreement and signed comparison. No persistence or live integration in this commit. Portable and native-value tests authored. Existing profile and journal unchanged.
+
+## Persistent checkpoint references — 2026-12-16
+- Split correction/reference foundation passed source/portable CI (49814288927 / 49814288994).
+- Career profile v7 appends fixed 264-byte split references per world; journal v5 appends one such reference to the timed record, preserving v1–6 profile and older journal reads. Existing atomic settlement, sealed retry and replay carry the optional reference. Saved split references track the fastest captured complete lap on the current geometry fingerprint; old aggregate PBs remain independent and may be faster. Live checkpoint delta uses compatible saved reference, otherwise session fallback. Fingerprint is quantized 31-bit noncryptographic geometry identity, not a guarantee against collisions or nongeometry physics changes. Native codec/replay/retry and portable value regressions authored; CI/native pending.

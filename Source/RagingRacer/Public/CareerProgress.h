@@ -128,7 +128,7 @@ namespace RagingRacer
             for(int32 I=0;I<CareerWorldCount;++I)
             {
                 const auto& R=S.TrackRecords[I];
-                if(!R.IsValid()||((S.SchemaVersion<6||I>=Slots)&&R.Finishes!=0)||
+                if(!R.IsValid()||(S.SchemaVersion<7&&R.Split.GateCount!=0)||((S.SchemaVersion<6||I>=Slots)&&R.Finishes!=0)||
                     (I>0&&R.Finishes>0&&S.Points[I-1]<QualificationThreshold)||
                     int64(R.Wins)*10+int64(R.Podiums-R.Wins)*8>S.Points[I])return false;
                 RecordedFinishes+=R.Finishes;

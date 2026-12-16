@@ -5,13 +5,13 @@
 namespace RagingRacer
 {
     inline constexpr int32 CareerWorldCount = 12;
-    inline constexpr int32 CareerSchemaVersion = 6;
+    inline constexpr int32 CareerSchemaVersion = 7;
     inline constexpr int32 LegacyCareerWorldCount = 3;
     inline constexpr int32 SecondCareerWorldCount = 4;
     inline int32 CareerSlotsForSchema(int32 Schema)
     {
         return Schema == 1 ? LegacyCareerWorldCount : Schema == 2 ? SecondCareerWorldCount :
-            (Schema == 3 || Schema == 4 || Schema == 5 || Schema == CareerSchemaVersion) ? CareerWorldCount : 0;
+            (Schema == 3 || Schema == 4 || Schema == 5 || Schema == 6 || Schema == CareerSchemaVersion) ? CareerWorldCount : 0;
     }
     inline uint8 CareerUpgradeLimitForSchema(int32 Schema)
     {
