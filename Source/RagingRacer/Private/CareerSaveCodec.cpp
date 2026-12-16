@@ -70,6 +70,13 @@ namespace RagingRacer
                 if(Ar.IsError() || Driver<1 || Driver>12) return false;
                 if(Ar.IsLoading()) S.DriverId=FString::Printf(TEXT("D%02d"),int32(Driver));
             }
+            if(S.SchemaVersion>=6)
+                for(int32 I=0;I<Slots;++I)
+                {
+                    auto& R=S.TrackRecords[I];
+                    Ar << R.Finishes << R.Wins << R.Podiums << R.BestRaceMs << R.BestLapMs << R.TotalRaceMs;
+                    if(Ar.IsError()||!R.IsValid())return false;
+                }
             return !Ar.IsError();
         }
     }

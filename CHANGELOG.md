@@ -565,3 +565,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Track record data contract — 2026-12-16
 - Qualification goals and corrected performance tests passed source/portable CI (49794686939 / 49794686841).
 - Added validated three-lap timing and bounded per-track record aggregate (finishes, wins, podiums, independent best times, total race duration), plus portable/native-value regressions. Integer millisecond storage, no mutation on invalid input. Deliberately no live settlement, schema or journal change in this commit; next step is atomic versioned persistence/recovery integration.
+
+## Versioned career record persistence — 2026-12-16
+- Track record foundation passed source/portable CI (49795307845 / 49795307561).
+- Implemented career profile v6 and timed journal v4, backward decoding and atomic record settlement. Preserve prior credits, points, upgrades and settled IDs; old statistics remain unknown. Retry and replay retain confirmed timing. Added native codec/transaction/replay tests; no local Unreal execution yet.

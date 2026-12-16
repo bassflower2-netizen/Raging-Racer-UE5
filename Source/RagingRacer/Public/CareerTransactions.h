@@ -20,6 +20,7 @@ namespace RagingRacer
         FGuid PendingRace;
         FGuid PendingProfile;
         int32 PendingRank = 0;
+        FRecordedRaceTiming PendingTiming;
         FCareerRaceSession PendingSession;
         ESaveStatus Commit(FCareerProgress& Candidate);
     public:
@@ -31,7 +32,7 @@ namespace RagingRacer
         ESaveStatus SelectDriver(const FString& Driver);
         ESaveStatus PurchaseVehicle(const FString& World, const FString& Vehicle);
         ESaveStatus PurchaseUpgrade(const FString& World, const FString& Vehicle, EUpgradeCategory Category);
-        ESaveStatus FinishRace(FCareerRaceSession& Session, const FGuid& Race, int32 Rank);
+        ESaveStatus FinishRace(FCareerRaceSession& Session, const FGuid& Race, int32 Rank,const FRecordedRaceTiming& Timing={});
         ESaveStatus RetryPendingFinish(FCareerRaceSession& Session);
         bool HasPendingFinish() const { return PendingRace.IsValid(); }
         const FCareerProgress& GetProgress() const { return Progress; }

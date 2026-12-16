@@ -1476,7 +1476,12 @@ void AGreyboxRaceMode::CloseFixture()
     if (bCareerFixture)
     {
         if (Director.GetPhase() == ERacePhase::Finished && Career)
-            bCareerSaveBlocked = Career->FinishRace(CareerSession,RaceId,Director.GetRank(PlayerId)) != ESaveStatus::Valid;
+        {
+            FRecordedRaceTiming Timing;
+            if(const auto* Result=Director.Find(PlayerId))
+                MakeRecordedRaceTiming(Result->FinishRank,Result->FinishTime,Result->LapTimes,Timing);
+            bCareerSaveBlocked = Career->FinishRace(CareerSession,RaceId,Director.GetRank(PlayerId),Timing) != ESaveStatus::Valid;
+        }
         else CareerSession.Abort();
     }
     else if (Director.GetPhase() == ERacePhase::Finished)

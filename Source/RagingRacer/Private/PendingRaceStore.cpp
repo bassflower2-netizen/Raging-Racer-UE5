@@ -11,7 +11,8 @@ namespace RagingRacer
         {
             auto& FM = IFileManager::Get();
             if (!FM.FileExists(*Path)) return ESaveStatus::Missing;
-            if (FM.FileSize(*Path) != 60) return ESaveStatus::Invalid;
+            const int64 Size=FM.FileSize(*Path);
+            if(Size!=60&&Size!=68)return ESaveStatus::Invalid;
             TArray<uint8> Candidate;
             if (!FFileHelper::LoadFileToArray(Candidate, *Path)) return ESaveStatus::IOError;
             if (!FPendingRaceCodec::Decode(Candidate, Out)) return ESaveStatus::Invalid;
@@ -34,7 +35,8 @@ namespace RagingRacer
         const auto Status = ReadRecord(Path, Verify, Existing);
         if (Status == ESaveStatus::Valid)
             return Verify.Race==Record.Race && Verify.Profile==Record.Profile && Verify.World==Record.World &&
-                Verify.Vehicle==Record.Vehicle && Verify.Rank==Record.Rank && Verify.Credits==Record.Credits
+                Verify.Vehicle==Record.Vehicle && Verify.Rank==Record.Rank && Verify.Credits==Record.Credits &&
+                Verify.Timing.Rank==Record.Timing.Rank&&Verify.Timing.RaceMs==Record.Timing.RaceMs&&Verify.Timing.BestLapMs==Record.Timing.BestLapMs
                 ? ESaveStatus::Valid : ESaveStatus::Conflict;
         if (Status != ESaveStatus::Missing) return Status;
         auto& FM = IFileManager::Get();

@@ -82,12 +82,13 @@ namespace RagingRacer
         return Commit(Candidate);
     }
 
-    ESaveStatus FCareerTransactions::FinishRace(FCareerRaceSession& Session, const FGuid& Race, int32 Rank)
+    ESaveStatus FCareerTransactions::FinishRace(FCareerRaceSession& Session, const FGuid& Race, int32 Rank,const FRecordedRaceTiming& Timing)
     {
         if (!IsReady()) return ESaveStatus::Conflict;
         auto Candidate = Progress;
         auto CandidateSession = Session;
-        if (!CandidateSession.Finish(Candidate, Race, Rank)) return ESaveStatus::Invalid;
+        const FRecordedRaceTiming Recorded=Timing.IsValid()&&Timing.Rank==Rank?Timing:FRecordedRaceTiming{};
+        if (!CandidateSession.Finish(Candidate, Race, Rank,Recorded)) return ESaveStatus::Invalid;
         FPendingRaceRecord Record;
         Record.Race = Race;
         Record.Profile = Progress.GetProfileId();
@@ -95,6 +96,7 @@ namespace RagingRacer
         Record.Vehicle = Session.GetVehicle();
         Record.Rank = Rank;
         Record.Credits = Session.GetCredits();
+        Record.Timing=Recorded;
         auto Status = Journal.Stage(Record);
         if (Status == ESaveStatus::Valid)
         {
@@ -113,6 +115,7 @@ namespace RagingRacer
             PendingRace = Race;
             PendingProfile = Progress.GetProfileId();
             PendingRank = Rank;
+            PendingTiming=Recorded;
             Session.SealPendingFinish();
             PendingSession = Session;
         }
@@ -157,13 +160,13 @@ namespace RagingRacer
             PendingSession = FCareerRaceSession();
             PendingRace.Invalidate();
             PendingProfile.Invalidate();
-            PendingRank = 0;
+            PendingRank = 0; PendingTiming={};
             return ESaveStatus::Valid;
         }
         // Retry using the sealed internal copy, not mutable caller state.
         auto Candidate = Progress;
         auto CandidateSession = PendingSession;
-        if (!CandidateSession.Finish(Candidate, PendingRace, PendingRank))
+        if (!CandidateSession.Finish(Candidate, PendingRace, PendingRank,PendingTiming))
             return ESaveStatus::Conflict;
         FPendingRaceRecord Record;
         Record.Race = PendingRace;
@@ -172,6 +175,7 @@ namespace RagingRacer
         Record.Vehicle = PendingSession.GetVehicle();
         Record.Rank = PendingRank;
         Record.Credits = PendingSession.GetCredits();
+        Record.Timing=PendingTiming;
         const auto StageStatus = Journal.Stage(Record);
         if (StageStatus != ESaveStatus::Valid) { bBlocked = true; return StageStatus; }
         TArray<uint8> Bytes;
@@ -193,7 +197,7 @@ namespace RagingRacer
         PendingSession = FCareerRaceSession();
         PendingRace.Invalidate();
         PendingProfile.Invalidate();
-        PendingRank = 0;
+        PendingRank = 0; PendingTiming={};
         bBlocked = false;
         return ESaveStatus::Valid;
     }

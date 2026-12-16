@@ -105,7 +105,14 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Decode driver"),FCareerSaveCodec::Decode(Bytes,Loaded));
     TestEqual(TEXT("Driver retained"),Loaded.GetDriverId(),FString(TEXT("D12")));
     // Rebuild historical v4 CRC with original one-level upgrades and driver byte.
-    auto Legacy4=Bytes;
+    auto Legacy5=Bytes;
+    Legacy5.RemoveAt(Legacy5.Num()-4-12*28,12*28);
+    Legacy5[4]=5;
+    const uint32 CRC5=FCrc::MemCrc32(Legacy5.GetData(),Legacy5.Num()-4);
+    for(int32 I=0;I<4;++I)Legacy5[Legacy5.Num()-4+I]=uint8(CRC5>>(8*I));
+    TestTrue(TEXT("V5 migration"),FCareerSaveCodec::Decode(Legacy5,Loaded));
+    TestEqual(TEXT("Legacy records unknown"),Loaded.GetTrackRecords(TEXT("P01")).Finishes,0);
+    auto Legacy4=Legacy5;
     Legacy4[4]=4;
     const uint32 LegacyCRC4=FCrc::MemCrc32(Legacy4.GetData(),Legacy4.Num()-4);
     for(int32 I=0;I<4;++I) Legacy4[Legacy4.Num()-4+I]=uint8(LegacyCRC4>>(8*I));
@@ -113,7 +120,7 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("V4 driver retained"),Loaded.GetDriverId(),FString(TEXT("D12")));
     TestEqual(TEXT("V4 upgrade retained"),int32(Loaded.GetUpgrades(TEXT("V01")).GetLevel(EUpgradeCategory::Engine)),1);
     // Remove the driver byte, independently rebuild historical v3 CRC.
-    auto Legacy3=Bytes;
+    auto Legacy3=Legacy5;
     Legacy3.RemoveAt(Legacy3.Num()-5,1);
     Legacy3[4]=3;
     const uint32 CRC3=FCrc::MemCrc32(Legacy3.GetData(),Legacy3.Num()-4);
@@ -122,7 +129,7 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Legacy default"),Loaded.GetDriverId(),FString(TEXT("D01")));
     TestTrue(TEXT("Legacy champion preserved"),Loaded.IsCareerComplete());
     auto Invalid=Bytes;
-    Invalid[Invalid.Num()-5]=13;
+    Invalid[Invalid.Num()-5-12*28]=13;
     const uint32 CRC4=FCrc::MemCrc32(Invalid.GetData(),Invalid.Num()-4);
     for(int32 I=0;I<4;++I) Invalid[Invalid.Num()-4+I]=uint8(CRC4>>(8*I));
     TestFalse(TEXT("Invalid driver with correct CRC"),FCareerSaveCodec::Decode(Invalid,Loaded));
@@ -134,6 +141,14 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Decode level five"),FCareerSaveCodec::Decode(Bytes,Loaded));
     TestEqual(TEXT("Level five retained"),int32(Loaded.GetUpgrades(TEXT("V01")).GetLevel(EUpgradeCategory::Engine)),5);
     TestEqual(TEXT("Balance retained"),Loaded.GetCredits(),int64(330));
+    const auto TimedRace=FGuid::NewGuid();
+    TestTrue(TEXT("Timed settlement"),Maxed.Settle(TimedRace,TEXT("P01"),{0,10},{1,63000,20000}));
+    TestTrue(TEXT("Encode timed profile"),FCareerSaveCodec::Encode(Maxed,Bytes));
+    TestTrue(TEXT("Decode timed profile"),FCareerSaveCodec::Decode(Bytes,Loaded));
+    TestEqual(TEXT("Recorded finish"),Loaded.GetTrackRecords(TEXT("P01")).Finishes,1);
+    TestEqual(TEXT("Best lap retained"),Loaded.GetTrackRecords(TEXT("P01")).BestLapMs,20000);
+    TestFalse(TEXT("Duplicate timed settlement"),Loaded.Settle(TimedRace,TEXT("P01"),{0,10},{1,62000,19000}));
+    TestEqual(TEXT("Duplicate preserves best"),Loaded.GetTrackRecords(TEXT("P01")).BestRaceMs,63000);
     return true;
 }
 #endif

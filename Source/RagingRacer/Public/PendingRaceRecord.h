@@ -12,10 +12,12 @@ namespace RagingRacer
         FString Vehicle;
         int32 Rank = 0;
         int64 Credits = 0;
+        FRecordedRaceTiming Timing;
 
         bool IsValid() const
         {
             return Race.IsValid() && Profile.IsValid() && Rank > 0 && Credits >= 0
+                && ((Timing.Rank==0&&Timing.RaceMs==0&&Timing.BestLapMs==0)||(Timing.IsValid()&&Timing.Rank==Rank))
                 && CanonicalCareerIndex(World,TEXT('P'))!=INDEX_NONE
                 && CanonicalCareerIndex(Vehicle,TEXT('V'))!=INDEX_NONE;
         }
@@ -25,7 +27,7 @@ namespace RagingRacer
             if (!IsValid() || Career.GetProfileId() != Profile) return false;
             if (Career.HasSettledRace(Race)) return true;
             return Career.CanEnterRace(World, Vehicle)
-                && Career.Settle(Race, World, {Credits, PointsForRank(Rank)});
+                && Career.Settle(Race, World, {Credits, PointsForRank(Rank)},Timing);
         }
     };
 }

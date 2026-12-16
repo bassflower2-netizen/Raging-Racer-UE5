@@ -49,7 +49,7 @@ namespace RagingRacer
         {
             return bActive && !bPendingFinish && Ledger.RecordValuePickup(EventRace, Collector, PickupId, Value);
         }
-        bool Finish(FCareerProgress& Career, const FGuid& EventRace, int32 Rank)
+        bool Finish(FCareerProgress& Career, const FGuid& EventRace, int32 Rank,const FRecordedRaceTiming& Timing={})
         {
             if (!bActive || EventRace != RaceId || Rank < 1 || Career.GetProfileId() != ProfileId) return false;
             // Prepare both changes in copies. A failed settlement leaves the session
@@ -59,7 +59,7 @@ namespace RagingRacer
             if (!CandidateLedger.Finish(RaceId, Rank, Reward)) return false;
             FCareerProgress CandidateCareer = Career;
             if (!CandidateCareer.CanEnterRace(World, Vehicle) ||
-                !CandidateCareer.Settle(RaceId, World, Reward)) return false;
+                !CandidateCareer.Settle(RaceId, World, Reward,Timing.Rank==Rank?Timing:FRecordedRaceTiming{})) return false;
             Career = MoveTemp(CandidateCareer);
             Ledger = MoveTemp(CandidateLedger);
             bActive = false;

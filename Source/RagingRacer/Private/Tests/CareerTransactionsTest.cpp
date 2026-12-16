@@ -20,13 +20,13 @@ bool FCareerTransactionsTest::RunTest(const FString& Parameters)
     FCareerRaceSession Race;
     TestTrue(TEXT("Start"), Race.Begin(Owner.GetProgress(), TEXT("P01"), TEXT("V01"), Player));
     Race.RecordValuePickup(Race.GetRaceId(), Player, FGuid::NewGuid(), 100);
-    TestTrue(TEXT("Persist finish"), Owner.FinishRace(Race, Race.GetRaceId(), 1) == ESaveStatus::Valid);
+    TestTrue(TEXT("Persist finish"), Owner.FinishRace(Race, Race.GetRaceId(), 1,{1,63000,20000}) == ESaveStatus::Valid);
     TestEqual(TEXT("Credits"), Owner.GetProgress().GetCredits(), int64(100));
     TestTrue(TEXT("Persist upgrade"), Owner.PurchaseUpgrade(TEXT("P01"), TEXT("V01"), EUpgradeCategory::Engine) == ESaveStatus::Valid);
     TestEqual(TEXT("Debit"), Owner.GetProgress().GetCredits(), int64(60));
     FCareerRaceSession StaleRace;
     StaleRace.Begin(Stale.GetProgress(), TEXT("P01"), TEXT("V01"), Player);
-    TestTrue(TEXT("Stale finish rejected"), Stale.FinishRace(StaleRace, StaleRace.GetRaceId(), 1) == ESaveStatus::Conflict);
+    TestTrue(TEXT("Stale finish rejected"), Stale.FinishRace(StaleRace, StaleRace.GetRaceId(), 1,{1,62000,19000}) == ESaveStatus::Conflict);
     TestFalse(TEXT("Blocked until reload"), Stale.IsReady());
     TestEqual(TEXT("Failed write does not publish"), Stale.GetProgress().GetCredits(), int64(0));
     TestTrue(TEXT("Explicit reload"), Stale.Load() == ESaveStatus::Valid);
@@ -39,6 +39,8 @@ bool FCareerTransactionsTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Explicit retry from sealed copy"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Valid);
     TestTrue(TEXT("Ready after retry"), Stale.IsReady());
     TestEqual(TEXT("Retry adds points once"), Stale.GetProgress().GetPoints(TEXT("P01")), int64(20));
+    TestEqual(TEXT("Retry records exactly once"),Stale.GetProgress().GetTrackRecords(TEXT("P01")).Finishes,2);
+    TestEqual(TEXT("Retry retains best lap"),Stale.GetProgress().GetTrackRecords(TEXT("P01")).BestLapMs,19000);
     TestTrue(TEXT("Repeat retry blocked"), Stale.RetryPendingFinish(StaleRace) == ESaveStatus::Conflict);
     TestTrue(TEXT("Duplicate finish rejected"), Owner.FinishRace(Race, Race.GetRaceId(), 1) == ESaveStatus::Invalid);
     IFileManager::Get().DeleteDirectory(*Dir, false, true);
