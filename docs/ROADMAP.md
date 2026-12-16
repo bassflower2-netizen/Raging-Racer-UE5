@@ -587,3 +587,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] AI acceleration ability policy source/portable CI passed (49865451871 / 49865452168); native balance pending.
 - [ ] AI rear actions: reject recovery, reverse/near-stationary and airborne ground hazard deployment; retain projectile distinction and existing action validation. Tests authored; CI/native balance pending.
+
+- [x] AI rear action context source/portable CI passed (49866097071 / 49866097819); native balance pending.
+- [ ] AI defensive threat refinement: reject EMP-disabled and vertically separated potential attackers, preserve final charge for credible immediate opportunities, side scan stops only on success. Tests authored; CI/native balance pending.

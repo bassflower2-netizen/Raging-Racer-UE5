@@ -16,6 +16,12 @@ bool FRivalBoostPolicyTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Reverse suppresses rear attack"),AllowRivalRearAction(false,-300.,false,true));
     TestFalse(TEXT("Airborne ground hazard"),AllowRivalRearAction(false,500.,true,true));
     TestTrue(TEXT("Airborne rear projectile"),AllowRivalRearAction(false,500.,true,false));
+    TestFalse(TEXT("EMP disables predicted forward threat"),IsCredibleWeaponThreat(900,.8,1,.3,true,0.));
+    TestFalse(TEXT("Separated heights"),IsCredibleWeaponThreat(900,.8,1,.3,false,181.));
+    TestTrue(TEXT("Extra charge may be used"),CommitThreatDefense(1500,.8,.3,2));
+    TestFalse(TEXT("Reserve final charge"),CommitThreatDefense(1500,.8,.3,1));
+    TestTrue(TEXT("Close opponent qualifies"),CommitThreatDefense(900,.8,.3,1));
+    TestTrue(TEXT("Aligned ready opponent qualifies"),CommitThreatDefense(1500,.95,.1,1));
     return true;
 }
 #endif

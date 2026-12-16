@@ -2237,6 +2237,16 @@ void CheckRivalCombatPolicy()
     CHECK(AllowRivalAcceleration(2300.,3000.,2800.,false));
     CHECK(!AllowRivalAcceleration(std::numeric_limits<double>::quiet_NaN(),3000.,3000.,false));
     CHECK(IsCredibleWeaponThreat(900,.8,1,.3));
+    CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,true,0.));
+    CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,false,181.));
+    CHECK(IsCredibleWeaponThreat(900,.8,1,.3,false,-180.));
+    CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,false,std::numeric_limits<double>::quiet_NaN()));
+    CHECK(CommitThreatDefense(1500,.8,.3,2));
+    CHECK(!CommitThreatDefense(1500,.8,.3,1));
+    CHECK(CommitThreatDefense(900,.8,.3,1));
+    CHECK(CommitThreatDefense(1500,.95,.1,1));
+    CHECK(!CommitThreatDefense(1500,.95,.2,1));
+    CHECK(!CommitThreatDefense(900,.8,.3,0));
     CHECK(!IsCredibleWeaponThreat(900,.5,1,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,0,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,1,.5));

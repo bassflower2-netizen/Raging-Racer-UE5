@@ -693,3 +693,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## AI rear-action recovery context — 2026-12-16
 - Route-aware AI acceleration source/portable CI passed (49865451871 / 49865452168).
 - AI rear action requires forward speed >=100 cm/s and no route or blocked-motion recovery; ground hazards also require near-deck, nonairborne state, while V06 rear projectile is exempt from the ground requirement. Existing target visibility, driver reserve, cooldown, resource and overlap checks remain authoritative. Defensive and forward combat unchanged. Pass current brain recovery flags through the existing combat schedule; mirror policy in portable combat simulation and add regressions. CI/native behavior pending; threshold provisional.
+
+## AI defensive threat refinement — 2026-12-16
+- AI rear action context source/portable CI passed (49866097071 / 49866097819).
+- Predict new forward attacks only when opponent is not EMP-disabled and vertical separation is within 180 cm. Preserve existing line-of-sight, weapon family, charge, cooldown and facing checks. Reserve final defensive charge for close or well-aligned ready threats; successful activation determines whether side-threat scanning stops. V09 cloak also benefits from corrected threat eligibility, without final-defense-reserve restriction. Existing damage-event defenses, in-flight projectile behavior and player actions unchanged. Provisional thresholds; portable/native policy tests authored, CI/native behavior pending.

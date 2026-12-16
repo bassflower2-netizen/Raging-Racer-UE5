@@ -42,11 +42,24 @@ namespace RagingRacer
              Vehicle==TEXT("V09")||Vehicle==TEXT("V11")||Vehicle==TEXT("V12"))?EDamageKind::Energy:EDamageKind::Projectile;
         return true;
     }
-    inline bool IsCredibleWeaponThreat(double Distance,double Facing,int32 Charges,double Cooldown)
+    inline bool IsCredibleWeaponThreat(double Distance,double Facing,int32 Charges,double Cooldown,
+        bool WeaponDisabled=false,double VerticalSeparation=0.)
     {
-        return FMath::IsFinite(Distance)&&Distance>=0&&Distance<=1800&&
+        // This is a prediction of a new forward attack, not a sensor for
+        // projectiles already in flight. Forward aim is predominantly planar.
+        return !WeaponDisabled&&FMath::IsFinite(VerticalSeparation)&&FMath::Abs(VerticalSeparation)<=180.&&
+            FMath::IsFinite(Distance)&&Distance>=0&&Distance<=1800&&
             FMath::IsFinite(Facing)&&Facing>=.65&&Facing<=1.00001&&Charges>0&&
             FMath::IsFinite(Cooldown)&&Cooldown>=0&&Cooldown<=.4;
+    }
+    inline bool CommitThreatDefense(double Distance,double Facing,double Cooldown,int32 DefenseCharges)
+    {
+        if(DefenseCharges<=0||!FMath::IsFinite(Distance)||Distance<0||Distance>1800||
+            !FMath::IsFinite(Facing)||Facing<.65||Facing>1.00001||
+            !FMath::IsFinite(Cooldown)||Cooldown<0||Cooldown>.4)return false;
+        // Reserve the final defensive charge for a closer opponent or one
+        // already aligned and ready to fire.
+        return DefenseCharges>1||Distance<=900.||(Facing>=.9&&Cooldown<=.1);
     }
     inline bool ShouldUseThreatDefense(const FString& Defender,const FString& Attacker,EHitDirection Direction)
     {

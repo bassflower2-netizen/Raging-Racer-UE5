@@ -1414,13 +1414,18 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
         const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
         return IsCredibleWeaponThreat(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
             FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
-            Threat->GetActionCharges(EActionSlot::Forward),Threat->GetActionCooldown(EActionSlot::Forward));
+            Threat->GetActionCharges(EActionSlot::Forward),Threat->GetActionCooldown(EActionSlot::Forward),
+            Threat->IsEMPActive(),GetActorLocation().Z-Threat->GetActorLocation().Z);
     };
     const auto DefendAgainst=[&](const ARacerPawn* Threat,EHitDirection Direction)
     {
-        if(CredibleThreat(Threat)&&ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction)&&
-            Actions->GetState().CanActivate(EActionSlot::Defense))
-            RequestSelfAction(EActionSlot::Defense);
+        if(!CredibleThreat(Threat)||!ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction)||
+            !Actions->GetState().CanActivate(EActionSlot::Defense)||IsEMPActive())return false;
+        const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
+        if(!CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
+            FVector::DotProduct(Threat->GetActorForwardVector(),Toward),Threat->GetActionCooldown(EActionSlot::Forward),
+            GetActionCharges(EActionSlot::Defense)))return false;
+        return RequestSelfAction(EActionSlot::Defense);
     };
     if (ActiveVehicleId==TEXT("V06") && Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
     {
@@ -1435,8 +1440,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute)
             if (GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),GetActorLocation()+GetActorRightVector()*Side*900,Objects,Query))
             {
                 auto* Threat=Cast<ARacerPawn>(Hit.GetActor());
-                if(CredibleThreat(Threat)&&ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),EHitDirection::Side))
-                { DefendAgainst(Threat,EHitDirection::Side);break; }
+                if(DefendAgainst(Threat,EHitDirection::Side))break;
             }
         }
     }
