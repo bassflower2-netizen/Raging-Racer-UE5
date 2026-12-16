@@ -6,6 +6,7 @@
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
 #include "PrototypeChassisVisual.h"
+#include "MenuChassisPreview.h"
 #include "PrototypeDriveVisual.h"
 #include "PrototypeActionVisual.h"
 #include "PrototypeCombatVisual.h"
@@ -372,6 +373,28 @@ void CheckDriveVisual()
         CHECK(S.Travel==0);
         S.Reset();CHECK(S.Time==0&&S.Travel==0&&S.SpeedFraction==0);
     }
+}
+void CheckMenuChassisPreview()
+{
+    for(int32 I=0;I<12;++I)
+    {
+        TArray<FMenuChassisPart> P;
+        CHECK(BuildMenuChassisPreview(VehicleLoadouts[I].VehicleId,P));
+        CHECK(P.Num()>0&&P.Num()<=PrototypeChassisPartLimit);
+        double Z=-10000;
+        for(const auto& Part:P)
+        {
+            CHECK(Part.W>0&&Part.H>0);
+            CHECK(Part.X-Part.W*.5>=0&&Part.X+Part.W*.5<=1);
+            CHECK(Part.Y-Part.H*.5>=0&&Part.Y+Part.H*.5<=1);
+            CHECK(Part.Z>=Z);Z=Part.Z;
+            CHECK(!Part.Color.ContainsNaN());
+        }
+        const auto Color=MenuWorldColor(I);
+        CHECK(Color.X>=0&&Color.X<=1&&Color.Y>=0&&Color.Y<=1&&Color.Z>=0&&Color.Z<=1);
+    }
+    TArray<FMenuChassisPart> P;
+    CHECK(!BuildMenuChassisPreview(TEXT("V13"),P));
 }
 void CheckPrototypeChassis()
 {
@@ -2118,7 +2141,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

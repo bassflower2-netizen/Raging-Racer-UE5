@@ -2,6 +2,7 @@
 #include "GreyboxHUDLayout.h"
 #include "CombatHUDReadout.h"
 #include "PrototypeCombatVisual.h"
+#include "MenuChassisPreview.h"
 #include "MinimapProjection.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
@@ -34,6 +35,44 @@ void AGreyboxHUD::DrawHUD()
     {
         DrawRect(Color,X*Scale,PosY*Scale,Width*Scale,Height*Scale);
     };
+    const auto RGB=[](const FVector& V){return FLinearColor(float(V.X),float(V.Y),float(V.Z),1);};
+    const auto ChassisPreview=[&](const FString& Vehicle,float X,float Y,float Size)
+    {
+        Panel(FLinearColor(.035f,.055f,.08f,1),X,Y,Size,Size);
+        for(int32 I=1;I<8;++I)
+        {
+            Panel(FLinearColor(.08f,.13f,.18f,1),X+Size*I/8,Y,1,Size);
+            Panel(FLinearColor(.08f,.13f,.18f,1),X,Y+Size*I/8,Size,1);
+        }
+        TArray<FMenuChassisPart> Parts;
+        if(!BuildMenuChassisPreview(Vehicle,Parts))return;
+        for(const auto& P:Parts)
+        {
+            const float PX=X+float(P.X-P.W*.5)*Size,PY=Y+float(P.Y-P.H*.5)*Size;
+            const float W=float(P.W)*Size,H=float(P.H)*Size;
+            // Rasterized ellipse on the Canvas, original schematic, no textures.
+            if(P.Round)
+                for(int32 I=0;I<12;++I)
+                {
+                    const double T=2*(I+.5)/12.-1.;
+                    const float Ratio=float(FMath::Sqrt(FMath::Max(0.,1-T*T)));
+                    Panel(RGB(P.Color),PX+W*(1-Ratio)*.5f,PY+I*H/12,W*Ratio,H/12+.2f);
+                }
+            else Panel(RGB(P.Color),PX,PY,W,H);
+        }
+    };
+    const auto WorldPreview=[&](int32 Index,float X,float Y,float Size)
+    {
+        const FVector V=MenuWorldColor(Index);
+        // Sphere-like disc with three broad latitude bands.
+        for(int32 I=0;I<24;++I)
+        {
+            const double T=2*(I+.5)/24.-1.;
+            const float W=Size*float(FMath::Sqrt(FMath::Max(0.,1-T*T)));
+            const double Light=(.60+.40*(1-FMath::Abs(T)))*(I%7<2?.83:1.);
+            Panel(RGB(V*Light),X+(Size-W)*.5f,Y+I*Size/24,W,Size/24+.3f);
+        }
+    };
     float Y = 20;
     const auto Line = [&](const FString& Text, const FLinearColor& Color = FLinearColor::White)
     {
@@ -54,6 +93,14 @@ void AGreyboxHUD::DrawHUD()
         TextAt(Menu.bPause?(Menu.bCareerPause?TEXT("CAREER | RACE PAUSED"):TEXT("RACE PAUSED")):TEXT("FIRST PLAYABLE | LOCAL MODES"),Accent,CX-265,CY-180,Font,1.05f);
         if(Menu.Page==EDemoMenuPage::Main)
         {
+            // Decorative motorsport panel; does not change menu command order.
+            Panel(FLinearColor(.035f,.055f,.08f,1),CX+326,CY-270,220,540);
+            Panel(Accent,CX+326,CY-270,220,5);
+            WorldPreview(Menu.WorldIndex,CX+376,CY-234,120);
+            ChassisPreview(Menu.VehicleId(),CX+346,CY-80,180);
+            TextAt(TEXT("12 WORLDS"),Accent,CX+346,CY+130,Font,1.05f);
+            TextAt(TEXT("12 CHASSIS"),FLinearColor::White,CX+346,CY+161,Font,1.05f);
+            TextAt(TEXT("12 DRIVERS"),FLinearColor::White,CX+346,CY+192,Font,1.05f);
             const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),Menu.HasCareerEntry()?TEXT("CAREER"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
             for(int32 I=0;I<Menu.MainRowCount();++I)
             {
@@ -92,6 +139,11 @@ void AGreyboxHUD::DrawHUD()
                 TextAt(Names[I],Chosen?Accent:FLinearColor::White,CX-250,RY+6,Font,1.0f);
                 if(I<3)TextAt(Values[I],Accent,CX-250,RY+30,Font,1.0f);
             }
+            Panel(FLinearColor(.035f,.055f,.08f,1),CX+326,CY-270,220,540);
+            WorldPreview(W,CX+376,CY-235,120);
+            ChassisPreview(Menu.VehicleId(),CX+346,CY-82,180);
+            TextAt(TEXT("CHASSIS SCHEMATIC"),Accent,CX+346,CY+120,Font,.85f);
+            TextAt(TEXT("PROTOTYPE ART"),FLinearColor::White,CX+346,CY+152,Font,.85f);
             TextAt(TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+170,Font,.9f);
             TextAt(TEXT("ESC / B: BACK   |   No career rewards"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+199,Font,.85f);
         }
@@ -199,6 +251,12 @@ void AGreyboxHUD::DrawHUD()
         const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
         Panel(FLinearColor(.025f,.035f,.055f,1),0,0,Layout.Width,Layout.Height);
         Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
+        Panel(FLinearColor(.07f,.10f,.15f,1),CX+326,CY-270,220,540);
+        Panel(Gold,CX+326,CY-270,220,5);
+        ChassisPreview(Garage.VehicleId(),CX+346,CY-220,180);
+        WorldPreview(Garage.VehicleIndex(),CX+381,CY+5,110);
+        TextAt(TEXT("HOME WORLD"),Muted,CX+346,CY+130,Font,.9f);
+        TextAt(TEXT("CHASSIS SCHEMATIC"),Gold,CX+346,CY-20,Font,.85f);
         TextAt(TEXT("CAREER | GARAGE"),Gold,CX-285,CY-245,Font,1.5f);
         TextAt(FString::Printf(TEXT("Credits: %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,CX-285,CY-205,Font);
         const FString VehicleStatus=Mode->GarageVehicleOwned()?TEXT("OWNED"):
@@ -255,7 +313,8 @@ void AGreyboxHUD::DrawHUD()
             const bool Locked=R.Status==EWorldProgressStatus::Locked;
             const FLinearColor Color=Qualified?FLinearColor::Green:Locked?Muted:Gold;
             Panel(FLinearColor(.10f,.14f,.20f,1),X+15,Y,1130,33);
-            TextAt(FString::Printf(TEXT("P%02d  %s"),I+1,Worlds[I]),Color,X+24,Y+5,Font,.95f);
+            WorldPreview(I,X+24,Y+4,25);
+            TextAt(FString::Printf(TEXT("P%02d  %s"),I+1,Worlds[I]),Color,X+58,Y+5,Font,.95f);
             TextAt(FString::Printf(TEXT("%lld / %d"),static_cast<long long>(R.Points),QualificationThreshold),Color,X+290,Y+4,Font,.85f);
             Panel(FLinearColor(.20f,.24f,.30f,1),X+395,Y+13,115,8);
             if(R.Fraction>0)Panel(Color,X+395,Y+13,115*float(R.Fraction),8);
@@ -278,6 +337,11 @@ void AGreyboxHUD::DrawHUD()
         Panel(FLinearColor(.025f,.035f,.055f,1),0,0,Layout.Width,Layout.Height);
         Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-250,620,500);
         Panel(Gold,CX-310,CY-250,620,5);
+        Panel(FLinearColor(.07f,.10f,.15f,1),CX+326,CY-250,220,500);
+        Panel(Gold,CX+326,CY-250,220,5);
+        WorldPreview(Setup.WorldIndex(),CX+376,CY-220,120);
+        ChassisPreview(Setup.VehicleId(),CX+346,CY-65,180);
+        TextAt(TEXT("SELECTED LOADOUT"),Gold,CX+346,CY+134,Font,.9f);
         TextAt(TEXT("CAREER | RACE SELECTION"),Gold,CX-285,CY-225,Font,1.5f);
         TextAt(FString::Printf(TEXT("Credits: %lld   |   Qualified: %d / 12"),
             static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,CX-285,CY-180,Font,1);

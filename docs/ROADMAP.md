@@ -380,3 +380,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Audio mixer source and portable checks passed (7,566,634 assertions; runs 49698363572 / 49698363671).
 - [ ] Local soundtrack player: scan ignored Saved/Music for WAV PCM16, bounded RIFF parser, alphabetical repeat, skip invalid tracks, one current file and limited queued PCM, music/master gain, pause/resume and race lifecycle. Portable parser and playlist index checks authored. The original Godot external MP3 workflow is not copied verbatim; local WAV conversion needed. No user audio available in UE repo; no files copied or public music release. Native stream playback, transition timing, I/O stutter and packaged path pending.
+
+- [x] Local WAV playlist source and portable parser/index checks passed (7,568,935 assertions; runs 49698807773 / 49698807886).
+- [ ] Original Canvas menu art: top-down catalog-derived chassis schematics and twelve planet palette discs on main menu, test setup, career selection and garage; planet discs in career overview. No additional image assets, no changed commands, access gates or save data. Portable preview bounds/order tests authored. Native screen layout, text sizes and actual appearance remain pending; not final vehicle portraits or 3D showroom.
