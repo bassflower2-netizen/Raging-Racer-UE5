@@ -374,3 +374,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] World ambience source and portable checks passed (7,562,469 assertions; runs 49697396667 / 49697396693).
 - [ ] Local rival audio: attached spatialized engine and accepted action streams, planar gain falloff to zero at 35 m, hidden/cloaked/dead rivals suppressed, one engine and up to four one-shot components per racer. Pause stops all racer streams and resume reapplies local master setting; no new rival ambience. Distance gain regression authored. Native spatialization API, actual pan/mix, cleanup and performance pending; not networked audio or full acoustic occlusion.
+
+- [x] Rival audio portable/source checks passed (7,566,478 assertions; runs 49697826887 / 49697826908).
+- [ ] Audio mixer settings page: independent engine, effects, ambience and reserved music channels, 10% directional adjustments, master volume retained. V2 CSV settings atomically decoded with backward-compatible v1 migration and range checks; player and rival use listener channel mix. Muting engine does not mute weapons. Music level is stored but no music playback installed yet. Portable navigation, migration and gain checks authored; native UI/audio validation pending.

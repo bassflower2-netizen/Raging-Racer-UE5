@@ -1,9 +1,10 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "RaceAudioMix.h"
 
 namespace RagingRacer
 {
-    enum class EDemoMenuPage : uint8 { Main, Controls, Settings, RaceSetup, ConfirmAbort };
+    enum class EDemoMenuPage : uint8 { Main, Controls, Settings, RaceSetup, ConfirmAbort, AudioMix };
     enum class EDemoMenuCommand : uint8 { None, StartRace, Quit, Resume, Restart, MainMenu, StartCareer };
     struct FDemoMenuState
     {
@@ -11,6 +12,8 @@ namespace RagingRacer
         int32 Selected=0;
         bool bAudio=true;
         int32 Volume=100;
+        FRaceAudioMix AudioMix;
+        int32 AudioRow=0;
         bool bHeading=false;
         int32 Resolution=1;
         bool bBorderless=false;
@@ -36,22 +39,26 @@ namespace RagingRacer
         }
         FString EncodeSettings() const
         {
-            return FString::Printf(TEXT("1,%d,%d,%d,%d,%d"),int32(bAudio),Volume,int32(bHeading),Resolution,int32(bBorderless));
+            return FString::Printf(TEXT("2,%d,%d,%d,%d,%d,%d,%d,%d,%d"),int32(bAudio),Volume,int32(bHeading),Resolution,int32(bBorderless),AudioMix.Get(0),AudioMix.Get(1),AudioMix.Get(2),AudioMix.Get(3));
         }
         bool DecodeSettings(const FString& Text)
         {
             TArray<FString> Parts;
             Text.ParseIntoArray(Parts,TEXT(","),false);
-            if(Parts.Num()!=6||Parts[0]!=TEXT("1"))return false;
-            int32 V[5]={};
-            for(int32 I=0;I<5;++I)
+            const bool Legacy=Parts.Num()==6&&Parts[0]==TEXT("1");
+            const bool Current=Parts.Num()==10&&Parts[0]==TEXT("2");
+            if(!Legacy&&!Current)return false;
+            int32 V[9]={0,0,0,0,0,100,100,100,100};
+            for(int32 I=0;I<(Legacy?5:9);++I)
             {
                 if(Parts[I+1].Len()>3||Parts[I+1].IsEmpty())return false;
                 for(TCHAR C:Parts[I+1])if(C<TEXT('0')||C>TEXT('9'))return false;
                 V[I]=FCString::Atoi(*Parts[I+1]);
             }
             if(V[0]>1||V[1]>100||V[2]>1||V[3]>2||V[4]>1)return false;
+            for(int32 I=5;I<9;++I)if(V[I]>100)return false;
             bAudio=V[0]!=0;Volume=V[1];bHeading=V[2]!=0;Resolution=V[3];bBorderless=V[4]!=0;
+            for(int32 I=0;I<4;++I)AudioMix.Set(I,V[5+I]);
             return true;
         }
         bool bArmed=false;
@@ -106,11 +113,21 @@ namespace RagingRacer
                 if(Confirm||Back){Page=EDemoMenuPage::Main;Selected=1;}
                 return EDemoMenuCommand::None;
             }
+            if(Page==EDemoMenuPage::AudioMix)
+            {
+                if(Back){Page=EDemoMenuPage::Settings;SettingsRow=5;}
+                else if(Up)AudioRow=(AudioRow+3)%4;
+                else if(Down)AudioRow=(AudioRow+1)%4;
+                else if(Left||Right)AudioMix.Adjust(AudioRow,Left?-10:10);
+                else if(Confirm)AudioMix.Set(AudioRow,AudioMix.Get(AudioRow)>=100?0:FMath::Min(100,AudioMix.Get(AudioRow)+10));
+                return EDemoMenuCommand::None;
+            }
             if(Page==EDemoMenuPage::Settings)
             {
                 if(Back){Page=EDemoMenuPage::Main;Selected=2;}
-                else if(Up)SettingsRow=(SettingsRow+4)%5;
-                else if(Down)SettingsRow=(SettingsRow+1)%5;
+                else if(Up)SettingsRow=(SettingsRow+5)%6;
+                else if(Down)SettingsRow=(SettingsRow+1)%6;
+                else if(SettingsRow==1&&(Left||Right))Volume=FMath::Clamp(Volume+(Left?-10:10),0,100);
                 else if(Confirm)
                 {
                     switch(SettingsRow)
@@ -120,6 +137,7 @@ namespace RagingRacer
                         case 2:bHeading=!bHeading;break;
                         case 3:Resolution=(Resolution+1)%3;break;
                         case 4:bBorderless=!bBorderless;break;
+                        case 5:Page=EDemoMenuPage::AudioMix;AudioRow=0;break;
                     }
                 }
                 return EDemoMenuCommand::None;

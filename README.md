@@ -75,3 +75,5 @@ Vehicle audio now has twelve original synthesized engine profiles and 48 action 
 World ambience now adds eleven original procedural ambient loops, with no atmospheric sound layer on Selene-V. A separate local stream follows the existing audio settings and is cleaned up on pause or race end. These are provisional textures, not real weather recordings; native listening and performance checks remain open.
 
 Rivals now use attached spatialized engine and action audio with a provisional 35 m planar falloff. One-shot counts are bounded and pause stops all racer streams. Hidden rivals are suppressed. Native sound positioning, mixing and performance need verification.
+
+Settings now include an audio mixer with independent engine, effects, ambience and reserved music levels. Legacy settings migrate with neutral channel levels; master volume remains global. Music playback is not installed yet. Native verification pending.

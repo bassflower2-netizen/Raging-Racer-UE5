@@ -293,6 +293,15 @@ void ARacerPawn::SetRaceAudioVolume(float Volume)
     if(RaceAudioVolume<=0){StopEngineAudio();StopAmbientAudio();StopOneShotAudio();}
 }
 
+void ARacerPawn::SetRaceAudioMix(const RagingRacer::FRaceAudioMix& Mix)
+{
+    using namespace RagingRacer;
+    RaceAudioMix=Mix;
+    if(Mix.Gain(EAudioChannel::Engine)<=0)StopEngineAudio();
+    if(Mix.Gain(EAudioChannel::Ambient)<=0)StopAmbientAudio();
+    if(Mix.Gain(EAudioChannel::Effects)<=0)StopOneShotAudio();
+}
+
 bool ARacerPawn::CanPlayRaceAudio() const
 {
     return bRaceAudioEnabled && RaceAudioVolume>0 && IsLocallyControlled() && IsPlayerControlled() && GetWorld() &&
@@ -302,15 +311,15 @@ bool ARacerPawn::CanPlayRaceAudio() const
         !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke"));
 }
 
-double ARacerPawn::GetRaceAudioGain() const
+double ARacerPawn::GetRaceAudioGain(RagingRacer::EAudioChannel Channel) const
 {
     using namespace RagingRacer;
-    if(IsPlayerControlled())return CanPlayRaceAudio()?RaceAudioVolume:0.;
+    if(IsPlayerControlled())return CanPlayRaceAudio()?MixedRaceAudioGain(RaceAudioVolume,1.,RaceAudioMix,Channel):0.;
     if(!GetWorld()||!bRaceAudioEnabled||!bDriveEligible||IsCloaked()||!IsRaceBodyVisible())return 0.;
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Listener=PC?Cast<ARacerPawn>(PC->GetPawn()):nullptr;
     if(!IsValid(Listener)||!Listener->CanPlayRaceAudio())return 0.;
-    return Listener->RaceAudioVolume*RivalAudioGain(FVector::Dist2D(GetActorLocation(),Listener->GetActorLocation()),true);
+    return MixedRaceAudioGain(Listener->RaceAudioVolume,RivalAudioGain(FVector::Dist2D(GetActorLocation(),Listener->GetActorLocation()),true),Listener->RaceAudioMix,Channel);
 }
 
 UAudioComponent* ARacerPawn::SpawnRaceAudio(USoundWaveProcedural* Wave,float Volume)
@@ -348,7 +357,7 @@ void ARacerPawn::StopOneShotAudio()
 void ARacerPawn::PlayLocalRaceSound(RagingRacer::ERaceSound Sound)
 {
     using namespace RagingRacer;
-    const double Gain=GetRaceAudioGain();
+    const double Gain=GetRaceAudioGain(EAudioChannel::Effects);
     if(Gain<=0)return;
     if(!IsPlayerControlled()&&Sound!=ERaceSound::Forward&&Sound!=ERaceSound::Rear&&
         Sound!=ERaceSound::Special&&Sound!=ERaceSound::Defense)return;
@@ -393,8 +402,9 @@ void ARacerPawn::StopEngineAudio()
 void ARacerPawn::UpdateEngineAudio()
 {
     using namespace RagingRacer;
-    const double Gain=GetRaceAudioGain();
-    if(!bDriveEligible||Gain<=0){StopEngineAudio();if(!IsPlayerControlled())StopOneShotAudio();return;}
+    const double Gain=GetRaceAudioGain(EAudioChannel::Engine);
+    if(!IsPlayerControlled()&&GetRaceAudioGain(EAudioChannel::Effects)<=0)StopOneShotAudio();
+    if(!bDriveEligible||Gain<=0){StopEngineAudio();return;}
     if(!IsValid(EngineAudio.Get())||!IsValid(EngineWave.Get()))
     {
         StopEngineAudio();
@@ -432,7 +442,8 @@ void ARacerPawn::StopAmbientAudio()
 void ARacerPawn::UpdateAmbientAudio()
 {
     using namespace RagingRacer;
-    if(!CanPlayRaceAudio()){StopAmbientAudio();return;}
+    const double Gain=GetRaceAudioGain(EAudioChannel::Ambient);
+    if(Gain<=0){StopAmbientAudio();return;}
     if(!bAmbientPrepared)
     {
         bAmbientPrepared=MakeWorldAmbientSound(GroundVisualWorld,AmbientPCM);
@@ -450,13 +461,13 @@ void ARacerPawn::UpdateAmbientAudio()
         AmbientWave->bLooping=false;
         for(int32 I=0;I<2;++I)
             AmbientWave->QueueAudio(reinterpret_cast<const uint8*>(AmbientPCM.GetData()),AmbientPCM.Num()*sizeof(int16));
-        AmbientAudio=UGameplayStatics::SpawnSound2D(this,AmbientWave,.14f*RaceAudioVolume,1.f,0.f,nullptr,false,false);
+        AmbientAudio=UGameplayStatics::SpawnSound2D(this,AmbientWave,float(.14*Gain),1.f,0.f,nullptr,false,false);
         if(!IsValid(AmbientAudio.Get())){StopAmbientAudio();return;}
     }
     const int32 Bytes=AmbientPCM.Num()*sizeof(int16);
     if(AmbientWave->GetAvailableAudioByteCount()<Bytes)
         AmbientWave->QueueAudio(reinterpret_cast<const uint8*>(AmbientPCM.GetData()),Bytes);
-    AmbientAudio->SetVolumeMultiplier(.14f*RaceAudioVolume);
+    AmbientAudio->SetVolumeMultiplier(float(.14*Gain));
 }
 
 void ARacerPawn::ResetDrive()

@@ -110,20 +110,38 @@ void AGreyboxHUD::DrawHUD()
             for(int32 I=0;I<8;++I)TextAt(Rows[I],FLinearColor::White,CX-265,CY-112+I*34,Font,.95f);
             TextAt(TEXT("ENTER / A or ESC / B: BACK"),Accent,CX-265,CY+195,Font,.95f);
         }
+        else if(Menu.Page==EDemoMenuPage::AudioMix)
+        {
+            TextAt(TEXT("AUDIO MIXER"),FLinearColor::White,CX-265,CY-126,Font,1.3f);
+            const TCHAR* Names[]={TEXT("ENGINES"),TEXT("WEAPONS / EFFECTS"),TEXT("AMBIENCE"),TEXT("MUSIC (RESERVED)")};
+            for(int32 I=0;I<4;++I)
+            {
+                const float RY=CY-86+I*57;
+                const bool Chosen=Menu.AudioRow==I;
+                Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,48);
+                TextAt(Names[I],FLinearColor::White,CX-250,RY+6,Font,.95f);
+                const int32 V=Menu.AudioMix.Get(I);
+                Panel(FLinearColor(.2f,.25f,.31f,1),CX-250,RY+31,400,7);
+                Panel(Accent,CX-250,RY+31,400*V/100.f,7);
+                TextAt(FString::Printf(TEXT("%d%%"),V),Accent,CX+195,RY+10,Font,.95f);
+            }
+            TextAt(TEXT("LEFT / RIGHT: 10%   |   UP / DOWN: CHANNEL"),Accent,CX-265,CY+170,Font,.9f);
+            TextAt(TEXT("ESC / B: BACK   |   Music playback not installed"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+199,Font,.85f);
+        }
         else
         {
             TextAt(TEXT("SETTINGS"),FLinearColor::White,CX-265,CY-126,Font,1.3f);
             const FIntPoint Res=Menu.ResolutionSize(Menu.Resolution);
-            const TCHAR* Names[]={TEXT("RACE AUDIO"),TEXT("VOLUME"),TEXT("DEFAULT CAMERA"),TEXT("WINDOW SIZE"),TEXT("DISPLAY MODE")};
+            const TCHAR* Names[]={TEXT("RACE AUDIO"),TEXT("MASTER VOLUME"),TEXT("DEFAULT CAMERA"),TEXT("WINDOW SIZE"),TEXT("DISPLAY MODE"),TEXT("AUDIO MIXER")};
             const FString Values[]={Menu.bAudio?TEXT("ON"):TEXT("OFF"),FString::Printf(TEXT("%d%%"),Menu.Volume),
                 Menu.bHeading?TEXT("HEADING UP"):TEXT("WORLD UP"),
                 FString::Printf(TEXT("%d x %d"),Res.X,Res.Y),
-                Menu.bBorderless?TEXT("BORDERLESS"):TEXT("WINDOWED")};
-            for(int32 I=0;I<5;++I)
+                Menu.bBorderless?TEXT("BORDERLESS"):TEXT("WINDOWED"),TEXT("OPEN >")};
+            for(int32 I=0;I<6;++I)
             {
-                const float RY=CY-86+I*47;
+                const float RY=CY-86+I*39;
                 const bool Chosen=Menu.SettingsRow==I;
-                Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,40);
+                Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,35);
                 TextAt(Names[I],FLinearColor::White,CX-250,RY+10,Font,.95f);
                 TextAt(Values[I],Accent,CX+40,RY+10,Font,.95f);
             }

@@ -577,6 +577,36 @@ void CheckCareerPause()
     CHECK(!M.bCareerPause);
     M.Open();CHECK(M.MainRowCount()==6);
 }
+void CheckAudioMix()
+{
+    FDemoMenuState M;
+    M.AudioMix.Set(0,20);M.AudioMix.Set(1,40);M.AudioMix.Set(2,60);M.AudioMix.Set(3,80);
+    FDemoMenuState N;CHECK(N.DecodeSettings(M.EncodeSettings()));
+    CHECK(N.EncodeSettings()==M.EncodeSettings());
+    const auto Before=N.EncodeSettings();
+    for(const char* Bad:{"2,1,100,0,1,0,101,40,60,80","2,1,100,0,1,0,20,-1,60,80","2,1,100,0,1,0,20,40,60","3,1,100,0,1,0,20,40,60,80"})
+    {CHECK(!N.DecodeSettings(Bad));CHECK(N.EncodeSettings()==Before);}
+    CHECK(N.DecodeSettings(TEXT("1,1,60,0,1,0")));
+    CHECK(N.Volume==60);
+    for(int32 I=0;I<4;++I)CHECK(N.AudioMix.Get(I)==100);
+    M.Page=EDemoMenuPage::Settings;M.SettingsRow=5;
+    const auto Press=[&](bool U,bool D,bool A,bool B,bool L=false,bool R=false)
+    {M.Update(false,false,false,false);M.Update(U,D,A,B,L,R);};
+    Press(false,false,true,false);CHECK(M.Page==EDemoMenuPage::AudioMix);
+    CHECK(M.Update(false,false,true,false)==EDemoMenuCommand::None&&M.AudioMix.Get(0)==20);
+    Press(false,false,false,false,true);CHECK(M.AudioMix.Get(0)==10);
+    Press(false,true,false,false);Press(false,false,false,false,false,true);CHECK(M.AudioMix.Get(1)==50);
+    Press(true,false,false,false);Press(true,false,false,false);CHECK(M.AudioRow==3);
+    Press(false,false,false,true);CHECK(M.Page==EDemoMenuPage::Settings&&M.SettingsRow==5);
+    for(int32 C=0;C<4;++C)for(int32 V=0;V<=100;V+=10)
+    {
+        CHECK(M.AudioMix.Set(C,V));
+        const auto Channel=static_cast<EAudioChannel>(C);
+        CHECK(FMath::IsNearlyEqual(MixedRaceAudioGain(.5,.25,M.AudioMix,Channel),.125*V/100.,.000001));
+        CHECK(MixedRaceAudioGain(0,1,M.AudioMix,Channel)==0);
+    }
+    CHECK(!M.AudioMix.Set(4,20));CHECK(!M.AudioMix.Set(0,-1));
+}
 void CheckMenu()
 {
     FDemoMenuState M;
@@ -2052,7 +2082,7 @@ int main()
     CheckPrototypeChassis();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})

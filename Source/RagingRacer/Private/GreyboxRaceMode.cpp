@@ -149,6 +149,7 @@ void AGreyboxRaceMode::ApplyDemoPawnSettings(ARacerPawn* Pawn) const
 {
     if(!IsValid(Pawn))return;
     Pawn->SetRaceAudioVolume(DemoMenu.Volume/100.f);
+    Pawn->SetRaceAudioMix(DemoMenu.AudioMix);
     Pawn->SetRaceAudioEnabled(DemoMenu.bAudio);
     Pawn->SetPrototypeCamera(DemoMenu.bHeading);
 }

@@ -8,6 +8,7 @@
 #include "PrototypeCameraState.h"
 #include "CombatCueState.h"
 #include "RaceAudioSynthesis.h"
+#include "RaceAudioMix.h"
 #include "DriverCatalog.h"
 #include "WorldDriveTuning.h"
 #include "GreyboxCourse.h"
@@ -52,6 +53,7 @@ public:
     void PlayLocalRaceSound(RagingRacer::ERaceSound Sound);
     void SetRaceAudioEnabled(bool bEnabled);
     void SetRaceAudioVolume(float Volume);
+    void SetRaceAudioMix(const RagingRacer::FRaceAudioMix& Mix);
     void SetPrototypeCamera(bool bHeading);
     void SynchronizeLocalActionButtons();
     void TogglePrototypeCamera();
@@ -127,12 +129,13 @@ private:
     RagingRacer::FCombatCueState CombatCue;
     bool bRaceAudioEnabled=true;
     float RaceAudioVolume=1.f;
+    RagingRacer::FRaceAudioMix RaceAudioMix;
     void UpdateEngineAudio();
     void StopEngineAudio();
     void UpdateAmbientAudio();
     void StopAmbientAudio();
     void StopOneShotAudio();
-    double GetRaceAudioGain() const;
+    double GetRaceAudioGain(RagingRacer::EAudioChannel Channel) const;
     UAudioComponent* SpawnRaceAudio(USoundWaveProcedural* Wave,float Volume);
     bool CanPlayRaceAudio() const;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> EngineAudio;

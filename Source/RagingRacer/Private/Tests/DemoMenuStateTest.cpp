@@ -68,7 +68,9 @@ bool FDemoMenuStateTest::RunTest(const FString& Parameters)
     FDemoMenuState Restored;
     TestTrue(TEXT("Settings round trip"),Restored.DecodeSettings(Settings.EncodeSettings()));
     TestEqual(TEXT("All values retained"),Restored.EncodeSettings(),Settings.EncodeSettings());
-    TestFalse(TEXT("Unknown settings version"),Restored.DecodeSettings(TEXT("2,0,40,1,2,1")));
+    TestFalse(TEXT("Truncated settings v2"),Restored.DecodeSettings(TEXT("2,0,40,1,2,1")));
+    TestTrue(TEXT("Legacy settings migration"),Restored.DecodeSettings(TEXT("1,0,40,1,2,1")));
+    TestEqual(TEXT("Legacy audio channel neutral"),Restored.AudioMix.Get(0),100);
     TestFalse(TEXT("Invalid volume rejected"),Restored.DecodeSettings(TEXT("1,1,101,0,0,0")));
     TestFalse(TEXT("Invalid resolution rejected"),Restored.DecodeSettings(TEXT("1,1,50,0,3,0")));
     TestFalse(TEXT("Invalid token rejected"),Restored.DecodeSettings(TEXT("1,1,x,0,0,0")));
