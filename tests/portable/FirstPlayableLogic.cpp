@@ -2856,6 +2856,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         FGuid Id=FGuid::NewGuid();
         FArcadeDriveState Drive;
         FArcadeJump Jump;
+        bool LunarLaunchUsed=false,RCSReturn=false;
         FGreyboxRivalBrain Brain;
         FArcadeDriveTuning Tuning;
         FWorldDriveProfile Surface;
@@ -2935,7 +2936,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     TArray<FTrap> Traps;
     int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
-    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,LiftUses=0,JumpUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
+    int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,LiftUses=0,JumpUses=0,ReturnUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
@@ -2953,7 +2954,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         CHECK(Step-C.DestroyedStep==50);
                         CHECK(C.View.Find(C.Id)->Checkpoints.GetProgress()==C.DestructionProgress);
                         CHECK(C.P.Equals(FVector(Spawn.X,Spawn.Y,Spawn.Z)));
-                        C.Drive.Reset(Spawn.Yaw);C.Jump=FArcadeJump{};C.Brain.ResetTransientManeuvers();C.Actions.SetActive(true);
+                        C.Drive.Reset(Spawn.Yaw);C.Jump=FArcadeJump{};C.LunarLaunchUsed=false;C.RCSReturn=false;C.Brain.ResetTransientManeuvers();C.Actions.SetActive(true);
                         C.Deferred=true;++Respawns;
                         if(EnvironmentalDamage)++C.EnvironmentalRespawns;
                     }
@@ -3245,10 +3246,12 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             FArcadeDriveTuning LocalTuning=C.Tuning;
             FVector Wind=FVector::ZeroVector;
             int32 WaterDepth=0;
+            double LunarGravity=1.;
             if(Mixed)
             {
                 auto Local=SampleDefinedLocalSurface(D,Road,Zones,World,C.P);
                 WaterDepth=Local.WaterDepth;
+                LunarGravity=Local.LunarGravity;
                 if(Full&&C.Vehicle==TEXT("V08")&&FMath::IsFinite(Local.Gravity)&&!FMath::IsNearlyEqual(Local.Gravity,1.0)&&
                     !C.Effects.HasEffect(EEffectKind::GravityStability)&&
                     C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
@@ -3342,6 +3345,15 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));CHECK(C.Jump.Start(650));++JumpUses;
                 }
             }
+            if(Full&&C.Vehicle==TEXT("V11")&&C.Jump.IsAirborne()&&!C.RCSReturn&&
+                ((FMath::IsFinite(Front)&&Front>=0.&&Front<900.)||C.Jump.GetHeight()>180.))
+            {
+                FEffectContext Context;Context.bGrounded=false;
+                if(C.Effects.CanStart(EActionSlot::Special,Context)&&C.Actions.TryActivate(EActionSlot::Special))
+                {
+                    CHECK(C.Effects.Start(EActionSlot::Special,Context));C.RCSReturn=true;++ReturnUses;
+                }
+            }
             // The portable boost fixture covers only acceleration effects,
             // not jumps, cleansing, cloak or other context-specific specials.
             const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
@@ -3358,9 +3370,15 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             // Track vertical motion independently of planar road collision.
             if(Full&&C.Vehicle==TEXT("V06"))
                 C.Next.Z=C.P.Z+GaleVerticalDelta(C.P.Z,C.Effects.HasEffect(EEffectKind::VerticalLift),Dt);
-            if(Full&&C.Vehicle==TEXT("V10")&&C.Jump.IsAirborne())
+            if(Full&&C.Vehicle==TEXT("V11"))
             {
-                double LandingSpeed=0.;C.Jump.Advance(Dt,LandingSpeed,1.,false);
+                if(LunarGravity>.16)C.LunarLaunchUsed=false;
+                if(!C.Jump.IsAirborne()&&CanLunarLaunch(LunarGravity,C.Drive.GetVelocity().Size2D(),C.LunarLaunchUsed))
+                    C.LunarLaunchUsed=C.Jump.Start(350);
+            }
+            if(Full&&(C.Vehicle==TEXT("V10")||C.Vehicle==TEXT("V11"))&&C.Jump.IsAirborne())
+            {
+                double LandingSpeed=0.;C.Jump.Advance(Dt,LandingSpeed,LunarGravity,C.RCSReturn);
                 C.Next.Z=GaleDeckZ+C.Jump.GetHeight();
             }
         }
@@ -3430,7 +3448,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     }
                 }
             C.Fraction=Hit;C.Next=C.P+Delta*Hit;
-            if(Full&&C.Vehicle==TEXT("V10"))C.Jump.Reconcile(C.Next.Z-GaleDeckZ,Hit<1.);
+            if(Full&&(C.Vehicle==TEXT("V10")||C.Vehicle==TEXT("V11")))
+            {
+                C.Jump.Reconcile(C.Next.Z-GaleDeckZ,Hit<1.);
+                if(!C.Jump.IsAirborne())C.RCSReturn=false;
+            }
             C.Brain.NotifyMotionResult(Hit,FVector::Dist2D(C.P,C.Next),Dt);
             if(Hit<1){++C.Blocks;C.Drive.ResolveWall(Normal);}
             Motions.Add({C.Id,C.P,C.Next,true,true,C.Fraction});
@@ -3613,7 +3635,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses+LiftUses+JumpUses);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses+LiftUses+JumpUses+ReturnUses);
         CHECK(Kills>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
