@@ -404,3 +404,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] Corrected second candidate c2af20d: owner reports game works, identifies legacy single-tier upgrade cap. Owner approves five tiers and requests batched rather than per-change manual testing.
 - [x] Five-tier upgrade source and portable CI passed (49779262425 / 49779262462); native tier tests remain pending.
 - [ ] Garage portfolio: per-category five-segment bars, affordability/status, installed upgrade value and remaining upgrade cost; galactic overview shows per-owned-chassis and campaign-wide tiers out of 240. Read-only derived view, no new save fields. Added portable pricing, portfolio, maximum and driving multiplier assertions. CI/native validation pending; batch with later changes.
+
+- [x] Garage portfolio source and portable C++ CI passed (49779754293 / 49779754214); native UI pending.
+- [ ] Chassis detail pass: twelve model-specific front/rear lamp pairs, metallic wheel hubs and tracked side plates. Shared schematic colors, bounded 40-component noncolliding pool, geometry/preview regression assertions. No physics, canonical weapons, collision, active effects or actual dynamic lights changed. Original primitive placeholder art; native visuals and performance pending.

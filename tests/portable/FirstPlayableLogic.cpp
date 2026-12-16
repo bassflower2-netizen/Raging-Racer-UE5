@@ -464,19 +464,23 @@ void CheckPrototypeChassis()
     {
         FPrototypeChassis P;CHECK(BuildPrototypeChassis(VehicleLoadouts[I].VehicleId,P));
         CHECK(P.Parts.Num()>6&&P.Parts.Num()<=PrototypeChassisPartLimit);
-        int32 W=0,T=0,J=0,M=0,H=0,C=0,K=0;
+        int32 W=0,T=0,J=0,M=0,H=0,C=0,K=0,Hubs=0,Plates=0,Front=0,Rear=0;
         for(const auto& Part:P.Parts)
         {
             CHECK(!Part.Location.ContainsNaN()&&!Part.Size.ContainsNaN());
             CHECK(Part.Size.X>0&&Part.Size.Y>0&&Part.Size.Z>0);
-            CHECK(FMath::Abs(Part.Location.X)<=110&&FMath::Abs(Part.Location.Y)<=80);
+            CHECK(FMath::Abs(Part.Location.X)<=110&&FMath::Abs(Part.Location.Y)<=90);
             CHECK(FMath::Abs(Part.Location.Z)<=100);
             W+=Part.Role==EChassisRole::Wheel;T+=Part.Role==EChassisRole::Track;
             J+=Part.Role==EChassisRole::Thruster;M+=Part.Role==EChassisRole::Marker;
             H+=Part.Role==EChassisRole::Hull;C+=Part.Role==EChassisRole::Cabin;
             K+=Part.Role==EChassisRole::Skid;
+            Hubs+=Part.Role==EChassisRole::WheelHub;Plates+=Part.Role==EChassisRole::TrackPlate;
+            if(Part.Role==EChassisRole::Headlamp){++Front;CHECK(Part.Location.X>0&&Part.Color==EChassisColor::Headlamp);}
+            if(Part.Role==EChassisRole::Taillamp){++Rear;CHECK(Part.Location.X<0&&Part.Color==EChassisColor::Taillamp);}
         }
         CHECK(W==Wheels[I]&&T==Tracks[I]&&J==Thrusters[I]);
+        CHECK(Hubs==W&&Plates==T&&Front==2&&Rear==2);
         CHECK(M==1&&H>=1&&C==1&&K==(I==1?2:0));
         CHECK(P.MainColor.X>=0&&P.MainColor.X<=1&&P.AccentColor.Y>=0&&P.AccentColor.Y<=1);
     }

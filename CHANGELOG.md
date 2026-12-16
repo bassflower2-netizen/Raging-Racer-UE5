@@ -450,3 +450,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 - Previous tier candidate source and portable checks passed (49779262425 / 49779262462). Native verification pending.
 - Added garage tier bars, affordability, installed value/remaining cost and campaign-wide upgrade completion, with pure portfolio calculations and portable regression assertions. No changed approved prices, rewards or schema.
 - Updated development policy: batch substantial changes before next owner test; keep automated checks per change. No owner playtest requested for this revision.
+
+## Chassis visual detail pass — 2026-12-16
+- Previous garage portfolio source and portable C++ checks passed (49779754293 / 49779754214).
+- Added chassis-specific lamp geometry, metallic wheel hubs and track side plates to all appropriate prototypes; shared menu preview and race palette. Component pool capped at 40, no added collision or actual light sources. Extended portable and native-value regression coverage; native appearance/performance not verified.

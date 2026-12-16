@@ -26,6 +26,8 @@ namespace RagingRacer
                 case K::Dark:Color={.10,.12,.15};break;
                 case K::Glass:Color={.16,.35,.47};break;
                 case K::Metal:Color={.57,.62,.68};break;
+                case K::Headlamp:Color={.92,.96,1.};break;
+                case K::Taillamp:Color={.95,.055,.025};break;
                 default:break;
             }
             double Length=P.Size.X,Width=P.Size.Y;

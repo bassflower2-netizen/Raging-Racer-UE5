@@ -3,8 +3,8 @@
 namespace RagingRacer
 {
     enum class EChassisShape:uint8 { Box, Cylinder, Sphere };
-    enum class EChassisColor:uint8 { Body, Accent, Dark, Glass, Metal, RaceMarker };
-    enum class EChassisRole:uint8 { Hull, Cabin, Wheel, Track, Skid, Thruster, Equipment, Marker, WheelStripe, TrackStripe };
+    enum class EChassisColor:uint8 { Body, Accent, Dark, Glass, Metal, RaceMarker, Headlamp, Taillamp };
+    enum class EChassisRole:uint8 { Hull, Cabin, Wheel, Track, Skid, Thruster, Equipment, Marker, WheelStripe, TrackStripe, WheelHub, TrackPlate, Headlamp, Taillamp };
     struct FChassisPart
     {
         EChassisShape Shape;
@@ -20,7 +20,7 @@ namespace RagingRacer
         FVector MainColor,AccentColor;
         TArray<FChassisPart> Parts;
     };
-    inline constexpr int32 PrototypeChassisPartLimit=32;
+    inline constexpr int32 PrototypeChassisPartLimit=40;
     // Original primitive greybox silhouettes, not the approved final art.
     // No collision, physics, weapon origin or tuning is derived from these.
     inline bool BuildPrototypeChassis(const FString& Vehicle,FPrototypeChassis& Out)
@@ -41,6 +41,8 @@ namespace RagingRacer
         const auto Wheel=[&](double X,double Y,double Diameter,double Width)
         {
             Add(S::Cylinder,C::Dark,R::Wheel,{X,Y,-85},{Diameter,Diameter,Width},0,0,90);
+            const double Outside=Y+(Y<0?-1.:1.)*(Width*.5+1);
+            Add(S::Cylinder,C::Metal,R::WheelHub,{X,Outside,-85},{Diameter*.48,Diameter*.48,4},0,0,90);
             const double Radius=Diameter*.5;
             const FVector Pivot(X,Y,-85);
             const FVector Stripe(X+Radius*.65,Y,-85+Radius*.65);
@@ -51,6 +53,9 @@ namespace RagingRacer
         const auto Track=[&](FVector Pos,FVector Size)
         {
             Add(S::Box,C::Dark,R::Track,Pos,Size);
+            Add(S::Box,C::Metal,R::TrackPlate,
+                Pos+FVector(0,(Pos.Y<0?-1.:1.)*(Size.Y*.5+1),0),
+                {Size.X*.66,4,Size.Z*.52});
             const FVector Top=Pos+FVector(0,0,Size.Z*.5+2);
             P.Parts.Add({S::Box,C::Metal,R::TrackStripe,Top,{7,Size.Y*.85,4},0,0,0,Top,Size.X*.5-5});
         };
@@ -123,6 +128,18 @@ namespace RagingRacer
                 Box({96,0,-51},{25,119,23},C::Metal);Box({-89,0,-49},{26,116,22},C::Dark);
                 for(double Y:{-56.,56.}){Box({0,Y,-34},{90,11,26});Pod({20,Y,-13},{14,14,56});}
                 Box({-78,0,3},{20,113,9});break;
+        }
+        // Chassis-specific navigation lamp geometry; tinted, not emissive.
+        // No real lights or additional actors are created.
+        const FVector Front[]={{91,31,-37},{96,40,-37},{90,28,5},{96,41,-20},
+            {93,49,-43},{70,22,-9},{87,30,1},{99,43,-17},{59,26,-9},{98,37,-12},{72,24,-15},{101,42,-39}};
+        const FVector Rear[]={{-88,28,-24},{-93,29,-17},{-84,29,-6},{-91,36,-9},
+            {-82,49,-43},{-72,22,-12},{-89,29,-26},{-87,34,-8},{-77,24,-1},{-87,37,-11},{-73,24,-15},{-99,43,-35}};
+        for(double Sign:{-1.,1.})
+        {
+            const FVector F=Front[Index],B=Rear[Index];
+            Add(S::Box,C::Headlamp,R::Headlamp,{F.X,Sign*F.Y,F.Z},{7,15,7});
+            Add(S::Box,C::Taillamp,R::Taillamp,{B.X,Sign*B.Y,B.Z},{7,13,7});
         }
         // High-contrast grid-slot identifier independent of chassis livery.
         Add(S::Box,C::RaceMarker,R::Marker,{-26,0,65},{26,29,6});

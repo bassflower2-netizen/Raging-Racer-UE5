@@ -33,6 +33,16 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
         TArray<FMenuChassisPart> Parts;
         TestTrue(TEXT("Catalog chassis preview"),BuildMenuChassisPreview(V,Parts));
         TestTrue(TEXT("Preview bounded"),Parts.Num()>0&&Parts.Num()<=PrototypeChassisPartLimit);
+        FPrototypeChassis Chassis;
+        TestTrue(TEXT("Chassis geometry"),BuildPrototypeChassis(V,Chassis));
+        int32 Heads=0,Tails=0,Wheels=0,Hubs=0,Tracks=0,Plates=0;
+        for(const auto& P:Chassis.Parts)
+        {
+            Heads+=P.Role==EChassisRole::Headlamp;Tails+=P.Role==EChassisRole::Taillamp;
+            Wheels+=P.Role==EChassisRole::Wheel;Hubs+=P.Role==EChassisRole::WheelHub;
+            Tracks+=P.Role==EChassisRole::Track;Plates+=P.Role==EChassisRole::TrackPlate;
+        }
+        TestTrue(TEXT("Detail geometry parity"),Heads==2&&Tails==2&&Wheels==Hubs&&Tracks==Plates);
         for(int32 K=0;K<6;++K)
         {
             FDriverAttributeBar B;

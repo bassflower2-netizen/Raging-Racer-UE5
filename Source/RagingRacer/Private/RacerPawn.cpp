@@ -132,7 +132,9 @@ void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
             P.Color==EChassisColor::Accent?RGB(Visual.AccentColor):
             P.Color==EChassisColor::Dark?FLinearColor(.025,.025,.03):
             P.Color==EChassisColor::Glass?FLinearColor(.045,.09,.13):
-            P.Color==EChassisColor::Metal?FLinearColor(.55,.58,.60):PrototypeRacerColor(Slot);
+            P.Color==EChassisColor::Metal?FLinearColor(.55f,.58f,.60f):
+            P.Color==EChassisColor::Headlamp?FLinearColor(.92f,.96f,1.f):
+            P.Color==EChassisColor::Taillamp?FLinearColor(.95f,.055f,.025f):PrototypeRacerColor(Slot);
         Painted=TintPrototypeMesh(Mesh,0,Tint)||Painted;
     }
     if(!Painted)UE_LOG(LogTemp,Warning,TEXT("Prototype livery unavailable; retaining base material"));
