@@ -937,6 +937,27 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const auto PreviousPickup=CachedPickup;
     const auto& PickupCourse=Brain.GetCourse();
     const bool Scan=Brain.ShouldScanPickups(RunningTime);
+    // Shared moving-traffic validation for all optional tactical maneuvers.
+    const auto TacticalTrafficBlocked=[&](const FVector& Target,const FVector& Direction,const ARacerPawn* Excluded)
+    {
+        const FVector Lane=Target-Start;
+        const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
+        const double TargetAlong=FVector::DotProduct(Lane,Direction);
+        const double TargetAcross=FVector::DotProduct(Lane,Right);
+        const auto Threatens=[&](const ARacerPawn* Other)
+        {
+            if(!IsValid(Other)||Other==Rival||Other==Excluded||!Other->IsDriveEligible())return false;
+            const FVector Offset=Other->GetActorLocation()-Start;
+            if(FMath::Abs(Offset.Z)>=180.)return false;
+            const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
+            return PassingLaneThreat(FVector::DotProduct(Offset,Direction),
+                FVector::DotProduct(Offset,Right),FVector::DotProduct(Relative,Direction),
+                FVector::DotProduct(Relative,Right),TargetAlong,TargetAcross);
+        };
+        if(Threatens(PlayerRacer.Get()))return true;
+        for(const auto& Other:Rivals)if(Threatens(Other.Get()))return true;
+        return false;
+    };
     const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
     {
         if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
@@ -949,21 +970,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         if(Score<=BestPickupScore) return;
         // Revalidate moving traffic even for a cached pickup. The static
         // sweep alone cannot see a racer about to cross the approach lane.
-        const FVector Lane=P-Start;
-        const FVector Direction=Lane.GetSafeNormal2D();
-        const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
-        const auto ThreatensPickup=[&](const ARacerPawn* Other)
-        {
-            if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible())return false;
-            const FVector Offset=Other->GetActorLocation()-Start;
-            if(FMath::Abs(Offset.Z)>=180.)return false;
-            const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
-            return PassingLaneThreat(FVector::DotProduct(Offset,Direction),
-                FVector::DotProduct(Offset,Right),FVector::DotProduct(Relative,Direction),
-                FVector::DotProduct(Relative,Right),Lane.Size2D(),0.);
-        };
-        if(ThreatensPickup(PlayerRacer.Get()))return;
-        for(const auto& Other:Rivals)if(ThreatensPickup(Other.Get()))return;
+        if(TacticalTrafficBlocked(P,(P-Start).GetSafeNormal2D(),nullptr))return;
         FHitResult Hit;
         if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
         BestPickupScore=Score;
@@ -1013,19 +1020,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             if((Side<0?LeftClearance:RightClearance)<550) return false;
             FVector Target;
             if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
-            const FVector Lane=Target-Start;
-            const auto ThreatensLane=[&](const ARacerPawn* Other)
-            {
-                if(!IsValid(Other)||Other==Rival||Other==Lead||!Other->IsDriveEligible())return false;
-                const FVector Offset=Other->GetActorLocation()-Start;
-                if(FMath::Abs(Offset.Z)>=180)return false;
-                const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
-                return PassingLaneThreat(FVector::DotProduct(Offset,Along),FVector::DotProduct(Offset,Across),
-                    FVector::DotProduct(Relative,Along),FVector::DotProduct(Relative,Across),
-                    FVector::DotProduct(Lane,Along),FVector::DotProduct(Lane,Across));
-            };
-            if(ThreatensLane(PlayerRacer.Get()))return false;
-            for(const auto& Other:Rivals)if(ThreatensLane(Other.Get()))return false;
+            if(TacticalTrafficBlocked(Target,Along,Lead))return false;
             FHitResult Hit;
             if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
             PassTarget=Target;
@@ -1076,21 +1071,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
                 (Side<0?LeftClearance:RightClearance)>1000 &&
                 (bDefinedPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
             {
-                const FVector Lane=DefenseTarget-Start;
-                const auto ThreatensDefense=[&](const ARacerPawn* Other)
-                {
-                    if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible())return false;
-                    const FVector Offset=Other->GetActorLocation()-Start;
-                    if(FMath::Abs(Offset.Z)>=180.)return false;
-                    const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
-                    return PassingLaneThreat(FVector::DotProduct(Offset,Along),
-                        FVector::DotProduct(Offset,Across),FVector::DotProduct(Relative,Along),
-                        FVector::DotProduct(Relative,Across),FVector::DotProduct(Lane,Along),
-                        FVector::DotProduct(Lane,Across));
-                };
-                bool bTrafficThreat=ThreatensDefense(PlayerRacer.Get());
-                for(const auto& Other:Rivals)
-                    if(ThreatensDefense(Other.Get())){bTrafficThreat=true;break;}
+                const bool bTrafficThreat=TacticalTrafficBlocked(DefenseTarget,Along,nullptr);
                 FHitResult Hit;
                 if(!bTrafficThreat&&!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
                 {Defense.Start(Side);bDefend=true;}
