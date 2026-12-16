@@ -2459,6 +2459,22 @@ void CheckRivals()
             for(const auto& Driver:DriverProfiles)
             {
                 const auto Tactics=ResolveDriverTactics(Driver.Id);
+                CHECK(ShouldAttackForward(Tactics,1.,1));
+                CHECK(!ShouldAttackForward(Tactics,1.01,1));
+                CHECK(!ShouldAttackForward(Tactics,0.,1));
+                CHECK(!ShouldAttackForward(Tactics,1.,0));
+                CHECK(ShouldDeployRear(Tactics,Tactics.RearRange,1,true));
+                CHECK(!ShouldDeployRear(Tactics,Tactics.RearRange+1.,1,true));
+                CHECK(!ShouldDeployRear(Tactics,0.,0,true));
+                auto InvalidTactics=Tactics;
+                InvalidTactics.AttackHealth=-.1;
+                CHECK(!ShouldAttackForward(InvalidTactics,1.,1));
+                InvalidTactics=Tactics;
+                InvalidTactics.RearReserve=-1;
+                CHECK(!ShouldDeployRear(InvalidTactics,0.,1,true));
+                InvalidTactics=Tactics;
+                InvalidTactics.RearRange=std::numeric_limits<double>::infinity();
+                CHECK(!ShouldDeployRear(InvalidTactics,0.,1,true));
                 const auto Drive=ApplyDriverDrive(T,&Driver);
                 FGreyboxRivalBrain B;
                 B.Initialize(0,.7,C,Tactics);
