@@ -427,6 +427,39 @@ void AGreyboxHUD::DrawHUD()
         const float X=CX-580,Y0=CY-315;
         Panel(FLinearColor(.025f,.035f,.055f,1),0,0,Layout.Width,Layout.Height);
         Panel(FLinearColor(.07f,.10f,.15f,1),X,Y0,1160,630);
+        if(Mode->IsCareerCombatOverview())
+        {
+            TextAt(TEXT("CAREER | COMBAT RECORDS"),Gold,X+24,Y0+18,Font,1.6f);
+            TextAt(TEXT("Confirmed saved races only | 2 / 2"),Muted,X+24,Y0+57,Font,.92f);
+            TextAt(TEXT("PLANET"),Muted,X+24,Y0+94,Font,.9f);
+            TextAt(TEXT("RACES"),Muted,X+290,Y0+94,Font,.85f);
+            TextAt(TEXT("KOs"),Muted,X+430,Y0+94,Font,.85f);
+            TextAt(TEXT("KO CREDITS"),Muted,X+560,Y0+94,Font,.85f);
+            TextAt(TEXT("PICKUPS"),Muted,X+780,Y0+94,Font,.85f);
+            TextAt(TEXT("PICKUP CREDITS"),Muted,X+935,Y0+94,Font,.85f);
+            for(int32 I=0;I<12;++I)
+            {
+                const auto Records=Mode->GetSavedCombatRecords(FString::Printf(TEXT("P%02d"),I+1));
+                const bool Captured=Records.IsValid()&&Records.CapturedRaces>0;
+                const float RowY=Y0+119+I*37;
+                Panel(FLinearColor(.10f,.14f,.20f,1),X+15,RowY,1130,33);
+                WorldPreview(I,X+24,RowY+4,25);
+                TextAt(FString::Printf(TEXT("P%02d  %s"),I+1,Worlds[I]),Gold,X+58,RowY+5,Font,.95f);
+                const auto Value=[&](int64 V,float Column)
+                {
+                    TextAt(Captured?FString::Printf(TEXT("%lld"),static_cast<long long>(V)):FString(TEXT("--")),
+                        Captured?FLinearColor::White:Muted,X+Column,RowY+5,Font,.76f);
+                };
+                Value(Records.CapturedRaces,290);
+                Value(Records.Destructions,430);
+                Value(Records.DestructionCredits,560);
+                Value(Records.Pickups,780);
+                Value(Records.PickupCredits,935);
+            }
+            TextAt(TEXT("-- = no captured history | Older races are not reconstructed"),Muted,X+24,Y0+565,Font,.85f);
+            TextAt(TEXT("LEFT / RIGHT: progress page | A / ENTER or B / Backspace: return"),Muted,X+24,Y0+595,Font,.85f);
+            return;
+        }
         TextAt(TEXT("CAREER | GALACTIC PROGRESS"),Gold,X+24,Y0+18,Font,1.6f);
         int32 Owned=0,InstalledTiers=0;
         for(int32 I=0;I<12;++I)
@@ -477,7 +510,7 @@ void AGreyboxHUD::DrawHUD()
                 Worlds[Frontier],Goal.Remaining,Goal.Races[0],Goal.Races[1],Goal.Races[2]),Gold,X+24,Y0+565,Font,.85f);
         }
         else if(Frontier==12)TextAt(TEXT("ALL 12 PLANETS QUALIFIED"),Gold,X+24,Y0+565,Font,.85f);
-        TextAt(TEXT("A / ENTER or B / Backspace: return | -- = no saved timing; older races not counted"),Muted,X+24,Y0+595,Font,.85f);
+        TextAt(TEXT("LEFT / RIGHT: combat records | A / ENTER or B / Backspace: return | -- = no timing"),Muted,X+24,Y0+595,Font,.85f);
         return;
     }
     if(Mode->IsSelectingCareerRace())

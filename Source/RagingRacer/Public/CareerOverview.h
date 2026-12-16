@@ -45,15 +45,18 @@ namespace RagingRacer
     // Read-only page. Require release both on entry and when returning.
     class FCareerOverviewMenu
     {
-        bool Armed=false;
+        bool Armed=false,CombatPage=false;
     public:
-        void Open(){Armed=false;}
-        bool Update(bool Confirm,bool Back)
+        void Open(){Armed=false;CombatPage=false;}
+        bool IsCombatPage()const{return CombatPage;}
+        bool Update(bool Confirm,bool Back,bool SwitchPage=false)
         {
-            if(!Confirm&&!Back){Armed=true;return false;}
+            if(!Confirm&&!Back&&!SwitchPage){Armed=true;return false;}
             if(!Armed)return false;
             Armed=false;
-            return Confirm!=Back;
+            if(Confirm||Back)return Confirm!=Back&&!SwitchPage;
+            if(SwitchPage)CombatPage=!CombatPage;
+            return false;
         }
     };
 }

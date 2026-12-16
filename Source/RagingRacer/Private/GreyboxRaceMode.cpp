@@ -294,7 +294,9 @@ void AGreyboxRaceMode::PollCareerOverview(const APlayerController* PC)
     if(!PC||!PC->IsLocalController()||!bSelectingCareerRace||!bCareerOverview)return;
     const bool Confirm=PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
     const bool Back=PC->IsInputKeyDown(EKeys::BackSpace)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right);
-    if(CareerOverview.Update(Confirm,Back))
+    const bool SwitchPage=PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(EKeys::Right)||
+        PC->IsInputKeyDown(EKeys::Gamepad_DPad_Left)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Right);
+    if(CareerOverview.Update(Confirm,Back,SwitchPage))
     {
         bCareerOverview=false;
         CareerRaceSetup.RequireRelease();

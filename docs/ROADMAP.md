@@ -569,3 +569,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Shared reward statistics source/portable CI passed (49861631286 / 49861631326); native layout pending.
 - [ ] Persistent career combat statistics: profile v8 and pending journal v6, captured per-world counts and credit source amounts, old formats retain unknown history, settlement/replay deduplication. Tests authored; CI/native save migration pending; career UI follows.
+
+- [ ] Profile v8 portable test scope fixed (prior source pass 49862437959, portable fail 49862437664); full profile import checks in native suite, portable aggregate tests retained.
+- [ ] Career combat overview: second read-only page with per-world source counts and credits, explicit unknown history, controller/keyboard page switching. CI/native pending.

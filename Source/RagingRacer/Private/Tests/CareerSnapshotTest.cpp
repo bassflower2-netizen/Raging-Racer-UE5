@@ -63,6 +63,22 @@ bool FCareerSnapshotTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Changed layout rejected"),ReadSavedSplitDelta(Split,2,3,2,10.5,SplitDelta));
     TestFalse(TEXT("Lap time mismatch rejected"),MakeSavedLapSplits(1,{5.,11.,19.5},19499,Split));
     TestEqual(TEXT("Invalid capture preserves reference"),Split.LapMs(),19500);
+    FCareerProgress CombatCareer;
+    const auto CombatRace=FGuid::NewGuid();
+    const FRaceRewardSummary Combat{1,20,1,15,35};
+    TestTrue(TEXT("Capture combat"),CombatCareer.Settle(CombatRace,TEXT("P01"),{35,9},{},&Combat));
+    TestFalse(TEXT("Duplicate combat"),CombatCareer.Settle(CombatRace,TEXT("P01"),{35,9},{},&Combat));
+    TestEqual(TEXT("One captured race"),CombatCareer.GetCombatRecords(TEXT("P01")).CapturedRaces,1);
+    TestTrue(TEXT("Legacy-style settlement"),CombatCareer.Settle(FGuid::NewGuid(),TEXT("P01"),{0,0}));
+    auto CombatSnapshot=CombatCareer.ExportSnapshot();
+    FCareerProgress CombatRestored;
+    TestTrue(TEXT("Restore combat"),CombatRestored.ImportSnapshot(CombatSnapshot));
+    TestEqual(TEXT("Exact credits"),CombatRestored.GetCombatRecords(TEXT("P01")).DestructionCredits,int64(20));
+    CombatSnapshot.SchemaVersion=7;
+    TestFalse(TEXT("Reject combat fields under legacy schema"),CombatRestored.ImportSnapshot(CombatSnapshot));
+    CombatSnapshot.CombatRecords[0]={};
+    TestTrue(TEXT("Legacy unknown combat"),CombatRestored.ImportSnapshot(CombatSnapshot));
+    TestEqual(TEXT("Unknown history"),CombatRestored.GetCombatRecords(TEXT("P01")).CapturedRaces,0);
     return true;
 }
 #endif

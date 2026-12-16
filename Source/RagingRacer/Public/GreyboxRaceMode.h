@@ -126,6 +126,12 @@ public:
     bool IsSelectingDriver() const { return bSelectingDriver; }
     bool IsSelectingCareerRace() const { return bSelectingCareerRace && !bPreRaceGarage && !bCareerOverview; }
     bool IsCareerOverview() const { return bCareerOverview; }
+    bool IsCareerCombatOverview()const{return bCareerOverview&&CareerOverview.IsCombatPage();}
+    RagingRacer::FCareerCombatRecords GetSavedCombatRecords(const FString& World)const
+    {
+        return bCareerFixture&&!bCareerSaveBlocked&&Career&&Career->IsReady()?
+            Career->GetProgress().GetCombatRecords(World):RagingRacer::FCareerCombatRecords{};
+    }
     RagingRacer::FCareerOverviewRow GetCareerOverviewRow(int32 Index) const
     {
         if(!Career||!Career->IsReady()||Index<0||Index>=12)return {};

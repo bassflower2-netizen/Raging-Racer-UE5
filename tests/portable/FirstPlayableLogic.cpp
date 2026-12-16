@@ -4,6 +4,7 @@
 #include "CareerRaceSetup.h"
 #include "CareerOverview.h"
 #include "CareerTrackRecords.h"
+#include "CareerCombatRecords.h"
 #include "CareerAdvanceNotice.h"
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
@@ -3336,23 +3337,22 @@ int main()
     FRaceReward SummaryReward;
     CHECK(SummaryLedger.Finish(SummaryRace,2,SummaryReward)&&SummaryReward.Credits==35);
     CHECK(SummaryLedger.GetSummary().Total==35);
-    FCareerProgress CombatCareer;
-    const auto CombatRace=FGuid::NewGuid();
-    CHECK(CombatCareer.Settle(CombatRace,TEXT("P01"),{35,9},{},&Summary));
-    CHECK(!CombatCareer.Settle(CombatRace,TEXT("P01"),{35,9},{},&Summary));
-    auto CombatHistory=CombatCareer.GetCombatRecords(TEXT("P01"));
-    CHECK(CombatHistory.IsValid()&&CombatHistory.CapturedRaces==1&&CombatHistory.Destructions==1&&CombatHistory.Pickups==1);
-    CHECK(CombatCareer.Settle(FGuid::NewGuid(),TEXT("P01"),{0,0}));
-    CHECK(CombatCareer.GetCombatRecords(TEXT("P01")).CapturedRaces==1);
-    auto CombatSnapshot=CombatCareer.ExportSnapshot();
-    FCareerProgress CombatRestored;
-    CHECK(CombatRestored.ImportSnapshot(CombatSnapshot));
-    CHECK(CombatRestored.GetCombatRecords(TEXT("P01")).DestructionCredits==20);
-    CombatSnapshot.SchemaVersion=7;
-    CHECK(!CombatRestored.ImportSnapshot(CombatSnapshot));
-    CombatSnapshot.CombatRecords[0]={};
-    CHECK(CombatRestored.ImportSnapshot(CombatSnapshot));
-    CHECK(CombatRestored.GetCombatRecords(TEXT("P01")).CapturedRaces==0);
+    FCareerCombatRecords CombatHistory;
+    CHECK(CombatHistory.IsValid()&&CombatHistory.CapturedRaces==0);
+    CHECK(CombatHistory.Record(Summary,35));
+    CHECK(CombatHistory.CapturedRaces==1&&CombatHistory.Destructions==1&&CombatHistory.Pickups==1);
+    CHECK(!CombatHistory.Record(Summary,36));
+    CHECK(CombatHistory.CapturedRaces==1);
+    CHECK(CombatHistory.Record(FRaceRewardSummary{},0));
+    CHECK(CombatHistory.CapturedRaces==2&&CombatHistory.DestructionCredits==20);
+    FCareerOverviewMenu CombatMenu;
+    CombatMenu.Open();
+    CHECK(!CombatMenu.Update(false,false,true)&&!CombatMenu.IsCombatPage());
+    CHECK(!CombatMenu.Update(false,false));
+    CHECK(!CombatMenu.Update(false,false,true)&&CombatMenu.IsCombatPage());
+    CHECK(!CombatMenu.Update(false,false,true)&&CombatMenu.IsCombatPage());
+    CHECK(!CombatMenu.Update(false,false));
+    CHECK(!CombatMenu.Update(false,false,true)&&!CombatMenu.IsCombatPage());
     Summary.Total=36;CHECK(!Summary.IsConsistent());
     FRaceRewardNotice RewardFeed;
     CHECK(!RewardFeed.Read(0.).Visible());
