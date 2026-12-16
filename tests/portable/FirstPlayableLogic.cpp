@@ -2605,6 +2605,24 @@ void CheckRivals()
     CHECK(RivalResourceNeed(EPickupKind::Value,.2,0,0)==0);
     CHECK(RivalResourceNeed(EPickupKind::Recharge,0,0,0)==0);
     CHECK(RivalResourceNeed(EPickupKind::Recharge,1,-1,0)==0);
+    // The critical repair bonus must match the race-strategy boundary
+    // irrespective of either magazine's remaining ammunition.
+    for(double Front:{0.,.39,.55,1.})
+        for(double Rear:{0.,.39,.55,1.})
+        {
+            CHECK(std::abs(RivalResourceNeed(EPickupKind::Repair,.30,Front,Rear)-1.75)<1e-9);
+            CHECK(RivalResourceNeed(EPickupKind::Repair,.30001,Front,Rear)<1.4);
+            CHECK(RivalResourceNeed(EPickupKind::Repair,.30,Front,Rear)>
+                RivalResourceNeed(EPickupKind::Recharge,.30,Front,Rear));
+        }
+    for(double Invalid:{-.01,1.01,std::numeric_limits<double>::quiet_NaN()})
+        for(auto Kind:{EPickupKind::Repair,EPickupKind::Recharge,EPickupKind::Value})
+        {
+            CHECK(PickupNeed(Kind,Invalid,.2)==0);
+            CHECK(PickupNeed(Kind,.2,Invalid)==0);
+            CHECK(RivalResourceNeed(Kind,.2,Invalid,.2)==0);
+            CHECK(RivalResourceNeed(Kind,.2,.2,Invalid)==0);
+        }
     CHECK(PickupCommitmentScore(.21,true)==0);
     CHECK(PickupCommitmentScore(.5,true)>.5);
     CHECK(PickupCommitmentScore(.5,false)==.5);
