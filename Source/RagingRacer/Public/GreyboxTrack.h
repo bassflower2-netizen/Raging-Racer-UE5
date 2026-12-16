@@ -8,6 +8,7 @@
 class UStaticMesh;
 class UProceduralMeshComponent;
 class UStaticMeshComponent;
+class UExponentialHeightFogComponent;
 
 UCLASS()
 class RAGINGRACER_API AGreyboxTrack : public AActor
@@ -18,6 +19,7 @@ public:
     bool BuildDefinedRoad(const RagingRacer::FTrackDefinition& Definition,const TArray<RagingRacer::FDefinedEnvironmentZone>& Zones = {},const FString& World=TEXT("P01"));
     bool Build(const RagingRacer::FGreyboxCourse& Course = {});
 private:
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UExponentialHeightFogComponent> WorldFog;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cube;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> ScenerySphere;
     UPROPERTY(Transient) TObjectPtr<UStaticMesh> SceneryCone;

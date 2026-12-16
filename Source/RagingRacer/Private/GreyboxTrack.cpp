@@ -2,6 +2,7 @@
 #include "PrototypeVisualPalette.h"
 #include "TrackRoadGeometry.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeWorldLighting.h"
 #include "DefinedTrackObstacles.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -10,6 +11,7 @@
 #include "Engine/StaticMesh.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
 AGreyboxTrack::AGreyboxTrack()
@@ -21,6 +23,9 @@ AGreyboxTrack::AGreyboxTrack()
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->SetRelativeRotation(FRotator(-60,-35,0));
     Sun->SetIntensity(4.0f);
+    WorldFog=CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("WorldFog"));
+    WorldFog->SetupAttachment(GetRootComponent());
+    WorldFog->SetFogDensity(0.f);
     for (int32 I=0; I<4; ++I)
     {
         const FName Name(*FString::Printf(TEXT("Fill%d"),I));
@@ -151,6 +156,36 @@ bool AGreyboxTrack::BuildDefinedRoad(const RagingRacer::FTrackDefinition& Defini
     }
     if(Ok)
     {
+        FWorldLightProfile Light;
+        TArray<FWorldFillPlacement> FillPlan;
+        if(ResolveWorldLighting(World,Light)&&BuildWorldFillPlan(Definition,FillPlan))
+        {
+            TArray<UDirectionalLightComponent*> Suns;
+            GetComponents(Suns);
+            for(auto* Sun:Suns)
+            {
+                Sun->SetRelativeRotation(FRotator(Light.Pitch,Light.Yaw,0));
+                Sun->SetIntensity(float(Light.SunIntensity));
+                Sun->SetLightColor(RGB(Light.Sun));
+            }
+            TArray<UPointLightComponent*> Fills;
+            GetComponents(Fills);
+            for(int32 I=0;I<Fills.Num()&&I<FillPlan.Num();++I)
+            {
+                Fills[I]->SetRelativeLocation(FillPlan[I].Center);
+                Fills[I]->SetAttenuationRadius(float(FillPlan[I].Radius));
+                Fills[I]->SetIntensity(float(Light.FillIntensity));
+                Fills[I]->SetLightColor(RGB(Light.Fill));
+                Fills[I]->SetCastShadows(false);
+            }
+            if(WorldFog)
+            {
+                WorldFog->SetFogInscatteringColor(RGB(Light.Fog));
+                WorldFog->SetFogDensity(float(Light.FogDensity));
+                WorldFog->SetFogMaxOpacity(float(Light.FogOpacity));
+                WorldFog->SetStartDistance(1800.f);
+            }
+        }
         // Visual-only surroundings and lane markings. Nothing in this layer
         // participates in sweeps, overlap events, navigation or race geometry.
         FBox Bounds(ForceInit);

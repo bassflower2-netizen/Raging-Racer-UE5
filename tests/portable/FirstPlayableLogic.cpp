@@ -7,6 +7,7 @@
 #include "VehicleActionState.h"
 #include "PrototypeChassisVisual.h"
 #include "PrototypeWorldScenery.h"
+#include "PrototypeWorldLighting.h"
 #include "CombatHUDReadout.h"
 #include "RaceCheckpointState.h"
 #include "RaceDirectorState.h"
@@ -42,6 +43,34 @@ using namespace RagingRacer;
 int Checks=0;
 #define CHECK(Expr) do { ++Checks; if(!(Expr)) { std::cerr << __FILE__ << ':' << __LINE__ << ": " << #Expr << '\n'; std::exit(1); } } while(false)
 
+void CheckWorldLighting()
+{
+    for(int32 I=0;I<12;++I)
+    {
+        const auto W=FString::Printf(TEXT("P%02d"),I+1);
+        FWorldLightProfile L;CHECK(ResolveWorldLighting(W,L));
+        CHECK(L.SunIntensity>=3.4&&L.SunIntensity<=4.8);
+        CHECK(L.Pitch<=-40&&L.Pitch>=-75);
+        CHECK(L.FillIntensity>=3900&&L.FillIntensity<=4900);
+        CHECK(L.FogDensity>=0&&L.FogDensity<=.012);
+        CHECK(L.FogOpacity>=0&&L.FogOpacity<=.12);
+        CHECK((L.FogDensity==0)==(I==10));
+        for(const auto& C:{L.Sun,L.Fill,L.Fog})
+            CHECK(!C.ContainsNaN()&&C.X>=0&&C.X<=1&&C.Y>=0&&C.Y<=1&&C.Z>=0&&C.Z<=1);
+        FTrackDefinition D;CHECK(ResolveDefinedWorld(W,D));
+        FTrackRoadPlan Road;CHECK(BuildTrackRoadPlan(D,Road));
+        TArray<FWorldFillPlacement> P;
+        CHECK(BuildWorldFillPlan(D,P)&&P.Num()==WorldFillCount);
+        for(const auto& Fill:P)
+        {
+            CHECK(IsInsideRoad(Road,Fill.Center,0));
+            CHECK(Fill.Radius>=4000&&Fill.Radius<=12000);
+            CHECK(!Fill.Center.ContainsNaN());
+        }
+        const auto Previous=L.SunIntensity;
+        CHECK(!ResolveWorldLighting(TEXT("P13"),L)&&L.SunIntensity==Previous);
+    }
+}
 void CheckPrototypeScenery()
 {
     for(int32 I=0;I<12;++I)
@@ -1786,7 +1815,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckPrototypeScenery();
+    CheckPrototypeChassis();CheckPrototypeScenery();CheckWorldLighting();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

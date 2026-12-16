@@ -347,3 +347,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Chassis geometry portable/source checks passed (7,532,510 assertions; runs 49693537252 / 49693537109).
 - [ ] Twelve distinct nonblocking primitive world scenery themes and road/ground/wall palettes: deterministic roadside formations, outside full road footprint plus 350 cm margin, bounded 192 parts and at most nine instanced groups per track. Existing road, zones, obstacles and checkpoints unchanged. Portable clearance/count/determinism tests authored; native art, lighting, occlusion and performance pending. Not final landscape assets.
+
+- [x] World scenery portable/source checks passed (7,539,835 assertions; runs 49693944728 / 49693944754; 58–128 parts per world).
+- [ ] Twelve distinct provisional world lighting profiles: directional light, four track-distributed unshadowed fill lights, capped low-opacity distance fog (none on Selene-V). No additional per-frame updates, geometry or gameplay changes. Portable parameter and fill-placement regression authored. Native appearance, exposure, fog API compilation and GPU performance pending; no claim of validated visibility or actual weather.

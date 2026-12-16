@@ -57,3 +57,5 @@ Career pause navigation passed portable checks. A new native full-campaign persi
 All twelve chassis now have distinct original primitive visual layouts derived from the textual catalog, including wheel/track/skid/thruster counts and chassis-specific equipment. Physics and weapon origin are unchanged; these are greybox silhouettes, not final approved assets. Native rendering and CI pending.
 
 The twelve defined worlds now include catalog-inspired original primitive roadside scenery and individual ground/road/wall palettes. Scenery is deterministic, instanced and noncolliding, and checked against the entire road boundary. The original gameplay geometry is unchanged; final materials, landscape assets and native visual/performance validation remain open.
+
+Each defined planet now has an individual provisional lighting palette and four distributed fill lights, with low-opacity distance fog on atmospheric worlds and none on Selene-V. These are art-direction parameters rather than final weather/VFX. Native visual and performance verification remains pending.
