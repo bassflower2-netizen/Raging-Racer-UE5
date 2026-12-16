@@ -2934,7 +2934,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     TArray<FTrap> Traps;
     int Fired=0,Deployed=0,ShotHits=0,TrapHits=0,DefenseUses=0,MitigatedHits=0;
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
-    int Boosts=0,CloakUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
+    int Boosts=0,CloakUses=0,AnchorUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
     int Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
@@ -3245,7 +3245,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             FVector Wind=FVector::ZeroVector;
             if(Mixed)
             {
-                const auto Local=SampleDefinedLocalSurface(D,Road,Zones,World,C.P);
+                auto Local=SampleDefinedLocalSurface(D,Road,Zones,World,C.P);
+                if(Full&&C.Vehicle==TEXT("V08")&&FMath::IsFinite(Local.Gravity)&&Local.Gravity>1.5&&
+                    !C.Effects.HasEffect(EEffectKind::GravityStability)&&
+                    C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+                {
+                    CHECK(C.Effects.Start(EActionSlot::Special,{}));++AnchorUses;
+                }
+                Local.Anchor=C.Effects.HasEffect(EEffectKind::GravityStability);
                 if(FindDefinedZone(D,Road,Zones,C.P))++C.ZoneTicks;
                 C.Spores.Advance(Dt);
                 if(Local.OrganicZone==2)C.Spores.Apply(1.5,C.Surface.SporeExposure);
@@ -3529,7 +3536,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(C.Ledger.Finish(RaceId,C.View.GetRank(C.Id),Reward));
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
-        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses);
+        CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses);
         CHECK(Kills>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
