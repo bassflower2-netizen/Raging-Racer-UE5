@@ -1377,7 +1377,14 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V11"))
     {
-        if (Jump.IsAirborne() && (ForwardClearance<900 || Jump.GetHeight()>180)) RequestSelfAction(EActionSlot::Special);
+        // Do not request another return while the current RCS descent is
+        // already active. Invalid probe data must not trigger an emergency.
+        const bool ObstacleAhead=FMath::IsFinite(ForwardClearance) &&
+            ForwardClearance>=0. && ForwardClearance<900.;
+        if (Jump.IsAirborne() && !bRCSReturn && !IsEMPActive() &&
+            Actions->GetState().CanActivate(EActionSlot::Special) &&
+            (ObstacleAhead || Jump.GetHeight()>180.))
+            RequestSelfAction(EActionSlot::Special);
         return;
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V10"))
