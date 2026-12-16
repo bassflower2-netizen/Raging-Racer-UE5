@@ -297,16 +297,18 @@ void ARacerPawn::SetPrototypeCamera(bool bHeading)
     bHeadingCamera=bHeading;
     Camera->SetAbsolute(false,!bHeadingCamera,false);
     CameraFraming.Reset();
+    Camera->SetFieldOfView(float(CameraFraming.GetFieldOfView()));
     Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
     // World-aligned overhead remains the original default. In the alternate
     // mode the view rotates with the chassis, while remaining overhead.
     Camera->SetRelativeRotation(FRotator(-90,0,0));
 }
 
-void ARacerPawn::UpdatePrototypeCamera(double Seconds)
+void ARacerPawn::UpdatePrototypeCamera(double Seconds,double Brake)
 {
     if(!Camera || !IsLocallyControlled() || !IsPlayerControlled())return;
-    CameraFraming.Advance(GetVelocity(),Seconds);
+    CameraFraming.Advance(GetVelocity(),Seconds,Brake);
+    Camera->SetFieldOfView(float(CameraFraming.GetFieldOfView()));
     Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
 }
 
@@ -608,7 +610,11 @@ void ARacerPawn::ResetDrive()
     ClearGroundVisuals();
     ApplyDriveVisualPose();
     CameraFraming.Reset();
-    if(Camera && IsPlayerControlled())Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
+    if(Camera && IsPlayerControlled())
+    {
+        Camera->SetFieldOfView(float(CameraFraming.GetFieldOfView()));
+        Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
+    }
 }
 
 void ARacerPawn::ConfigureDefinedEnvironment(const RagingRacer::FTrackDefinition& Definition,
@@ -777,7 +783,7 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
             }
         }
     }
-    UpdatePrototypeCamera(Seconds);
+    UpdatePrototypeCamera(Seconds,Input.Brake);
     return true;
 }
 
@@ -914,7 +920,12 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
         RequestSelfAction(RagingRacer::EActionSlot::Defense);
     if (ActiveVehicleId==TEXT("V12") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Collision && Event.Direction==RagingRacer::EHitDirection::Side && Event.Amount>0)
         RequestSelfAction(RagingRacer::EActionSlot::Defense);
+    const double HealthBefore=GetRaceHealth();
     const auto Result = Combat->ReceiveDamage(Adjusted);
+    if(IsPlayerControlled()&&Result==RagingRacer::EHealthChange::Damaged&&GetMaxRaceHealth()>0&&
+        (Event.Kind==RagingRacer::EDamageKind::Collision||Event.Kind==RagingRacer::EDamageKind::Obstacle||
+         Event.Kind==RagingRacer::EDamageKind::Landing))
+        CameraFraming.NotifyImpact((HealthBefore-GetRaceHealth())/GetMaxRaceHealth());
     if(Result==RagingRacer::EHealthChange::Damaged && GetWorld() && IsRaceBodyVisible() &&
         CombatCue.Begin(RagingRacer::ECombatCue::Hit,GetActorLocation(),GetWorld()->GetTimeSeconds()))
         PlayLocalRaceSound(RagingRacer::ERaceSound::Hit);

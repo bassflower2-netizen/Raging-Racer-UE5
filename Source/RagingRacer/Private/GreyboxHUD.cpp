@@ -538,6 +538,14 @@ void AGreyboxHUD::DrawHUD()
         }
     }
     if (!Pawn) return;
+    if(Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&Pawn->GetCameraImpactFeedback()>0)
+    {
+        const FLinearColor ImpactColor(1.f,.32f,.16f,float(.45*Pawn->GetCameraImpactFeedback()));
+        Panel(ImpactColor,0,0,Layout.Width,5);
+        Panel(ImpactColor,0,Layout.Height-5,Layout.Width,5);
+        Panel(ImpactColor,0,5,5,Layout.Height-10);
+        Panel(ImpactColor,Layout.Width-5,5,5,Layout.Height-10);
+    }
     if(PC && (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
     {
         // Presentation-only world-projected feedback from confirmed combat events.

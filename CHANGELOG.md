@@ -509,3 +509,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Surface and dynamic engine audio — 2026-12-16
 - Fixed portable announcement test mixed integer/double Max compile failure (49787279992).
 - Added seven original contact/impact sounds, player-only bounded surface feedback, and smoothed throttle/brake engine pitch and gain for audible racers. No changes to physics, damage or resource rules. Surface sounds remain provisional synthesized effects. Added regression checks; CI/native playback pending.
+
+## Adaptive camera and collision feedback — 2026-12-16
+- Corrected announcement and driving audio source and portable checks passed (49787835477 / 49787835489).
+- Added bounded speed-dependent camera FOV, brake-dependent lookahead and a brief local screen-edge accent after actual collision, obstacle or landing damage. Existing height interpolation, camera modes, physics and input unchanged. Added portable and UE value tests; native visual behavior pending.

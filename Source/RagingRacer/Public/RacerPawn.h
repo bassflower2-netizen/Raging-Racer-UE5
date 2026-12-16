@@ -60,6 +60,7 @@ public:
     void SynchronizeLocalActionButtons();
     void TogglePrototypeCamera();
     bool IsHeadingCamera() const { return bHeadingCamera; }
+    double GetCameraImpactFeedback() const { return CameraFraming.GetImpact(); }
     bool IsRaceBodyVisible() const;
     void ApplyPrototypeLivery(int32 Slot);
     const RagingRacer::FCombatCueState& GetCombatCue() const { return CombatCue; }
@@ -166,7 +167,7 @@ private:
     bool bDriveEligible = false;
     bool bHeadingCamera = false;
     RagingRacer::FPrototypeCameraState CameraFraming;
-    void UpdatePrototypeCamera(double Seconds);
+    void UpdatePrototypeCamera(double Seconds,double Brake);
     bool bCameraButtonHeld = false;
     bool bPawnCollisionDeferred = false;
     void UpdateRespawnCollision();

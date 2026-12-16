@@ -1,4 +1,5 @@
 #include "RaceHUDPresentation.h"
+#include "PrototypeCameraState.h"
 #include "MenuChassisPreview.h"
 #include "MenuLoadoutDetails.h"
 #include "PrototypeVehicleAudio.h"
@@ -99,6 +100,15 @@ bool FPresentationIntegrationTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Green signal"),ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(A),3)==ERaceHUDSignal::Go);
     TestTrue(TEXT("Rival crosses first"),StandingsRace.Cross(B,0,true,true));
     TestTrue(TEXT("Authoritative standings"),BuildHUDStandings(StandingsRace,Grid,3,Rows)&&Rows.Num()==4&&Rows[0].Slot==1);
+    FPrototypeCameraState CameraState;
+    for(int32 I=0;I<100;++I)CameraState.Advance(FVector(3000,0,0),.02);
+    TestTrue(TEXT("Bounded high speed FOV"),CameraState.GetFieldOfView()>95.99&&CameraState.GetFieldOfView()<=96.000001);
+    CameraState.NotifyImpact(.25);
+    TestTrue(TEXT("Impact accent bounded"),CameraState.GetImpact()>.7&&CameraState.GetImpact()<=1);
+    for(int32 I=0;I<20;++I)CameraState.Advance(FVector::ZeroVector,.02);
+    TestEqual(TEXT("Impact accent expires"),CameraState.GetImpact(),0.);
+    CameraState.Reset();
+    TestEqual(TEXT("Reset FOV"),CameraState.GetFieldOfView(),90.);
     FDemoMenuState Menu;
     TestTrue(TEXT("Legacy mixer migration"),Menu.DecodeSettings(TEXT("1,1,60,0,1,0")));
     Menu.AudioMix.Set(0,30);

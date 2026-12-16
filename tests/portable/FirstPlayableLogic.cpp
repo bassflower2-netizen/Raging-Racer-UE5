@@ -2514,6 +2514,7 @@ void CheckCameraFraming()
     FPrototypeCameraState C;
     CHECK(C.GetOffset(false).Z==1400);
     CHECK(C.GetOffset(true).Z==1800);
+    CHECK(C.GetFieldOfView()==90&&C.GetImpact()==0);
     for(double Dt:{.01,.02,.025,.05})
     {
         C.Reset();
@@ -2526,11 +2527,15 @@ void CheckCameraFraming()
         }
         CHECK(C.GetOffset(false).X>449);
         CHECK(C.GetOffset(true).Z>2399);
+        CHECK(C.GetFieldOfView()>95.99&&C.GetFieldOfView()<=96.000001);
+        for(int I=0;I<static_cast<int>(2.0/Dt);++I)C.Advance(FVector(5000,0,0),Dt,1.);
+        CHECK(C.GetOffset(false).X>337&&C.GetOffset(false).X<338);
         for(int I=0;I<static_cast<int>(2.0/Dt);++I)C.Advance(FVector(-2500,0,0),Dt);
         CHECK(C.GetOffset(false).X < -449);
         for(int I=0;I<static_cast<int>(2.0/Dt);++I)C.Advance(FVector::ZeroVector,Dt);
         CHECK(C.GetOffset(false).Size2D()<.1);
         CHECK(C.GetOffset(false).Z<1400.1);
+        CHECK(C.GetFieldOfView()<90.001);
         const auto Before=C.GetOffset(false);
         C.Advance(FVector(1000,0,0),1);
         C.Advance(FVector(std::numeric_limits<double>::quiet_NaN(),0,0),Dt);
@@ -2539,6 +2544,13 @@ void CheckCameraFraming()
     }
     C.Reset();
     CHECK(C.GetOffset(false).Size2D()==0&&C.GetOffset(false).Z==1400);
+    C.NotifyImpact(.1);CHECK(FMath::IsNearlyEqual(C.GetImpact(),.3,.000001));
+    C.NotifyImpact(10);CHECK(C.GetImpact()==1);
+    C.NotifyImpact(.01);CHECK(C.GetImpact()==1);
+    C.NotifyImpact(std::numeric_limits<double>::quiet_NaN());CHECK(C.GetImpact()==1);
+    for(int I=0;I<20;++I)C.Advance(FVector::ZeroVector,.02);
+    CHECK(C.GetImpact()==0);
+    C.NotifyImpact(.2);C.Reset();CHECK(C.GetImpact()==0&&C.GetFieldOfView()==90);
 }
 
 void CheckLocalDriveInput()

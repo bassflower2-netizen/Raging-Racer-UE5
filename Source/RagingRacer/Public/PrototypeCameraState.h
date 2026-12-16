@@ -7,19 +7,32 @@ namespace RagingRacer
     class FPrototypeCameraState
     {
         FVector LookAhead=FVector::ZeroVector;
-        double Lift=0;
+        double Lift=0,FieldOfView=90,Impact=0;
     public:
-        void Reset(){LookAhead=FVector::ZeroVector;Lift=0;}
-        void Advance(const FVector& Velocity,double Seconds)
+        void Reset(){LookAhead=FVector::ZeroVector;Lift=0;FieldOfView=90;Impact=0;}
+        void Advance(const FVector& Velocity,double Seconds,double Brake=0)
         {
-            if(Velocity.ContainsNaN()||!FMath::IsFinite(Seconds)||Seconds<=0||Seconds>.05)return;
+            if(Velocity.ContainsNaN()||!FMath::IsFinite(Seconds)||Seconds<=0||Seconds>.05||!FMath::IsFinite(Brake))return;
             const double Speed=Velocity.Size2D();
             if(!FMath::IsFinite(Speed))return;
             const double Ratio=FMath::Clamp(Speed/2500.0,0.0,1.0);
-            const FVector Target=Velocity.GetSafeNormal2D()*(450.0*Ratio);
+            const double Braking=FMath::Clamp(Brake,0.,1.);
+            const FVector Target=Velocity.GetSafeNormal2D()*(450.0*Ratio*(1.-.25*Braking));
             const double Blend=1.0-FMath::Exp(-5.0*Seconds);
             LookAhead=FMath::Lerp(LookAhead,Target,Blend);
             Lift=FMath::Lerp(Lift,600.0*Ratio,Blend);
+            FieldOfView=FMath::Lerp(FieldOfView,90.+6.*Ratio,Blend);
+            Impact=FMath::Max(0.,Impact-Seconds*3.);
+        }
+        // A short, bounded HUD accent; no camera shake or driving impulse.
+        void NotifyImpact(double DamageFraction)
+        {
+            if(!FMath::IsFinite(DamageFraction)||DamageFraction<=0)return;
+            Impact=FMath::Max(Impact,FMath::Clamp(DamageFraction*3.,.15,1.));
+        }
+        double GetFieldOfView() const{return FieldOfView;}
+        double GetImpact() const{return Impact;
+
         }
         FVector GetOffset(bool bHeading) const
         {
