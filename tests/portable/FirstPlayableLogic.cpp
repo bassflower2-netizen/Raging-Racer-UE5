@@ -2461,6 +2461,19 @@ void CheckDriverRacePreferences()
         CHECK(!CanBeginDriverPass(P,800,149,3000));
         CHECK(CanBeginDriverPass(P,800,250,3000));
         CHECK(DriverResourcePreference(P,true,.25)>=1);
+        for(int Total:{1,3,5})
+            for(int Lap=0;Lap<Total;++Lap)
+                for(int Rank:{1,2,4})
+                    for(double Health:{.30,.40,.40001,1.})
+                    {
+                        const auto Adjusted=AdaptDriverPassing(P,Rank,Lap,Total,Health);
+                        const bool Active=Rank>1&&Lap==Total-1&&Health>.40;
+                        CHECK(Adjusted.PassClosing==(Active?FMath::Max(150.,P.PassClosing-20.):P.PassClosing));
+                        CHECK(Adjusted.PassHorizon==(Active?FMath::Max(2400.,P.PassHorizon-100.):P.PassHorizon));
+                        CHECK(!CanBeginDriverPass(Adjusted,800,149,3000));
+                        CHECK(!CanBeginDriverPass(Adjusted,800,250,2399));
+                        CHECK(Adjusted.RepairWeight==P.RepairWeight&&Adjusted.RechargeWeight==P.RechargeWeight);
+                    }
     }
 }
 void CheckRivals()
@@ -3079,7 +3092,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             };
             const double Front=Probe(0),Left=Probe(-35),Right=Probe(35);
             const auto Strategy=ResolveRaceStrategy(C.View.GetRank(C.Id),4,Progress->Checkpoints.GetCompletedLaps(),3,Full?C.Life.GetHealth()/100.:1);
-            const auto Preferences=ResolveDriverRacePreferences(C.Driver);
+            const auto Preferences=AdaptDriverPassing(ResolveDriverRacePreferences(C.Driver),
+                C.View.GetRank(C.Id),Progress->Checkpoints.GetCompletedLaps(),3,Full?C.Life.GetHealth()/100.:1.);
             FVector Along,PassTarget,PickupTarget;
             double Remaining=0;
             const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
