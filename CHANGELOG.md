@@ -561,3 +561,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Qualification goals and result presentation — 2026-12-16
 - Corrected portable performance regression test's ambiguous logical grouping warning (failed run 49794166550); gameplay formula unchanged.
 - Added remaining qualification points and podium-race counts, saved-result progress bar, confirmed unlock panel with home chassis purchase note. No new save fields or progression changes. Added boundary tests; CI/native layout pending.
+
+## Track record data contract — 2026-12-16
+- Qualification goals and corrected performance tests passed source/portable CI (49794686939 / 49794686841).
+- Added validated three-lap timing and bounded per-track record aggregate (finishes, wins, podiums, independent best times, total race duration), plus portable/native-value regressions. Integer millisecond storage, no mutation on invalid input. Deliberately no live settlement, schema or journal change in this commit; next step is atomic versioned persistence/recovery integration.

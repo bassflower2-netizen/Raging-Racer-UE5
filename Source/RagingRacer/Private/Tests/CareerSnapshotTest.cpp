@@ -1,4 +1,5 @@
 #include "CareerProgress.h"
+#include "CareerTrackRecords.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCareerSnapshotTest, "RagingRacer.Career.Snapshot", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -34,6 +35,17 @@ bool FCareerSnapshotTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Unsupported upgrade rejected"), Restored.ImportSnapshot(Bad));
     TestEqual(TEXT("Failed import preserves balance"), Restored.GetCredits(), int64(60));
     TestTrue(TEXT("Failed import preserves identity"), Restored.GetProfileId() == Original.GetProfileId());
+    FCareerTrackRecords Records;
+    FRecordedRaceTiming Timing;
+    TestTrue(TEXT("Confirmed three-lap timing"),MakeRecordedRaceTiming(2,61.5,TArray<double>{20.,20.5,20.},Timing));
+    TestTrue(TEXT("Record valid timing"),Records.Record(Timing));
+    TestEqual(TEXT("Best race milliseconds"),Records.BestRaceMs,61500);
+    TestEqual(TEXT("Best lap milliseconds"),Records.BestLapMs,20000);
+    TestEqual(TEXT("Podium count"),Records.Podiums,1);
+    TestEqual(TEXT("No false win"),Records.Wins,0);
+    TestFalse(TEXT("Reject incomplete timing"),MakeRecordedRaceTiming(1,40.,TArray<double>{20.,20.},Timing));
+    TestFalse(TEXT("Reject invalid result"),Records.Record({1,1,100}));
+    TestEqual(TEXT("Invalid result does not mutate count"),Records.Finishes,1);
     return true;
 }
 #endif

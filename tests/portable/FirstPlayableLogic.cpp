@@ -2,6 +2,7 @@
 #include "DemoMenuState.h"
 #include "CareerRaceSetup.h"
 #include "CareerOverview.h"
+#include "CareerTrackRecords.h"
 #include "CareerAdvanceNotice.h"
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
@@ -1092,6 +1093,37 @@ void CheckGarageMenu()
     CHECK(S.Resume(TEXT("P04"),TEXT("V07"),Limited));
     CHECK(S.WorldId()==TEXT("P02")&&S.VehicleId()==TEXT("V01"));
     CHECK(S.RowCount()==4);
+}
+void CheckCareerTrackRecords()
+{
+    FCareerTrackRecords Records;
+    CHECK(Records.IsValid()&&Records.Finishes==0);
+    FRecordedRaceTiming Timing;
+    CHECK(MakeRecordedRaceTiming(1,63.125,TArray<double>{20.125,21.,21.},Timing));
+    CHECK(Timing.RaceMs==63125&&Timing.BestLapMs==20125);
+    CHECK(Records.Record(Timing));
+    CHECK(Records.Finishes==1&&Records.Wins==1&&Records.Podiums==1&&Records.TotalRaceMs==63125);
+    CHECK(MakeRecordedRaceTiming(3,62.,TArray<double>{20.,20.,20.},Timing)&&Records.Record(Timing));
+    CHECK(MakeRecordedRaceTiming(4,70.,TArray<double>{19.,25.,25.},Timing)&&Records.Record(Timing));
+    CHECK(Records.Finishes==3&&Records.Wins==1&&Records.Podiums==2);
+    CHECK(Records.BestRaceMs==62000&&Records.BestLapMs==19000&&Records.TotalRaceMs==195125);
+    CHECK(!MakeRecordedRaceTiming(0,60.,TArray<double>{20.,20.,20.},Timing));
+    CHECK(!MakeRecordedRaceTiming(5,60.,TArray<double>{20.,20.,20.},Timing));
+    CHECK(!MakeRecordedRaceTiming(1,59.,TArray<double>{20.,20.,20.},Timing));
+    CHECK(!MakeRecordedRaceTiming(1,60.,TArray<double>{20.,20.},Timing));
+    CHECK(!MakeRecordedRaceTiming(1,60.,TArray<double>{20.,0.,20.},Timing));
+    CHECK(!MakeRecordedRaceTiming(1,60.,TArray<double>{20.,std::numeric_limits<double>::quiet_NaN(),20.},Timing));
+    CHECK(!MakeRecordedRaceTiming(1,std::numeric_limits<double>::infinity(),TArray<double>{20.,20.,20.},Timing));
+    CHECK(!MakeRecordedRaceTiming(1,86401.,TArray<double>{20.,20.,20.},Timing));
+    CHECK(!Records.Record({1,1,100})&&Records.Finishes==3);
+    auto Bad=Records;Bad.Podiums=4;CHECK(!Bad.IsValid());
+    Bad=Records;Bad.TotalRaceMs=1;CHECK(!Bad.IsValid());
+    Bad=Records;Bad.BestLapMs=0;CHECK(!Bad.IsValid());
+    FCareerTrackRecords Full;
+    Full.Finishes=MaxRecordedRaces;Full.BestRaceMs=60000;Full.BestLapMs=20000;
+    Full.TotalRaceMs=int64(Full.Finishes)*60000;
+    CHECK(Full.IsValid()&&!Full.Record(Timing));
+    CHECK(Full.Finishes==MaxRecordedRaces);
 }
 void CheckCareerOverview()
 {
@@ -2902,7 +2934,7 @@ int main()
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
-    CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
+    CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();
     for(const char* World:{"P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
         CheckTrafficRace(false,false,false,false,173,World);
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
