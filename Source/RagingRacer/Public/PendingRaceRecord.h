@@ -18,7 +18,7 @@ namespace RagingRacer
 
         bool IsValid() const
         {
-            return Race.IsValid() && Profile.IsValid() && Rank > 0 && Credits >= 0
+            return Race.IsValid() && Profile.IsValid() && Rank >= 1 && Rank <= 4 && Credits >= 0
                 && ((Timing.Rank==0&&Timing.RaceMs==0&&Timing.BestLapMs==0&&Timing.Split.IsValid()&&Timing.Split.GateCount==0)||(Timing.IsValid()&&Timing.Rank==Rank))
                 && RewardSummary.IsConsistent() &&
                     (bHasRewardSummary?(RewardSummary.Total==Credits&&RewardSummary.DestructionCredits>=RewardSummary.Destructions&&

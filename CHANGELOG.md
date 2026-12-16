@@ -673,3 +673,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Career combat overview — 2026-12-16
 - Profile v8 source CI passed (49862437959); portable failed (49862437664) because FCareerProgress was used outside the portable header scope. Move full snapshot checks to native automation and retain portable aggregate/validation checks.
 - Add read-only second career overview page for all twelve worlds with captured races, confirmed KOs, value pickups and source credits. Left/right or D-pad changes page with release gating; unknown history shown as --, captured zero shown as zero. No new save mutation. CI rerun and native migration/layout pending.
+
+## Combat-stat settlement and journal regression coverage — 2026-12-16
+- Career combat overview and portable scope correction source/portable CI passed (49863015251 / 49863015274).
+- Extend native transaction, journal store, replay and codec tests to verify exact combat totals, same-credit/different-source conflicts, v6 timed and untimed roundtrips, CRC-valid malformed summary rejection, reload-before-retry and duplicate replay. Correct stale test expectation: Load replays staged results before explicit pending-finish acknowledgement. Reject ranks outside the four-racer grid before settlement or journal application. Native disk tests authored, not executed; CI rerun pending.

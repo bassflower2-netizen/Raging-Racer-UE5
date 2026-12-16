@@ -3335,6 +3335,7 @@ int main()
     auto Summary=SummaryLedger.GetSummary();
     CHECK(Summary.IsConsistent()&&Summary.Destructions==1&&Summary.Pickups==1&&Summary.DestructionCredits==20&&Summary.PickupCredits==15&&Summary.Total==35);
     FRaceReward SummaryReward;
+    CHECK(!SummaryLedger.Finish(SummaryRace,5,SummaryReward));
     CHECK(SummaryLedger.Finish(SummaryRace,2,SummaryReward)&&SummaryReward.Credits==35);
     CHECK(SummaryLedger.GetSummary().Total==35);
     FCareerCombatRecords CombatHistory;

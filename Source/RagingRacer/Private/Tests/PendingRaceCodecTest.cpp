@@ -99,6 +99,21 @@ bool FPendingRaceCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Recorded exactly once"),Combat.CapturedRaces==1&&Combat.Destructions==1&&Combat.Pickups==1);
     R.RewardSummary.Total=36;
     TestFalse(TEXT("Reject mismatch"),FPendingRaceCodec::Encode(R,Bytes));
+    R.RewardSummary.Total=35;
+    R.Race=FGuid::NewGuid();
+    R.Timing={2,61500,20000};
+    TestTrue(TEXT("Capture v6 split"),MakeSavedLapSplits(42,{7.,13.,20.},20000,R.Timing.Split));
+    TestTrue(TEXT("Encode v6 timed"),FPendingRaceCodec::Encode(R,Bytes));
+    TestEqual(TEXT("V6 timed fixed size"),Bytes.Num(),360);
+    TestTrue(TEXT("Decode v6 timed"),FPendingRaceCodec::Decode(Bytes,Loaded));
+    TestTrue(TEXT("Both optional payloads retained"),Loaded.Timing.Split.Equals(R.Timing.Split)&&Loaded.RewardSummary.Total==35);
+    auto BadSummary=Bytes;
+    // Destruction count starts after the 328-byte split body.
+    BadSummary[328]=21; // More destructions than credited units.
+    const uint32 CRC6=FCrc::MemCrc32(BadSummary.GetData(),BadSummary.Num()-4);
+    for(int32 I=0;I<4;++I)BadSummary[BadSummary.Num()-4+I]=uint8(CRC6>>(8*I));
+    TestFalse(TEXT("Invalid summary with valid CRC"),FPendingRaceCodec::Decode(BadSummary,Loaded));
+    TestTrue(TEXT("Failed decode preserves record"),Loaded.Timing.Split.Equals(R.Timing.Split));
     return true;
 }
 #endif

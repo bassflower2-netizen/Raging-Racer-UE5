@@ -82,7 +82,7 @@ namespace RagingRacer
         bool Finish(const FGuid& InRace, int32 Rank, FRaceReward& OutCareerReward)
         {
             OutCareerReward = {};
-            if (!bOpen || InRace != RaceId || Rank < 1) return false;
+            if (!bOpen || InRace != RaceId || Rank < 1 || Rank > 4) return false;
             bOpen = false;
             if (Mode == ERaceMode::Career)
             {
