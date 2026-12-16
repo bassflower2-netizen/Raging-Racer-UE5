@@ -25,6 +25,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Kismet/GameplayStatics.h"
 #include "InputCoreTypes.h"
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
@@ -76,6 +77,7 @@ void AGreyboxRaceMode::BeginPlay()
     {
         LoadDemoSettings();
         DemoMenu.bRaceSetupEnabled=true;
+        DemoMenu.bCareerEntryEnabled=true;
         DemoMenu.Open();
     }
     if (bCareerFixture)
@@ -191,6 +193,12 @@ void AGreyboxRaceMode::PollDemoMenu(const APlayerController* PC)
         }
     }
     else if(Command==EDemoMenuCommand::StartRace)bDemoMenuOpen=false;
+    else if(Command==EDemoMenuCommand::StartCareer)
+    {
+        // Fresh level travel keeps development rewards, actors and selection
+        // out of the career transaction. Never reuse the development ledger.
+        UGameplayStatics::OpenLevel(this,FName(TEXT("/Game/Maps/FirstPlayableGenerated")),true,TEXT("CareerPrototype=1"));
+    }
     else if(Command==EDemoMenuCommand::Quit)
         UKismetSystemLibrary::QuitGame(this,const_cast<APlayerController*>(PC),EQuitPreference::Quit,false);
 }
@@ -980,6 +988,22 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     using namespace RagingRacer;
     const auto* PC = GetWorld()->GetFirstPlayerController();
     if(bDemoMenuOpen) { PollDemoMenu(PC); return; }
+    if(bCareerFixture && PC && PC->IsLocalController() &&
+        GetWorld()->GetOutermost()->GetName()==TEXT("/Game/Maps/FirstPlayableGenerated"))
+    {
+        const bool Return=PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left);
+        const bool Edge=Return&&!bDemoReturnHeld;
+        bDemoReturnHeld=Return;
+        // Leave only outside a live race, and never interrupt a pending
+        // settlement/recovery transaction. Profile remains on disk.
+        if(Edge && (bSelectingDriver || bCareerSaveBlocked ||
+            Director.GetPhase()==ERacePhase::Finished || Director.GetPhase()==ERacePhase::Aborted) &&
+            (Director.GetPhase()!=ERacePhase::Running && Director.GetPhase()!=ERacePhase::Countdown))
+        {
+            UGameplayStatics::OpenLevel(this,FName(TEXT("/Game/Maps/FirstPlayableGenerated")),true,TEXT(""));
+            return;
+        }
+    }
     if(bSelectingDriver) { PollDriverSelection(PC); return; }
     const bool bReturn=bUseDemoMenu && PC && PC->IsLocalController() &&
         (PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_Special_Left));

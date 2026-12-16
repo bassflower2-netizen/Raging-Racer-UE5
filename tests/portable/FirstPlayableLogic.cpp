@@ -159,6 +159,16 @@ void CheckMenu()
     Setup.Open();
     CHECK(Setup.WorldId()==TEXT("P12") && Setup.VehicleId()==TEXT("V02") && Setup.DriverId()==TEXT("D12"));
     CHECK(Setup.EncodeSettings()==FDemoMenuState{}.EncodeSettings());
+    Setup.bCareerEntryEnabled=true;Setup.Open();
+    CHECK(Setup.MainRowCount()==6);
+    for(int32 I=0;I<4;++I)Select(false,true,false,false);
+    CHECK(Select(false,false,true,false)==EDemoMenuCommand::StartCareer);
+    CHECK(Setup.Update(false,false,true,false)==EDemoMenuCommand::None);
+    Select(false,true,false,false);
+    CHECK(Select(false,false,true,false)==EDemoMenuCommand::Quit);
+    Setup.Open(true);CHECK(Setup.MainRowCount()==4);
+    Setup.Open();CHECK(Setup.WorldId()==TEXT("P12")&&Setup.VehicleId()==TEXT("V02"));
+    CHECK(Setup.EncodeSettings()==FDemoMenuState{}.EncodeSettings());
     for(int32 A=0;A<2;++A)for(int32 V=0;V<=100;V+=20)
     for(int32 H=0;H<2;++H)for(int32 R=0;R<3;++R)for(int32 B=0;B<2;++B)
     {

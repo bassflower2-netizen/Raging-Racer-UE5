@@ -105,6 +105,16 @@ bool FDemoMenuStateTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Setup valid"),Setup.IsValidRaceSetup());
     Setup.VehicleIndex=12;
     TestFalse(TEXT("Invalid vehicle rejected"),Setup.IsValidRaceSetup());
+    Setup.bCareerEntryEnabled=true;Setup.Open();
+    TestEqual(TEXT("Six local mode rows"),Setup.MainRowCount(),6);
+    for(int32 I=0;I<4;++I)Press(false,true,false,false);
+    TestTrue(TEXT("Career command"),Press(false,false,true,false)==EDemoMenuCommand::StartCareer);
+    Press(false,true,false,false);
+    TestTrue(TEXT("Quit remains available"),Press(false,false,true,false)==EDemoMenuCommand::Quit);
+    Setup.Open(true);
+    TestEqual(TEXT("Career absent from pause"),Setup.MainRowCount(),4);
+    Setup.Open();
+    TestEqual(TEXT("Career does not modify development selection"),Setup.WorldId(),FString(TEXT("P12")));
     return true;
 }
 #endif

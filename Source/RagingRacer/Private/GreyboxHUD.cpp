@@ -50,16 +50,16 @@ void AGreyboxHUD::DrawHUD()
         Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
         Panel(Accent,CX-310,CY-270,620,5);
         TextAt(TEXT("RAGING RACER"),FLinearColor::White,CX-268,CY-235,Font,2.1f);
-        TextAt(Menu.bPause?TEXT("RACE PAUSED"):TEXT("FIRST PLAYABLE | DEVELOPMENT"),Accent,CX-265,CY-180,Font,1.05f);
+        TextAt(Menu.bPause?TEXT("RACE PAUSED"):TEXT("FIRST PLAYABLE | LOCAL MODES"),Accent,CX-265,CY-180,Font,1.05f);
         if(Menu.Page==EDemoMenuPage::Main)
         {
-            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
+            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),Menu.HasCareerEntry()?TEXT("CAREER"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
             for(int32 I=0;I<Menu.MainRowCount();++I)
             {
-                const float RY=CY-110+I*(Menu.HasRaceSetup()?54:65);
+                const float RY=CY-110+I*(Menu.HasCareerEntry()?49:Menu.HasRaceSetup()?54:65);
                 const bool Chosen=Menu.Selected==I;
-                Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,51);
-                if(Chosen)Panel(Accent,CX-265,RY,5,51);
+                Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,Menu.HasCareerEntry()?45:51);
+                if(Chosen)Panel(Accent,CX-265,RY,5,Menu.HasCareerEntry()?45:51);
                 TextAt(Rows[I],Chosen?Accent:FLinearColor::White,CX-245,RY+13,Font,1.15f);
             }
             TextAt(TEXT("UP / DOWN or D-PAD     ENTER / A: SELECT"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+195,Font,.9f);
@@ -127,6 +127,7 @@ void AGreyboxHUD::DrawHUD()
     {
         Line(TEXT("CAREER PROFILE UNAVAILABLE"),FLinearColor::Yellow);
         Line(TEXT("Check save files before restarting the level."));
+        Line(TEXT("ESC / VIEW: main menu (generated map)"));
         return;
     }
     if (Mode->IsSelectingDriver())
@@ -159,6 +160,7 @@ void AGreyboxHUD::DrawHUD()
         Line(TEXT("Schwaechen"),FLinearColor::Yellow); Wrap(D.Weakness);
         Line(TEXT("Left / Right or D-pad: choose | A / Enter: confirm and race"),FLinearColor::Yellow);
         Line(TEXT("Driver selection is independent of unlocked vehicles and worlds."));
+        Line(TEXT("ESC / VIEW: main menu (generated map)"));
         return;
     }
     if (!Mode->GetFixtureStartError().IsEmpty())
@@ -572,6 +574,7 @@ void AGreyboxHUD::DrawHUD()
             Mode->GetGarageSelection()==17 ? FLinearColor::Yellow : FLinearColor::White);
         Line(FString::Printf(TEXT("Rows %d-%d / %d | selected %d"),Layout.FirstRow+1,Layout.FirstRow+Layout.VisibleRows,GarageRowCount,Mode->GetGarageSelection()+1));
         Line(Mode->GetGarageFeedback());
+        Line(TEXT("ESC / VIEW: main menu (generated map)"));
     }
     if(!Mode->IsCareerFixture())
         TextAt(Pawn->IsHeadingCamera()?TEXT("CAM: HEADING UP | C / RS"):TEXT("CAM: NORTH UP | C / RS"),

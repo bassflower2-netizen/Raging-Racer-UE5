@@ -4,7 +4,7 @@
 namespace RagingRacer
 {
     enum class EDemoMenuPage : uint8 { Main, Controls, Settings, RaceSetup };
-    enum class EDemoMenuCommand : uint8 { None, StartRace, Quit, Resume, Restart, MainMenu };
+    enum class EDemoMenuCommand : uint8 { None, StartRace, Quit, Resume, Restart, MainMenu, StartCareer };
     struct FDemoMenuState
     {
         EDemoMenuPage Page=EDemoMenuPage::Main;
@@ -16,10 +16,12 @@ namespace RagingRacer
         bool bBorderless=false;
         int32 SettingsRow=0;
         bool bRaceSetupEnabled=false;
+        bool bCareerEntryEnabled=false;
         int32 SetupRow=0;
         int32 WorldIndex=0,VehicleIndex=0,DriverIndex=0;
         bool HasRaceSetup() const { return bRaceSetupEnabled && !bPause; }
-        int32 MainRowCount() const { return HasRaceSetup()?5:4; }
+        bool HasCareerEntry() const { return HasRaceSetup() && bCareerEntryEnabled; }
+        int32 MainRowCount() const { return HasRaceSetup()?(HasCareerEntry()?6:5):4; }
         FString WorldId() const { return FString::Printf(TEXT("P%02d"),WorldIndex+1); }
         FString VehicleId() const { return FString::Printf(TEXT("V%02d"),VehicleIndex+1); }
         FString DriverId() const { return FString::Printf(TEXT("D%02d"),DriverIndex+1); }
@@ -117,7 +119,8 @@ namespace RagingRacer
                     case 3:
                         if(HasRaceSetup()){Page=EDemoMenuPage::RaceSetup;SetupRow=0;break;}
                         return bPause?EDemoMenuCommand::MainMenu:EDemoMenuCommand::Quit;
-                    case 4:if(HasRaceSetup())return EDemoMenuCommand::Quit;break;
+                    case 4:if(HasRaceSetup())return HasCareerEntry()?EDemoMenuCommand::StartCareer:EDemoMenuCommand::Quit;break;
+                    case 5:if(HasCareerEntry())return EDemoMenuCommand::Quit;break;
                 }
             }
             return EDemoMenuCommand::None;
