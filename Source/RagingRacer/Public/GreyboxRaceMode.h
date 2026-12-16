@@ -45,6 +45,10 @@ public:
     const RagingRacer::FRacerProgress* GetPlayerRaceProgress() const { return Director.Find(PlayerId); }
     const RagingRacer::FRaceLedger& GetDevelopmentLedger() const { return Ledger; }
     int64 GetTestCredits() const { return bCareerFixture ? CareerSession.GetCredits() : Ledger.GetCredits(); }
+    RagingRacer::FRaceRewardSummary GetRaceRewardSummary() const
+    {
+        return bCareerFixture?CareerSession.GetRewardSummary():Ledger.GetSummary();
+    }
     RagingRacer::FRewardNoticeReadout GetRewardNotice() const
     {
         return Director.GetPhase()==RagingRacer::ERacePhase::Running?

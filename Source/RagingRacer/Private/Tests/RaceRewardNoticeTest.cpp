@@ -1,10 +1,23 @@
 #include "RaceRewardNotice.h"
+#include "RaceLedger.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRaceRewardNoticeTest,"RagingRacer.Career.RewardNotice",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FRaceRewardNoticeTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
+    FRaceLedger Ledger;
+    const auto Race=FGuid::NewGuid(),Player=FGuid::NewGuid(),Rival=FGuid::NewGuid(),Pickup=FGuid::NewGuid();
+    TestTrue(TEXT("Begin"),Ledger.Begin(Race,Player,ERaceMode::Career));
+    TestTrue(TEXT("Empty summary valid"),Ledger.GetSummary().IsConsistent());
+    TestTrue(TEXT("Destruction"),Ledger.RecordDestruction(Race,Player,Rival,1,20));
+    TestFalse(TEXT("Duplicate"),Ledger.RecordDestruction(Race,Player,Rival,1,20));
+    TestTrue(TEXT("Pickup"),Ledger.RecordValuePickup(Race,Player,Pickup,15));
+    const auto Summary=Ledger.GetSummary();
+    TestTrue(TEXT("Exact summary"),Summary.IsConsistent()&&Summary.Destructions==1&&Summary.Pickups==1&&Summary.Total==35);
+    FRaceReward Reward;
+    TestTrue(TEXT("Finish"),Ledger.Finish(Race,2,Reward));
+    TestEqual(TEXT("Summary retained after finish"),Ledger.GetSummary().Total,int64(35));
     FRaceRewardNotice Feed;
     TestTrue(TEXT("Confirmed destruction"),Feed.Record(ERewardNoticeKind::Destruction,0,20,1.));
     TestFalse(TEXT("No duplicate zero delta"),Feed.Record(ERewardNoticeKind::Destruction,20,20,1.1));

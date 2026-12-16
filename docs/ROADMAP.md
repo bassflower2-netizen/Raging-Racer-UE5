@@ -563,3 +563,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Local rejection audio source/portable CI passed (49860385844 / 49860385714); native audio pending.
 - [ ] Confirmed credit feedback: independent destruction/value pickup positive ledger deltas, short grouped notifications in existing credits HUD, no reward or save changes. Tests authored; CI/native layout pending.
+
+- [x] Confirmed credit feedback source/portable CI passed (49861068918 / 49861068844); native layout pending.
+- [ ] Shared reward statistics: live confirmed KO/value counts and matching career/free result breakdown directly from ledger summary; no new persistent fields. Tests authored; CI/native layout pending.

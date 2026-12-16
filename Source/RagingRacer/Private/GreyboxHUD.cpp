@@ -642,7 +642,12 @@ void AGreyboxHUD::DrawHUD()
             const bool Blocked=Mode->IsCareerSaveBlocked();
             Panel(FLinearColor(.10f,.14f,.20f,1),X+20,Y0+240,660,164);
             TextAt(FString::Printf(TEXT("RACE POINTS: +%d   |   RACE CREDITS: +%lld"),PointsForRank(Result->FinishRank),static_cast<long long>(Mode->GetTestCredits())),Gold,X+32,Y0+252,Font,1.1f);
-            TextAt(FString::Printf(TEXT("WORLD POINTS: %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),FLinearColor::White,X+32,Y0+290,Font);
+            const auto Rewards=Mode->GetRaceRewardSummary();
+            if(Rewards.IsConsistent())
+                TextAt(FString::Printf(TEXT("KO %lld: +%lld CR   |   PICKUPS %d: +%lld CR"),
+                    static_cast<long long>(Rewards.Destructions),static_cast<long long>(Rewards.DestructionCredits),
+                    Rewards.Pickups,static_cast<long long>(Rewards.PickupCredits)),Muted,X+32,Y0+274,Font,.80f);
+            TextAt(FString::Printf(TEXT("WORLD POINTS: %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),FLinearColor::White,X+32,Y0+295,Font);
             TextAt(FString::Printf(TEXT("BALANCE: %lld CR   |   QUALIFIED: %d / 12"),static_cast<long long>(Mode->GetCareerBalance()),Mode->GetQualifiedWorldCount()),Muted,X+32,Y0+322,Font);
             TextAt(Blocked?TEXT("SAVE NOT CONFIRMED - RETRY REQUIRED"):TEXT("RESULT SAVED"),Blocked?FLinearColor::Red:FLinearColor::Green,X+32,Y0+365,Font,1);
             if(!Blocked)
@@ -694,7 +699,7 @@ void AGreyboxHUD::DrawHUD()
         const auto* Result=Mode->GetPlayerRaceProgress();
         if(Result && Result->FinishRank>0)
         {
-            const auto& Rewards=Mode->GetDevelopmentLedger();
+            const auto Rewards=Mode->GetRaceRewardSummary();
             const float X=float(ResultLayout.Frame.X);
             const float Y0=float(ResultLayout.Frame.Y);
             const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
@@ -714,9 +719,9 @@ void AGreyboxHUD::DrawHUD()
                 TextAt(FString::Printf(TEXT("LAP %d    %.3f s%s"),I+1,Time,bBest?TEXT("  BEST"):TEXT("")),bBest?Gold:Muted,X+28,Y0+160+I*28,Font,1.f);
             }
             Panel(FLinearColor(.10f,.14f,.20f,1),X+20,Y0+258,660,154);
-            TextAt(FString::Printf(TEXT("ENEMY DESTRUCTIONS: %lld   +%lld CR"),static_cast<long long>(Rewards.GetConfirmedDestructions()),static_cast<long long>(Rewards.GetDestructionCredits())),FLinearColor::White,X+32,Y0+275,Font,1.f);
-            TextAt(FString::Printf(TEXT("VALUE PICKUPS: %d   +%lld CR"),Rewards.GetValuePickupCount(),static_cast<long long>(Rewards.GetPickupCredits())),FLinearColor::White,X+32,Y0+308,Font,1.f);
-            TextAt(FString::Printf(TEXT("TOTAL EARNED: %lld CR"),static_cast<long long>(Rewards.GetCredits())),Gold,X+32,Y0+346,Font,1.3f);
+            TextAt(FString::Printf(TEXT("ENEMY DESTRUCTIONS: %lld   +%lld CR"),static_cast<long long>(Rewards.Destructions),static_cast<long long>(Rewards.DestructionCredits)),FLinearColor::White,X+32,Y0+275,Font,1.f);
+            TextAt(FString::Printf(TEXT("VALUE PICKUPS: %d   +%lld CR"),Rewards.Pickups,static_cast<long long>(Rewards.PickupCredits)),FLinearColor::White,X+32,Y0+308,Font,1.f);
+            TextAt(FString::Printf(TEXT("TOTAL EARNED: %lld CR"),static_cast<long long>(Rewards.Total)),Gold,X+32,Y0+346,Font,1.3f);
             TextAt(TEXT("Development credits only - no career settlement."),Muted,X+28,Y0+428,Font,.9f);
             TextAt(TEXT("R / MENU: RESTART"),FLinearColor::White,X+28,Y0+475,Font,1.05f);
             if(Mode->HasDemoMenu())TextAt(TEXT("ESC / VIEW: MAIN MENU"),FLinearColor::White,X+355,Y0+475,Font,1.05f);
@@ -1156,12 +1161,16 @@ void AGreyboxHUD::DrawHUD()
 
     const float RX=float(R.Credits.X);
     const auto RewardFeed=Mode->GetRewardNotice();
-    Panel(Dark,RX,R.Credits.Y,R.Credits.W,Mode->IsCareerFixture()?R.Credits.H:RewardFeed.Visible()?66:44);
+    const auto RaceRewards=Mode->GetRaceRewardSummary();
+    Panel(Dark,RX,R.Credits.Y,R.Credits.W,Mode->IsCareerFixture()?R.Credits.H:RewardFeed.Visible()?88:66);
     TextAt(FString::Printf(TEXT("%s CR  +%lld"),Mode->IsCareerFixture()?TEXT("RACE"):TEXT("TEST"),static_cast<long long>(Mode->GetTestCredits())),Gold,RX+12,350,Font,.95f);
+    if(RaceRewards.IsConsistent())
+        TextAt(FString::Printf(TEXT("KO %lld  |  VALUE %d"),static_cast<long long>(RaceRewards.Destructions),RaceRewards.Pickups),
+            Muted,RX+12,370,Font,.78f);
     if(Mode->IsCareerFixture())
     {
-        TextAt(FString::Printf(TEXT("BALANCE  %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,RX+12,376,Font,.85f);
-        TextAt(FString::Printf(TEXT("WORLD POINTS  %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),Muted,RX+12,400,Font,.85f);
+        TextAt(FString::Printf(TEXT("BALANCE  %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,RX+12,388,Font,.78f);
+        TextAt(FString::Printf(TEXT("WORLD POINTS  %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),Muted,RX+12,404,Font,.78f);
     }
     if(RewardFeed.Visible())
     {
@@ -1172,7 +1181,7 @@ void AGreyboxHUD::DrawHUD()
             if(!Earned.IsEmpty())Earned+=TEXT(" | ");
             Earned+=FString::Printf(TEXT("PICKUP +%lld"),static_cast<long long>(RewardFeed.Pickup));
         }
-        const float NoticeY=Mode->IsCareerFixture()?420.f:378.f;
+        const float NoticeY=Mode->IsCareerFixture()?420.f:396.f;
         TextAt(Earned,FLinearColor(.35f,.95f,.6f),RX+12,NoticeY,Font,.73f);
     }
     TArray<FRaceStandingRow> StandingRows;

@@ -10,6 +10,18 @@ namespace RagingRacer
         int32 CareerPoints = 0;
     };
 
+    struct FRaceRewardSummary
+    {
+        int64 Destructions=0,DestructionCredits=0;
+        int32 Pickups=0;
+        int64 PickupCredits=0,Total=0;
+        bool IsConsistent()const
+        {
+            return Destructions>=0&&Pickups>=0&&DestructionCredits>=0&&PickupCredits>=0&&
+                Total>=DestructionCredits&&Total-DestructionCredits==PickupCredits&&
+                (Destructions==0)==(DestructionCredits==0)&&(Pickups==0)==(PickupCredits==0);
+        }
+    };
     // One instance per race and local reward recipient. Only trusted, confirmed
     // destruction and pickup events may reach this ledger.
     class FRaceLedger
@@ -40,6 +52,10 @@ namespace RagingRacer
         int64 GetPickupCredits() const { return PickupCredits; }
         int64 GetConfirmedDestructions() const { return ConfirmedDestructions; }
         int32 GetValuePickupCount() const { return Pickups.Num(); }
+        FRaceRewardSummary GetSummary() const
+        {
+            return {ConfirmedDestructions,DestructionCredits,Pickups.Num(),PickupCredits,Credits};
+        }
         bool RecordDestruction(const FGuid& InRace, const FGuid& Source, const FGuid& Target,
                                uint64 LifeId, int32 Value)
         {

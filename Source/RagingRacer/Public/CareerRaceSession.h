@@ -39,6 +39,7 @@ namespace RagingRacer
         const FString& GetDriver() const { return Driver; }
         FVehicleUpgrades GetUpgrades() const { return Upgrades; }
         int64 GetCredits() const { return Ledger.GetCredits(); }
+        FRaceRewardSummary GetRewardSummary() const { return Ledger.GetSummary(); }
         bool RecordDestruction(const FGuid& EventRace, const FGuid& Source,
                                const FGuid& Target, uint64 LifeId, int32 Value)
         {

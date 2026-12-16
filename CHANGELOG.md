@@ -661,3 +661,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Confirmed credit feedback — 2026-12-16
 - Local rejection audio source/portable CI passed (49860385844 / 49860385714).
 - Add independent short-lived destruction and value-pickup credit notices, using positive actual ledger deltas only after accepted transactions. Group consecutive events of the same kind within 1.8 simulation seconds; career and free-race HUD display KO and PICKUP separately. No new credit sources, reward amounts or persistence changes. Hide outside active race and reset on fixture changes. Portable/native tests authored; CI/native layout pending.
+
+## Shared race reward statistics — 2026-12-16
+- Confirmed credit feedback source/portable CI passed (49861068918 / 49861068844).
+- Expose read-only reward summary directly from both ledgers; add live KO/value counts and career finish source breakdown, reuse same summary for free-race results. Confirmed race totals remain distinct from saved profile balance. No schema, reward or settlement change. Portable/native tests cover duplicates, totals and post-finish retention; CI/native layout pending.
