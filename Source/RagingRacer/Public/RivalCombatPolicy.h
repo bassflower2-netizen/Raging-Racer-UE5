@@ -15,6 +15,16 @@ namespace RagingRacer
         const int32 Reserve=(T.RearReserve>0 && !(bFinalLapChase&&Health>.40))?2:1;
         return Charges>Reserve||Distance<=650||TargetHealth<=.25||Closing>=180;
     }
+    // In the final lap, a healthy chasing rival may use its last rear
+    // charge against a nearby pursuer even without rapid closing speed.
+    // Normal range, resource, and movement checks remain mandatory.
+    inline bool ShouldCommitRearShot(const FDriverTactics& T,double Health,double Distance,
+        int32 Charges,bool Closing,bool FinalLapChase)
+    {
+        if(!FMath::IsFinite(Health)||Health<=0.||Health>1.)return false;
+        const bool CloseFinalThreat=FinalLapChase&&Health>.40&&Distance<=450.;
+        return ShouldDeployRear(T,Distance,Charges,Closing||CloseFinalThreat);
+    }
     // Acceleration abilities are optional. A clear collision probe alone
     // does not prove that the route remains straight. Require an additional
     // bounded stretch of validated route and no competing maneuver.
