@@ -68,6 +68,12 @@ namespace RagingRacer
                 FMath::IsFinite(Seconds)&&Seconds>0&&Seconds<=.05&&MotionFraction>=0&&
                 MotionFraction<.25&&Distance>=0&&Distance<80.0*Seconds;
         }
+        // Failed route resolution must not suppress a collision recovery.
+        // Mark only blocked or almost stationary missing-route cases.
+        void NotifyMissingRoute(double Speed)
+        {
+            if(FMath::IsFinite(Speed)&&Speed<80)bBlockedMotion=true;
+        }
         bool NeedsRearProbe(double Speed,double ForwardClearance) const
         {
             return RecoverySeconds>0 || bBlockedMotion || (Speed<80 && ForwardClearance<250);
@@ -127,6 +133,11 @@ namespace RagingRacer
                 RecoverySteer = LeftClearance > RightClearance ? 1.0 : -1.0;
                 StuckSeconds = 0;
                 return {-0.25, RecoverySteer, 0};
+            }
+            if(bCheckpointRoute && FVector::DistSquared2D(GetRouteCorner(),Position)<1)
+            {
+                Passing.Stop();Defense.Stop();
+                return {0,0,1};
             }
             FVector Delta = GetRouteCorner()-Position;
             Delta.Z = 0;

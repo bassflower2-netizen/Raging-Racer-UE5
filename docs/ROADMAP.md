@@ -297,3 +297,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Development Race Setup source and portable C++ CI passed (runs 49685137368 / 49685137171); native playtest pending.
 - [ ] Career now resolves the same twelve defined circuits only after existing profile access validation; no save schema change, no development override, and preserved independent driver/vehicle choices and world settlement. Authored UE full-progression geometry/access regression; native execution pending.
+
+- [x] Career defined circuit source and portable C++ CI passed (runs 49685570850 / 49685570779); native career regression pending.
+- [ ] Defined AI route chords now reject authored obstacle bounds, permit bounded alternate targets and preserve reverse recovery when no route is found. Portable closed-loop single-car trial extended from 3 to all 12 circuits (three laps, static obstacle collision, motion feedback); CI result pending. Not a complete environmental/combat or UE race simulation.

@@ -277,6 +277,9 @@ bool AGreyboxRaceMode::StartFixture()
     TArray<FRaceGateGeometry> Candidate = Definition.Gates();
     if(Candidate.Num()<2)return ReportFixtureStartFailure(TEXT("Checkpoint generation"));
     if(bDefinedPrototype&&!BuildTrackRoadPlan(Definition,ActiveRoadPlan))return ReportFixtureStartFailure(TEXT("Road plan"));
+    ActiveObstacles.Reset();
+    if(bDefinedPrototype&&!BuildDefinedTrackObstacles(Definition,ActiveRoadPlan,DefinedWorldZones(DefinedWorld),ActiveObstacles))
+        return ReportFixtureStartFailure(TEXT("Obstacle plan"));
     const FVector Origin(2000,0,120);
     TArray<FVector> StartGrid;
     if(bDefinedPrototype && !BuildDefinedStartGrid(Definition,ActiveRoadPlan,StartGrid))
@@ -739,8 +742,11 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         FVector Aim=Start;
         bool Recovering=true;
         if(!ResolveDefinedRoute(ActiveTrackDefinition,ActiveRoadPlan,Progress->Checkpoints.GetNextGate(),
-            Progress->Checkpoints.GetProgress(),Start,Rival->GetVelocity().Size2D(),Brain.IsRouteRecovering(),Aim,Recovering))
+            Progress->Checkpoints.GetProgress(),Start,Rival->GetVelocity().Size2D(),Brain.IsRouteRecovering(),Aim,Recovering,ActiveObstacles))
+        {
             Aim=Start;
+            Brain.NotifyMissingRoute(Rival->GetVelocity().Size2D());
+        }
         Brain.SetDefinedRouteTarget(Aim,Recovering);
     }
     else Brain.SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
@@ -888,7 +894,6 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
         Rival->GetEffectiveDriveTuning(), FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics);
-    if(bDefinedPrototype && FVector::DistSquared2D(Start,Brain.GetRouteCorner())<1) Command={0,0,1};
     Rival->ConsiderAISpecial(Command,ForwardClearance);
     if (Rival->GetVehicleId() == TEXT("V03") && Command.Brake > 0 && ForwardClearance < 500 && Rival->GetVelocity().Size() > 900)
         Rival->RequestSelfAction(EActionSlot::Defense);

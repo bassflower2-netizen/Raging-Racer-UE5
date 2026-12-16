@@ -503,13 +503,22 @@ void CheckRivals()
     CHECK(I.Throttle<0);
     B.ResetTransientManeuvers();
     CHECK(!B.NeedsRearProbe(0,2000));
+    B.SetDefinedRouteTarget(P,true);
+    for(int N=0;N<45;++N)
+    {
+        B.NotifyMissingRoute(0);
+        I=B.Update(P,0,0,.02,2000,500,200,1000);
+    }
+    CHECK(I.Throttle<0);
+    I=B.Update(P,0,0,.02,2000,500,200,100);
+    CHECK(I.Brake==1 && I.Throttle==0);
 }
 
 // Closed-loop single-car trial: actual production route, brain, drive and timing.
 void CheckClosedLoop()
 {
     constexpr double Dt=.02;
-    for(const char* World:{"P01","P02","P03"})
+    for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
     {
         FTrackDefinition D;
         FTrackRoadPlan Road;
@@ -534,41 +543,46 @@ void CheckClosedLoop()
         Drive.Reset();
         int Blocks=0;
         int Recoveries=0;
-        // Conservative planar road probes, not Unreal sphere sweeps.
+        const auto Zones=DefinedWorldZones(World);
+        TArray<FDefinedTrackObstacle> Obstacles;
+        CHECK(BuildDefinedTrackObstacles(D,Road,Zones,Obstacles));
+        for(const auto& O:Obstacles)CHECK(!ClearsDefinedRouteObstacles(Obstacles,O.Center));
+        // Conservative planar road and obstacle probes, not Unreal sphere sweeps.
         const auto Probe=[&](double Angle)
         {
             const auto F=FRotator(0,Drive.GetYaw()+Angle,0).Vector();
             for(double Dist=50;Dist<=3000;Dist+=50)
-                if(!IsInsideRoad(Road,P+F*Dist,160))return Dist-50;
+                if(!IsInsideRoad(Road,P+F*Dist,160)||!ClearsDefinedRouteObstacles(Obstacles,P+F*Dist))return Dist-50;
             return 3000.;
         };
         bool Valid=true;
-        for(int Step=0;Step<45000 && Race.GetPhase()==ERacePhase::Running;++Step)
+        for(int Step=0;Step<90000 && Race.GetPhase()==ERacePhase::Running;++Step)
         {
             const auto* Progress=Race.Find(Id);
             const double Speed=Drive.GetVelocity().Size2D();
             FVector Aim=P;
             bool Recovering=true;
             const bool Found=ResolveDefinedRoute(D,Road,Progress->Checkpoints.GetNextGate(),
-                Progress->Checkpoints.GetProgress(),P,Speed,Brain.IsRouteRecovering(),Aim,Recovering);
+                Progress->Checkpoints.GetProgress(),P,Speed,Brain.IsRouteRecovering(),Aim,Recovering,Obstacles);
+            if(!Found)Brain.NotifyMissingRoute(Speed);
             Brain.SetDefinedRouteTarget(Aim,Recovering);
             if(Recovering)++Recoveries;
             const double Forward=Probe(0);
             const double Lateral=FVector::DotProduct(Drive.GetVelocity(),FRotator(0,Drive.GetYaw()+90,0).Vector());
             auto Input=Brain.Update(P,Drive.GetYaw(),Speed,Dt,Forward,Probe(-35),Probe(35),
                 Brain.NeedsRearProbe(Speed,Forward)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,T,Lateral);
-            if(!Found||FVector::DistSquared2D(P,Aim)<1)Input={0,0,1};
             if(!Drive.Step(Input,T,Dt)){Valid=false;break;}
             const FVector Candidate=P+Drive.GetVelocity()*Dt;
             FVector Next=Candidate;
             double Fraction=1;
-            if(!IsInsideRoad(Road,Candidate,160))
+            if(!IsInsideRoad(Road,Candidate,160)||!ClearsDefinedRouteObstacles(Obstacles,Candidate))
             {
                 ++Blocks;
                 Next=P;Fraction=0;
                 Drive.ResolveWall(Drive.GetVelocity().GetSafeNormal()*-1);
             }
             if(!FRaceMotionBatch::Advance(Race,Gates,{{Id,P,Next,true,true,Fraction}},Dt)){Valid=false;break;}
+            Brain.NotifyMotionResult(Fraction,FVector::Dist2D(P,Next),Dt);
             P=Next;
         }
         const auto* Result=Race.Find(Id);

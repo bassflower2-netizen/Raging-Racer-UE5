@@ -8,6 +8,7 @@
 #include "DemoMenuState.h"
 #include "TrackRoadGeometry.h"
 #include "DefinedEnvironmentZones.h"
+#include "DefinedTrackObstacles.h"
 #include "DriverSelection.h"
 #include "GreyboxRaceMode.generated.h"
 
@@ -154,6 +155,7 @@ private:
     bool bCareerFixture = false;
     bool bDefinedPrototype = false;
     FString DefinedWorld;
+    TArray<RagingRacer::FDefinedTrackObstacle> ActiveObstacles;
     bool bSelectingDriver = false;
     RagingRacer::FDriverSelection DriverSelection;
     void PollDriverSelection(const APlayerController* PC);

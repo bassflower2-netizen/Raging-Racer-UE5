@@ -1,10 +1,43 @@
 #pragma once
-#include "TrackRoadGeometry.h"
+#include "DefinedTrackObstacles.h"
 namespace RagingRacer
 {
+    // Conservative planar hull clearance against the authored obstacle boxes.
+    // Vertical clearance is intentionally ignored: the AI does not assume a jump.
+    inline bool ClearsDefinedRouteObstacles(const TArray<FDefinedTrackObstacle>& Obstacles,
+        const FVector& P,double Clearance=130)
+    {
+        if(P.ContainsNaN()||!FMath::IsFinite(Clearance)||Clearance<0)return false;
+        for(const auto& O:Obstacles)
+        {
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,O.Forward);
+            const FVector Delta=P-O.Center;
+            if(FMath::Abs(FVector::DotProduct(Delta,O.Forward))<=O.Size.X*.5+Clearance &&
+                FMath::Abs(FVector::DotProduct(Delta,Side))<=O.Size.Y*.5+Clearance)return false;
+        }
+        return true;
+    }
+    inline bool DefinedRouteChord(const FTrackRoadPlan& Road,const TArray<FDefinedTrackObstacle>& Obstacles,
+        const FVector& A,const FVector& B,bool bRecovering)
+    {
+        if(A.ContainsNaN()||B.ContainsNaN())return false;
+        const double Distance=FVector::Dist2D(A,B);
+        const int32 Steps=FMath::Clamp(FMath::CeilToInt(Distance/50),1,64);
+        const bool StartClear=IsInsideRoad(Road,A,150);
+        for(int32 I=0;I<=Steps;++I)
+        {
+            const double T=double(I)/Steps;
+            const FVector P=FMath::Lerp(A,B,T);
+            // Permit an inward chord from a wall-adjacent start, but require
+            // full clearance at its endpoint. No off-road shortcuts.
+            const double Margin=I==0?0:((bRecovering||!StartClear)?150*T:150);
+            if(!IsInsideRoad(Road,P,Margin)||!ClearsDefinedRouteObstacles(Obstacles,P))return false;
+        }
+        return true;
+    }
     // Navigate along the physical ring, never grant checkpoint progress.
     inline bool ResolveDefinedRoute(const FTrackDefinition& D,const FTrackRoadPlan& Road,
-        int32 Gate,int64 Progress,const FVector& P,double Speed,bool WasRecovering,FVector& Out,bool& Recovering)
+        int32 Gate,int64 Progress,const FVector& P,double Speed,bool WasRecovering,FVector& Out,bool& Recovering,const TArray<FDefinedTrackObstacle>& Obstacles={})
     {
         const auto& G=D.GetGateDistances();
         if(!G.IsValidIndex(Gate)||Progress<0||!FMath::IsFinite(Speed)||P.ContainsNaN())return false;
@@ -29,10 +62,16 @@ namespace RagingRacer
         {
             FVector Target,F;double W;
             if(!D.Sample(S+Direction*Distance,Target,F,W))return false;
-            bool Clear=true;
-            for(int32 J=0;J<=8;++J)
-                if(!IsInsideRoad(Road,FMath::Lerp(P,Target,J/8.0),J==0?0:150)){Clear=false;break;}
-            if(Clear){Out=Target;return true;}
+            if(DefinedRouteChord(Road,Obstacles,P,Target,Recovering)){Out=Target;return true;}
+            // If a roadside obstruction blocks the direct approach, test
+            // short side-offset goals without abandoning the expected gate.
+            const FVector Side=FVector::CrossProduct(FVector::UpVector,F);
+            for(double Shift:{-250.0,250.0})
+            {
+                const FVector Alternate=Target+Side*Shift;
+                if(DefinedRouteChord(Road,Obstacles,P,Alternate,Recovering))
+                {Out=Alternate;return true;}
+            }
             Distance*=.5;
         }
         return false;
