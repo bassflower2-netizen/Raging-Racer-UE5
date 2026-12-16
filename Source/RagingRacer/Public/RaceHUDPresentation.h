@@ -110,6 +110,34 @@ namespace RagingRacer
         }
         return R;
     }
+    enum class EFinishPresentation:uint8 { None, Victory, Second, Third, Fourth };
+    struct FFinishHUDPresentation
+    {
+        EFinishPresentation Kind=EFinishPresentation::None;
+        double Reveal=0,Accent=0;
+    };
+    // Presentation time deliberately continues after the race clock stops.
+    // Keyed per race, with no delay or influence on settlement/input.
+    class FRaceHUDFinishCue
+    {
+        FGuid RaceKey;
+        double StartedAt=-1,LastAt=-1;
+    public:
+        FFinishHUDPresentation Sample(const FGuid& Key,const FRaceDirectorState& Race,
+            const FRacerProgress* Player,double Now)
+        {
+            if(!Key.IsValid()||Race.GetPhase()!=ERacePhase::Finished||!Player||
+                !Player->Checkpoints.IsFinished()||Player->FinishRank<1||Player->FinishRank>4||
+                !FMath::IsFinite(Now)||Now<0)
+            {*this=FRaceHUDFinishCue{};return {};}
+            if(!(RaceKey==Key)||StartedAt<0||Now<LastAt){RaceKey=Key;StartedAt=Now;}
+            LastAt=Now;
+            const double T=FMath::Clamp((Now-StartedAt)/.65,0.,1.);
+            const double Reveal=1.-(1.-T)*(1.-T);
+            const double Accent=1.-.4*FMath::Clamp((Now-StartedAt)/1.4,0.,1.);
+            return {static_cast<EFinishPresentation>(Player->FinishRank),Reveal,Accent};
+        }
+    };
     struct FLapHUDTiming
     {
         double Current=-1,Last=-1,Best=-1,Delta=0;

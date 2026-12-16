@@ -26,6 +26,7 @@ void AGreyboxHUD::DrawHUD()
     if (!Mode) return;
     using namespace RagingRacer;
     const auto& Race = Mode->GetRaceState();
+    const auto FinishVisual=FinishCue.Sample(Mode->GetPresentationRaceId(),Race,Mode->GetPlayerRaceProgress(),GetWorld()->GetRealTimeSeconds());
     UFont* Font = GEngine->GetMediumFont();
     if (!Font) return;
     if (Canvas->ClipX<=0 || Canvas->ClipY<=0) return;
@@ -537,6 +538,33 @@ void AGreyboxHUD::DrawHUD()
     // The race stops at the player's finish. Show confirmed finish times
     // only; remaining entrants have a position at closure, not a result time.
     const auto ResultLayout=FRaceResultLayout::Build(Layout);
+    const auto DrawFinishHeader=[&](float X,float Y)
+    {
+        if(FinishVisual.Kind==EFinishPresentation::None)return;
+        const bool Victory=FinishVisual.Kind==EFinishPresentation::Victory;
+        const bool Podium=FinishVisual.Kind!=EFinishPresentation::Fourth;
+        const FLinearColor Medal=Victory?FLinearColor(1.f,.72f,.20f):
+            FinishVisual.Kind==EFinishPresentation::Second?FLinearColor(.74f,.85f,.95f):
+            FinishVisual.Kind==EFinishPresentation::Third?FLinearColor(.90f,.53f,.29f):FLinearColor(.55f,.65f,.78f);
+        const TCHAR* Label=Victory?TEXT("1ST | WINNER"):
+            FinishVisual.Kind==EFinishPresentation::Second?TEXT("2ND | PODIUM"):
+            FinishVisual.Kind==EFinishPresentation::Third?TEXT("3RD | PODIUM"):TEXT("4TH | FINISHED");
+        const float Accent=float(FinishVisual.Accent);
+        Panel(FLinearColor(.10f,.14f,.20f,1),X+435,Y+16,245,48);
+        Panel(Medal,X+435,Y+16,5,48);
+        // Original procedural checkered motif, revealed without hiding text.
+        for(int32 I=0;I<10;++I)
+            for(int32 J=0;J<2;++J)
+                if((I+J)%2==0&&float(I)/10.f<FinishVisual.Reveal)
+                    Panel(FLinearColor(Medal.R*Accent,Medal.G*Accent,Medal.B*Accent,.75f),
+                        X+590+I*8,Y+24+J*8,8,8);
+        TextAt(Label,Medal,X+448,Y+26,Font,.95f);
+        Panel(FLinearColor(.22f,.26f,.31f,1),X+448,Y+51,216,3);
+        if(FinishVisual.Reveal>0)
+            Panel(Medal,X+448,Y+51,float(216*FinishVisual.Reveal),3);
+        // Podium styling does not imply other racers finished.
+        if(Podium)Panel(Medal,X+28,Y+65,160,2);
+    };
     const auto DrawResultStandings=[&]()
     {
         TArray<FRaceStandingRow> Rows;
@@ -574,6 +602,7 @@ void AGreyboxHUD::DrawHUD()
             Panel(Gold,X,Y0,960,5);
             DrawResultStandings();
             TextAt(Result->FinishRank==1?TEXT("CAREER | VICTORY"):TEXT("CAREER | RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.65f);
+            DrawFinishHeader(X,Y0);
             TextAt(FString::Printf(TEXT("%s | POSITION %d / %d"),*Mode->GetActiveWorld(),Result->FinishRank,Mode->GetParticipantCount()),FLinearColor::White,X+28,Y0+76,Font,1.25f);
             TextAt(FString::Printf(TEXT("TOTAL TIME  %.3f s"),Result->FinishTime),FLinearColor::White,X+28,Y0+114,Font,1.05f);
             if(!Mode->IsCareerSaveBlocked())
@@ -653,6 +682,7 @@ void AGreyboxHUD::DrawHUD()
             Panel(Gold,X,Y0,960,5);
             DrawResultStandings();
             TextAt(Result->FinishRank==1?TEXT("VICTORY"):TEXT("RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.8f);
+            DrawFinishHeader(X,Y0);
             TextAt(FString::Printf(TEXT("POSITION %d / %d"),Result->FinishRank,Mode->GetParticipantCount()),FLinearColor::White,X+28,Y0+80,Font,1.5f);
             TextAt(FString::Printf(TEXT("TOTAL TIME  %.3f s"),Result->FinishTime),FLinearColor::White,X+28,Y0+121,Font,1.1f);
             double Best=MAX_dbl;

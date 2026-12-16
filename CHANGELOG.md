@@ -597,3 +597,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Start presentation — 2026-12-16
 - Split compatibility/reference presentation source and portable CI passed (49815529089 / 49815529056).
 - Replaced decreasing square countdown lamps with three sequential circular red lights and green GO, pulse envelope, remaining countdown numeral and progress strip driven by the existing race clock. GO cue expires after the existing 1.25-second window. No timing, audio, pause, controls or physics changes. Portable and native-value tests authored; CI/native layout pending.
+
+## Finish result presentation — 2026-12-16
+- Start presentation source/portable CI passed (49816163415 / 49816163610).
+- Add rank-specific winner/podium/finished badge and animated checkered reveal to existing career/free result screens. Visual cue uses world real time, keyed by race identity, resets on nonfinish or clock regression; rewards, save status, navigation and standings remain immediately accessible. No camera takeover, no fake finish times or physical podium scene. Native and portable presentation tests authored; CI/native layout pending.

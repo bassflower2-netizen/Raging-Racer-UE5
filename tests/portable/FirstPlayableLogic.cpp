@@ -809,6 +809,33 @@ void CheckRaceHUDPresentation()
     FRaceSplitTiming Large;
     Large.Cross(1,65,1.);
     CHECK(Large.Current.IsEmpty()&&Large.LastGate==INDEX_NONE);
+    FRaceHUDFinishCue FinishCue;
+    auto Finish=FinishCue.Sample(Id,Race,Race.Find(Id),100.);
+    CHECK(Finish.Kind==EFinishPresentation::Victory&&Finish.Reveal==0.&&Finish.Accent==1.);
+    Finish=FinishCue.Sample(Id,Race,Race.Find(Id),100.3);
+    CHECK(Finish.Reveal>0.&&Finish.Reveal<1.&&Finish.Accent<1.);
+    Finish=FinishCue.Sample(Id,Race,Race.Find(Id),102.);
+    CHECK(Finish.Reveal==1.&&Finish.Accent>=.6);
+    CHECK(FinishCue.Sample(OtherRace,Race,Race.Find(Id),102.).Reveal==0.);
+    CHECK(FinishCue.Sample(OtherRace,Race,Race.Find(Id),101.).Reveal==0.);
+    CHECK(FinishCue.Sample(Id,Splits,Splits.Find(Id),103.).Kind==EFinishPresentation::None);
+    CHECK(FinishCue.Sample(Id,Race,nullptr,103.).Kind==EFinishPresentation::None);
+    for(int32 Rank=1;Rank<=4;++Rank)
+    {
+        FRaceDirectorState FinishRace;
+        const TArray<FGuid> FinishGrid={Id,FGuid::NewGuid(),FGuid::NewGuid(),FGuid::NewGuid()};
+        CHECK(FinishRace.Begin(FinishGrid,Id,2,1,0.));
+        for(int32 I=1;I<Rank;++I)
+        {
+            CHECK(FinishRace.Cross(FinishGrid[I],0,true,true));
+            FinishRace.Advance(1.);CHECK(FinishRace.Cross(FinishGrid[I],1,true,true));
+            FinishRace.Advance(1.);CHECK(FinishRace.Cross(FinishGrid[I],0,true,true));
+        }
+        CHECK(FinishRace.Cross(Id,0,true,true));FinishRace.Advance(1.);
+        CHECK(FinishRace.Cross(Id,1,true,true));FinishRace.Advance(1.);
+        CHECK(FinishRace.Cross(Id,0,true,true));
+        CHECK(FinishCue.Sample(Id,FinishRace,FinishRace.Find(Id),104.).Kind==static_cast<EFinishPresentation>(Rank));
+    }
     FRaceHUDRankCue Cue;
     CHECK(Cue.Sample(Id,4,4,1,true)==0);
     CHECK(Cue.Sample(Id,2,4,2,true)==2);

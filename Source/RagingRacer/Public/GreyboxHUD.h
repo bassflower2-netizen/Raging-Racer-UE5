@@ -9,6 +9,7 @@ class RAGINGRACER_API AGreyboxHUD : public AHUD
 {
     GENERATED_BODY()
     RagingRacer::FRaceHUDRankCue RankCue;
+    RagingRacer::FRaceHUDFinishCue FinishCue;
 public:
     virtual void DrawHUD() override;
 };
