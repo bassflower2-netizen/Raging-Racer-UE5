@@ -2857,6 +2857,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         FArcadeDriveState Drive;
         FArcadeJump Jump;
         bool LunarLaunchUsed=false,RCSReturn=false;
+        double PendingLandingSpeed=0.,PendingLandingDamage=0.;
         FGreyboxRivalBrain Brain;
         FArcadeDriveTuning Tuning;
         FWorldDriveProfile Surface;
@@ -2938,7 +2939,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
     int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,LiftUses=0,JumpUses=0,ReturnUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
-    int Finished=0;
+    int LandingDeaths=0,Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
     {
         if(Combat||EnvironmentalDamage)
@@ -3141,7 +3142,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         }
         for(auto& C:Cars)
         {
-            C.Next=C.P;C.Fraction=0;
+            C.Next=C.P;C.Fraction=0;C.PendingLandingSpeed=0.;C.PendingLandingDamage=0.;
             if(!Active(C))continue;
             const auto* Progress=C.View.Find(C.Id);
             const double Speed=C.Drive.GetVelocity().Size2D();
@@ -3378,7 +3379,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             }
             if(Full&&(C.Vehicle==TEXT("V10")||C.Vehicle==TEXT("V11"))&&C.Jump.IsAirborne())
             {
-                double LandingSpeed=0.;C.Jump.Advance(Dt,LandingSpeed,LunarGravity,C.RCSReturn);
+                C.Jump.Advance(Dt,C.PendingLandingSpeed,LunarGravity,C.RCSReturn);
                 C.Next.Z=GaleDeckZ+C.Jump.GetHeight();
             }
         }
@@ -3451,7 +3452,12 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             if(Full&&(C.Vehicle==TEXT("V10")||C.Vehicle==TEXT("V11")))
             {
                 C.Jump.Reconcile(C.Next.Z-GaleDeckZ,Hit<1.);
-                if(!C.Jump.IsAirborne())C.RCSReturn=false;
+                if(!C.Jump.IsAirborne())
+                {
+                    if(C.PendingLandingSpeed>0&&!C.RCSReturn)
+                        C.PendingLandingDamage=LandingDamage(C.PendingLandingSpeed,C.Vehicle==TEXT("V11")?.6:.4);
+                    C.RCSReturn=false;
+                }
             }
             C.Brain.NotifyMotionResult(Hit,FVector::Dist2D(C.P,C.Next),Dt);
             if(Hit<1){++C.Blocks;C.Drive.ResolveWall(Normal);}
@@ -3514,6 +3520,20 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             C.P=C.Next;
             if(C.View.GetPhase()==ERacePhase::Finished){C.Finished=true;++Finished;}
         }
+        if(Full)
+            for(auto& C:Cars)
+            {
+                if(!Active(C)||C.PendingLandingDamage<=0.)continue;
+                const double Applied=ResolveVehicleDamage(C.Effects,{C.PendingLandingDamage,EDamageKind::Landing,EHitDirection::Unknown});
+                C.PendingLandingDamage=0.;
+                if(C.Life.ApplyDamage(Applied,{C.P.X,C.P.Y,C.P.Z,C.Drive.GetYaw()})==EHealthChange::Destroyed)
+                {
+                    ++LandingDeaths;C.DestroyedStep=Step;
+                    C.DestructionProgress=C.View.Find(C.Id)->Checkpoints.GetProgress();
+                    C.Actions.SetActive(false);C.Effects.Clear();C.Spores.Clear();
+                    C.Jump.Clear();C.RCSReturn=false;C.Drive.Reset(C.Drive.GetYaw());C.Brain.ResetTransientManeuvers();
+                }
+            }
         // Environment damage is resolved only after committed movement and
         // finish adjudication, as in the race coordinator. No attacker or
         // reward event is synthesized for a terrain-caused destruction.
@@ -3636,7 +3656,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             CHECK(Reward.Credits==0&&Reward.CareerPoints==0);
         }
         CHECK(SpentFront+RefilledFront==Fired&&SpentRear+RefilledRear==Deployed&&SpentDefense==DefenseUses&&SpentSpecial==Boosts+CloakUses+AnchorUses+CleanseUses+MudUses+HydroUses+GripUses+LiftUses+JumpUses+ReturnUses);
-        CHECK(Kills>=Respawns);
+        CHECK(Kills+LandingDeaths>=Respawns);
         if(AllArmed){CHECK(DefenseUses>0);CHECK(MitigatedHits>0);}
         std::cout << "Confirmed destruction events=" << Kills << " credits=" << TotalCredits << std::endl;
         CHECK(TotalCredits==Kills*20+Values*15);
