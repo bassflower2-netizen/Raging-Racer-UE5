@@ -2475,10 +2475,22 @@ void CheckRivals()
                 const FVector PassAim(2600,340,120);
                 const FVector PassPosition(1600,0,120);
                 B.SetDefinedRouteTarget(FVector(4600,0,120));
+                auto& PassState=B.GetPassingState();
+                PassState.Start(1);
+                CHECK(PassState.GetSide()==1);
                 const auto FastPass=B.Update(PassPosition,0,1800,.02,500,3000,3000,3000,
                     Drive,0,nullptr,&PassAim,{},nullptr,true);
                 CHECK(FastPass.Brake>=.85);
                 CHECK(FastPass.Throttle<=.2);
+                CHECK(PassState.GetSide()==0&&!PassState.CanStart());
+                // With no new tactical target, steering returns to the
+                // validated route; the cooldown prevents immediate retry.
+                const auto Rejoin=B.Update(PassPosition,0,300,.02,10000,10000,10000,10000,Drive);
+                CHECK(std::abs(Rejoin.Steering)<1.e-6);
+                for(int Tick=0;Tick<10;++Tick)PassState.Advance(.05);
+                CHECK(!PassState.CanStart());
+                for(int Tick=0;Tick<4;++Tick)PassState.Advance(.05);
+                CHECK(PassState.CanStart());
 
             }
         }
