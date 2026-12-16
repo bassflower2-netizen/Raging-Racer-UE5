@@ -3142,11 +3142,16 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(Hit>=0)
                 {
                     const auto Dir=ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[Hit].Drive.GetYaw(),0).Vector(),F*-1));
-                    // The single-projectile fixture retains its provisional
-                    // damage magnitude, but uses the actual weapon damage class.
+                    // Use the per-projectile production damage constants.
+                    // Instant-hit weapons remain approximated by a single shot.
+                    const double BaseDamage=Vehicle==TEXT("V03")?FMirePlasmaProfile::Damage:
+                        Vehicle==TEXT("V04")?MagmaRocketDamage:Vehicle==TEXT("V06")?GalePlasmaDamage:
+                        Vehicle==TEXT("V07")?AcidImpactDamage:Vehicle==TEXT("V08")?TitanRocketDamage:
+                        Vehicle==TEXT("V10")?RapidRocketDamage:Vehicle==TEXT("V11")?VacuumPlasmaDamage:
+                        MicroProjectileDamage;
                     EDamageKind Kind=EDamageKind::Projectile;
-                    CHECK(ForwardThreatDamage(Cars[Shot.Source].Vehicle,Kind));
-                    Damage(Shot.Source,Hit,MicroProjectileDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),Kind,Dir);
+                    CHECK(ForwardThreatDamage(Vehicle,Kind));
+                    Damage(Shot.Source,Hit,BaseDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),Kind,Dir);
                     ++ShotHits;Shot.Used=true;
                 }
                 else if(WallFraction(Shot.P,End,ShotRadius)<1||Shot.Age>=Lifetime)Shot.Used=true;
