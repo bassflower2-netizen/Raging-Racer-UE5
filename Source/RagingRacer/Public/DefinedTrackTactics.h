@@ -75,8 +75,13 @@ namespace RagingRacer
     }
     inline bool DefinedTacticalChord(const FTrackRoadPlan& Road,const FVector& A,const FVector& B,double Clearance)
     {
-        if(A.ContainsNaN()||B.ContainsNaN()||FMath::Abs(A.Z-B.Z)>100)return false;
-        const int32 Steps=FMath::Clamp(FMath::CeilToInt(FVector::Dist2D(A,B)/50),1,64);
+        if(A.ContainsNaN()||B.ContainsNaN()||FMath::Abs(A.Z-B.Z)>100||
+            !FMath::IsFinite(Clearance)||Clearance<0.)return false;
+        const double Distance=FVector::Dist2D(A,B);
+        // Reject out-of-range maneuvers rather than silently increasing
+        // sample spacing beyond the 50 cm safety resolution.
+        if(!FMath::IsFinite(Distance)||Distance>3200.)return false;
+        const int32 Steps=FMath::Clamp(FMath::CeilToInt(Distance/50.),1,64);
         for(int32 I=0;I<=Steps;++I)
             if(!IsInsideRoad(Road,FMath::Lerp(A,B,double(I)/Steps),Clearance))return false;
         return true;
