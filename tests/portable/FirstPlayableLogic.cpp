@@ -2280,6 +2280,17 @@ void CheckRivalCombatPolicy()
     CHECK(CommitThreatDefense(1500,.95,.1,1));
     CHECK(!CommitThreatDefense(1500,.95,.2,1));
     CHECK(!CommitThreatDefense(900,.8,.3,0));
+    // With spare charges, commitment must match the shared threat bounds.
+    for(double Distance:{-1.,0.,900.,1800.,1801.})
+        for(double Facing:{.64,.65,.9,1.,1.001})
+            for(double Cooldown:{-.01,0.,.1,.4,.41})
+            {
+                const bool Credible=IsCredibleWeaponThreat(Distance,Facing,1,Cooldown);
+                CHECK(CommitThreatDefense(Distance,Facing,Cooldown,2)==Credible);
+                CHECK(CommitThreatDefense(Distance,Facing,Cooldown,1)==
+                    (Credible&&(Distance<=900.||(Facing>=.9&&Cooldown<=.1))));
+                CHECK(!CommitThreatDefense(Distance,Facing,Cooldown,0));
+            }
     CHECK(!IsCredibleWeaponThreat(900,.5,1,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,0,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,1,.5));
