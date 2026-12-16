@@ -542,3 +542,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Checkpoint route distance source/portable CI passed (49824439596 / 49824439686); native viewport pending.
 - [ ] Checkpoint recovery guidance: valid on-road projection outside expected sector, return to checked approach point, orange minimap marker and warning precedence over wrong-way. No automatic driving or crossing changes. Tests authored; CI/native pending.
+
+- [x] Checkpoint recovery guidance source/portable CI passed (49825108109 / 49825107996); native viewport pending.
+- [ ] Active minimap route line: exact remaining centreline sector polyline with intermediate vertices and lap wrap, no chords across corners, hide on invalid projection/recovery/finish, bounded by node count. Tests authored; CI/native appearance pending.

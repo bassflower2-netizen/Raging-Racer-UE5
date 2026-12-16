@@ -78,6 +78,38 @@ namespace RagingRacer
         OutCm=FMath::Clamp(End-S,0.,End-Start);
         return true;
     }
+    // Draw the remaining expected sector using every actual centreline vertex.
+    // No chords across corners; no line when the sector projection is invalid.
+    inline bool BuildCheckpointRouteLine(const FTrackDefinition& Track,
+        const FTrackRoadPlan& Road,const FRaceCheckpointState& Progress,
+        const FVector& Position,TArray<FVector>& Out)
+    {
+        double Remaining=0;
+        if(!ReadCheckpointRouteDistance(Track,Road,Progress,Position,Remaining)||Remaining<=1.)return false;
+        const auto& Gates=Track.GetGateDistances();
+        const auto& Nodes=Track.GetNodes();
+        const double Length=Track.GetLength();
+        const int32 Next=Progress.GetNextGate();
+        const double End=Next==0&&Progress.GetProgress()>0?Length+Gates[0]:Gates[Next];
+        const double Begin=End-Remaining;
+        FVector P,F;double W=0;
+        TArray<FVector> Line;
+        if(!Track.Sample(Begin,P,F,W))return false;
+        Line.Add(P);
+        for(int32 Lap=0;Lap<=1;++Lap)
+        {
+            double S=Lap*Length;
+            for(int32 I=0;I<Nodes.Num();++I)
+            {
+                if(S>Begin+.001&&S<End-.001)Line.Add(Nodes[I]);
+                S+=FVector::Dist2D(Nodes[I],Nodes[(I+1)%Nodes.Num()]);
+            }
+        }
+        if(!Track.Sample(End,P,F,W))return false;
+        Line.Add(P);
+        if(Line.Num()<2||Line.Num()>Nodes.Num()+2)return false;
+        Out=MoveTemp(Line);return true;
+    }
     struct FCheckpointRecoveryHint
     {
         FVector Approach=FVector::ZeroVector;

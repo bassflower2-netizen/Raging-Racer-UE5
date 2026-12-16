@@ -37,6 +37,14 @@ bool FCheckpointDistanceTest::RunTest(const FString& Parameters)
         Track.Sample(Mid,P,F,Width);
         TestTrue(TEXT("Wrap"),ReadCheckpointRouteDistance(Track,Road,Progress,P,Distance));
         TestTrue(TEXT("Wrap distance"),FMath::IsNearlyEqual(Distance,End-Mid,.001));
+        TArray<FVector> Line;
+        if(TestTrue(TEXT("Wrap route line"),BuildCheckpointRouteLine(Track,Road,Progress,P,Line)))
+        {
+            double Sum=0;
+            for(int32 J=1;J<Line.Num();++J)Sum+=FVector::Dist2D(Line[J-1],Line[J]);
+            TestTrue(TEXT("Route follows actual vertices"),FMath::IsNearlyEqual(Sum,Distance,.01));
+            TestTrue(TEXT("Gate endpoint"),FVector::Dist2D(Line.Last(),Track.Gates()[0].Center)<.01);
+        }
         TestFalse(TEXT("Valid sector needs no recovery"),ReadCheckpointRecovery(Track,Road,Progress,P,Hint));
         Progress.Cross(0,true,true);
         TestFalse(TEXT("Finished"),ReadCheckpointRouteDistance(Track,Road,Progress,P,Distance));

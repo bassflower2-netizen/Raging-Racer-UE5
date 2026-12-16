@@ -896,6 +896,17 @@ void AGreyboxHUD::DrawHUD()
                 Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
                 ReadCheckpointRecovery(Mode->GetPresentationTrackDefinition(),Road,
                     NavigationProgress->Checkpoints,Pawn->GetActorLocation(),Recovery);
+            TArray<FVector> RouteLine;
+            if(!Recovering&&Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&
+                NavigationProgress&&Mode->HasDefinedTrackMap()&&
+                Race.GetGateCount()==Mode->GetPresentationTrackDefinition().GetGateCount()&&
+                BuildCheckpointRouteLine(Mode->GetPresentationTrackDefinition(),Road,
+                    NavigationProgress->Checkpoints,Pawn->GetActorLocation(),RouteLine))
+            {
+                const FLinearColor RouteColor(.24f,.90f,.44f);
+                for(int32 I=1;I<RouteLine.Num();++I)
+                    Segment(RouteLine[I-1],RouteLine[I],RouteColor,3.5f);
+            }
             if(Recovering)
             {
                 FVector2D Target;
@@ -936,7 +947,9 @@ void AGreyboxHUD::DrawHUD()
             Dot(Pawn,FLinearColor(.25f,.75f,1),true);
             TextAt(TEXT("YOU"),FLinearColor(.25f,.75f,1),MapX+12,MapY+216,Font,.75f);
             TextAt(TEXT("AI"),FLinearColor::White,MapX+78,MapY+216,Font,.75f);
-            TextAt(TEXT("NEXT CP"),FLinearColor(1,.8f,.2f),MapX+138,MapY+216,Font,.75f);
+            TextAt(Recovering?TEXT("RETURN"):RouteLine.Num()>1?TEXT("ROUTE / CP"):TEXT("NEXT CP"),
+                Recovering?FLinearColor(1.f,.48f,.12f):RouteLine.Num()>1?FLinearColor(.24f,.90f,.44f):FLinearColor(1,.8f,.2f),
+                MapX+138,MapY+216,Font,.75f);
         }
 
         // Highlight the actual ordered checkpoint, not a decorative trigger.

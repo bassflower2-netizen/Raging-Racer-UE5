@@ -633,3 +633,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Checkpoint recovery guidance — 2026-12-16
 - Checkpoint distance source/portable CI passed (49824439596 / 49824439686).
 - Add read-only return-to-checkpoint hint for valid on-road positions outside the expected sector, 100 cm grace band, geometry-checked approach point on the correct side of the directed gate. Orange minimap return marker and HUD message; suppress contradictory wrong-way warning during recovery. No steering, teleport, route guarantee, checkpoint acceptance or economy changes. Twelve-world portable/native tests authored; CI/native HUD behavior pending.
+
+## Active sector route line — 2026-12-16
+- Checkpoint recovery source/portable CI passed (49825108109 / 49825107996).
+- Minimap highlights the remaining expected sector in green, from centreline projection through every actual circuit vertex to the next required gate, including wraparound. Hidden outside the expected sector, during recovery, after finish or while respawning. Distinct return marker remains. Not an obstacle-avoiding racing line or autopilot. Portable/native tests authored for all twelve circuits; CI/native layout pending.
