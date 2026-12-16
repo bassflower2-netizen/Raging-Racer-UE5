@@ -42,12 +42,20 @@ namespace RagingRacer
             !FMath::IsFinite(RelativeAlong)||!FMath::IsFinite(RelativeAcross)||
             !FMath::IsFinite(TargetAlong)||!FMath::IsFinite(TargetAcross)||
             TargetAlong<=0)return true;
-        for(double T:{0.,.35,.70})
+        // Intersect the time intervals during which the predicted vehicle
+        // occupies each axis of the protected lane. Sampling only three
+        // instants can miss a fast vehicle crossing between those instants.
+        double Enter=0.,Exit=.70;
+        const auto Clip=[&](double Position,double Velocity,double Low,double High)
         {
-            const double X=Along+RelativeAlong*T,Y=Across+RelativeAcross*T;
-            if(X>=-500.&&X<=TargetAlong+350.&&FMath::Abs(Y-TargetAcross)<270.)return true;
-        }
-        return false;
+            if(Velocity==0.)return Position>=Low&&Position<=High;
+            const double A=(Low-Position)/Velocity,B=(High-Position)/Velocity;
+            Enter=FMath::Max(Enter,FMath::Min(A,B));
+            Exit=FMath::Min(Exit,FMath::Max(A,B));
+            return Enter<=Exit;
+        };
+        return Clip(Along,RelativeAlong,-500.,TargetAlong+350.)&&
+            Clip(Across,RelativeAcross,TargetAcross-270.,TargetAcross+270.);
     }
     inline int32 PreferredPassingSide(double LeftClearance,double RightClearance,double LeadOffset)
     {
