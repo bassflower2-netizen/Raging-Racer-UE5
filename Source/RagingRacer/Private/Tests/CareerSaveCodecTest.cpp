@@ -104,7 +104,15 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Encode driver"),FCareerSaveCodec::Encode(Migrated,Bytes));
     TestTrue(TEXT("Decode driver"),FCareerSaveCodec::Decode(Bytes,Loaded));
     TestEqual(TEXT("Driver retained"),Loaded.GetDriverId(),FString(TEXT("D12")));
-    // Remove the v4 driver byte, independently rebuild historical v3 CRC.
+    // Rebuild historical v4 CRC with original one-level upgrades and driver byte.
+    auto Legacy4=Bytes;
+    Legacy4[4]=4;
+    const uint32 LegacyCRC4=FCrc::MemCrc32(Legacy4.GetData(),Legacy4.Num()-4);
+    for(int32 I=0;I<4;++I) Legacy4[Legacy4.Num()-4+I]=uint8(LegacyCRC4>>(8*I));
+    TestTrue(TEXT("V4 migration"),FCareerSaveCodec::Decode(Legacy4,Loaded));
+    TestEqual(TEXT("V4 driver retained"),Loaded.GetDriverId(),FString(TEXT("D12")));
+    TestEqual(TEXT("V4 upgrade retained"),int32(Loaded.GetUpgrades(TEXT("V01")).GetLevel(EUpgradeCategory::Engine)),1);
+    // Remove the driver byte, independently rebuild historical v3 CRC.
     auto Legacy3=Bytes;
     Legacy3.RemoveAt(Legacy3.Num()-5,1);
     Legacy3[4]=3;
@@ -118,6 +126,14 @@ bool FCareerSaveCodecTest::RunTest(const FString& Parameters)
     const uint32 CRC4=FCrc::MemCrc32(Invalid.GetData(),Invalid.Num()-4);
     for(int32 I=0;I<4;++I) Invalid[Invalid.Num()-4+I]=uint8(CRC4>>(8*I));
     TestFalse(TEXT("Invalid driver with correct CRC"),FCareerSaveCodec::Decode(Invalid,Loaded));
+    FCareerProgress Maxed;
+    Maxed.Settle(FGuid::NewGuid(),TEXT("P01"),{1000,10});
+    for(int32 I=0;I<5;++I)
+        TestTrue(TEXT("Buy tier"),Maxed.PurchaseUpgrade(TEXT("P01"),TEXT("V01"),EUpgradeCategory::Engine));
+    TestTrue(TEXT("Encode level five"),FCareerSaveCodec::Encode(Maxed,Bytes));
+    TestTrue(TEXT("Decode level five"),FCareerSaveCodec::Decode(Bytes,Loaded));
+    TestEqual(TEXT("Level five retained"),int32(Loaded.GetUpgrades(TEXT("V01")).GetLevel(EUpgradeCategory::Engine)),5);
+    TestEqual(TEXT("Balance retained"),Loaded.GetCredits(),int64(330));
     return true;
 }
 #endif

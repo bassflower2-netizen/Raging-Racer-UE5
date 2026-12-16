@@ -440,3 +440,8 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 0.0.127
 - Source CI 0.0.126 passed (49601834643). Added Bog-Prime defined prototype, local mud zone handling for player and rivals, V03 reduced penalties and existing MudSurge compatibility, provisional overlay vertex colors and regression tests. UE untested.
+
+## Five-tier career upgrade candidate — 2026-12-16
+- Owner reported corrected second candidate working; one-level limit confirmed as intentional legacy behavior.
+- Approved tier prices and additive 10% increments, five levels per category per chassis; garage current/next bonus and cost, maximum gating.
+- Schema 5 supports tiers 0–5, retaining schema 1–4 reads; authored price, cap, isolation, migration and save/reload regression tests. Native build and tests not yet executed.

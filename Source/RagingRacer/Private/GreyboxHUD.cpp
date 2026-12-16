@@ -313,10 +313,13 @@ void AGreyboxHUD::DrawHUD()
             else
             {
                 const auto Category=static_cast<EUpgradeCategory>(I-1);
-                const FString Price=!Mode->GarageVehicleOwned()?TEXT("REQUIRES OWNERSHIP"):
-                    Mode->GarageUpgradeInstalled(Category)?TEXT("INSTALLED"):
-                    FString::Printf(TEXT("%d credits"),Mode->GarageUpgradePrice(Category));
-                Label=FString::Printf(TEXT("%s  |  %s"),Names[I-1],*Price);
+                const int32 Level=Mode->GarageUpgradeLevel(Category);
+                const int32 Cost=Mode->GarageUpgradePrice(Category);
+                const FString Detail=!Mode->GarageVehicleOwned()?FString(TEXT("REQUIRES OWNERSHIP")):
+                    Level>=MaxUpgradeLevel?FString(TEXT("MAX (+50%)")):
+                    Cost>0?FString::Printf(TEXT("+%d%% -> +%d%% | %d cr"),Level*10,(Level+1)*10,Cost):
+                    FString(TEXT("UNAVAILABLE"));
+                Label=FString::Printf(TEXT("%s %d/%d | %s"),Names[I-1],Level,int32(MaxUpgradeLevel),*Detail);
             }
             TextAt(Label,Chosen?Gold:FLinearColor::White,CX-270,Y0+12,Font,1);
         }

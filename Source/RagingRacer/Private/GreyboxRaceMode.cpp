@@ -333,7 +333,7 @@ void AGreyboxRaceMode::PollPreRaceGarage(const APlayerController* PC)
     {
         const auto Category=static_cast<EUpgradeCategory>(PreRaceGarage.GetRow()-1);
         if(!GarageVehicleOwned()){GarageFeedback=TEXT("Purchase the chassis first");return;}
-        if(GarageUpgradeInstalled(Category)){GarageFeedback=TEXT("Upgrade already installed");return;}
+        if(GarageUpgradeLevel(Category)>=MaxUpgradeLevel){GarageFeedback=TEXT("Maximum upgrade level reached");return;}
         const int32 Price=GarageUpgradePrice(Category);
         if(Price<=0||Price>GetCareerBalance()){GarageFeedback=TEXT("Insufficient credits or unavailable");return;}
         Status=Career->PurchaseUpgrade(CareerRaceSetup.WorldId(),PreRaceGarage.VehicleId(),Category);
@@ -1752,7 +1752,7 @@ void AGreyboxRaceMode::PurchaseGarageUpgrade(int32 Index)
         Career->PurchaseVehicle(TEXT("P02"),TEXT("V02")) :
         Career->PurchaseUpgrade(SelectedWorld,SelectedVehicle,static_cast<EUpgradeCategory>(Index));
     if (Status == ESaveStatus::Valid) GarageFeedback = Index == 16 ? TEXT("Neon-Bastion purchased and saved") : Index == 15 ? TEXT("Zero-G Striker purchased and saved") : Index == 14 ? TEXT("Canyon-Wraith purchased and saved") : Index == 13 ? TEXT("Spore-Stalker purchased and saved") : Index == 12 ? TEXT("Gravity-Titan purchased and saved") : Index == 11 ? TEXT("Acid-Runner purchased and saved") : Index == 10 ? TEXT("Gale-Phantom purchased and saved") : Index == 9 ? TEXT("Hydro-Dart purchased and saved") : Index == 8 ? TEXT("Magma-Breaker purchased and saved") : Index == 7 ? TEXT("Mire-Crusher purchased and saved") : Index == 4 ? TEXT("Cryo-Fang purchased and saved") : TEXT("Upgrade purchased and saved");
-    else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Already installed or insufficient credits");
+    else if (Status == ESaveStatus::Invalid) GarageFeedback = TEXT("Maximum level or insufficient credits");
     else
     {
         bCareerSaveBlocked = true;

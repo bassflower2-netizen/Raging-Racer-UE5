@@ -85,3 +85,6 @@ Main menu, race setup and career garage now show original schematic previews der
 Driver selection now shows signed attribute bars and signature vehicle/home world schematics. Garage and race setup include all four selected-chassis action identities, base charges, cooldown and timed-effect duration, using the existing catalogs. Gameplay values and selection rules are unchanged; native UI test pending.
 
 Career and free races now share a compact race HUD with live rank/lap/speed/hull, four action cards, minimap, checkpoint guidance and condition/credit readouts. Layout uses the existing virtual canvas; native screen and gameplay tests remain pending.
+
+### Five-tier career upgrades (2026-12-16)
+Owner reports the corrected second interactive candidate works. Engine, traction, offense and defense now have five individually priced tiers per owned chassis (10–50% additive multiplier bonus). Garage previews the current and next bonus, next price and max level. Existing schema 1–4 profiles are accepted; schema 5 persists levels 0–5. Defense remains a resistance multiplier (incoming damage divided by the factor). Native compile and gameplay verification pending.

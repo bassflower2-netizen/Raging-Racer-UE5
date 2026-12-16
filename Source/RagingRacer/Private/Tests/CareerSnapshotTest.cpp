@@ -26,7 +26,11 @@ bool FCareerSnapshotTest::RunTest(const FString& Parameters)
     Bad.OwnedVehicles.Add(TEXT("V03"));
     TestFalse(TEXT("Locked ownership rejected"), Restored.ImportSnapshot(Bad));
     Bad = Snapshot;
+    Bad.SchemaVersion = 4;
     Bad.InstalledUpgrades.FindOrAdd(TEXT("V01")).Levels[0] = 2;
+    TestFalse(TEXT("Legacy schema rejects higher level"), Restored.ImportSnapshot(Bad));
+    Bad = Snapshot;
+    Bad.InstalledUpgrades.FindOrAdd(TEXT("V01")).Levels[0] = MaxUpgradeLevel+1;
     TestFalse(TEXT("Unsupported upgrade rejected"), Restored.ImportSnapshot(Bad));
     TestEqual(TEXT("Failed import preserves balance"), Restored.GetCredits(), int64(60));
     TestTrue(TEXT("Failed import preserves identity"), Restored.GetProfileId() == Original.GetProfileId());

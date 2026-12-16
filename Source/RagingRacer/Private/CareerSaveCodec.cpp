@@ -54,7 +54,7 @@ namespace RagingRacer
                 bool bAny = false;
                 for (uint8 Level : U.Levels)
                 {
-                    if (Level > 1 || (!Owned && Level)) return false;
+                    if (Level > CareerUpgradeLimitForSchema(S.SchemaVersion) || (!Owned && Level)) return false;
                     bAny |= Level != 0;
                 }
                 if (Ar.IsLoading() && Owned)

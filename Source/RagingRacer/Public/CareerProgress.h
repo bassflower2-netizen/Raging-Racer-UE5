@@ -83,15 +83,15 @@ namespace RagingRacer
         int32 GetUpgradePrice(const FString& World, const FString& Vehicle, EUpgradeCategory Category) const
         {
             const uint8 I = static_cast<uint8>(Category);
-            if (I >= 4 || !CanEnterRace(World, Vehicle) || GetUpgrades(Vehicle).GetLevel(Category) != 0) return 0;
-            return UpgradePrices[I];
+            if (I >= 4 || !CanEnterRace(World, Vehicle)) return 0;
+            return NextUpgradePrice(Category,GetUpgrades(Vehicle).GetLevel(Category));
         }
         bool PurchaseUpgrade(const FString& World, const FString& Vehicle, EUpgradeCategory Category)
         {
             const int32 Price = GetUpgradePrice(World, Vehicle, Category);
             if (Price <= 0 || Credits < Price) return false;
             Credits -= Price;
-            InstalledUpgrades.FindOrAdd(Vehicle).Levels[static_cast<uint8>(Category)] = 1;
+            ++InstalledUpgrades.FindOrAdd(Vehicle).Levels[static_cast<uint8>(Category)];
             return true;
         }
         FCareerSnapshot ExportSnapshot() const
@@ -129,7 +129,7 @@ namespace RagingRacer
             for (const auto& Entry : S.InstalledUpgrades)
             {
                 if (!S.OwnedVehicles.Contains(Entry.Key)) return false;
-                for (uint8 Level : Entry.Value.Levels) if (Level > 1) return false;
+                for (uint8 Level : Entry.Value.Levels) if (Level > CareerUpgradeLimitForSchema(S.SchemaVersion)) return false;
             }
             ProfileId = S.ProfileId;
             Credits = S.Credits;
