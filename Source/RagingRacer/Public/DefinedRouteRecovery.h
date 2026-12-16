@@ -36,6 +36,7 @@ namespace RagingRacer
         return true;
     }
     // Navigate along the physical ring, never grant checkpoint progress.
+    // Publish aim and recovery state together only when a clear chord exists.
     inline bool ResolveDefinedRoute(const FTrackDefinition& D,const FTrackRoadPlan& Road,
         int32 Gate,int64 Progress,const FVector& P,double Speed,bool WasRecovering,FVector& Out,bool& Recovering,const TArray<FDefinedTrackObstacle>& Obstacles={})
     {
@@ -64,13 +65,13 @@ namespace RagingRacer
             if(!D.Sample(End,GateCenter,GateForward,GateWidth))return false;
             MissedPlane=FVector::DotProduct(P-GateCenter,GateForward)>=0.;
         }
-        Recovering=!ValidSector||MissedPlane||(WasRecovering&&Behind<400.);
+        bool CandidateRecovery=!ValidSector||MissedPlane||(WasRecovering&&Behind<400.);
         double Direction=1,Distance=FMath::Clamp(Speed*.55,450.0,750.0);
-        if(Recovering)
+        if(CandidateRecovery)
         {
             Direction=ToBefore<=Length*.5?1:-1;
             Distance=FMath::Min(450.0,Direction>0?ToBefore:Length-ToBefore);
-            if(Distance<50){Direction=1;Distance=450;Recovering=false;}
+            if(Distance<50){Direction=1;Distance=450;CandidateRecovery=false;}
         }
         else Distance=FMath::Min(Distance,Behind+300);
         // Try progressively shorter chords so a bend cannot cut across the inner wall.
@@ -78,15 +79,15 @@ namespace RagingRacer
         {
             FVector Target,F;double W;
             if(!D.Sample(S+Direction*Distance,Target,F,W))return false;
-            if(DefinedRouteChord(Road,Obstacles,P,Target,Recovering)){Out=Target;return true;}
+            if(DefinedRouteChord(Road,Obstacles,P,Target,CandidateRecovery)){Out=Target;Recovering=CandidateRecovery;return true;}
             // If a roadside obstruction blocks the direct approach, test
             // short side-offset goals without abandoning the expected gate.
             const FVector Side=FVector::CrossProduct(FVector::UpVector,F);
             for(double Shift:{-250.0,250.0})
             {
                 const FVector Alternate=Target+Side*Shift;
-                if(DefinedRouteChord(Road,Obstacles,P,Alternate,Recovering))
-                {Out=Alternate;return true;}
+                if(DefinedRouteChord(Road,Obstacles,P,Alternate,CandidateRecovery))
+                {Out=Alternate;Recovering=CandidateRecovery;return true;}
             }
             Distance*=.5;
         }
