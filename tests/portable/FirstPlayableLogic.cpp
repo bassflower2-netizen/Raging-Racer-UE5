@@ -530,6 +530,8 @@ void CheckEnvironmentalDamage()
                     CHECK(FMath::IsNearlyEqual(ResolveVehicleDamage(Effects,{Raw,Kind,EHitDirection::Unknown}),Raw*.5));
                     Effects.Advance(6.1);Actions.Advance(6.1);
                     CHECK(ResolveVehicleDamage(Effects,{Raw,Kind,EHitDirection::Unknown})==Raw);
+                    // Each sampled zone is an independent guard trial, not a free in-race refill.
+                    CHECK(Actions.Initialize(V.VehicleId));Actions.SetActive(true);
                 }
                 else CHECK(ResolveVehicleDamage(Effects,{Raw,Kind,EHitDirection::Unknown})==Raw);
             }
