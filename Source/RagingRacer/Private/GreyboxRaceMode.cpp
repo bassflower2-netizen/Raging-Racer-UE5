@@ -947,6 +947,23 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             PickupRouteScore(PickupCourse,Start,Brain.GetRouteCorner(),P,Need))*Strategy.PickupWeight;
         const double Score=PickupCommitmentScore(RawScore,PreviousPickup.Get()==Pickup);
         if(Score<=BestPickupScore) return;
+        // Revalidate moving traffic even for a cached pickup. The static
+        // sweep alone cannot see a racer about to cross the approach lane.
+        const FVector Lane=P-Start;
+        const FVector Direction=Lane.GetSafeNormal2D();
+        const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
+        const auto ThreatensPickup=[&](const ARacerPawn* Other)
+        {
+            if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible())return false;
+            const FVector Offset=Other->GetActorLocation()-Start;
+            if(FMath::Abs(Offset.Z)>=180.)return false;
+            const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
+            return PassingLaneThreat(FVector::DotProduct(Offset,Direction),
+                FVector::DotProduct(Offset,Right),FVector::DotProduct(Relative,Direction),
+                FVector::DotProduct(Relative,Right),Lane.Size2D(),0.);
+        };
+        if(ThreatensPickup(PlayerRacer.Get()))return;
+        for(const auto& Other:Rivals)if(ThreatensPickup(Other.Get()))return;
         FHitResult Hit;
         if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
         BestPickupScore=Score;
