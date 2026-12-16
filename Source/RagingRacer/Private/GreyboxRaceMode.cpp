@@ -1076,8 +1076,23 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
                 (Side<0?LeftClearance:RightClearance)>1000 &&
                 (bDefinedPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
             {
+                const FVector Lane=DefenseTarget-Start;
+                const auto ThreatensDefense=[&](const ARacerPawn* Other)
+                {
+                    if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible())return false;
+                    const FVector Offset=Other->GetActorLocation()-Start;
+                    if(FMath::Abs(Offset.Z)>=180.)return false;
+                    const FVector Relative=Other->GetVelocity()-Rival->GetVelocity();
+                    return PassingLaneThreat(FVector::DotProduct(Offset,Along),
+                        FVector::DotProduct(Offset,Across),FVector::DotProduct(Relative,Along),
+                        FVector::DotProduct(Relative,Across),FVector::DotProduct(Lane,Along),
+                        FVector::DotProduct(Lane,Across));
+                };
+                bool bTrafficThreat=ThreatensDefense(PlayerRacer.Get());
+                for(const auto& Other:Rivals)
+                    if(ThreatensDefense(Other.Get())){bTrafficThreat=true;break;}
                 FHitResult Hit;
-                if(!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
+                if(!bTrafficThreat&&!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
                 {Defense.Start(Side);bDefend=true;}
             }
         }
