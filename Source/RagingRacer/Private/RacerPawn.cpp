@@ -1509,7 +1509,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         const bool GroundHazard=ActiveVehicleId!=TEXT("V06");
         if (AllowRivalRearAction(bRecoveringRoute,ForwardSpeed,Jump.IsAirborne()||
                 FMath::Abs(GetActorLocation().Z-GaleDeckZ)>80.,GroundHazard)&&
-            ShouldDeployRear(Tactics,Distance,GetActionCharges(EActionSlot::Rear),Closing) &&
+            ShouldCommitRearShot(Tactics,HealthFraction,Distance,GetActionCharges(EActionSlot::Rear),Closing,bFinalLapChase) &&
             Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
     }
     if (auto* Threat=FrontThreat; IsValid(Threat) && !Threat->IsCloaked() && Threat->IsDriveEligible())
