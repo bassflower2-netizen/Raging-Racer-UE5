@@ -1356,10 +1356,13 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     bool bAllowAcceleration)
 {
     using namespace RagingRacer;
-    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V07") &&
-        (Freeze.IsActive() || OilSlip.GripMultiplier()<1 || Acid.IsActive() || GravityImpairment.IsActive() || Spores.IsActive() || Adhesion.IsActive()))
+    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V07"))
     {
-        RequestSelfAction(EActionSlot::Special);
+        // Use the same impairment predicate as actual action validation.
+        // Reactive cleansing remains available while stationary or frozen.
+        if(!IsEMPActive() && Actions->GetState().CanActivate(EActionSlot::Special) &&
+            BuildSelfActionContext().bHasMovementImpairment)
+            RequestSelfAction(EActionSlot::Special);
         return;
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V08"))
