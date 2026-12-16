@@ -9,6 +9,7 @@
 #include "DefinedSurfaceTuning.h"
 #include "LocalSurfaceComposition.h"
 #include "DriverTactics.h"
+#include "RivalCombatPolicy.h"
 #include "CollisionDamageRules.h"
 #include "VolcanicHeatRules.h"
 #include "MagmaCombatRules.h"
@@ -1297,6 +1298,20 @@ void ARacerPawn::UpdatePrototypeAICombat()
     const auto Tactics=ResolveDriverTactics(ActiveDriverId);
     const double HealthFraction=GetMaxRaceHealth()>0?GetRaceHealth()/GetMaxRaceHealth():0;
     // Use identical resource and effect validation as player actions.
+    const auto CredibleThreat=[&](const ARacerPawn* Threat)
+    {
+        if(!IsValid(Threat)||Threat->IsCloaked()||!Threat->IsDriveEligible())return false;
+        const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
+        return IsCredibleWeaponThreat(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
+            FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
+            Threat->GetActionCharges(EActionSlot::Forward),Threat->GetActionCooldown(EActionSlot::Forward));
+    };
+    const auto DefendAgainst=[&](const ARacerPawn* Threat,EHitDirection Direction)
+    {
+        if(CredibleThreat(Threat)&&ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction)&&
+            Actions->GetState().CanActivate(EActionSlot::Defense))
+            RequestSelfAction(EActionSlot::Defense);
+    };
     if (ActiveVehicleId==TEXT("V06") && Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
     {
         FCollisionQueryParams Query(SCENE_QUERY_STAT(GaleSideThreat),false,this);
@@ -1310,14 +1325,15 @@ void ARacerPawn::UpdatePrototypeAICombat()
             if (GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),GetActorLocation()+GetActorRightVector()*Side*900,Objects,Query))
             {
                 auto* Threat=Cast<ARacerPawn>(Hit.GetActor());
-                if (IsValid(Threat) && Threat->IsDriveEligible()) { RequestSelfAction(EActionSlot::Defense); break; }
+                if(CredibleThreat(Threat)&&ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),EHitDirection::Side))
+                { DefendAgainst(Threat,EHitDirection::Side);break; }
             }
         }
     }
     if (auto* RearThreat=FindPrototypeTarget(true,Endpoint); IsValid(RearThreat) && !RearThreat->IsCloaked())
     {
-        if (ActiveVehicleId==TEXT("V09")) RequestSelfAction(EActionSlot::Special);
-        if (ActiveVehicleId!=TEXT("V06") && ActiveVehicleId!=TEXT("V09") && Actions->GetState().CanActivate(EActionSlot::Defense)) RequestSelfAction(EActionSlot::Defense);
+        if (ActiveVehicleId==TEXT("V09")&&CredibleThreat(RearThreat)) RequestSelfAction(EActionSlot::Special);
+        DefendAgainst(RearThreat,EHitDirection::Rear);
         const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
         const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
         const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
@@ -1325,8 +1341,14 @@ void ARacerPawn::UpdatePrototypeAICombat()
     }
     if (auto* Threat=FindPrototypeTarget(false,Endpoint); IsValid(Threat) && !Threat->IsCloaked())
     {
-        if (ActiveVehicleId==TEXT("V11")) RequestSelfAction(EActionSlot::Defense);
-        if (ShouldAttackForward(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward)) && Actions->GetState().CanActivate(EActionSlot::Forward)) RequestForwardWeapon();
+        DefendAgainst(Threat,EHitDirection::Front);
+        const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
+        const FVector Toward=(Threat->GetActorLocation()-GetActorLocation()).GetSafeNormal2D();
+        const double Closing=FVector::DotProduct(GetVelocity()-Threat->GetVelocity(),Toward);
+        const double TargetHealth=Threat->GetMaxRaceHealth()>0?
+            FMath::Clamp(Threat->GetRaceHealth()/Threat->GetMaxRaceHealth(),0.,1.):0.;
+        if(ShouldCommitForwardShot(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
+            Distance,TargetHealth,Closing)&&Actions->GetState().CanActivate(EActionSlot::Forward))RequestForwardWeapon();
     }
 }
 

@@ -42,6 +42,7 @@
 #include "SporeCombatRules.h"
 #include "DefinedStartGrid.h"
 #include "GreyboxRivalBrain.h"
+#include "RivalCombatPolicy.h"
 #include "RivalRoster.h"
 #include "DefinedRouteRecovery.h"
 #include "DefinedTrackTactics.h"
@@ -1414,6 +1415,45 @@ void CheckRivalRoster()
     CHECK(R.Num()==3&&R[0].Vehicle==First);
     std::cout << "Rival roster cases=" << Cases << std::endl;
 }
+void CheckRivalCombatPolicy()
+{
+    const auto Careful=ResolveDriverTactics(TEXT("D06")),Heavy=ResolveDriverTactics(TEXT("D08"));
+    CHECK(!ShouldCommitForwardShot(Careful,1,2,1000,1,0));
+    CHECK(ShouldCommitForwardShot(Careful,1,2,650,1,0));
+    CHECK(ShouldCommitForwardShot(Careful,1,2,1000,.25,0));
+    CHECK(ShouldCommitForwardShot(Careful,1,2,1000,1,180));
+    CHECK(ShouldCommitForwardShot(Heavy,1,2,1000,1,0));
+    CHECK(!ShouldCommitForwardShot(Careful,.1,12,100,1,300));
+    CHECK(!ShouldCommitForwardShot(Heavy,1,0,100,.2,300));
+    CHECK(!ShouldCommitForwardShot(Heavy,1,12,1801,.2,300));
+    CHECK(IsCredibleWeaponThreat(900,.8,1,.3));
+    CHECK(!IsCredibleWeaponThreat(900,.5,1,.3));
+    CHECK(!IsCredibleWeaponThreat(900,.8,0,.3));
+    CHECK(!IsCredibleWeaponThreat(900,.8,1,.5));
+    CHECK(!IsCredibleWeaponThreat(900,std::numeric_limits<double>::quiet_NaN(),1,0));
+    for(const auto& V:VehicleLoadouts)
+    {
+        EDamageKind Kind;
+        CHECK(ForwardThreatDamage(V.VehicleId,Kind));
+        CHECK(ShouldUseThreatDefense(TEXT("V01"),V.VehicleId,EHitDirection::Rear));
+        CHECK(!ShouldUseThreatDefense(TEXT("V01"),V.VehicleId,EHitDirection::Front));
+        CHECK(!ShouldUseThreatDefense(TEXT("V03"),V.VehicleId,EHitDirection::Rear));
+        CHECK(!ShouldUseThreatDefense(TEXT("V09"),V.VehicleId,EHitDirection::Rear));
+        CHECK(!ShouldUseThreatDefense(TEXT("V10"),V.VehicleId,EHitDirection::Rear));
+        CHECK(!ShouldUseThreatDefense(TEXT("V12"),V.VehicleId,EHitDirection::Rear));
+        CHECK(!ShouldUseThreatDefense(TEXT("V11"),V.VehicleId,EHitDirection::Rear));
+        CHECK(!ShouldUseThreatDefense(TEXT("V02"),V.VehicleId,EHitDirection::Unknown));
+    }
+    CHECK(ShouldUseThreatDefense(TEXT("V08"),TEXT("V08"),EHitDirection::Rear));
+    CHECK(!ShouldUseThreatDefense(TEXT("V08"),TEXT("V02"),EHitDirection::Rear));
+    CHECK(ShouldUseThreatDefense(TEXT("V04"),TEXT("V02"),EHitDirection::Front));
+    CHECK(!ShouldUseThreatDefense(TEXT("V04"),TEXT("V01"),EHitDirection::Rear));
+    CHECK(ShouldUseThreatDefense(TEXT("V11"),TEXT("V01"),EHitDirection::Front));
+    CHECK(ShouldUseThreatDefense(TEXT("V05"),TEXT("V01"),EHitDirection::Rear));
+    CHECK(!ShouldUseThreatDefense(TEXT("V05"),TEXT("V04"),EHitDirection::Rear));
+    CHECK(!ShouldUseThreatDefense(TEXT("V99"),TEXT("V01"),EHitDirection::Rear));
+    CHECK(!ShouldUseThreatDefense(TEXT("V01"),TEXT("V99"),EHitDirection::Rear));
+}
 void CheckRivals()
 {
     for(int32 W=1;W<=12;++W)
@@ -2341,7 +2381,7 @@ void CheckUpgradeEconomy()
 }
 int main()
 {
-    CheckUpgradeEconomy();CheckTrackGuidance();
+    CheckUpgradeEconomy();CheckTrackGuidance();CheckRivalCombatPolicy();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();

@@ -1,4 +1,5 @@
 #include "DriverTactics.h"
+#include "RivalCombatPolicy.h"
 #include "GreyboxRivalBrain.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -15,6 +16,14 @@ bool FDriverTacticsTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Reserve held"),ShouldDeployRear(Fast,500,1,false));
     TestTrue(TEXT("Closing pursuer overrides reserve"),ShouldDeployRear(Fast,500,1,true));
     TestFalse(TEXT("Outside range"),ShouldDeployRear(Fast,800,3,true));
+    TestFalse(TEXT("Scarce forward ammo held"),ShouldCommitForwardShot(Fast,1,2,1200,1,0));
+    TestTrue(TEXT("Close opportunity overrides reserve"),ShouldCommitForwardShot(Fast,1,2,500,1,0));
+    TestTrue(TEXT("Weak target overrides reserve"),ShouldCommitForwardShot(Fast,1,2,1200,.2,0));
+    TestFalse(TEXT("Unarmed opponent not credible"),IsCredibleWeaponThreat(800,.9,0,0));
+    TestTrue(TEXT("Rear protection against rear threat"),ShouldUseThreatDefense(TEXT("V01"),TEXT("V01"),EHitDirection::Rear));
+    TestFalse(TEXT("Frontal shield not used against rear threat"),ShouldUseThreatDefense(TEXT("V11"),TEXT("V01"),EHitDirection::Rear));
+    TestTrue(TEXT("Blast guard against heavy rockets"),ShouldUseThreatDefense(TEXT("V08"),TEXT("V08"),EHitDirection::Rear));
+    TestFalse(TEXT("Blast guard not used against laser"),ShouldUseThreatDefense(TEXT("V08"),TEXT("V02"),EHitDirection::Rear));
     FGreyboxRivalBrain A,B;
     A.Initialize(0,.7,{},Fast); B.Initialize(0,.7,{},Heavy);
     TestTrue(TEXT("Different straight pace"),A.Update(FVector(1000,0,120),0,0).Throttle>B.Update(FVector(1000,0,120),0,0).Throttle);

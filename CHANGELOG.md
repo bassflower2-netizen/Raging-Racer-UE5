@@ -470,3 +470,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Track guidance and landmark portability fix — 2026-12-16
 - Corrected three unary FVector negations that failed portable compilation (49781842231); equivalent signed scalar multiplication, unchanged intended positions.
 - Added wall-top reflectors, orange corner approach markers and road-validated starting-grid strips using the existing nonblocking instance factory. Added twelve-world deterministic placement and bounds tests. No collision, physics, layout or progression changes. CI and native verification pending.
+
+## Rival combat resource decisions — 2026-12-16
+- Corrected landscape and track guidance CI passed (49782431670 / 49782431223).
+- AI conserves scarce forward ammunition and chooses active defense based on credible visible weapon threat, attack direction and existing damage family. Existing action validation, driver percentages, track rules and player resources unchanged. Added portable and UE policy checks; native race behavior remains unverified.

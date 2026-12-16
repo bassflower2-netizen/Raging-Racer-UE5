@@ -1,0 +1,52 @@
+#pragma once
+#include "DriverTactics.h"
+#include "VehicleDamageRules.h"
+
+namespace RagingRacer
+{
+    // Provisional resource choices, not a change to the player's weapons or
+    // approved driver modifiers. Keep scarce shots for credible opportunities.
+    inline bool ShouldCommitForwardShot(const FDriverTactics& T,double Health,int32 Charges,
+        double Distance,double TargetHealth,double Closing)
+    {
+        if(!ShouldAttackForward(T,Health,Charges)||!FMath::IsFinite(Distance)||Distance<0||Distance>1800||
+            !FMath::IsFinite(TargetHealth)||TargetHealth<=0||TargetHealth>1||
+            !FMath::IsFinite(Closing))return false;
+        const int32 Reserve=T.RearReserve>0?2:1;
+        return Charges>Reserve||Distance<=650||TargetHealth<=.25||Closing>=180;
+    }
+    inline bool ForwardThreatDamage(const FString& Vehicle,EDamageKind& Out)
+    {
+        if(!FindLoadout(Vehicle))return false;
+        Out=Vehicle==TEXT("V08")?EDamageKind::Blast:Vehicle==TEXT("V07")?EDamageKind::Corrosion:
+            (Vehicle==TEXT("V02")||Vehicle==TEXT("V03")||Vehicle==TEXT("V05")||Vehicle==TEXT("V06")||
+             Vehicle==TEXT("V09")||Vehicle==TEXT("V11")||Vehicle==TEXT("V12"))?EDamageKind::Energy:EDamageKind::Projectile;
+        return true;
+    }
+    inline bool IsCredibleWeaponThreat(double Distance,double Facing,int32 Charges,double Cooldown)
+    {
+        return FMath::IsFinite(Distance)&&Distance>=0&&Distance<=1800&&
+            FMath::IsFinite(Facing)&&Facing>=.65&&Facing<=1.00001&&Charges>0&&
+            FMath::IsFinite(Cooldown)&&Cooldown>=0&&Cooldown<=.4;
+    }
+    inline bool ShouldUseThreatDefense(const FString& Defender,const FString& Attacker,EHitDirection Direction)
+    {
+        const auto* Guard=FindEffect(Defender,EActionSlot::Defense);
+        EDamageKind Damage;
+        if(!Guard||!ForwardThreatDamage(Attacker,Damage)||Direction==EHitDirection::Unknown)return false;
+        const bool Direct=Damage==EDamageKind::Projectile||Damage==EDamageKind::Energy;
+        const bool Weapon=Direct||Damage==EDamageKind::Blast;
+        switch(Guard->Kind)
+        {
+            case EEffectKind::RearGuard:return Direction==EHitDirection::Rear;
+            case EEffectKind::SingleHitGuard:return Weapon;
+            case EEffectKind::ThermalGuard:return Damage==EDamageKind::Energy;
+            case EEffectKind::LockDisruption:return Attacker==TEXT("V01")||Attacker==TEXT("V08");
+            case EEffectKind::LateralShield:return Weapon&&Direction==EHitDirection::Side;
+            case EEffectKind::CorrosionGuard:return Direct||Damage==EDamageKind::Corrosion;
+            case EEffectKind::BlastGuard:return Damage==EDamageKind::Blast;
+            case EEffectKind::FrontalShield:return Direct&&Direction==EHitDirection::Front;
+            default:return false;
+        }
+    }
+}
