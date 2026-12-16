@@ -4,7 +4,7 @@ namespace RagingRacer
 {
     enum class EChassisShape:uint8 { Box, Cylinder, Sphere };
     enum class EChassisColor:uint8 { Body, Accent, Dark, Glass, Metal, RaceMarker };
-    enum class EChassisRole:uint8 { Hull, Cabin, Wheel, Track, Skid, Thruster, Equipment, Marker };
+    enum class EChassisRole:uint8 { Hull, Cabin, Wheel, Track, Skid, Thruster, Equipment, Marker, WheelStripe, TrackStripe };
     struct FChassisPart
     {
         EChassisShape Shape;
@@ -12,6 +12,8 @@ namespace RagingRacer
         EChassisRole Role;
         FVector Location,Size; // centimetres, +X forward, +Z up
         double Pitch=0,Yaw=0,Roll=0;
+        FVector Pivot=FVector::ZeroVector;
+        double TravelRadius=0;
     };
     struct FPrototypeChassis
     {
@@ -37,9 +39,21 @@ namespace RagingRacer
         const auto Hull=[&](FVector Size,double Z=-36){Add(S::Box,C::Body,R::Hull,{0,0,Z},Size);};
         const auto Cabin=[&](FVector Pos,FVector Size){Add(S::Box,C::Glass,R::Cabin,Pos,Size);};
         const auto Wheel=[&](double X,double Y,double Diameter,double Width)
-        {Add(S::Cylinder,C::Dark,R::Wheel,{X,Y,-85},{Diameter,Diameter,Width},0,0,90);};
+        {
+            Add(S::Cylinder,C::Dark,R::Wheel,{X,Y,-85},{Diameter,Diameter,Width},0,0,90);
+            const double Radius=Diameter*.5;
+            const FVector Pivot(X,Y,-85);
+            const FVector Stripe(X+Radius*.65,Y,-85+Radius*.65);
+            P.Parts.Add({S::Box,C::Metal,R::WheelStripe,Stripe,{5,Width*.86,5},0,0,0,Pivot,Radius});
+        };
         const auto Wheels=[&](int32 Axles,double Extent,double Side,double Diameter,double Width)
         {for(int32 A=0;A<Axles;++A)for(double Sign:{-1.,1.})Wheel(-Extent+2*Extent*A/(Axles-1),Sign*Side,Diameter,Width);};
+        const auto Track=[&](FVector Pos,FVector Size)
+        {
+            Add(S::Box,C::Dark,R::Track,Pos,Size);
+            const FVector Top=Pos+FVector(0,0,Size.Z*.5+2);
+            P.Parts.Add({S::Box,C::Metal,R::TrackStripe,Top,{7,Size.Y*.85,4},0,0,0,Top,Size.X*.5-5});
+        };
         const auto Box=[&](FVector Pos,FVector Size,C Color=C::Accent,double Pitch=0,double Yaw=0)
         {Add(S::Box,Color,R::Equipment,Pos,Size,Pitch,Yaw);};
         const auto Pod=[&](FVector Pos,FVector Size,C Color=C::Metal)
@@ -62,7 +76,7 @@ namespace RagingRacer
                 Box({-43,0,37},{13,13,78},C::Dark);Box({90,0,-15},{19,54,18},C::Metal);break;
             case 3: // Broad continuous tracks, wedge shield, roof salvo rack.
                 Hull({175,94,58},-27);Cabin({-15,0,18},{64,60,32});
-                for(double Y:{-61.,61.}){Add(S::Box,C::Dark,R::Track,{0,Y,-81},{182,34,43});Box({0,Y,-46},{144,15,12});}
+                for(double Y:{-61.,61.}){Track({0,Y,-81},{182,34,43});Box({0,Y,-46},{144,15,12});}
                 Box({94,0,-44},{29,132,49},C::Metal,-19);
                 for(double Y:{-28.,0.,28.})Pod({9,Y,47},{22,22,72});
                 Box({-88,0,-17},{21,72,35});break;
@@ -83,7 +97,7 @@ namespace RagingRacer
             case 7: // Six heavy track modules, low armored wedge, shoulder pods.
                 Hull({177,98,57},-25);Cabin({8,0,12},{60,60,27});
                 for(double X:{-64.,0.,64.})for(double Y:{-63.,63.})
-                    Add(S::Box,C::Dark,R::Track,{X,Y,-81},{56,39,45});
+                    Track({X,Y,-81},{56,39,45});
                 for(double Y:{-49.,49.}){Pod({20,Y,26},{27,27,77});Box({72,Y,-25},{38,25,36});}
                 Box({94,0,-40},{30,130,38},C::Metal);break;
             case 8: // Articulated buggy, long arms, front cutters, turret.

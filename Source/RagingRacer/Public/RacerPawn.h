@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "ArcadeDriveState.h"
+#include "PrototypeDriveVisual.h"
 #include "PrototypeCameraState.h"
 #include "CombatCueState.h"
 #include "RaceAudioSynthesis.h"
@@ -156,6 +157,10 @@ protected:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UVehicleActionComponent> Actions;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UVehicleCombatComponent> Combat;
 private:
+    RagingRacer::FPrototypeChassis ActiveChassisVisual;
+    RagingRacer::FDriveVisualState DriveVisual;
+    double DriveVisualAccumulator=0;
+    void ApplyDriveVisualPose();
     RagingRacer::FArcadeDriveState Drive;
     RagingRacer::FArcadeDriveTuning Tuning;
     RagingRacer::FWorldDriveProfile Surface;

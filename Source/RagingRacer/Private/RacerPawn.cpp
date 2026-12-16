@@ -83,6 +83,8 @@ void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
     using namespace RagingRacer;
     FPrototypeChassis Visual;
     if(!BuildPrototypeChassis(ActiveVehicleId,Visual))return;
+    ActiveChassisVisual=Visual;
+    DriveVisual.Reset();DriveVisualAccumulator=0;
     bool Painted=false;
     for(int32 I=0;I<ChassisParts.Num();++I)
     {
@@ -106,6 +108,22 @@ void ARacerPawn::ApplyPrototypeLivery(int32 Slot)
         Painted=TintPrototypeMesh(Mesh,0,Tint)||Painted;
     }
     if(!Painted)UE_LOG(LogTemp,Warning,TEXT("Prototype livery unavailable; retaining base material"));
+}
+
+void ARacerPawn::ApplyDriveVisualPose()
+{
+    using namespace RagingRacer;
+    for(int32 I=0;I<ActiveChassisVisual.Parts.Num()&&I<ChassisParts.Num();++I)
+    {
+        FDriveVisualPose Pose;
+        if(!SampleDriveVisualPose(ActiveChassisVisual.Parts[I],DriveVisual,Pose))continue;
+        if(auto* Mesh=ChassisParts[I].Get())
+        {
+            Mesh->SetRelativeLocation(Pose.Location);
+            Mesh->SetRelativeRotation(FRotator(Pose.Pitch,Pose.Yaw,Pose.Roll));
+            Mesh->SetRelativeScale3D(Pose.Size/100.);
+        }
+    }
 }
 
 bool ARacerPawn::IsRaceBodyVisible() const
@@ -226,6 +244,8 @@ void ARacerPawn::UpdateEngineAudio()
 void ARacerPawn::ResetDrive()
 {
     Drive.Reset(GetActorRotation().Yaw);
+    DriveVisual.Reset();DriveVisualAccumulator=0;
+    ApplyDriveVisualPose();
     CameraFraming.Reset();
     if(Camera && IsPlayerControlled())Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
 }
@@ -365,6 +385,21 @@ bool ARacerPawn::StepDrive(const RagingRacer::FArcadeDriveInput& Input, double S
                 RagingRacer::CollisionDirection(GetActorForwardVector(),Hit.Normal)};
         }
         Drive.ResolveWall(Hit.Normal);
+    }
+    // Cosmetic transforms are throttled independently of fixed-step physics.
+    if(!FParse::Param(FCommandLine::Get(),TEXT("RRStartupSmoke"))&&
+        !FParse::Param(FCommandLine::Get(),TEXT("RRFullRaceSmoke"))&&Body->IsVisible())
+    {
+        const double Travel=FVector::DotProduct(OutCurrent-OutPrevious,GetActorForwardVector());
+        if(DriveVisual.Advance(Travel,Seconds))
+        {
+            DriveVisualAccumulator+=Seconds;
+            if(DriveVisualAccumulator>=1./30.)
+            {
+                DriveVisualAccumulator=0;
+                ApplyDriveVisualPose();
+            }
+        }
     }
     UpdatePrototypeCamera(Seconds);
     return true;

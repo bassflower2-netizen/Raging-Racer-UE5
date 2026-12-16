@@ -61,3 +61,5 @@ The twelve defined worlds now include catalog-inspired original primitive roadsi
 Each defined planet now has an individual provisional lighting palette and four distributed fill lights, with low-opacity distance fog on atmospheric worlds and none on Selene-V. These are art-direction parameters rather than final weather/VFX. Native visual and performance verification remains pending.
 
 Prototype ambient weather now uses a bounded noncolliding instanced particle field: dust, snow, mist, embers, rain, gusts, grit or spores depending on world, with none on the airless moon. Runtime updates are skipped during pause and headless race smoke. Native visuals and performance remain unverified.
+
+Vehicle greybox drivetrain markers now animate from actual signed swept movement. Wheel markings rotate, track markers scroll, and thruster nozzle scale pulses with motion. Cosmetic only; no physics or action changes, native visualization pending.

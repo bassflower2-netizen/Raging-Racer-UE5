@@ -6,6 +6,7 @@
 #include "CareerGarageMenu.h"
 #include "VehicleActionState.h"
 #include "PrototypeChassisVisual.h"
+#include "PrototypeDriveVisual.h"
 #include "PrototypeWorldScenery.h"
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
@@ -125,6 +126,39 @@ void CheckPrototypeScenery()
         CHECK(!BuildPrototypeWorldScenery(TEXT("P13"),D,Road,A));
         CHECK(A.Parts.Num()==B.Parts.Num());
         std::cout << "Scenery " << *W << " parts=" << A.Parts.Num() << std::endl;
+    }
+}
+void CheckDriveVisual()
+{
+    for(const auto& Loadout:VehicleLoadouts)
+    {
+        FPrototypeChassis P;CHECK(BuildPrototypeChassis(Loadout.VehicleId,P));
+        FDriveVisualState S;
+        CHECK(S.Advance(10,.02));CHECK(S.Travel==10);
+        for(const auto& Part:P.Parts)
+        {
+            const bool Animated=Part.Role==EChassisRole::WheelStripe||Part.Role==EChassisRole::TrackStripe||Part.Role==EChassisRole::Thruster;
+            FDriveVisualPose A,B;
+            CHECK(SampleDriveVisualPose(Part,S,A)==Animated);
+            if(!Animated)continue;
+            CHECK(!A.Location.ContainsNaN()&&!A.Size.ContainsNaN());
+            if(Part.Role==EChassisRole::WheelStripe)
+            {
+                const auto V=Part.Location-Part.Pivot,U=A.Location-Part.Pivot;
+                CHECK(FMath::IsNearlyEqual(V.SizeSquared(),U.SizeSquared(),.00001));
+            }
+            if(Part.Role==EChassisRole::TrackStripe)CHECK(FMath::Abs(A.Location.X-Part.Pivot.X)<=Part.TravelRadius);
+            if(Part.Role==EChassisRole::Thruster)CHECK(A.Size.Z>=Part.Size.Z&&A.Size.Z<=Part.Size.Z*1.2);
+            FDriveVisualState Zero;
+            CHECK(SampleDriveVisualPose(Part,Zero,B));
+            CHECK(FMath::IsNearlyEqual(B.Location.X,Part.Location.X,.00001));
+            CHECK(FMath::IsNearlyEqual(B.Location.Z,Part.Location.Z,.00001));
+        }
+        CHECK(S.Advance(-10,.02)&&S.Travel==0);
+        CHECK(S.Advance(0,.02)&&S.Travel==0&&S.SpeedFraction==0);
+        CHECK(!S.Advance(1001,.02));CHECK(!S.Advance(0,0));
+        CHECK(S.Travel==0);
+        S.Reset();CHECK(S.Time==0&&S.Travel==0&&S.SpeedFraction==0);
     }
 }
 void CheckPrototypeChassis()
@@ -1842,7 +1876,7 @@ void CheckLocalDriveInput()
 
 int main()
 {
-    CheckPrototypeChassis();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckDriveVisual();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

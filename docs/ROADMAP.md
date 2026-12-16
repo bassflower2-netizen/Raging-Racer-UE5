@@ -353,3 +353,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Lighting profile portable/source checks passed (7,540,147 assertions; runs 49694349176 / 49694349211).
 - [ ] Prototype ambient particles for eleven atmospheric worlds; Selene-V has none. Bounded deterministic wrapped field near player (maximum 96 instances, one mesh group, updates capped at 20 Hz), race coordinator only updates during active simulation and skips smoke modes. No collision, no gameplay events or damage changes. Portable bounds/determinism tests authored; actual appearance and CPU/GPU cost pending. Not Niagara or final weather.
+
+- [x] Weather portable/source checks passed (7,559,643 assertions; runs 49694787392 / 49694786998).
+- [ ] Cosmetic drivetrain animation: rotating wheel tread markers, sliding track surface markers and speed-dependent thruster nozzle pulse. Signed committed swept displacement drives markings; reverse reverses rotation, no movement means no rotation. Reused bounded component pool, transforms capped at 30 Hz, reset on restart/respawn, skipped in native smoke. Portable pose/invariance tests authored. Native appearance and performance pending; not skeletal suspension, animated full track belts or physical thrust.
