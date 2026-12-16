@@ -81,6 +81,30 @@ bool FDemoMenuStateTest::RunTest(const FString& Parameters)
     Restored.Update(false,false,false,false);
     Restored.Update(false,false,true,false);
     TestEqual(TEXT("Change volume"),Restored.Volume,60);
+    FDemoMenuState Setup;
+    Setup.bRaceSetupEnabled=true;Setup.Open();
+    const auto Press=[&](bool U,bool D,bool A,bool B,bool L=false,bool R=false)
+    {Setup.Update(false,false,false,false);return Setup.Update(U,D,A,B,L,R);};
+    TestEqual(TEXT("Five development menu rows"),Setup.MainRowCount(),5);
+    for(int32 I=0;I<3;++I)Press(false,true,false,false);
+    Press(false,false,true,false);
+    TestTrue(TEXT("Race setup opened"),Setup.Page==EDemoMenuPage::RaceSetup);
+    Press(false,false,false,false,true);
+    TestEqual(TEXT("World wraps backward"),Setup.WorldId(),FString(TEXT("P12")));
+    Press(false,true,false,false);
+    Press(false,false,false,false,false,true);
+    TestEqual(TEXT("Vehicle independent"),Setup.VehicleId(),FString(TEXT("V02")));
+    Press(false,true,false,false);Press(false,false,true,false);
+    TestEqual(TEXT("Driver independent"),Setup.DriverId(),FString(TEXT("D02")));
+    Press(false,true,false,false);
+    TestTrue(TEXT("Start selected race"),Press(false,false,true,false)==EDemoMenuCommand::StartRace);
+    Setup.Open(true);
+    TestEqual(TEXT("Pause has no setup"),Setup.MainRowCount(),4);
+    Setup.Open();
+    TestEqual(TEXT("World retained on return"),Setup.WorldId(),FString(TEXT("P12")));
+    TestTrue(TEXT("Setup valid"),Setup.IsValidRaceSetup());
+    Setup.VehicleIndex=12;
+    TestFalse(TEXT("Invalid vehicle rejected"),Setup.IsValidRaceSetup());
     return true;
 }
 #endif

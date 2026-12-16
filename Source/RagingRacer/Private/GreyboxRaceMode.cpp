@@ -72,6 +72,7 @@ void AGreyboxRaceMode::BeginPlay()
     if(bDemoMenuOpen)
     {
         LoadDemoSettings();
+        DemoMenu.bRaceSetupEnabled=true;
         DemoMenu.Open();
     }
     if (bCareerFixture)
@@ -158,7 +159,9 @@ void AGreyboxRaceMode::PollDemoMenu(const APlayerController* PC)
         PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down),
         PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom),
         PC->IsInputKeyDown(EKeys::Escape)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right)||
-        (DemoMenu.bPause && PC->IsInputKeyDown(EKeys::Gamepad_Special_Left)));
+        (DemoMenu.bPause && PC->IsInputKeyDown(EKeys::Gamepad_Special_Left)),
+        PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Left),
+        PC->IsInputKeyDown(EKeys::Right)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Right));
     if(Before!=DemoMenu.EncodeSettings())
     {
         SaveDemoSettings();
@@ -222,7 +225,19 @@ bool AGreyboxRaceMode::StartFixture()
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Pawn = PC ? Cast<ARacerPawn>(PC->GetPawn()) : nullptr;
     if (!PC || bCareerSaveBlocked || bSelectingDriver) return false;
-    if (!bCareerFixture) { SelectedVehicle = TEXT("V01"); SelectedWorld = bDefinedPrototype?DefinedWorld:TEXT("P01"); }
+    if (!bCareerFixture)
+    {
+        if(bUseDemoMenu && DemoMenu.bRaceSetupEnabled)
+        {
+            if(!DemoMenu.IsValidRaceSetup())return ReportFixtureStartFailure(TEXT("Invalid development setup"));
+            SelectedWorld=DemoMenu.WorldId();
+            SelectedVehicle=DemoMenu.VehicleId();
+            SelectedDriver=DemoMenu.DriverId();
+            DefinedWorld=SelectedWorld;
+            bDefinedPrototype=true;
+        }
+        else { SelectedVehicle=TEXT("V01"); SelectedWorld=bDefinedPrototype?DefinedWorld:TEXT("P01"); }
+    }
     if (bCareerFixture && (!Career || !Career->IsReady() ||
         !RagingRacer::CanEnterGreyboxCareer(Career->GetProgress(),SelectedWorld,SelectedVehicle))) return false;
     // Empty development levels may have no PlayerStart. Explicit fallback
@@ -281,7 +296,7 @@ bool AGreyboxRaceMode::StartFixture()
         return ReportFixtureStartFailure(TEXT("Player grid placement"));
     Pawn->ResetDrive();
     if (!Pawn->InitializeCombat(SelectedVehicle,100,SelectedWorld)) return ReportFixtureStartFailure(TEXT("Player combat initialization"));
-    if (bCareerFixture && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
+    if ((bCareerFixture || bUseDemoMenu) && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
     Pawn->ApplyPrototypeLivery(0);
     TArray<FGuid> Grid = {Id};
     for (int32 I=0; I<3; ++I)
@@ -318,7 +333,7 @@ bool AGreyboxRaceMode::StartFixture()
         const int32 WorldSlot=CanonicalCareerIndex(SelectedWorld,TEXT('P'));
         int32 DriverSlot=(WorldSlot+I+1)%12+1;
         const int32 PlayerSlot=CanonicalCareerIndex(SelectedDriver,TEXT('D'))+1;
-        if (bCareerFixture)
+        if (bCareerFixture || bUseDemoMenu)
         {
             // Rotate the roster excluding the player's driver, without duplicate rivals.
             DriverSlot=(WorldSlot+I+1)%11+1;

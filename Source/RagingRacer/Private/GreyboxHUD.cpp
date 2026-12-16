@@ -50,19 +50,41 @@ void AGreyboxHUD::DrawHUD()
         Panel(FLinearColor(.07f,.10f,.15f,1),CX-310,CY-270,620,540);
         Panel(Accent,CX-310,CY-270,620,5);
         TextAt(TEXT("RAGING RACER"),FLinearColor::White,CX-268,CY-235,Font,2.1f);
-        TextAt(Menu.bPause?TEXT("RACE PAUSED"):TEXT("FIRST PLAYABLE | DESERT"),Accent,CX-265,CY-180,Font,1.05f);
+        TextAt(Menu.bPause?TEXT("RACE PAUSED"):TEXT("FIRST PLAYABLE | DEVELOPMENT"),Accent,CX-265,CY-180,Font,1.05f);
         if(Menu.Page==EDemoMenuPage::Main)
         {
-            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):TEXT("QUIT GAME")};
-            for(int32 I=0;I<4;++I)
+            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
+            for(int32 I=0;I<Menu.MainRowCount();++I)
             {
-                const float RY=CY-110+I*65;
+                const float RY=CY-110+I*(Menu.HasRaceSetup()?54:65);
                 const bool Chosen=Menu.Selected==I;
                 Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,51);
                 if(Chosen)Panel(Accent,CX-265,RY,5,51);
                 TextAt(Rows[I],Chosen?Accent:FLinearColor::White,CX-245,RY+13,Font,1.15f);
             }
             TextAt(TEXT("UP / DOWN or D-PAD     ENTER / A: SELECT"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+195,Font,.9f);
+        }
+        else if(Menu.Page==EDemoMenuPage::RaceSetup)
+        {
+            const TCHAR* Worlds[]={TEXT("DESERT-01"),TEXT("Glacies"),TEXT("Bog-Prime"),TEXT("Vulcanis"),
+                TEXT("Pelagia"),TEXT("Aeolus"),TEXT("Corrosia"),TEXT("Baryon"),TEXT("Mycelia"),TEXT("Rubicon"),TEXT("Selene-V"),TEXT("Aethelgard")};
+            const TCHAR* Vehicles[]={TEXT("Dune-Viper MK-IV"),TEXT("Cryo-Fang X7"),TEXT("Mire-Crusher 8x8"),TEXT("Magma-Breaker V12"),
+                TEXT("Hydro-Dart S9"),TEXT("Gale-Phantom GT"),TEXT("Acid-Runner K2"),TEXT("Gravity-Titan"),TEXT("Spore-Stalker"),TEXT("Canyon-Wraith"),TEXT("Zero-G Striker"),TEXT("Neon-Bastion")};
+            const int32 W=FMath::Clamp(Menu.WorldIndex,0,11),V=FMath::Clamp(Menu.VehicleIndex,0,11),D=FMath::Clamp(Menu.DriverIndex,0,11);
+            const TCHAR* Names[]={TEXT("PLANET"),TEXT("VEHICLE"),TEXT("DRIVER"),TEXT("START TEST RACE")};
+            const FString Values[]={FString::Printf(TEXT("%s  (%d/12)"),Worlds[W],W+1),
+                FString::Printf(TEXT("%s  (%d/12)"),Vehicles[V],V+1),
+                FString(DriverDisplay[D].Name),TEXT("")};
+            for(int32 I=0;I<4;++I)
+            {
+                const float RY=CY-125+I*70;
+                const bool Chosen=Menu.SetupRow==I;
+                Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,61);
+                TextAt(Names[I],Chosen?Accent:FLinearColor::White,CX-250,RY+6,Font,1.0f);
+                if(I<3)TextAt(Values[I],Accent,CX-250,RY+30,Font,1.0f);
+            }
+            TextAt(TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+170,Font,.9f);
+            TextAt(TEXT("ESC / B: BACK   |   No career rewards"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+199,Font,.85f);
         }
         else if(Menu.Page==EDemoMenuPage::Controls)
         {

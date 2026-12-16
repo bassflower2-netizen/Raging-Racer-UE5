@@ -102,3 +102,6 @@ The script validates the installed version, builds the editor, invokes UnrealEdi
 0.0.127: ?DefinedWorld=P03 selects Bog-Prime defined course. Mud intervals 115–145 m, 275–305 m, 375–400 m; additional grip/acceleration/speed/coast factors V03 .90/.90/.95/1.05, others .75/.70/.80/1.25. Existing MudResistance applies afterward. Whole-world base unchanged; overlay colors require material. UE execution pending.
 
 UE 5.9 platform requirements: https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes
+
+### Development Race Setup
+In FirstPlayableGenerated's normal main menu select RACE SETUP (D-pad/arrow keys up/down, A/Enter). Change planet, vehicle or driver independently with left/right or A/Enter; select START TEST RACE. ESC/B returns to main. Choices persist in this session, not in the settings or career save. All twelve authored circuits are selectable; direct smoke launches retain the baseline P01/V01 behavior. Career routing is unchanged. Native build, viewport and controller validation pending.

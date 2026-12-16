@@ -116,6 +116,39 @@ void CheckMenu()
     CHECK(M.Volume==0);
     Press(false,false,false,true);
     CHECK(M.Page==EDemoMenuPage::Main && M.bPause);
+    FDemoMenuState Setup;
+    Setup.bRaceSetupEnabled=true;Setup.Open();
+    const auto Select=[&](bool U,bool D,bool A,bool B,bool L=false,bool R=false)
+    {Setup.Update(false,false,false,false);return Setup.Update(U,D,A,B,L,R);};
+    CHECK(Setup.MainRowCount()==5);
+    for(int32 I=0;I<3;++I)Select(false,true,false,false);
+    Select(false,false,true,false);
+    CHECK(Setup.Page==EDemoMenuPage::RaceSetup);
+    for(int32 I=0;I<12;++I)
+    {
+        FTrackDefinition D;
+        CHECK(ResolveDefinedWorld(Setup.WorldId(),D));
+        CHECK(Setup.IsValidRaceSetup());
+        Select(false,false,false,false,false,true);
+    }
+    CHECK(Setup.WorldId()==TEXT("P01"));
+    Select(false,false,false,false,true);
+    CHECK(Setup.WorldId()==TEXT("P12"));
+    CHECK(Setup.Update(false,false,false,false,true)==EDemoMenuCommand::None);
+    CHECK(Setup.WorldId()==TEXT("P12"));
+    Select(false,true,false,false);
+    Select(false,false,false,false,false,true);
+    CHECK(Setup.VehicleId()==TEXT("V02"));
+    Select(false,true,false,false);
+    Select(false,false,false,false,true);
+    CHECK(Setup.DriverId()==TEXT("D12"));
+    Select(false,true,false,false);
+    CHECK(Select(false,false,true,false)==EDemoMenuCommand::StartRace);
+    Setup.Open(true);
+    CHECK(Setup.MainRowCount()==4);
+    Setup.Open();
+    CHECK(Setup.WorldId()==TEXT("P12") && Setup.VehicleId()==TEXT("V02") && Setup.DriverId()==TEXT("D12"));
+    CHECK(Setup.EncodeSettings()==FDemoMenuState{}.EncodeSettings());
     for(int32 A=0;A<2;++A)for(int32 V=0;V<=100;V+=20)
     for(int32 H=0;H<2;++H)for(int32 R=0;R<3;++R)for(int32 B=0;B<2;++B)
     {

@@ -291,3 +291,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Selene-V source and portable C++ CI passed (runs 49684117679 / 49684117776); native playtest pending.
 - [ ] Aethelgard opt-in defined prototype: twelve segments and gates, two expressway and two slick sections, four paired urban barriers, shared local urban grip and pickup clearance; existing Neon-Bastion actions retained. All twelve defined courses now authored; CI and native testing pending, menu/career routing not yet migrated.
+
+- [x] Aethelgard source and portable C++ CI passed (runs 49684643773 / 49684643788); all twelve authored geometry prototypes pass portable checks.
+- [ ] Development Race Setup menu: independent world/vehicle/driver selection, 12 entries each, retained across menu return/restart, unchanged direct smoke launches and career unlock/save isolation. CI and UE input/viewport tests pending. Career defined-world routing is a separate next step.
