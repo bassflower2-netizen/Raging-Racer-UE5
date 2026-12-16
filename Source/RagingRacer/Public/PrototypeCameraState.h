@@ -3,6 +3,25 @@
 
 namespace RagingRacer
 {
+    struct FFinishCameraFrame
+    {
+        FVector Offset=FVector::ZeroVector;
+        double FieldOfView=90;
+    };
+    // A restrained overhead pullback from the last driving camera pose.
+    // Pure presentation, no rotation, track traversal or simulated replay.
+    inline bool ReadFinishCameraFrame(const FVector& StartOffset,double StartFov,double Age,FFinishCameraFrame& Out)
+    {
+        if(StartOffset.ContainsNaN()||!FMath::IsFinite(StartFov)||StartFov<60||StartFov>110||
+            !FMath::IsFinite(Age)||Age<0||StartOffset.Z<1000||StartOffset.Z>3000||
+            StartOffset.Size2D()>600)return false;
+        const double T=FMath::Clamp(Age/2.5,0.,1.);
+        const double Blend=T*T*(3.-2.*T);
+        const FVector Target=FVector(0,0,StartOffset.Z+650.);
+        Out.Offset=FMath::Lerp(StartOffset,Target,Blend);
+        Out.FieldOfView=FMath::Lerp(StartFov,88.,Blend);
+        return true;
+    }
     // Camera-only state, independent of collision and driving rules.
     class FPrototypeCameraState
     {

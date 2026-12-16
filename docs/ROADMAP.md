@@ -521,3 +521,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Finish presentation source/portable CI passed (49816805672 / 49816805918); native appearance pending.
 - [ ] Confirmed podium HUD: three-step schematic (2/1/3), actual confirmed finishers only, empty slots marked OPEN, retain full four-racer closure order and unfinished status. Player highlight, shared career/free results, no new rank/settlement logic. Portable/native tests authored; CI/native appearance pending. Not a 3D ceremony.
+
+- [x] Confirmed podium source/portable CI passed (49817472129 / 49817472233); native appearance pending.
+- [ ] Finish camera pullback: 2.5-second smooth bounded overhead camera move, local player, no camera actor or control rotation change, real-time presentation only, restore driving pose on successful reset. Save-blocked finish skips animation. Portable/native-value tests authored; CI/native camera integration pending. Not replay or physical ceremony.

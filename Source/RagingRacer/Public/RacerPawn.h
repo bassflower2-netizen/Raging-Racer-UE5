@@ -59,6 +59,8 @@ public:
     void SetPrototypeCamera(bool bHeading);
     void SynchronizeLocalActionButtons();
     void TogglePrototypeCamera();
+    void UpdateFinishCamera(double Age);
+    void RestoreDrivingCamera();
     bool IsHeadingCamera() const { return bHeadingCamera; }
     double GetCameraImpactFeedback() const { return CameraFraming.GetImpact(); }
     bool IsRaceBodyVisible() const;

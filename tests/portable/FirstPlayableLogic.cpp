@@ -2990,6 +2990,19 @@ void CheckCameraFraming()
     CHECK(C.GetOffset(false).Z==1400);
     CHECK(C.GetOffset(true).Z==1800);
     CHECK(C.GetFieldOfView()==90&&C.GetImpact()==0);
+    FFinishCameraFrame Finish;
+    const FVector Offset(300,0,1800);
+    CHECK(ReadFinishCameraFrame(Offset,94.,0.,Finish));
+    CHECK(Finish.Offset.X==300&&Finish.Offset.Z==1800&&Finish.FieldOfView==94.);
+    CHECK(ReadFinishCameraFrame(Offset,94.,1.25,Finish));
+    CHECK(Finish.Offset.X==150&&Finish.Offset.Z==2125&&Finish.FieldOfView==91.);
+    CHECK(ReadFinishCameraFrame(Offset,94.,2.5,Finish));
+    CHECK(Finish.Offset.X==0&&Finish.Offset.Z==2450&&Finish.FieldOfView==88.);
+    CHECK(ReadFinishCameraFrame(Offset,94.,100.,Finish)&&Finish.Offset.Z==2450);
+    CHECK(!ReadFinishCameraFrame(Offset,94.,-1.,Finish)&&Finish.Offset.Z==2450);
+    CHECK(!ReadFinishCameraFrame(Offset,94.,std::numeric_limits<double>::quiet_NaN(),Finish));
+    CHECK(!ReadFinishCameraFrame(FVector(0,0,400),94.,1.,Finish));
+    CHECK(!ReadFinishCameraFrame(Offset,180.,1.,Finish));
     for(double Dt:{.01,.02,.025,.05})
     {
         C.Reset();

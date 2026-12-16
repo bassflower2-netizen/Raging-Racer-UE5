@@ -226,6 +226,7 @@ private:
     void PollPreRaceGarage(const APlayerController* PC);
     bool bCareerSaveBlocked = false;
     bool bFixtureClosed = false;
+    double FinishCameraStartedAt=-1;
     TUniquePtr<RagingRacer::FCareerTransactions> Career;
     RagingRacer::FCareerRaceSession CareerSession;
     bool RecordPickup(const FGuid& PickupId);

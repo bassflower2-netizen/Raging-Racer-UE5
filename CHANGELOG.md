@@ -605,3 +605,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Confirmed podium presentation — 2026-12-16
 - Finish animation source/portable CI passed (49816805672 / 49816805918).
 - Result classification panel now includes a schematic three-step podium (2/1/3) with confirmed driver names, player highlight and explicit open slots. Compact four-row closure classification retains every actual finish time and unfinished lap status. No synthetic results, physical podium scene, changes to race closure, rewards or controls. Native and portable regression checks authored for all four player ranks and incomplete finishes; CI/native layout pending.
+
+## Finish camera pullback — 2026-12-16
+- Confirmed podium source/portable CI passed (49817472129 / 49817472233).
+- Add 2.5-second smooth overhead pullback from frozen driving camera framing, bounded +650 cm lift, reduced lookahead and FOV interpolation to 88 degrees. Local player only, successful career/free finish only, real-time clock, hold final pose; restore original driving camera before fixture disposal. No rotation change, pawn movement, replay, reward delay or input changes. Blocked save does not initiate camera motion. Result panels remain readable with slightly reduced opacity. Portable/native-value tests authored; CI/native camera integration and appearance pending.

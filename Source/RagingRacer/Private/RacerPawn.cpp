@@ -318,6 +318,22 @@ void ARacerPawn::SetPrototypeCamera(bool bHeading)
     Camera->SetRelativeRotation(FRotator(-90,0,0));
 }
 
+void ARacerPawn::UpdateFinishCamera(double Age)
+{
+    if(!Camera||!IsLocallyControlled()||!IsPlayerControlled())return;
+    RagingRacer::FFinishCameraFrame Frame;
+    if(!RagingRacer::ReadFinishCameraFrame(CameraFraming.GetOffset(bHeadingCamera),CameraFraming.GetFieldOfView(),Age,Frame))return;
+    Camera->SetWorldLocation(GetActorLocation()+Frame.Offset);
+    Camera->SetFieldOfView(float(Frame.FieldOfView));
+}
+
+void ARacerPawn::RestoreDrivingCamera()
+{
+    if(!Camera||!IsLocallyControlled()||!IsPlayerControlled())return;
+    Camera->SetWorldLocation(GetActorLocation()+CameraFraming.GetOffset(bHeadingCamera));
+    Camera->SetFieldOfView(float(CameraFraming.GetFieldOfView()));
+}
+
 void ARacerPawn::UpdatePrototypeCamera(double Seconds,double Brake)
 {
     if(!Camera || !IsLocallyControlled() || !IsPlayerControlled())return;

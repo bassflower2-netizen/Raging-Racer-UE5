@@ -618,7 +618,7 @@ void AGreyboxHUD::DrawHUD()
         {
             const float X=float(ResultLayout.Frame.X),Y0=float(ResultLayout.Frame.Y);
             const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
-            Panel(FLinearColor(.025f,.035f,.055f,.98f),X,Y0,960,550);
+            Panel(FLinearColor(.025f,.035f,.055f,.94f),X,Y0,960,550);
             Panel(Gold,X,Y0,960,5);
             DrawResultStandings();
             TextAt(Result->FinishRank==1?TEXT("CAREER | VICTORY"):TEXT("CAREER | RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.65f);
@@ -698,7 +698,7 @@ void AGreyboxHUD::DrawHUD()
             const float X=float(ResultLayout.Frame.X);
             const float Y0=float(ResultLayout.Frame.Y);
             const FLinearColor Gold(1,.7f,.22f),Muted(.65f,.7f,.8f);
-            Panel(FLinearColor(.025f,.035f,.055f,.97f),X,Y0,960,550);
+            Panel(FLinearColor(.025f,.035f,.055f,.94f),X,Y0,960,550);
             Panel(Gold,X,Y0,960,5);
             DrawResultStandings();
             TextAt(Result->FinishRank==1?TEXT("VICTORY"):TEXT("RACE COMPLETE"),Gold,X+28,Y0+24,Font,1.8f);

@@ -1241,6 +1241,12 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     if (Director.GetPhase() == ERacePhase::Idle && !StartFixture()) return;
     // Completed/aborted races no longer own a live simulation. In particular,
     // a destroyed player pawn must not emit the same runtime error every tick.
+    if(Director.GetPhase()==ERacePhase::Finished)
+    {
+        if(FinishCameraStartedAt>=0&&IsValid(PlayerRacer.Get())&&!bCareerSaveBlocked)
+            PlayerRacer->UpdateFinishCamera(GetWorld()->GetRealTimeSeconds()-FinishCameraStartedAt);
+        return;
+    }
     if(Director.GetPhase()!=ERacePhase::Countdown && Director.GetPhase()!=ERacePhase::Running)return;
     const auto AbortRuntime=[this](const TCHAR* Stage,int32 RivalIndex=INDEX_NONE)
     {
@@ -1509,7 +1515,10 @@ void AGreyboxRaceMode::CloseFixture()
     // is idempotent and only a confirmed finish can produce this signal.
     ERaceSound FinishAnnouncement;
     if(IsValid(PlayerRacer.Get())&&ReadFinishAnnouncement(Director,PlayerId,FinishAnnouncement))
+    {
         PlayerRacer->PlayLocalRaceSound(FinishAnnouncement);
+        if(!bCareerSaveBlocked)FinishCameraStartedAt=GetWorld()->GetRealTimeSeconds();
+    }
 }
 
 bool AGreyboxRaceMode::SpawnPickups()
@@ -1640,6 +1649,8 @@ void AGreyboxRaceMode::ResetFixture()
     Gates.Reset();
     PlayerId.Invalidate();
     RaceId.Invalidate();
+    if(IsValid(PlayerRacer.Get()))PlayerRacer->RestoreDrivingCamera();
+    FinishCameraStartedAt=-1;
     PlayerRacer = nullptr;
     Director = FRaceDirectorState{};
     Ledger = FRaceLedger{};
