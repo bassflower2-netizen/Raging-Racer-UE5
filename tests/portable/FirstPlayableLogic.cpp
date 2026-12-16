@@ -61,6 +61,10 @@
 #include "PrototypePickupVisual.h"
 #include "PrototypeCombatGeometry.h"
 #include "MagmaCombatRules.h"
+#include "MireCombatRules.h"
+#include "AcidCombatRules.h"
+#include "TitanCombatRules.h"
+#include "CanyonCombatRules.h"
 #include <iostream>
 #include <set>
 #include <limits>
@@ -3097,7 +3101,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
                     Shooter.Actions.TryActivate(EActionSlot::Forward))
                 {
-                    const bool Guided=Shooter.Vehicle==TEXT("V01")||Shooter.Vehicle==TEXT("V03")||Shooter.Vehicle==TEXT("V08");
+                    const bool Guided=Shooter.Vehicle==TEXT("V01")||Shooter.Vehicle==TEXT("V08");
                     Shots.Add({Source,Guided?Front:-1,Shooter.P,Shooter.Drive.GetYaw()});++Fired;
                 }
                 if(Rear>=0)
@@ -3118,15 +3122,23 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             for(auto& Shot:Shots)
             {
                 if(Shot.Used)continue;
-                const double Seconds=FMath::Min(Dt,DefaultProjectileLifetime-Shot.Age);
+                const auto& Vehicle=Cars[Shot.Source].Vehicle;
+                const double Lifetime=Vehicle==TEXT("V03")?FMirePlasmaProfile::Lifetime:DefaultProjectileLifetime;
+                const double Speed=Vehicle==TEXT("V03")?FMirePlasmaProfile::Speed:
+                    Vehicle==TEXT("V06")?GalePlasmaSpeed:Vehicle==TEXT("V07")?3200.:
+                    Vehicle==TEXT("V08")?TitanRocketSpeed:Vehicle==TEXT("V10")?RapidRocketSpeed:
+                    Vehicle==TEXT("V11")?VacuumPlasmaSpeed:MicroProjectileSpeed;
+                const double ShotRadius=Vehicle==TEXT("V03")?FMirePlasmaProfile::Radius:
+                    Vehicle==TEXT("V06")?GalePlasmaRadius:Vehicle==TEXT("V08")?30.:MicroProjectileRadius;
+                const double Seconds=FMath::Min(Dt,Lifetime-Shot.Age);
                 if(Seconds<=0){Shot.Used=true;continue;}
                 Shot.Age+=Seconds;
                 if(Shot.Target>=0&&Active(Cars[Shot.Target])&&CanMaintainGuidance(Cars[Shot.Target].Effects))
                     Shot.Yaw=GuidedProjectileYaw(Shot.Yaw,Cars[Shot.Target].P-Shot.P,Seconds);
                 else Shot.Target=-1;
                 const auto F=FRotator(0,Shot.Yaw,0).Vector();
-                const auto End=Shot.P+F*(MicroProjectileSpeed*Seconds);
-                const int Hit=FindTarget(Shot.Source,Shot.P,End,Radius+MicroProjectileRadius,MicroProjectileRadius);
+                const auto End=Shot.P+F*(Speed*Seconds);
+                const int Hit=FindTarget(Shot.Source,Shot.P,End,Radius+ShotRadius,ShotRadius);
                 if(Hit>=0)
                 {
                     const auto Dir=ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[Hit].Drive.GetYaw(),0).Vector(),F*-1));
@@ -3137,7 +3149,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     Damage(Shot.Source,Hit,MicroProjectileDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),Kind,Dir);
                     ++ShotHits;Shot.Used=true;
                 }
-                else if(WallFraction(Shot.P,End,MicroProjectileRadius)<1||Shot.Age>=DefaultProjectileLifetime)Shot.Used=true;
+                else if(WallFraction(Shot.P,End,ShotRadius)<1||Shot.Age>=Lifetime)Shot.Used=true;
                 else Shot.P=End;
             }
             for(auto& Trap:Traps)
