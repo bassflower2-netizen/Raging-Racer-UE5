@@ -190,7 +190,12 @@ namespace RagingRacer
                     Input.Steering = FMath::Clamp(Input.Steering * 0.35 +
                         (LeftClearance > RightClearance ? -0.75 : 0.75),-1.0,1.0);
                 if (ForwardClearance < EmergencyDistance)
+                {
                     Input.Brake = FMath::Max(Input.Brake,0.85);
+                    // Invalidate the committed pass so the next planning tick
+                    // must re-evaluate traffic instead of immediately retrying.
+                    if(bPassing)Passing.Stop();
+                }
             }
             return Input;
         }
