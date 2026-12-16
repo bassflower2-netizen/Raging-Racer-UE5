@@ -1362,10 +1362,17 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
         return;
     }
-    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V08") &&
-        (GravityImpairment.IsActive() || !FMath::IsNearlyEqual(GetLocalGravity(),1.0)))
+    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V08"))
     {
-        RequestSelfAction(EActionSlot::Special);
+        const double LocalGravity=GetLocalGravity();
+        const bool GravityDisturbed=GravityImpairment.IsActive() ||
+            (FMath::IsFinite(LocalGravity) && !FMath::IsNearlyEqual(LocalGravity,1.0));
+        // Preserve charges while an existing gravity anchor is protecting us.
+        // Reactive stabilization remains available even during braking.
+        if(GravityDisturbed && !IsEMPActive() &&
+            !Actions->GetEffects().HasEffect(EEffectKind::GravityStability) &&
+            Actions->GetState().CanActivate(EActionSlot::Special))
+            RequestSelfAction(EActionSlot::Special);
         return;
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V11"))
