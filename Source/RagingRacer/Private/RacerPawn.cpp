@@ -1423,6 +1423,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     const bool bFrontGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Front);
     const bool bSideGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Side);
     const bool bProjectileGuardReady=bRearGuardReady||bFrontGuardReady||bSideGuardReady;
+    const bool bHazardGuardReady=bDefenseReady&&CanProbeHazardDefense(ActiveVehicleId);
     const bool bCloakReady=ActiveVehicleId==TEXT("V09") && !IsCloaked() &&
         Actions->GetState().CanActivate(EActionSlot::Special)&&
         Actions->GetEffects().CanStart(EActionSlot::Special,BuildSelfActionContext());
@@ -1438,7 +1439,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         AllowRivalRearAction(bRecoveringRoute,FVector::DotProduct(GetVelocity(),GetActorForwardVector()),
             Jump.IsAirborne()||FMath::Abs(GetActorLocation().Z-GaleDeckZ)>80.,ActiveVehicleId!=TEXT("V06"));
     if (!bRearGuardReady && !bFrontGuardReady && !bSideGuardReady && !bCloakReady &&
-        !bForwardReady && !bRearReady) return;
+        !bHazardGuardReady && !bForwardReady && !bRearReady) return;
     FVector Endpoint;
     // A queued rotary followup remains dangerous even when the attacker's
     // normal weapon charge is exhausted or its actions are EMP-disabled.
@@ -1533,6 +1534,18 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
             if(bPotentialGuard)bCommitDefense=ShouldUseDamageThreatDefense(ActiveVehicleId,Kind,Direction,Guided);
             if(bPotentialCloak)bCommitCloak=Guided;
             if((!bProjectileGuardReady||bCommitDefense)&&(!bCloakReady||bCommitCloak))break;
+        }
+    }
+    if(bHazardGuardReady&&!bCommitDefense&&GetWorld())
+    {
+        for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
+        {
+            FDamageEvent Event{};
+            if(IsValid(*It)&&It->PredictDamageThreatTo(this,Event)&&ShouldUseHazardDefense(ActiveVehicleId,Event))
+            {
+                bCommitDefense=true;
+                break;
+            }
         }
     }
     if(bCommitDefense)RequestSelfAction(EActionSlot::Defense);
