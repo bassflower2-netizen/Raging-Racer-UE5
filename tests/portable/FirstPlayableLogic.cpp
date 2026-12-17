@@ -3446,7 +3446,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             {
                 auto& S=Cars[Source];auto& T=Cars[Target];
                 CHECK(Source!=Target&&Active(T));
-                if(T.Vehicle==TEXT("V09")&&Kind==EDamageKind::Obstacle&&!T.Impairments.EMP.IsActive()&&
+                const auto* Guard=FindEffect(T.Vehicle,EActionSlot::Defense);
+                if(Guard&&ShouldReactToRivalDamage(Guard->Kind,{Amount,Kind,Dir})&&!T.Impairments.EMP.IsActive()&&
                     T.Effects.CanStart(EActionSlot::Defense,{})&&T.Actions.TryActivate(EActionSlot::Defense))
                 {
                     CHECK(T.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
@@ -4142,7 +4143,15 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             for(auto& C:Cars)
             {
                 if(!Active(C)||C.PendingLandingDamage<=0.)continue;
-                const double Applied=ResolveVehicleDamage(C.Effects,{C.PendingLandingDamage,EDamageKind::Landing,EHitDirection::Unknown});
+                const FDamageEvent Landing{C.PendingLandingDamage,EDamageKind::Landing,EHitDirection::Unknown};
+                const auto* Guard=FindEffect(C.Vehicle,EActionSlot::Defense);
+                if(Guard&&ShouldReactToRivalDamage(Guard->Kind,Landing)&&!C.Impairments.EMP.IsActive()&&
+                    C.Effects.CanStart(EActionSlot::Defense,{})&&C.Actions.TryActivate(EActionSlot::Defense))
+                {
+                    CHECK(C.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
+                }
+                const double Applied=ResolveVehicleDamage(C.Effects,Landing);
+                if(Applied<Landing.Amount)++MitigatedHits;
                 C.PendingLandingDamage=0.;
                 if(C.Life.ApplyDamage(Applied,{C.P.X,C.P.Y,C.P.Z,C.Drive.GetYaw()})==EHealthChange::Destroyed)
                 {
@@ -4163,15 +4172,17 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     HeatDamageInZone(IsDefinedHeat(D,Road,Zones,C.P),C.Surface.HeatExposure,Dt):
                     DefinedCorrosionDamage(D,Road,Zones,C.P,C.Surface.CorrosionExposure,Dt);
                 if(Raw<=0)continue;
-                const bool Specialist=HeatWorld?C.Vehicle==TEXT("V04"):C.Vehicle==TEXT("V07");
-                if(Specialist&&C.Effects.CanStart(EActionSlot::Defense,{})&&C.Actions.CanActivate(EActionSlot::Defense))
+                const auto Kind=HeatWorld?EDamageKind::Heat:EDamageKind::Corrosion;
+                const FDamageEvent Exposure{Raw,Kind,EHitDirection::Unknown};
+                const auto* Guard=FindEffect(C.Vehicle,EActionSlot::Defense);
+                if(Guard&&ShouldReactToRivalDamage(Guard->Kind,Exposure)&&!C.Impairments.EMP.IsActive()&&
+                    C.Effects.CanStart(EActionSlot::Defense,{})&&C.Actions.CanActivate(EActionSlot::Defense))
                 {
                     CHECK(C.Actions.TryActivate(EActionSlot::Defense)!=nullptr);
                     CHECK(C.Effects.Start(EActionSlot::Defense,{}));
                     ++C.EnvironmentalGuards;
                 }
-                const auto Kind=HeatWorld?EDamageKind::Heat:EDamageKind::Corrosion;
-                const double Applied=ResolveVehicleDamage(C.Effects,{Raw,Kind,EHitDirection::Unknown});
+                const double Applied=ResolveVehicleDamage(C.Effects,Exposure);
                 C.EnvironmentalDamageTaken+=Applied;
                 C.EnvironmentalDamagePrevented+=Raw-Applied;
                 if(C.Life.ApplyDamage(Applied,{C.P.X,C.P.Y,C.P.Z,C.Drive.GetYaw()})==EHealthChange::Destroyed)
