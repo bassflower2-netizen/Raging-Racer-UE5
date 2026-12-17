@@ -1422,8 +1422,10 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     const bool bRearGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Rear);
     const bool bFrontGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Front);
     const bool bSideGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Side);
+    const bool bProjectileGuardReady=bRearGuardReady||bFrontGuardReady||bSideGuardReady;
     const bool bCloakReady=ActiveVehicleId==TEXT("V09") && !IsCloaked() &&
-        Actions->GetState().CanActivate(EActionSlot::Special);
+        Actions->GetState().CanActivate(EActionSlot::Special)&&
+        Actions->GetEffects().CanStart(EActionSlot::Special,BuildSelfActionContext());
     const auto Tactics=ResolveDriverTactics(ActiveDriverId);
     const double HealthFraction=GetMaxRaceHealth()>0?GetRaceHealth()/GetMaxRaceHealth():0;
     // Resolve offensive eligibility before tracing targets. Defenses stay
@@ -1514,17 +1516,23 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     // The attacker itself may have moved away, or no longer have ammunition.
     // Already flying shots can still justify a compatible guard. Cloak only
     // helps against a projectile that is actively guided to this racer.
-    if(((bDefenseReady&&!bCommitDefense)||(bCloakReady&&!bCommitCloak))&&GetWorld())
+    if(((bProjectileGuardReady&&!bCommitDefense)||(bCloakReady&&!bCommitCloak))&&GetWorld())
     {
         for(TActorIterator<AGreyboxProjectile> It(GetWorld());It;++It)
         {
+            if(!IsValid(*It))continue;
+            const bool bLockedHere=It->IsGuidedTo(this);
+            const bool bPotentialGuard=bProjectileGuardReady&&!bCommitDefense&&Guard&&
+                CanCounterDamageThreat(Guard->Kind,It->GetImpactKind(),bLockedHere);
+            const bool bPotentialCloak=bCloakReady&&!bCommitCloak&&bLockedHere;
+            if(!bPotentialGuard&&!bPotentialCloak)continue;
             EDamageKind Kind;
             EHitDirection Direction;
             bool Guided=false;
-            if(!IsValid(*It)||!It->PredictThreatTo(this,Hull->GetScaledSphereRadius(),Kind,Direction,Guided))continue;
-            if(bDefenseReady&&!bCommitDefense)bCommitDefense=ShouldUseDamageThreatDefense(ActiveVehicleId,Kind,Direction,Guided);
-            if(bCloakReady&&!bCommitCloak)bCommitCloak=Guided;
-            if((!bDefenseReady||bCommitDefense)&&(!bCloakReady||bCommitCloak))break;
+            if(!It->PredictThreatTo(this,Hull->GetScaledSphereRadius(),Kind,Direction,Guided))continue;
+            if(bPotentialGuard)bCommitDefense=ShouldUseDamageThreatDefense(ActiveVehicleId,Kind,Direction,Guided);
+            if(bPotentialCloak)bCommitCloak=Guided;
+            if((!bProjectileGuardReady||bCommitDefense)&&(!bCloakReady||bCommitCloak))break;
         }
     }
     if(bCommitDefense)RequestSelfAction(EActionSlot::Defense);
