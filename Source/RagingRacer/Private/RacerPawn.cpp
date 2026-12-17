@@ -944,20 +944,7 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
         Actions->GetEffects().CanStart(EActionSlot::Defense,BuildSelfActionContext()))
     {
         const auto* Guard=FindEffect(ActiveVehicleId,EActionSlot::Defense);
-        const bool bReact=Guard &&
-            ((Guard->Kind==EEffectKind::ThermalGuard && Event.Kind==EDamageKind::Heat) ||
-             (Guard->Kind==EEffectKind::CorrosionGuard && Event.Kind==EDamageKind::Corrosion &&
-              Event.Direction==EHitDirection::Unknown) ||
-             (Guard->Kind==EEffectKind::ObstacleGuard && Event.Kind==EDamageKind::Obstacle) ||
-             // These guards also react to a real impact when prediction did
-             // not trigger them (e.g. debris, an unexpected side swipe or landing).
-             (Guard->Kind==EEffectKind::CollisionGuard &&
-              (Event.Kind==EDamageKind::Collision || Event.Kind==EDamageKind::Debris)) ||
-             (Guard->Kind==EEffectKind::LandingGuard &&
-              (Event.Kind==EDamageKind::Landing ||
-               (Event.Kind==EDamageKind::Collision && Event.Direction==EHitDirection::Side))) ||
-             (Guard->Kind==EEffectKind::SideGuard && Event.Kind==EDamageKind::Collision &&
-              Event.Direction==EHitDirection::Side));
+        const bool bReact=Guard && ShouldReactToRivalDamage(Guard->Kind,Adjusted);
         if(bReact)RequestSelfAction(EActionSlot::Defense);
     }
     const double HealthBefore=GetRaceHealth();
@@ -1449,17 +1436,10 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     const bool bDefenseReady=Actions->GetState().CanActivate(EActionSlot::Defense) &&
         Actions->GetEffects().CanStart(EActionSlot::Defense,BuildSelfActionContext());
     const auto* Guard=FindEffect(ActiveVehicleId,EActionSlot::Defense);
-    // Route/airborne guards are managed by movement logic, not weapon threats.
-    const bool bOmnidirectionalGuardReady=bDefenseReady && Guard &&
-        (Guard->Kind==EEffectKind::SingleHitGuard || Guard->Kind==EEffectKind::ThermalGuard ||
-         Guard->Kind==EEffectKind::LockDisruption || Guard->Kind==EEffectKind::CorrosionGuard ||
-         Guard->Kind==EEffectKind::BlastGuard);
-    const bool bRearGuardReady=bOmnidirectionalGuardReady ||
-        (bDefenseReady && Guard && Guard->Kind==EEffectKind::RearGuard);
-    const bool bFrontGuardReady=bOmnidirectionalGuardReady ||
-        (bDefenseReady && Guard && Guard->Kind==EEffectKind::FrontalShield);
-    const bool bSideGuardReady=bOmnidirectionalGuardReady ||
-        (bDefenseReady && Guard && Guard->Kind==EEffectKind::LateralShield);
+    // Share direction compatibility with the actual threat policy.
+    const bool bRearGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Rear);
+    const bool bFrontGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Front);
+    const bool bSideGuardReady=bDefenseReady && Guard && CanProbeThreatDefense(Guard->Kind,EHitDirection::Side);
     const bool bCloakReady=ActiveVehicleId==TEXT("V09") && !IsCloaked() &&
         Actions->GetState().CanActivate(EActionSlot::Special);
     const auto Tactics=ResolveDriverTactics(ActiveDriverId);
