@@ -1422,10 +1422,23 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     using namespace RagingRacer;
     // EMP blocks weapon and defensive actions; avoid target probes until recovery.
     if (!HasAuthority() || !bDriveEligible || IsEMPActive() || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12"))) return;
-    const bool bDefenseReady=Actions->GetState().CanActivate(EActionSlot::Defense);
+    // Match actual effect activation: a running protection effect is not a new opportunity.
+    const bool bDefenseReady=Actions->GetState().CanActivate(EActionSlot::Defense) &&
+        Actions->GetEffects().CanStart(EActionSlot::Defense,BuildSelfActionContext());
+    const auto* Guard=FindEffect(ActiveVehicleId,EActionSlot::Defense);
+    // Route/airborne guards are managed by movement logic, not weapon threats.
+    const bool bOmnidirectionalGuardReady=bDefenseReady && Guard &&
+        (Guard->Kind==EEffectKind::SingleHitGuard || Guard->Kind==EEffectKind::ThermalGuard ||
+         Guard->Kind==EEffectKind::LockDisruption || Guard->Kind==EEffectKind::CorrosionGuard ||
+         Guard->Kind==EEffectKind::BlastGuard);
+    const bool bRearGuardReady=bOmnidirectionalGuardReady ||
+        (bDefenseReady && Guard && Guard->Kind==EEffectKind::RearGuard);
+    const bool bFrontGuardReady=bOmnidirectionalGuardReady ||
+        (bDefenseReady && Guard && Guard->Kind==EEffectKind::FrontalShield);
+    const bool bSideGuardReady=bDefenseReady && Guard && Guard->Kind==EEffectKind::LateralShield;
     const bool bCloakReady=ActiveVehicleId==TEXT("V09") && !IsCloaked() &&
         Actions->GetState().CanActivate(EActionSlot::Special);
-    if (!bDefenseReady && !bCloakReady &&
+    if (!bRearGuardReady && !bFrontGuardReady && !bSideGuardReady && !bCloakReady &&
         !Actions->GetState().CanActivate(EActionSlot::Forward) &&
         !Actions->GetState().CanActivate(EActionSlot::Rear)) return;
     FVector Endpoint;
@@ -1444,7 +1457,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     double BestDefenseThreat=-1.;
     const auto ConsiderDefense=[&](const ARacerPawn* Threat,EHitDirection Direction)
     {
-        if(!Actions->GetState().CanActivate(EActionSlot::Defense)||IsEMPActive()||
+        if(!bDefenseReady||IsEMPActive()||
             !CredibleThreat(Threat)||!ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction))return false;
         const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
         const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
@@ -1457,8 +1470,7 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         BestDefenseThreat=FMath::Max(BestDefenseThreat,Score);
         return true;
     };
-    if (ActiveVehicleId==TEXT("V06") && !IsEMPActive() &&
-        Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
+    if (bSideGuardReady && GetWorld())
     {
         FCollisionQueryParams Query(SCENE_QUERY_STAT(GaleSideThreat),false,this);
         FCollisionObjectQueryParams Objects;
@@ -1477,12 +1489,12 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     }
     // Finish threat collection and commit protection before offensive actions
     // can destroy a candidate or change the current effect state.
-    auto* RearThreat=(bDefenseReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Rear))
+    auto* RearThreat=(bRearGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Rear))
         ? FindPrototypeTarget(true,Endpoint) : nullptr;
-    auto* FrontThreat=(bDefenseReady || Actions->GetState().CanActivate(EActionSlot::Forward))
+    auto* FrontThreat=(bFrontGuardReady || Actions->GetState().CanActivate(EActionSlot::Forward))
         ? FindPrototypeTarget(false,Endpoint) : nullptr;
-    ConsiderDefense(RearThreat,EHitDirection::Rear);
-    ConsiderDefense(FrontThreat,EHitDirection::Front);
+    if(bRearGuardReady)ConsiderDefense(RearThreat,EHitDirection::Rear);
+    if(bFrontGuardReady)ConsiderDefense(FrontThreat,EHitDirection::Front);
     if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
     if (IsValid(RearThreat) && !RearThreat->IsCloaked() && RearThreat->IsDriveEligible())
     {
