@@ -1377,8 +1377,39 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
             ForwardClearance>=0. && ForwardClearance<900.;
         if (Jump.IsAirborne() && !bRCSReturn && !IsEMPActive() &&
             Actions->GetState().CanActivate(EActionSlot::Special) &&
-            (ObstacleAhead || Jump.GetHeight()>180.))
-            RequestSelfAction(EActionSlot::Special);
+            (ObstacleAhead || Jump.GetHeight()>180.) && GetWorld())
+        {
+            // A rapid return is not helpful if it descends directly into
+            // another vehicle or an obstacle. Preview the actual current
+            // flight state with RCS enabled, including existing descent speed.
+            const double Gravity=GetLunarGravity();
+            FVector PlanarVelocity=GetVelocity();
+            PlanarVelocity.Z=0.;
+            bool bClear=FMath::IsFinite(Gravity) && Gravity>=0. && Gravity<=3. &&
+                !PlanarVelocity.ContainsNaN() && !GetActorLocation().ContainsNaN();
+            FArcadeJump Preview=Jump;
+            const FVector Start=GetActorLocation();
+            FVector Previous=Start;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalRCSReturn),false,this);
+            FCollisionObjectQueryParams Objects;
+            Objects.AddObjectTypesToQuery(ECC_Pawn);
+            Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+            Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+            const auto Hull=FCollisionShape::MakeSphere(110);
+            constexpr double Step=.05;
+            for(int32 I=0;bClear && Preview.IsAirborne() && I<100;++I)
+            {
+                double LandingSpeed=0.;
+                Preview.Advance(Step,LandingSpeed,Gravity,true);
+                FVector Next=Start+PlanarVelocity*(Step*(I+1));
+                Next.Z=GaleDeckZ+Preview.GetHeight();
+                FHitResult ReturnHit;
+                bClear=!Next.ContainsNaN() && !GetWorld()->SweepSingleByObjectType(ReturnHit,Previous,Next,
+                    FQuat::Identity,Objects,Hull,Query);
+                Previous=Next;
+            }
+            if(bClear && !Preview.IsAirborne())RequestSelfAction(EActionSlot::Special);
+        }
         return;
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V10"))
