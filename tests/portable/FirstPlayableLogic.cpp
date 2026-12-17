@@ -2476,6 +2476,12 @@ void CheckRivalCombatPolicy()
     CHECK(ShouldUseRivalLandBoost(TEXT("V01"),{.24,0.,0.},500.,3000.,2300.,true));
     CHECK(!ShouldUseRivalLandBoost(TEXT("V12"),{.24,0.,0.},500.,3000.,2300.,true));
     CHECK(!ShouldUseRivalLandBoost(TEXT("V05"),{.24,0.,0.},500.,3000.,2600.,true));
+    CHECK(ShouldUseRivalTractionAssist(.7,350.,1000.,800.));
+    CHECK(!ShouldUseRivalTractionAssist(.7,250.,2000.,800.));
+    CHECK(!ShouldUseRivalTractionAssist(1.,350.,1000.,800.));
+    CHECK(!ShouldUseRivalTractionAssist(.7,350.,-1000.,800.));
+    CHECK(!ShouldUseRivalTractionAssist(.7,350.,1000.,500.));
+    CHECK(!ShouldUseRivalTractionAssist(.7,200.,1000.,800.));
     CHECK(AllowRivalAccelerationCharge(2,0,3));
     CHECK(!AllowRivalAccelerationCharge(1,0,3));
     CHECK(!AllowRivalAccelerationCharge(1,1,3));

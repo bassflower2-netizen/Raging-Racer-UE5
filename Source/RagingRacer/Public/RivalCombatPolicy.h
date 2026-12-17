@@ -65,6 +65,13 @@ namespace RagingRacer
     }
     // Reserve the last optional acceleration charge until the final lap.
     // Reactive and obstacle avoidance abilities do not use this policy.
+    inline bool ShouldUseRivalTractionAssist(double Grip,double LateralSpeed,double ForwardSpeed,double Clearance)
+    {
+        return FMath::IsFinite(Grip)&&Grip>0.&&Grip<1.&&
+            FMath::IsFinite(LateralSpeed)&&FMath::IsFinite(ForwardSpeed)&&ForwardSpeed>100.&&
+            LateralSpeed>FMath::Max(200.,ForwardSpeed*.20)&&
+            FMath::IsFinite(Clearance)&&Clearance>500.;
+    }
     inline bool AllowRivalAccelerationCharge(int32 Charges,int32 CompletedLaps,int32 TotalLaps,
         int32 Rank=1,int32 Participants=4,double HealthFraction=1.)
     {
