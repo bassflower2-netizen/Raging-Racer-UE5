@@ -1444,8 +1444,8 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     double BestDefenseThreat=-1.;
     const auto ConsiderDefense=[&](const ARacerPawn* Threat,EHitDirection Direction)
     {
-        if(!CredibleThreat(Threat)||!ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction)||
-            !Actions->GetState().CanActivate(EActionSlot::Defense)||IsEMPActive())return false;
+        if(!Actions->GetState().CanActivate(EActionSlot::Defense)||IsEMPActive()||
+            !CredibleThreat(Threat)||!ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction))return false;
         const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
         const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
         const double Facing=FVector::DotProduct(Threat->GetActorForwardVector(),Toward);
