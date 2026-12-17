@@ -884,6 +884,17 @@ void CheckRearHazardImpacts()
     CHECK(FMath::IsNearlyEqual(ContactTime,.2));
     CHECK(!PredictHazardContact(Origin,FVector(300.,0.,0.),FVector(1000.,0.,0.),170.,1.,ContactTime));
     CHECK(!PredictHazardContact(Origin,FVector(100.,0.,0.),Stationary,170.,HazardLifetime,ContactTime));
+    const FVector ChordEnd(1000.,0.,0.);
+    CHECK(FMath::IsNearlyEqual(HazardRouteTravelSeconds(Origin,ChordEnd,1000.),1.));
+    CHECK(HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,1.,1.));
+    CHECK(!HazardBlocksRouteChord(FVector(500.,171.,0.),Origin,ChordEnd,170.,1.,1.));
+    CHECK(HazardBlocksRouteChord(FVector(500.,171.,0.),Origin,ChordEnd,170.+HazardRouteSafetyMargin,1.,1.));
+    CHECK(!HazardBlocksRouteChord(FVector(500.,0.,161.),Origin,ChordEnd,170.,1.,1.));
+    CHECK(!HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,11.9,1.));
+    CHECK(!HazardBlocksRouteChord(FVector(100.,0.,0.),Origin,ChordEnd,50.,0.,1.));
+    CHECK(HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,0.,1.));
+    CHECK(!HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,HazardLifetime,1.));
+    CHECK(!HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,1.,0.));
     const FString BeamVehicles[]={TEXT("V02"),TEXT("V05"),TEXT("V09"),TEXT("V12")};
     const FForwardBeamProfile ExpectedBeams[]={
         {1800.,30.,{0.,0.,0.},1},{2200.,14.,{-65.,65.,0.},2},
@@ -4047,6 +4058,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             double Remaining=0;
             const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,Along,Remaining);
+            const auto HazardBlocked=[&](const FVector& Target)
+            {
+                const double Travel=HazardRouteTravelSeconds(C.P,Target,Speed);
+                for(const auto& Trap:Traps)
+                    if(!Trap.Used && &Cars[Trap.Source]!=&C &&
+                        HazardBlocksRouteChord(Trap.P,C.P,Target,Trap.Impact.Radius+HazardRouteSafetyMargin,Trap.Age,Travel))return true;
+                return false;
+            };
             double BestPickup=0;
             bool RepairSelected=false;
             if(Full&&Tactics&&Front>350)
@@ -4059,7 +4078,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     const double Score=DefinedPickupScore(Road,C.P,Along,Remaining,Item.P,
                         RivalResourceNeed(Item.Kind,C.HealthFraction(),FrontAmmo,RearAmmo)*
                         DriverResourcePreference(Preferences,Item.Kind==EPickupKind::Repair,C.HealthFraction()))*Strategy.PickupWeight;
-                    if(Score<=BestPickup||Score<.22)continue;
+                    if(Score<=BestPickup||Score<.22||HazardBlocked(Item.P))continue;
                     bool Clear=true;
                     for(const auto& Other:Cars)
                         if(&Other!=&C&&Active(Other)&&SegmentDistance(C.P,Item.P,Other.P)<Radius+100)Clear=false;
@@ -4085,7 +4104,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 {
                     if((Side<0?Left:Right)<550||!Lead||
                         !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget)||
-                        !ClearObstacleChord(C.P,PassTarget))return false;
+                        (!ClearObstacleChord(C.P,PassTarget)||HazardBlocked(PassTarget)))return false;
                     const FVector Lane=PassTarget-C.P;
                     for(const auto& Other:Cars)
                     {
@@ -4175,7 +4194,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const auto EffectiveTuning=Effective();
             const double CurveLimit=Found&&!Recovering?DefinedBendSpeedLimit(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,EffectiveTuning,C.Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
-            const bool AllowAcceleration=AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0);
+            const bool HazardAhead=Tactics&&Remaining>0.&&HazardBlocked(C.P+Along*FMath::Min(Remaining,1600.));
+            const bool AllowAcceleration=AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0||HazardAhead);
             const bool HydroStraight=AllowAcceleration&&WaterDepth>0&&C.Effects.HasEffect(EEffectKind::WaterPropulsion);
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
@@ -4225,7 +4245,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             // runtime trigger and bounded flight plans, but leave actual
             // three-dimensional hull sweep validation to native UE testing.
             const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
-            const bool CompetingManeuver=!Tactics||Recovering||C.Brain.IsMotionRecovering()||Pass||BestPickup>0.;
+            const bool CompetingManeuver=!Tactics||Recovering||C.Brain.IsMotionRecovering()||Pass||BestPickup>0.||HazardAhead;
             const bool LiftOpportunity=ShouldUseRivalGaleLift(Input,ForwardSpeed,Front,CompetingManeuver);
             if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V06")&&LiftOpportunity&&
                 SpecialProfile&&SpecialProfile->Kind==EEffectKind::VerticalLift&&
