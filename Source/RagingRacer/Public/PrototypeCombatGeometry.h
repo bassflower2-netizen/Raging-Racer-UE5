@@ -132,14 +132,22 @@ namespace RagingRacer
         double ContactSeconds=0.;
         int32 Count=0;
     };
+    // Conservative rejection only: even a fully turning projectile cannot
+    // cover more than speed times the short remaining forecast window.
+    inline bool MayProjectileReachTarget(const FProjectileForecastInput& Input)
+    {
+        if(Input.Position.ContainsNaN()||Input.TargetPosition.ContainsNaN()||Input.TargetVelocity.ContainsNaN()||
+            !FMath::IsFinite(Input.Speed)||Input.Speed<=0.||!FMath::IsFinite(Input.CombinedRadius)||Input.CombinedRadius<=0.||
+            !FMath::IsFinite(Input.RemainingLifetime)||Input.RemainingLifetime<=0.)return false;
+        const double Window=FMath::Min(Input.RemainingLifetime,IncomingProjectileHorizon);
+        const double Reach=Input.CombinedRadius+(Input.Speed+Input.TargetVelocity.Size())*Window;
+        const double DistanceSquared=(Input.TargetPosition-Input.Position).SizeSquared();
+        return FMath::IsFinite(Reach)&&FMath::IsFinite(DistanceSquared)&&DistanceSquared<=FMath::Square(Reach);
+    }
     inline bool PredictProjectileThreatPath(const FProjectileForecastInput& Input,FProjectileThreatPath& Out)
     {
         Out.Count=0;Out.ContactSeconds=0.;Out.ImpactForward=FVector::ZeroVector;
-        if(!FMath::IsFinite(Input.Speed)||Input.Speed<=0.||!FMath::IsFinite(Input.Yaw)||
-            Input.Position.ContainsNaN()||Input.Forward.ContainsNaN()||
-            Input.TargetPosition.ContainsNaN()||Input.TargetVelocity.ContainsNaN()||
-            !FMath::IsFinite(Input.CombinedRadius)||Input.CombinedRadius<=0.||
-            !FMath::IsFinite(Input.RemainingLifetime)||Input.RemainingLifetime<=0.||
+        if(!MayProjectileReachTarget(Input)||!FMath::IsFinite(Input.Yaw)||Input.Forward.ContainsNaN()||
             (Input.Guided&&(Input.GuidePosition.ContainsNaN()||Input.GuideVelocity.ContainsNaN())))return false;
         const double Window=FMath::Min(Input.RemainingLifetime,IncomingProjectileHorizon);
         const double Slice=Input.Guided?IncomingProjectileHorizon/GuidedForecastSteps:Window;
