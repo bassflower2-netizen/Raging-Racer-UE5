@@ -791,6 +791,35 @@ void CheckImpairmentTimers()
     CHECK(HUD::RemainingTenths(std::numeric_limits<double>::infinity())==0);
     CHECK(HUD::RemainingTenths(.0001)==1 && HUD::RemainingTenths(.11)==2);
     CHECK(HUD::RemainingTenths(.2+.1)==3);
+    // Purge remains available to the player in a continuous spore zone,
+    // but rivals should spend their charge when it can have lasting value.
+    FVehicleImpairments Purge;
+    CHECK(!Purge.HasRivalPurgeOpportunity(false)&&!Purge.HasRivalPurgeOpportunity(true));
+    Purge.EMP.Apply(2.5);
+    CHECK(!Purge.HasRivalPurgeOpportunity(false)&&!Purge.HasRivalPurgeOpportunity(true));
+    Purge.Spores.Apply(1.5,1.);
+    CHECK(Purge.HasMovementImpairment());
+    CHECK(Purge.HasRivalPurgeOpportunity(false)&&!Purge.HasRivalPurgeOpportunity(true));
+    // Other movement impairments still justify purging within a spore zone.
+    for(int32 Case=0;Case<5;++Case)
+    {
+        FVehicleImpairments Mixed=Purge;
+        switch(Case)
+        {
+            case 0:Mixed.Freeze.Apply(2.);break;
+            case 1:Mixed.OilSlip.Apply(2.5);break;
+            case 2:CHECK(Mixed.Acid.Apply(3.,8.));break;
+            case 3:Mixed.GravityImpairment.Apply(3.);break;
+            case 4:Mixed.Adhesion.Apply(2.5);break;
+        }
+        CHECK(Mixed.HasRivalPurgeOpportunity(true));
+        Mixed.Spores.Clear();
+        CHECK(Mixed.HasRivalPurgeOpportunity(false)&&Mixed.HasRivalPurgeOpportunity(true));
+        Mixed.ClearMovement();
+        CHECK(!Mixed.HasRivalPurgeOpportunity(true)&&Mixed.EMP.IsActive());
+    }
+    Purge.Spores.Advance(1.5);
+    CHECK(!Purge.HasRivalPurgeOpportunity(false)&&!Purge.HasRivalPurgeOpportunity(true));
     FVehicleImpairments I;
     CHECK(!I.HasMovementImpairment());
     I.EMP.Apply(2.5);
