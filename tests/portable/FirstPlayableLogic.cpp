@@ -2500,6 +2500,27 @@ void CheckRivalCombatPolicy()
     CHECK(!AllowRivalAccelerationCharge(2,3,3));
     CHECK(!AllowRivalAccelerationCharge(2,-1,3));
     CHECK(!AllowRivalAccelerationCharge(2,0,0));
+    FGaleLiftPlan LiftPlan;
+    CHECK(PlanGaleLift(GaleDeckZ,900.,600.,1.,LiftPlan));
+    CHECK(FMath::IsNearlyEqual(LiftPlan.RiseDistance,300.));
+    CHECK(FMath::IsNearlyEqual(LiftPlan.HoldEndDistance,900.));
+    CHECK(FMath::IsNearlyEqual(LiftPlan.LandingDistance,1200.));
+    CHECK(PlanGaleLift(GaleDeckZ+100.,1800.,600.,1.,LiftPlan));
+    CHECK(FMath::IsNearlyEqual(LiftPlan.RiseDistance,300.));
+    CHECK(FMath::IsNearlyEqual(LiftPlan.LandingDistance,2400.));
+    CHECK(PlanGaleLift(GaleDeckZ,900.,300.,1.,LiftPlan)); // exact rise boundary
+    CHECK(!PlanGaleLift(GaleDeckZ,900.,299.,1.,LiftPlan));
+    CHECK(LiftPlan.RiseDistance==0.&&LiftPlan.HoldEndDistance==0.&&LiftPlan.LandingDistance==0.);
+    CHECK(!PlanGaleLift(GaleDeckZ,900.,900.,1.,LiftPlan)); // expires at encounter
+    CHECK(!PlanGaleLift(GaleDeckZ,900.,600.,.5,LiftPlan)); // expires too early
+    CHECK(!PlanGaleLift(GaleDeckZ,0.,600.,1.,LiftPlan));
+    CHECK(!PlanGaleLift(GaleDeckZ,-900.,600.,1.,LiftPlan));
+    CHECK(!PlanGaleLift(GaleDeckZ,900.,0.,1.,LiftPlan));
+    CHECK(!PlanGaleLift(GaleDeckZ,900.,600.,0.,LiftPlan));
+    CHECK(!PlanGaleLift(std::numeric_limits<double>::quiet_NaN(),900.,600.,1.,LiftPlan));
+    CHECK(!PlanGaleLift(GaleDeckZ,std::numeric_limits<double>::infinity(),600.,1.,LiftPlan));
+    CHECK(!PlanGaleLift(GaleDeckZ,900.,std::numeric_limits<double>::infinity(),1.,LiftPlan));
+    CHECK(!PlanGaleLift(GaleDeckZ,900.,600.,std::numeric_limits<double>::quiet_NaN(),LiftPlan));
     CHECK(ShouldUseRivalGaleLift({.5,0.,0.},900.,600.));
     CHECK(!ShouldUseRivalGaleLift({.5,0.,0.},900.,600.,true));
     CHECK(ShouldUseRivalGaleLift({.5,0.,0.},1800.,1200.));
