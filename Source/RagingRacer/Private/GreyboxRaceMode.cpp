@@ -1099,8 +1099,20 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
         EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit,bHydroStraight);
+    // A low obstacle may be passable at Gale's maximum lift height.
+    // Reject tall obstacles and blocked elevated exit corridors.
+    bool bGaleLiftCorridorClear=true;
+    if(Rival->GetVehicleId()==TEXT("V06")&&ForwardClearance<1600.)
+    {
+        const FVector Elevated=Start+FVector(0,0,200.);
+        const FVector Direction=FRotator(0,Rival->GetActorRotation().Yaw,0).Vector();
+        FHitResult LiftHit;
+        bGaleLiftCorridorClear=!GetWorld()->SweepSingleByObjectType(LiftHit,Elevated,
+            Elevated+Direction*(ForwardClearance+500.),FQuat::Identity,Objects,
+            FCollisionShape::MakeSphere(100),Query);
+    }
     Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration&&!Brain.IsMotionRecovering(),EffectiveTuning.MaxSpeed,
-        bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0);
+        bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0||!bGaleLiftCorridorClear);
     // V03 braking defense is already evaluated inside ConsiderAISpecial.
     return Command;
 }
