@@ -3831,9 +3831,10 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             FVector Wind=FVector::ZeroVector;
             int32 WaterDepth=0;
             double LunarGravity=1.;
+            FLocalSurfaceContext Local;
             if(Mixed)
             {
-                auto Local=SampleDefinedLocalSurface(D,Road,Zones,World,C.P);
+                Local=SampleDefinedLocalSurface(D,Road,Zones,World,C.P);
                 WaterDepth=Local.WaterDepth;
                 LunarGravity=Local.LunarGravity;
                 auto& State=C.Impairments;
@@ -3864,15 +3865,6 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     }
                 }
                 Local.Gravity=State.GravityImpairment.Gravity(Local.Gravity,Local.Anchor);
-                // Apply the active mud resistance modifier on the sampled
-                // terrain, just as the live vehicle does.
-                if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V03")&&Local.Mud&&Tactics&&!Recovering&&
-                    Front>1500.&&FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>100.&&
-                    !C.Effects.HasEffect(EEffectKind::MudResistance)&&
-                    C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
-                {
-                    CHECK(C.Effects.Start(EActionSlot::Special,{}));++MudUses;
-                }
                 Local.MudResistance=C.Effects.HasEffect(EEffectKind::MudResistance);
                 LocalTuning=ComposeDriveTuning({},ComposeLocalSurface(C.Surface,C.Vehicle,Local),{});
                 if(State.Spores.IsActive())++C.SporeTicks;
@@ -3901,16 +3893,30 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
                 EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,HydroStraight);
+            const double ForwardSpeed=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector());
+            const bool AccelerationCharge=AllowRivalAccelerationCharge(C.Actions.GetCharges(EActionSlot::Special),
+                Progress->Checkpoints.GetCompletedLaps(),3,C.View.GetRank(C.Id),4,Full?C.HealthFraction():1.);
+            const bool AccelerationAllowed=AllowAcceleration&&!C.Brain.IsMotionRecovering()&&AccelerationCharge;
+            // Keep the portable stress race on the same command-aware mud
+            // policy as the live pawn; apply the newly active effect to motion.
+            if(Mixed&&Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V03")&&
+                ShouldUseRivalMudAssist(Input,Local.Mud,ForwardSpeed,EffectiveTuning.MaxSpeed,Front,AccelerationAllowed)&&
+                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+            {
+                CHECK(C.Effects.Start(EActionSlot::Special,{}));++MudUses;
+                Local.MudResistance=true;
+                LocalTuning=ComposeDriveTuning({},ComposeLocalSurface(C.Surface,C.Vehicle,Local),{});
+            }
             const bool BraceJump=C.Vehicle==TEXT("V10")&&C.Jump.IsAirborne();
-            const bool BraceStop=C.Vehicle==TEXT("V03")&&Input.Brake>0&&Front<500&&Speed>900;
+            const bool BraceStop=C.Vehicle==TEXT("V03")&&Input.Brake>0&&FMath::IsFinite(Front)&&
+                Front>=0.&&Front<500.&&ForwardSpeed>900.;
             if(MixedCombat&&(BraceJump||BraceStop)&&!C.Impairments.EMP.IsActive()&&
                 C.Effects.CanStart(EActionSlot::Defense,{})&&C.Actions.TryActivate(EActionSlot::Defense))
             {
                 CHECK(C.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
             }
-            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V02")&&C.Surface.Grip<1.&&FMath::Abs(Lateral)>200.&&
-                !Recovering&&Input.Throttle>0&&Input.Brake<=0&&Front>500.&&
-                FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>100.&&
+            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V02")&&Input.Throttle>0&&Input.Brake==0.&&
+                ShouldUseRivalTractionAssist(C.Surface.Grip,FMath::Abs(Lateral),ForwardSpeed,Front)&&
                 !C.Effects.HasEffect(EEffectKind::GripBoost)&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
             {
@@ -3919,7 +3925,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V05")&&
                 ShouldUseRivalHydroJet(Input,WaterDepth,
                     FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector()),
-                    EffectiveTuning.MaxSpeed,Front,AllowAcceleration&&!C.Brain.IsMotionRecovering())&&
+                    EffectiveTuning.MaxSpeed,Front,AccelerationAllowed)&&
                 !C.Effects.HasEffect(EEffectKind::WaterPropulsion))
             {
                 FEffectContext Context;Context.bInWater=true;
@@ -3958,7 +3964,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
             const bool AccelerationReady=ShouldUseRivalLandBoost(C.Vehicle,Input,
                 FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector()),
-                EffectiveTuning.MaxSpeed,Front,AllowAcceleration&&!C.Brain.IsMotionRecovering());
+                EffectiveTuning.MaxSpeed,Front,AccelerationAllowed);
             if(Full&&C.CanUseMobility()&&SpecialProfile&&SpecialProfile->Kind==EEffectKind::Acceleration&&
                 AccelerationReady&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
