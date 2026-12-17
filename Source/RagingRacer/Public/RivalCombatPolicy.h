@@ -193,11 +193,10 @@ namespace RagingRacer
             default:return false;
         }
     }
-    inline bool ShouldUseThreatDefense(const FString& Defender,const FString& Attacker,EHitDirection Direction)
+    inline bool ShouldUseDamageThreatDefense(const FString& Defender,EDamageKind Damage,EHitDirection Direction,bool Guided)
     {
         const auto* Guard=FindEffect(Defender,EActionSlot::Defense);
-        EDamageKind Damage;
-        if(!Guard||!CanProbeThreatDefense(Guard->Kind,Direction)||!ForwardThreatDamage(Attacker,Damage))return false;
+        if(!Guard||!CanProbeThreatDefense(Guard->Kind,Direction))return false;
         const bool Direct=Damage==EDamageKind::Projectile||Damage==EDamageKind::Energy;
         const bool Weapon=Direct||Damage==EDamageKind::Blast;
         switch(Guard->Kind)
@@ -205,12 +204,18 @@ namespace RagingRacer
             case EEffectKind::RearGuard:return true;
             case EEffectKind::SingleHitGuard:return Weapon;
             case EEffectKind::ThermalGuard:return Damage==EDamageKind::Energy;
-            case EEffectKind::LockDisruption:return Attacker==TEXT("V01")||Attacker==TEXT("V08");
+            case EEffectKind::LockDisruption:return Guided;
             case EEffectKind::LateralShield:return Weapon;
             case EEffectKind::CorrosionGuard:return Direct||Damage==EDamageKind::Corrosion;
             case EEffectKind::BlastGuard:return Damage==EDamageKind::Blast;
             case EEffectKind::FrontalShield:return Direct;
             default:return false;
         }
+    }
+    inline bool ShouldUseThreatDefense(const FString& Defender,const FString& Attacker,EHitDirection Direction)
+    {
+        EDamageKind Damage;
+        return ForwardThreatDamage(Attacker,Damage)&&ShouldUseDamageThreatDefense(Defender,Damage,Direction,
+            Attacker==TEXT("V01")||Attacker==TEXT("V08"));
     }
 }
