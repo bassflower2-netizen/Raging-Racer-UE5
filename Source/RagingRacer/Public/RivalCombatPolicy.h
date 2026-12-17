@@ -53,7 +53,8 @@ namespace RagingRacer
             FMath::IsFinite(SpeedCap)&&SpeedCap>0.&&
             FMath::IsFinite(Input.Throttle)&&Input.Throttle>0.&&Input.Throttle<=1.&&
             FMath::IsFinite(Input.Steering)&&FMath::Abs(Input.Steering)<.10&&Input.Brake==0.&&
-            Input.Throttle*SpeedCap-ForwardSpeed>=150.;
+            // Tolerate floating-point rounding at the 150 cm/s decision boundary.
+            Input.Throttle*SpeedCap-ForwardSpeed>=150.-1.e-6;
     }
     // AI only: a rear attack should not consume resources while trying
     // to regain the racing line or while moving backwards. V06 fires a
