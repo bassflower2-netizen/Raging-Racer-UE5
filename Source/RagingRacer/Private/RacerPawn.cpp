@@ -1320,7 +1320,9 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || !GetWorld()) return nullptr;
     const FVector Start = GetActorLocation();
-    const FVector End = Start + GetActorForwardVector()*(bRear ? -1000.0 : 1800.0);
+    // Detect approaching weapons over the same range in both directions.
+    // Rear deployment remains limited by the individual driver's RearRange.
+    const FVector End = Start + GetActorForwardVector()*(bRear ? -1800.0 : 1800.0);
     FCollisionQueryParams Query(SCENE_QUERY_STAT(PrototypeForward),false,this);
     FCollisionObjectQueryParams Objects;
     Objects.AddObjectTypesToQuery(ECC_WorldStatic);
