@@ -1113,16 +1113,35 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         ShouldUseRivalGaleLift(Command,LiftSpeed,ForwardClearance,bCompetingManeuver))
     {
         const FVector Direction=FRotator(0,Rival->GetActorRotation().Yaw,0).Vector();
-        const double LiftZ=GaleDeckZ+GaleLiftHeight;
-        const double RiseDistance=LiftSpeed*FMath::Max(0.,LiftZ-Start.Z)/GaleLiftRate;
-        FVector Elevated=Start+Direction*RiseDistance;
-        Elevated.Z=LiftZ;
-        FHitResult LiftHit;
-        const auto Hull=FCollisionShape::MakeSphere(110);
-        bGaleLiftCorridorClear=RiseDistance<=ForwardClearance &&
-            !GetWorld()->SweepSingleByObjectType(LiftHit,Start,Elevated,FQuat::Identity,Objects,Hull,Query) &&
-            !GetWorld()->SweepSingleByObjectType(LiftHit,Elevated,Start+Direction*(ForwardClearance+500.)+
-                FVector(0,0,LiftZ-Start.Z),FQuat::Identity,Objects,Hull,Query);
+        const auto* LiftProfile=FindEffect(Rival->GetVehicleId(),EActionSlot::Special);
+        FGaleLiftPlan Plan;
+        bGaleLiftCorridorClear=LiftProfile && LiftProfile->Kind==EEffectKind::VerticalLift &&
+            PlanGaleLift(Start.Z,LiftSpeed,ForwardClearance,LiftProfile->DurationSeconds,Plan);
+        if(bGaleLiftCorridorClear)
+        {
+            const auto AtHeight=[&](double Distance,double Z)
+            {
+                FVector Point=Start+Direction*Distance;
+                Point.Z=Z;
+                return Point;
+            };
+            const double LiftZ=GaleDeckZ+GaleLiftHeight;
+            const FVector Elevated=AtHeight(Plan.RiseDistance,LiftZ);
+            const FVector HoldEnd=AtHeight(Plan.HoldEndDistance,LiftZ);
+            const FVector Landing=AtHeight(Plan.LandingDistance,GaleDeckZ);
+            const double ExitDistance=FMath::Max(Plan.LandingDistance,ForwardClearance+500.);
+            FHitResult LiftHit;
+            const auto Hull=FCollisionShape::MakeSphere(110);
+            const auto ClearSegment=[&](const FVector& From,const FVector& To)
+            {
+                return !GetWorld()->SweepSingleByObjectType(LiftHit,From,To,FQuat::Identity,Objects,Hull,Query);
+            };
+            // Include the real effect expiry and descent, not an imaginary
+            // full-height corridor extending indefinitely past the obstacle.
+            bGaleLiftCorridorClear=ClearSegment(Start,Elevated) &&
+                ClearSegment(Elevated,HoldEnd) && ClearSegment(HoldEnd,Landing) &&
+                (ExitDistance<=Plan.LandingDistance || ClearSegment(Landing,AtHeight(ExitDistance,GaleDeckZ)));
+        }
     }
     const bool bAccelerationCharge=AllowRivalAccelerationCharge(
         Rival->GetActionCharges(EActionSlot::Special),Progress->Checkpoints.GetCompletedLaps(),3,
