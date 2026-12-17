@@ -20,6 +20,28 @@ namespace RagingRacer
         const double Target=GaleDeckZ+(bLift?GaleLiftHeight:0);
         return FMath::Clamp(Target-Z,-GaleLiftRate*Dt,GaleLiftRate*Dt);
     }
+    // Constant-speed prediction for the rival sweep planner. The actual
+    // motion remains the authority and can still be interrupted by impacts.
+    struct FGaleLiftPlan
+    {
+        double RiseDistance=0.;
+        double HoldEndDistance=0.;
+        double LandingDistance=0.;
+    };
+    inline bool PlanGaleLift(double Z,double Speed,double Clearance,double ActiveSeconds,FGaleLiftPlan& Out)
+    {
+        Out={};
+        if(!FMath::IsFinite(Z)||!FMath::IsFinite(Speed)||Speed<=0.||
+            !FMath::IsFinite(Clearance)||Clearance<=0.||
+            !FMath::IsFinite(ActiveSeconds)||ActiveSeconds<=0.)return false;
+        const double Rise=Speed*FMath::Abs(GaleDeckZ+GaleLiftHeight-Z)/GaleLiftRate;
+        const double Hold=Speed*ActiveSeconds;
+        const double Landing=Hold+Speed*GaleLiftHeight/GaleLiftRate;
+        if(!FMath::IsFinite(Rise)||!FMath::IsFinite(Hold)||!FMath::IsFinite(Landing) ||
+            Rise>Clearance||Clearance>=Hold)return false;
+        Out={Rise,Hold,Landing};
+        return true;
+    }
     class FGaleBurst
     {
         int32 Pending=0;
