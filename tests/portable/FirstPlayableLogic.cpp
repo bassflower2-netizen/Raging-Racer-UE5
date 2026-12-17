@@ -2604,6 +2604,33 @@ void CheckRivalCombatPolicy()
     CHECK(!PlanRivalRCSReturn(CurrentFlight,std::numeric_limits<double>::infinity(),.16,ReturnPlan));
     CHECK(!PlanRivalRCSReturn(CurrentFlight,900.,std::numeric_limits<double>::quiet_NaN(),ReturnPlan));
     CHECK(ReturnPlan.Count==0);
+    // Anchor selection is based on the same effective surface factor used
+    // by movement, including gravity mine exposure and invalid fields.
+    for(double Gravity:{.25,.5,1.,2.5,3.})
+        for(double Exposure:{0.,.25,1.,2.})
+        {
+            FWorldDriveProfile Surface;
+            Surface.GravityExposure=Exposure;
+            const auto Normal=ApplyGravitySurface(Surface,Gravity,false);
+            const auto Anchored=ApplyGravitySurface(Surface,Gravity,true);
+            CHECK(ShouldUseRivalGravityAnchor(Gravity,Exposure)==(Gravity!=1.&&Exposure>0.));
+            CHECK(FMath::IsNearlyEqual(Anchored.Grip,Surface.Grip));
+            CHECK(FMath::IsNearlyEqual(Anchored.MaxSpeed,Surface.MaxSpeed));
+            CHECK(ShouldUseRivalGravityAnchor(Gravity,Exposure)==
+                !FMath::IsNearlyEqual(Normal.Grip,Anchored.Grip));
+        }
+    CHECK(!ShouldUseRivalGravityAnchor(0.,1.));
+    CHECK(!ShouldUseRivalGravityAnchor(3.1,1.));
+    CHECK(!ShouldUseRivalGravityAnchor(2.5,-1.));
+    CHECK(!ShouldUseRivalGravityAnchor(2.5,2.1));
+    CHECK(!ShouldUseRivalGravityAnchor(std::numeric_limits<double>::quiet_NaN(),1.));
+    CHECK(!ShouldUseRivalGravityAnchor(2.5,std::numeric_limits<double>::infinity()));
+    FGravityImpairment MineGravity;
+    MineGravity.Apply(3.);
+    CHECK(ShouldUseRivalGravityAnchor(MineGravity.Gravity(1.,false),1.));
+    CHECK(!ShouldUseRivalGravityAnchor(MineGravity.Gravity(1.,false),0.));
+    MineGravity.Advance(3.);
+    CHECK(!ShouldUseRivalGravityAnchor(MineGravity.Gravity(1.,false),1.));
     FGaleLiftPlan LiftPlan;
     CHECK(PlanGaleLift(GaleDeckZ,900.,600.,1.,LiftPlan));
     CHECK(FMath::IsNearlyEqual(LiftPlan.RiseDistance,300.));
@@ -3810,8 +3837,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 WaterDepth=Local.WaterDepth;
                 LunarGravity=Local.LunarGravity;
                 auto& State=C.Impairments;
-                const bool GravityDisturbed=State.GravityImpairment.IsActive()||
-                    (FMath::IsFinite(Local.Gravity)&&!FMath::IsNearlyEqual(Local.Gravity,1.0));
+                const bool GravityDisturbed=ShouldUseRivalGravityAnchor(
+                    State.GravityImpairment.Gravity(Local.Gravity,false),C.Surface.GravityExposure);
                 if(Full&&C.Vehicle==TEXT("V08")&&GravityDisturbed&&!State.EMP.IsActive()&&
                     !C.Effects.HasEffect(EEffectKind::GravityStability)&&
                     C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
@@ -3822,7 +3849,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(FindDefinedZone(D,Road,Zones,C.P))++C.ZoneTicks;
                 if(!Combat&&!EnvironmentalDamage)State.Advance(Dt);
                 if(Local.OrganicZone==2)State.Spores.Apply(1.5,C.Surface.SporeExposure);
-                if(Full&&C.Vehicle==TEXT("V07")&&!State.EMP.IsActive()&&State.HasMovementImpairment())
+                const bool ContinuousSpores=Local.OrganicZone==2 && FMath::IsFinite(C.Surface.SporeExposure) &&
+                    C.Surface.SporeExposure>0. && C.Surface.SporeExposure<=1.2;
+                if(Full&&C.Vehicle==TEXT("V07")&&!State.EMP.IsActive()&&State.HasRivalPurgeOpportunity(ContinuousSpores))
                 {
                     FEffectContext Context;
                     Context.bHasMovementImpairment=State.HasMovementImpairment();
