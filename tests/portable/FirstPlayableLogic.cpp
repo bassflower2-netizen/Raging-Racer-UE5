@@ -782,15 +782,15 @@ void CheckRearHazardImpacts()
     H Unused;
     CHECK(!ResolveRearHazard(TEXT("V06"),Unused));
     using P=EProjectileProfile;
-    const P Expected[]={P::Micro,P::RearNail,P::Mire,P::Salvo,P::RearNail,P::Rotary,
+    const P ExpectedProjectile[]={P::Micro,P::RearNail,P::Mire,P::Salvo,P::RearNail,P::Rotary,
         P::Acid,P::Heavy,P::RearNail,P::Rapid,P::Vacuum,P::RearNail};
     for(int32 I=0;I<12;++I)
     {
         const auto Vehicle=FString::Printf(TEXT("V%02d"),I+1);
         P Profile=P::RearNail;
-        const bool Projectile=Expected[I]!=P::RearNail;
+        const bool Projectile=ExpectedProjectile[I]!=P::RearNail;
         CHECK(ResolveForwardProjectile(Vehicle,Profile)==Projectile);
-        CHECK(Profile==Expected[I]);
+        CHECK(Profile==ExpectedProjectile[I]);
         CHECK(AllowsProjectileGuidance(Profile)==(I==0||I==7));
     }
     P Invalid=P::Mire;
