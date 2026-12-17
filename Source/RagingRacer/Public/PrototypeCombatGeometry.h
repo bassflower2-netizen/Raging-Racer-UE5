@@ -191,4 +191,37 @@ namespace RagingRacer
         return !Delta.ContainsNaN() && FMath::IsFinite(Radius) && Radius>0 &&
             FMath::Abs(Delta.Z)<=160 && Delta.SizeSquared2D()<=FMath::Square(Radius);
     }
+    // Predict the first short contact with an armed, still-live ground hazard.
+    // Clip the interval by arming delay and the same vertical band as Step.
+    inline bool PredictHazardContact(const FVector& Hazard,const FVector& Target,const FVector& Velocity,
+        double Radius,double Age,double& ContactSeconds)
+    {
+        if(Hazard.ContainsNaN()||Target.ContainsNaN()||Velocity.ContainsNaN()||
+            !FMath::IsFinite(Radius)||Radius<=0.||!FMath::IsFinite(Age)||Age<0.||Age>=HazardLifetime)return false;
+        double Begin=FMath::Max(0.,HazardArmSeconds-Age);
+        const double Expiry=HazardLifetime-Age;
+        double End=FMath::Min(IncomingProjectileHorizon,Expiry);
+        const double Z=Target.Z-Hazard.Z;
+        if(FMath::Abs(Velocity.Z)<=UE_SMALL_NUMBER)
+        {
+            if(FMath::Abs(Z)>160.)return false;
+        }
+        else
+        {
+            const double T1=(-160.-Z)/Velocity.Z,T2=(160.-Z)/Velocity.Z;
+            Begin=FMath::Max(Begin,FMath::Min(T1,T2));
+            End=FMath::Min(End,FMath::Max(T1,T2));
+        }
+        if(Begin>End||Begin>=Expiry)return false;
+        const FVector Start=Target+Velocity*Begin;
+        const FVector PlanarHazard(Hazard.X,Hazard.Y,0.),PlanarStart(Start.X,Start.Y,0.);
+        const FVector PlanarVelocity(Velocity.X,Velocity.Y,0.);
+        double Time=0.;
+        if((PlanarStart-PlanarHazard).SizeSquared()>FMath::Square(Radius)&&
+            !PredictProjectileContact(PlanarHazard,FVector::ZeroVector,PlanarStart,PlanarVelocity,Radius,End-Begin,Time))return false;
+        const double Contact=Begin+Time;
+        if(Contact>=Expiry||Contact>End)return false;
+        ContactSeconds=Contact;
+        return true;
+    }
 }
