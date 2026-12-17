@@ -51,6 +51,8 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
     bVacuumShot = bVacuum;
     AcidRate = RagingRacer::AcidProjectileRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
     TargetRacer = AllowsProjectileGuidance(Profile) ? Target : nullptr;
+    ImpactKind=EDamageKind::Projectile;
+    ResolveProjectileDamageKind(Profile,ImpactKind);
     const double Radius=bHeavy ? .6 : bRotary || bRearNail ? .24 : bPlasma ? .7 : .35;
     // Rockets and nails read as directional silhouettes. Plasma stays round.
     const bool bEnergy=bPlasma||bRotary||bVacuum||bAcid;
@@ -138,7 +140,7 @@ void AGreyboxProjectile::Step(double Seconds)
         {
             const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
             const auto Direction = ClassifyImpact(Alignment);
-            Target->ReceiveRaceDamage({Damage,bHeavyShot ? EDamageKind::Blast : bAcidShot ? EDamageKind::Corrosion : (bPlasmaShot || bRotaryShot || bVacuumShot) ? EDamageKind::Energy : EDamageKind::Projectile,Direction},SourceRacer.Get());
+            Target->ReceiveRaceDamage({Damage,ImpactKind,Direction},SourceRacer.Get());
             if (bAcidShot && Target->IsDriveEligible()) Target->ApplyAcid(AcidDuration,AcidRate,SourceRacer.Get());
         }
         Destroy();
