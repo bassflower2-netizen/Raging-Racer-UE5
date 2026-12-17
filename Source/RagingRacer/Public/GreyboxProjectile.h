@@ -15,6 +15,8 @@ public:
     AGreyboxProjectile();
     void Initialize(ARacerPawn* Source, ARacerPawn* Target, RagingRacer::EProjectileProfile Profile);
     void Step(double Seconds);
+    RagingRacer::EDamageKind GetImpactKind() const { return ImpactKind; }
+    bool IsGuidedTo(const ARacerPawn* Target) const;
     bool PredictThreatTo(const ARacerPawn* Target,double TargetRadius,RagingRacer::EDamageKind& Kind,
         RagingRacer::EHitDirection& Direction,bool& Guided) const;
 private:
