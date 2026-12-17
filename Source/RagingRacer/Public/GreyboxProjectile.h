@@ -15,6 +15,8 @@ public:
     AGreyboxProjectile();
     void Initialize(ARacerPawn* Source, ARacerPawn* Target, RagingRacer::EProjectileProfile Profile);
     void Step(double Seconds);
+    bool PredictThreatTo(const ARacerPawn* Target,double TargetRadius,RagingRacer::EDamageKind& Kind,
+        RagingRacer::EHitDirection& Direction,bool& Guided) const;
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> TrailMeshes;
