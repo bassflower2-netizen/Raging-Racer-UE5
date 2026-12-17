@@ -1437,32 +1437,26 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     if (!bRearGuardReady && !bFrontGuardReady && !bSideGuardReady && !bCloakReady &&
         !bForwardReady && !bRearReady) return;
     FVector Endpoint;
-    // Use identical resource and effect validation as player actions.
-    const auto CredibleThreat=[&](const ARacerPawn* Threat)
+    // A queued rotary followup remains dangerous even when the attacker's
+    // normal weapon charge is exhausted or its actions are EMP-disabled.
+    const auto ConsiderProtection=[&](const ARacerPawn* Threat,EActionSlot Slot)
     {
         if(!IsValid(Threat)||Threat->IsCloaked()||!Threat->IsDriveEligible())return false;
         const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
-        return IsCredibleWeaponThreat(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
+        return ShouldCommitRivalThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
             FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
             Threat->GetActionCharges(EActionSlot::Forward),Threat->GetActionCooldown(EActionSlot::Forward),
-            Threat->IsEMPActive(),GetActorLocation().Z-Threat->GetActorLocation().Z);
+            Threat->IsEMPActive(),GetActorLocation().Z-Threat->GetActorLocation().Z,
+            GetActionCharges(Slot),Threat->GetVehicleId()==TEXT("V06")?&Threat->GaleBurst:nullptr);
     };
     const auto ConsiderDefense=[&](const ARacerPawn* Threat,EHitDirection Direction)
     {
-        if(!bDefenseReady||IsEMPActive()||
-            !CredibleThreat(Threat)||!ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction))return false;
-        const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
-        return CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
-            FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
-            Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Defense));
+        return bDefenseReady&&!IsEMPActive()&&ConsiderProtection(Threat,EActionSlot::Defense)&&
+            ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction);
     };
     const auto ConsiderCloak=[&](const ARacerPawn* Threat)
     {
-        if(!bCloakReady||!CredibleThreat(Threat))return false;
-        const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
-        return CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
-            FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
-            Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special));
+        return bCloakReady&&ConsiderProtection(Threat,EActionSlot::Special);
     };
     FForwardBeamProfile ForwardBeam;
     const bool bBeamWeapon=ResolveForwardBeam(ActiveVehicleId,ForwardBeam);
