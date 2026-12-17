@@ -84,7 +84,7 @@ public:
     void DiscardPendingCollisionDamage();
     RagingRacer::FArcadeDriveTuning GetEffectiveDriveTuning() const;
     void ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance,
-        bool bAllowAcceleration,double PlannedSpeedCap);
+        bool bAllowAcceleration,double PlannedSpeedCap,bool bCompetingManeuver=false);
     void PollLocalActions();
     bool RequestForwardWeapon();
     bool RequestRearWeapon(bool* PlacementBlocked=nullptr);

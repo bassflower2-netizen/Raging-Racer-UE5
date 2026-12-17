@@ -1334,7 +1334,7 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
 }
 
 void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance,
-    bool bAllowAcceleration,double PlannedSpeedCap)
+    bool bAllowAcceleration,double PlannedSpeedCap,bool bCompetingManeuver)
 {
     using namespace RagingRacer;
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V07"))
@@ -1400,7 +1400,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
     // Trigger lift by time to obstacle rather than a fixed distance window.
     // Keep the existing minimum clearance and conservative steering limit.
-    else if (ActiveVehicleId==TEXT("V06") && ShouldUseRivalGaleLift(Command,ForwardSpeed,ForwardClearance))
+    else if (ActiveVehicleId==TEXT("V06") && ShouldUseRivalGaleLift(Command,ForwardSpeed,ForwardClearance,bCompetingManeuver))
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId == TEXT("V05") &&
         ShouldUseRivalHydroJet(Command,GetWaterDepth(),ForwardSpeed,PlannedSpeedCap,ForwardClearance,bAllowAcceleration))

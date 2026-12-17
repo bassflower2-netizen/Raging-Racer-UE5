@@ -56,9 +56,9 @@ namespace RagingRacer
             // Tolerate floating-point rounding at the 150 cm/s decision boundary.
             Input.Throttle*SpeedCap-ForwardSpeed>=150.-1.e-6;
     }
-    inline bool ShouldUseRivalGaleLift(const FArcadeDriveInput& Input,double Speed,double Clearance)
+    inline bool ShouldUseRivalGaleLift(const FArcadeDriveInput& Input,double Speed,double Clearance,bool CompetingManeuver=false)
     {
-        return FMath::IsFinite(Input.Throttle)&&Input.Throttle>.3&&Input.Throttle<=1.&&
+        return !CompetingManeuver&&FMath::IsFinite(Input.Throttle)&&Input.Throttle>.3&&Input.Throttle<=1.&&
             FMath::IsFinite(Input.Steering)&&FMath::Abs(Input.Steering)<.20&&Input.Brake==0.&&
             FMath::IsFinite(Speed)&&Speed>700.&&FMath::IsFinite(Clearance)&&
             Clearance>300.&&Clearance<FMath::Clamp(Speed*.8,800.,1600.)&&Clearance/Speed>.25;
