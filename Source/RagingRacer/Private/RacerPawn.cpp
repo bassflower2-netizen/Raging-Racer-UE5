@@ -1400,7 +1400,9 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Special);
     // Trigger lift by time to obstacle rather than a fixed distance window.
     // Keep the existing minimum clearance and conservative steering limit.
-    else if (ActiveVehicleId==TEXT("V06") && ShouldUseRivalGaleLift(Command,ForwardSpeed,ForwardClearance,bCompetingManeuver))
+    else if (ActiveVehicleId==TEXT("V06") &&
+        !Actions->GetEffects().HasEffect(EEffectKind::VerticalLift) &&
+        ShouldUseRivalGaleLift(Command,ForwardSpeed,ForwardClearance,bCompetingManeuver))
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId == TEXT("V05") &&
         ShouldUseRivalHydroJet(Command,GetWaterDepth(),ForwardSpeed,PlannedSpeedCap,ForwardClearance,bAllowAcceleration))
