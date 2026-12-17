@@ -1387,7 +1387,10 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
             RequestSelfAction(EActionSlot::Special);
         return;
     }
-    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V03") && Command.Brake>0 && ForwardClearance<500 && GetVelocity().Size2D()>900)
+    if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V03") &&
+        !IsEMPActive() && Actions->GetState().CanActivate(EActionSlot::Defense) &&
+        Command.Brake>0 && FMath::IsFinite(ForwardClearance) && ForwardClearance>=0. &&
+        ForwardClearance<500 && FVector::DotProduct(GetVelocity(),GetActorForwardVector())>900)
         RequestSelfAction(EActionSlot::Defense);
     if (!HasAuthority() || !bDriveEligible || IsFrozen() || IsEMPActive() || Command.Throttle <= 0 ||
         Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
