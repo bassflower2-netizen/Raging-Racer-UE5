@@ -10,6 +10,7 @@ namespace RagingRacer
     {
         double Remaining=0, Rate=0;
     public:
+        double GetRemaining() const { return Remaining > UE_SMALL_NUMBER ? Remaining : 0.0; }
         void Clear(){ Remaining=0; Rate=0; }
         bool IsActive() const { return Remaining>UE_SMALL_NUMBER; }
         // Latest valid exposure replaces the old rate and duration; no stacking.

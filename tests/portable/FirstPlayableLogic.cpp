@@ -29,6 +29,7 @@
 #include "PrototypeWorldLighting.h"
 #include "PrototypeWeather.h"
 #include "CombatHUDReadout.h"
+#include "VehicleImpairments.h"
 #include "RaceHUDPresentation.h"
 #include "RaceAnnouncementState.h"
 #include "PrototypeDrivingAudio.h"
@@ -680,6 +681,51 @@ void CheckGroundVisual()
         CHECK(!S.Get(0));
     }
 }
+void CheckImpairmentTimers()
+{
+    using HUD=FCombatHUDReadout;
+    CHECK(HUD::RemainingTenths(-.1)==0 && HUD::RemainingTenths(0)==0);
+    CHECK(HUD::RemainingTenths(std::numeric_limits<double>::quiet_NaN())==0);
+    CHECK(HUD::RemainingTenths(std::numeric_limits<double>::infinity())==0);
+    CHECK(HUD::RemainingTenths(.0001)==1 && HUD::RemainingTenths(.11)==2);
+    CHECK(HUD::RemainingTenths(.2+.1)==3);
+    FVehicleImpairments I;
+    CHECK(!I.HasMovementImpairment());
+    I.EMP.Apply(2.5);
+    CHECK(!I.HasMovementImpairment());
+    I.OilSlip.Apply(2.5);
+    CHECK(I.HasMovementImpairment());
+    I.OilSlip.Apply(1.);
+    I.Freeze.Apply(2.);
+    I.Spores.Apply(2.5,1.);
+    I.GravityImpairment.Apply(3.);
+    I.Adhesion.Apply(2.5);
+    CHECK(I.Acid.Apply(3.,8.));
+    I.Advance(0.);
+    CHECK(I.OilSlip.GetRemaining()==2.5 && I.EMP.GetRemaining()==2.5);
+    for(int N=0;N<50;++N)I.Advance(.02);
+    CHECK(HUD::RemainingTenths(I.Acid.GetRemaining())==30);
+    CHECK(HUD::RemainingTenths(I.EMP.GetRemaining())==15);
+    CHECK(HUD::RemainingTenths(I.Spores.GetRemaining())==15);
+    CHECK(HUD::RemainingTenths(I.Adhesion.GetRemaining())==15);
+    CHECK(HUD::RemainingTenths(I.GravityImpairment.GetRemaining())==20);
+    CHECK(HUD::RemainingTenths(I.OilSlip.GetRemaining())==15);
+    CHECK(HUD::RemainingTenths(I.Freeze.GetRemaining())==10);
+    FArcadeDriveTuning Tuned,Base;
+    I.ApplyToDrive(Tuned);
+    CHECK(FMath::IsNearlyEqual(Tuned.Grip,Base.Grip*.4*.65));
+    CHECK(FMath::IsNearlyEqual(Tuned.MaxSpeed,Base.MaxSpeed*.55*.8*.6));
+    CHECK(FMath::IsNearlyEqual(Tuned.Acceleration,Base.Acceleration*.55*.75*.8*.6));
+    CHECK(FMath::IsNearlyEqual(I.Acid.Advance(.02),.16));
+    I.ClearMovement();
+    CHECK(!I.HasMovementImpairment() && I.EMP.IsActive() && I.Acid.Advance(.02)==0.);
+    I.Clear();
+    CHECK(!I.EMP.IsActive());
+    I.OilSlip.Apply(2.5);
+    for(int N=0;N<125;++N)I.Advance(.02);
+    CHECK(I.OilSlip.GetRemaining()==0. && !I.HasMovementImpairment());
+}
+
 void CheckHazardVisual()
 {
     for(int32 I=0;I<11;++I)
@@ -3911,7 +3957,7 @@ void CheckUpgradeEconomy()
 int main()
 {
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

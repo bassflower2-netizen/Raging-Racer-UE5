@@ -1113,6 +1113,7 @@ void AGreyboxHUD::DrawHUD()
 
     // All four cards read the live resource state; same layout in career and free race.
     const FLinearColor SlotColors[]={FLinearColor(.25f,.65f,1),FLinearColor(1,.32f,.25f),FLinearColor(1,.78f,.2f),FLinearColor(.3f,.9f,.42f)};
+    bool bPurgeReady=false;
     const bool bActive=Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible();
     for(int32 I=0;I<4;++I)
     {
@@ -1129,6 +1130,8 @@ void AGreyboxHUD::DrawHUD()
         const auto* EffectProfile=FindEffect(Pawn->GetVehicleId(),Slot);
         const TCHAR* ContextHint=Pawn->GetSelfActionContextHint(Slot);
         const auto State=FCombatHUDReadout::Status(bActive,Pawn->IsEMPActive(),Charges,Cooldown,EffectTime,!ContextHint);
+        if(Slot==EActionSlot::Special && EffectProfile && EffectProfile->Kind==EEffectKind::ClearSlow)
+            bPurgeReady=State==EActionHUDStatus::Available;
         const TCHAR* Label=TEXT("AVAILABLE");
         FLinearColor Color=FLinearColor(.32f,.85f,.48f);
         switch(State)
@@ -1186,12 +1189,26 @@ void AGreyboxHUD::DrawHUD()
         Panel(Dark,12,CY-3,320,20);
         TextAt(S,Color,24,CY,Font,.82f);CY+=22;
     };
-    if(Pawn->IsEMPActive())Condition(TEXT("EMP - ACTIONS DISABLED"),Gold);
-    if(Pawn->IsCorroding())Condition(TEXT("CORROSION - SPEED REDUCED"),Gold);
-    if(Pawn->IsGravityImpaired())Condition(TEXT("GRAVITY MINE EFFECT"),Gold);
-    if(Pawn->IsSporeAffected())Condition(TEXT("SPORES - TRACTION REDUCED"),Gold);
-    if(Pawn->IsMagneticallySlowed())Condition(TEXT("MAGNETIC ADHESION"),Gold);
-    if(Pawn->IsFrozen())Condition(TEXT("FROZEN"),Gold);
+    // Use the simulation timers so pausing, cleansing and respawning never
+    // leave a separate HUD countdown running.
+    const auto& Impairments=Pawn->GetImpairments();
+    const auto TimedCondition=[&](const TCHAR* Label,double Remaining)
+    {
+        const int32 Tenths=FCombatHUDReadout::RemainingTenths(Remaining);
+        if(Tenths<=0||CY+20>R.Conditions.Y+R.Conditions.H)return;
+        const float Top=CY;
+        Condition(Label,Gold);
+        TextAt(FString::Printf(TEXT("%d.%d s"),Tenths/10,Tenths%10),Gold,268,Top,Font,.82f);
+    };
+    TimedCondition(TEXT("EMP - ACTIONS DISABLED"),Impairments.EMP.GetRemaining());
+    TimedCondition(TEXT("CORROSION - SPEED LOSS"),Impairments.Acid.GetRemaining());
+    TimedCondition(TEXT("GRAVITY MINE"),Impairments.GravityImpairment.GetRemaining());
+    TimedCondition(TEXT("SPORES - GRIP LOSS"),Impairments.Spores.GetRemaining());
+    TimedCondition(TEXT("MAGNETIC ADHESION"),Impairments.Adhesion.GetRemaining());
+    TimedCondition(TEXT("FROZEN - SPEED LOSS"),Impairments.Freeze.GetRemaining());
+    TimedCondition(TEXT("OIL - GRIP LOSS"),Impairments.OilSlip.GetRemaining());
+    if(bPurgeReady)
+        Condition(TEXT("Y / 3  PURGE READY"),FLinearColor(.35f,.95f,.6f));
     if(Pawn->IsCloaked())Condition(TEXT("CLOAK ACTIVE"),FLinearColor(.25f,.75f,1));
     if(Mode->GetActiveWorld()==TEXT("P05"))Condition(Pawn->GetWaterDepth()==2?TEXT("DEEP WATER"):Pawn->GetWaterDepth()==1?TEXT("SHALLOW WATER"):TEXT("LAND"),Muted);
     if(Mode->GetActiveWorld()==TEXT("P08"))Condition(FString::Printf(TEXT("ZONE GRAVITY: %.2f g"),Pawn->GetLocalGravity()),Muted);

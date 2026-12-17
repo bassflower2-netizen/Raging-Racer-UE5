@@ -713,3 +713,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## AI unconfirmed gate-plane reapproach — 2026-12-16
 - AI route recovery sector consistency source/portable CI passed (49868667861 / 49868667440).
 - Correct remaining near-gate case: when an expected-sector projection is within the 1 cm tolerance and the pawn is physically on or beyond the unconfirmed directed gate plane, enter recovery immediately, without requiring the previous recovery flag. Strict negative-to-nonnegative gate sweep remains authoritative. Near-side approach continues forward, return-side target retains existing clearance validation. Update initial/closing gate tests across twelve worlds and native regression. CI/native pending.
+
+## Vehicle condition timers — 2026-12-17
+- Fixed the portable caltrops profile spelling in 8a37ecd. Source and portable CI passed in runs 50026847194 and 50026847491.
+- Show remaining race time for EMP, corrosion, gravity mines, spores, adhesion, freezing and oil slip. The V07 purge prompt uses the ready state of the existing special action card. Shared impairment state keeps movement, HUD and purge eligibility in sync. No save or balance changes. Native HUD verification pending.

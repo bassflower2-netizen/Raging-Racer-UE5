@@ -17,16 +17,10 @@
 #include "GreyboxCourse.h"
 #include "DefinedEnvironmentZones.h"
 #include "CareerUpgrades.h"
-#include "FreezeState.h"
-#include "MireCombatRules.h"
-#include "HydroCombatRules.h"
+#include "VehicleImpairments.h"
 #include "GaleCombatRules.h"
-#include "AcidCombatRules.h"
-#include "TitanCombatRules.h"
-#include "MyceliaRules.h"
 #include "SporeCombatRules.h"
 #include "RubiconRules.h"
-#include "ZeroGCombatRules.h"
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
@@ -80,10 +74,10 @@ public:
     bool ApplySporeTrap(double Seconds);
     bool IsCloaked() const;
     bool ApplyMagneticAdhesion(double Seconds);
-    bool IsMagneticallySlowed() const { return Adhesion.IsActive(); }
+    bool IsMagneticallySlowed() const { return Impairments.Adhesion.IsActive(); }
     bool IsReturningToDeck() const { return bRCSReturn && Jump.IsAirborne(); }
     bool IsJumping() const { return Jump.IsAirborne(); }
-    bool IsSporeAffected() const { return Spores.IsActive(); }
+    bool IsSporeAffected() const { return Impairments.Spores.IsActive(); }
     void ApplyEnvironmentalCorrosion(double Seconds);
     void ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Course,double Seconds,
         bool bDefinedTrack=false,bool bInDefinedHeat=false);
@@ -123,12 +117,13 @@ public:
     int32 GetUrbanZone() const;
     double GetLunarGravity() const;
     double GetLocalGravity() const;
-    bool IsGravityImpaired() const { return GravityImpairment.IsActive(); }
+    bool IsGravityImpaired() const { return Impairments.GravityImpairment.IsActive(); }
     bool ApplyAcid(double Seconds,double Rate,ARacerPawn* Source);
-    bool IsCorroding() const { return Acid.IsActive(); }
+    bool IsCorroding() const { return Impairments.Acid.IsActive(); }
     bool CanBeGuidedTarget() const;
-    bool IsEMPActive() const { return EMP.IsActive(); }
-    bool IsFrozen() const { return Freeze.IsActive(); }
+    const RagingRacer::FVehicleImpairments& GetImpairments() const { return Impairments; }
+    bool IsEMPActive() const { return Impairments.EMP.IsActive(); }
+    bool IsFrozen() const { return Impairments.Freeze.IsActive(); }
     bool ApplyRepairPickup();
     bool ApplyRechargePickup();
     RagingRacer::EHealthChange ReceiveRaceDamage(const RagingRacer::FDamageEvent& Event, ARacerPawn* Source = nullptr);
@@ -231,21 +226,15 @@ private:
     RagingRacer::FVehicleUpgrades RaceUpgrades;
     double MaxRaceHealth = 100;
     double BaseRaceHealth = 100;
-    RagingRacer::FFreezeState Freeze;
-    RagingRacer::FOilSlipState OilSlip;
-    RagingRacer::FEMPState EMP;
+    RagingRacer::FVehicleImpairments Impairments;
     RagingRacer::FDamageEvent PendingCollision;
     double CollisionCooldown = 0;
     RagingRacer::FArcadeJump Jump;
-    RagingRacer::FAdhesionStatus Adhesion;
     bool bRCSReturn=false;
     bool bLunarLaunchUsed=false;
     double PendingLandingDamage=0;
     double EnvironmentTime = 0;
     RagingRacer::FGaleBurst GaleBurst;
     void SpawnGaleFollowup();
-    RagingRacer::FAcidStatus Acid;
-    RagingRacer::FSporeStatus Spores;
-    RagingRacer::FGravityImpairment GravityImpairment;
     TWeakObjectPtr<ARacerPawn> AcidSource;
 };

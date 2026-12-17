@@ -1,4 +1,5 @@
 #include "CombatHUDReadout.h"
+#include "VehicleImpairments.h"
 #include "VehicleActionState.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -30,6 +31,18 @@ bool FCombatHUDReadoutTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Half cooldown remaining"),FMath::IsNearlyEqual(FCombatHUDReadout::Fraction(Actions.GetRemaining(EActionSlot::Forward),Actions.GetCooldownDuration(EActionSlot::Forward)),.5));
     Actions.Advance(.1);
     TestTrue(TEXT("Cooldown completed"),Actions.CanActivate(EActionSlot::Forward));
+    FVehicleImpairments Timers;
+    Timers.EMP.Apply(2.5);
+    TestFalse(TEXT("EMP alone cannot be purged"),Timers.HasMovementImpairment());
+    Timers.OilSlip.Apply(2.5);
+    TestTrue(TEXT("Oil can be purged"),Timers.HasMovementImpairment());
+    Timers.Advance(.02);
+    TestEqual(TEXT("Active timer rounds up"),FCombatHUDReadout::RemainingTenths(Timers.OilSlip.GetRemaining()),25);
+    Timers.ClearMovement();
+    TestEqual(TEXT("Purge hides oil"),FCombatHUDReadout::RemainingTenths(Timers.OilSlip.GetRemaining()),0);
+    TestTrue(TEXT("Purge preserves EMP"),Timers.EMP.IsActive());
+    Timers.Clear();
+    TestFalse(TEXT("Lifecycle reset clears EMP"),Timers.EMP.IsActive());
     return true;
 }
 #endif

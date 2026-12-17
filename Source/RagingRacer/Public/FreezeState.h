@@ -7,6 +7,7 @@ namespace RagingRacer
     {
         double Remaining = 0;
     public:
+        double GetRemaining() const { return Remaining > UE_SMALL_NUMBER ? Remaining : 0.0; }
         void Clear() { Remaining = 0; }
         void Apply(double Seconds)
         {

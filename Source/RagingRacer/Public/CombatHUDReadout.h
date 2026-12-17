@@ -57,6 +57,12 @@ namespace RagingRacer
     };
     struct FCombatHUDReadout
     {
+        // Round up to avoid displaying 0.0 s while an impairment is active.
+        static int32 RemainingTenths(double Seconds)
+        {
+            if(!FMath::IsFinite(Seconds)||Seconds<=UE_SMALL_NUMBER)return 0;
+            return FMath::Max(1,FMath::CeilToInt(FMath::Min(Seconds,99.9)*10.-UE_SMALL_NUMBER));
+        }
         static double Fraction(double Value,double Maximum)
         {
             if(!FMath::IsFinite(Value)||!FMath::IsFinite(Maximum)||Maximum<=0)return 0;
