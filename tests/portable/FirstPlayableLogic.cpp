@@ -2534,6 +2534,47 @@ void CheckRivalCombatPolicy()
     CHECK(!PlanRivalSuspensionJump(900.,1.,600.,std::numeric_limits<double>::infinity(),JumpPlan));
     CHECK(!PlanRivalSuspensionJump(900.,std::numeric_limits<double>::quiet_NaN(),600.,3000.,JumpPlan));
     CHECK(JumpPlan.Count==0);
+    FRivalJumpPlan ReturnPlan;
+    FArcadeJump CurrentFlight;
+    CHECK(!PlanRivalRCSReturn(CurrentFlight,900.,.16,ReturnPlan));
+    CHECK(ReturnPlan.Count==0);
+    for(double Height:{1.,80.,180.,250.})
+    {
+        CurrentFlight.RestoreAtHeight(Height);
+        for(double Speed:{0.,900.,1800.})
+        {
+            CHECK(PlanRivalRCSReturn(CurrentFlight,Speed,.16,ReturnPlan));
+            CHECK(CurrentFlight.IsAirborne()&&CurrentFlight.GetHeight()==Height);
+            CHECK(ReturnPlan.Count>0&&ReturnPlan.Count<=FRivalJumpPlan::MaxSamples);
+            if(ReturnPlan.Count<=0||ReturnPlan.Count>FRivalJumpPlan::MaxSamples)continue;
+            FArcadeJump ActualReturn=CurrentFlight;
+            double PreviousHeight=Height;
+            for(int32 I=0;I<ReturnPlan.Count;++I)
+            {
+                double LandingSpeed=0.;
+                ActualReturn.Advance(FRivalJumpPlan::StepSeconds,LandingSpeed,.16,true);
+                const auto& Sample=ReturnPlan.Samples[I];
+                CHECK(FMath::IsNearlyEqual(Sample.Height,ActualReturn.GetHeight(),.001));
+                CHECK(FMath::IsNearlyEqual(Sample.Distance,Speed*FRivalJumpPlan::StepSeconds*(I+1),.001));
+                CHECK(Sample.Height>=0.&&Sample.Height<=PreviousHeight);
+                PreviousHeight=Sample.Height;
+            }
+            CHECK(!ActualReturn.IsAirborne()&&ReturnPlan.Samples[ReturnPlan.Count-1].Height==0.);
+        }
+    }
+    CurrentFlight.Clear();
+    CHECK(CurrentFlight.Start(350.));
+    double InitialLandingSpeed=0.;
+    CurrentFlight.Advance(.05,InitialLandingSpeed,.16);
+    const double OriginalHeight=CurrentFlight.GetHeight();
+    CHECK(PlanRivalRCSReturn(CurrentFlight,900.,.16,ReturnPlan));
+    CHECK(CurrentFlight.IsAirborne()&&CurrentFlight.GetHeight()==OriginalHeight);
+    CHECK(!PlanRivalRCSReturn(CurrentFlight,-1.,.16,ReturnPlan));
+    CHECK(!PlanRivalRCSReturn(CurrentFlight,900.,-1.,ReturnPlan));
+    CHECK(!PlanRivalRCSReturn(CurrentFlight,900.,3.1,ReturnPlan));
+    CHECK(!PlanRivalRCSReturn(CurrentFlight,std::numeric_limits<double>::infinity(),.16,ReturnPlan));
+    CHECK(!PlanRivalRCSReturn(CurrentFlight,900.,std::numeric_limits<double>::quiet_NaN(),ReturnPlan));
+    CHECK(ReturnPlan.Count==0);
     FGaleLiftPlan LiftPlan;
     CHECK(PlanGaleLift(GaleDeckZ,900.,600.,1.,LiftPlan));
     CHECK(FMath::IsNearlyEqual(LiftPlan.RiseDistance,300.));
