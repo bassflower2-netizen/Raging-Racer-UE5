@@ -33,22 +33,15 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
 {
     using namespace RagingRacer;
     const bool bPlasma=Profile==EProjectileProfile::Mire;
-    const bool bSalvo=Profile==EProjectileProfile::Salvo;
     const bool bRotary=Profile==EProjectileProfile::Rotary;
     const bool bRearNail=Profile==EProjectileProfile::RearNail;
     const bool bAcid=Profile==EProjectileProfile::Acid;
     const bool bHeavy=Profile==EProjectileProfile::Heavy;
-    const bool bRapid=Profile==EProjectileProfile::Rapid;
     const bool bVacuum=Profile==EProjectileProfile::Vacuum;
     SourceRacer = Source;
-    bPlasmaShot = bPlasma;
-    bSalvoShot = bSalvo;
-    bRotaryShot = bRotary;
-    bNailShot = bRearNail;
     bAcidShot = bAcid;
-    bHeavyShot = bHeavy;
-    bRapidShot = bRapid;
-    bVacuumShot = bVacuum;
+    Ballistics={};
+    ResolveProjectileBallistics(Profile,Ballistics);
     AcidRate = RagingRacer::AcidProjectileRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
     TargetRacer = AllowsProjectileGuidance(Profile) ? Target : nullptr;
     ImpactKind=EDamageKind::Projectile;
@@ -87,7 +80,7 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
             TrailMeshes.Add(Mesh);
         }
     }
-    Damage = (bVacuum ? RagingRacer::VacuumPlasmaDamage : bRapid ? RagingRacer::RapidRocketDamage : bHeavy ? RagingRacer::TitanRocketDamage : bAcid ? RagingRacer::AcidImpactDamage : bRotary ? RagingRacer::GalePlasmaDamage : bRearNail ? RagingRacer::GaleNailDamage : bPlasma ? RagingRacer::FMirePlasmaProfile::Damage : bSalvo ? RagingRacer::MagmaRocketDamage : MicroProjectileDamage) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    Damage = Ballistics.Damage*(IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
 }
 
 void AGreyboxProjectile::UpdateTrail(const FVector& Position,double Seconds)
@@ -114,7 +107,7 @@ void AGreyboxProjectile::Step(double Seconds)
 {
     using namespace RagingRacer;
     if (!HasAuthority() || !GetWorld() || !FMath::IsFinite(Seconds) || Seconds <= 0 || Seconds > 0.05) return;
-    const double Lifetime=bPlasmaShot ? FMirePlasmaProfile::Lifetime : DefaultProjectileLifetime;
+    const double Lifetime=Ballistics.Lifetime;
     Seconds=FMath::Min(Seconds,Lifetime-Age);
     if (Seconds<=0) { Destroy(); return; }
     Age += Seconds;
@@ -125,7 +118,7 @@ void AGreyboxProjectile::Step(double Seconds)
         SetActorRotation(FRotator(0,GuidedProjectileYaw(GetActorRotation().Yaw,Delta,Seconds),0));
     }
     else TargetRacer.Reset();
-    const FVector End = Start+GetActorForwardVector()*(bVacuumShot ? VacuumPlasmaSpeed : bRapidShot ? RapidRocketSpeed : bHeavyShot ? TitanRocketSpeed : bAcidShot ? 3200.0 : bRotaryShot ? GalePlasmaSpeed : bNailShot ? GaleNailSpeed : bPlasmaShot ? FMirePlasmaProfile::Speed : MicroProjectileSpeed)*Seconds;
+    const FVector End = Start+GetActorForwardVector()*Ballistics.Speed*Seconds;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(GreyboxProjectile),false,this);
     if (auto* Source = SourceRacer.Get()) Query.AddIgnoredActor(Source);
     FCollisionObjectQueryParams Objects;
@@ -133,7 +126,7 @@ void AGreyboxProjectile::Step(double Seconds)
     Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
     Objects.AddObjectTypesToQuery(ECC_Pawn);
     FHitResult Hit;
-    if (GetWorld()->SweepSingleByObjectType(Hit,Start,End,FQuat::Identity,Objects,FCollisionShape::MakeSphere(bHeavyShot ? 30.0 : bRotaryShot ? GalePlasmaRadius : bNailShot ? 10.0 : bPlasmaShot ? FMirePlasmaProfile::Radius : MicroProjectileRadius),Query))
+    if (GetWorld()->SweepSingleByObjectType(Hit,Start,End,FQuat::Identity,Objects,FCollisionShape::MakeSphere(Ballistics.Radius),Query))
     {
         auto* Target = Cast<ARacerPawn>(Hit.GetActor());
         if (IsValid(Target) && Target->IsDriveEligible())
