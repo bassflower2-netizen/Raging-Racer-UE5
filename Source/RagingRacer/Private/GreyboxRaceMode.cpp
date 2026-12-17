@@ -972,13 +972,14 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
             if(IsValid(*It)&&FVector::DistSquared2D(Start,It->GetActorLocation())<=FMath::Square(3600.))
                 ManeuverHazards.Add(*It);
-    const auto HazardBlocked=[&](const FVector& Target)
+    const auto HazardBlockedChord=[&](const FVector& A,const FVector& B)
     {
-        const double Travel=HazardRouteTravelSeconds(Start,Target,Rival->GetVelocity().Size2D());
+        const double Travel=HazardRouteTravelSeconds(A,B,Rival->GetVelocity().Size2D());
         for(const auto* Hazard:ManeuverHazards)
-            if(IsValid(Hazard)&&Hazard->BlocksRivalManeuver(Rival,Start,Target,Travel))return true;
+            if(IsValid(Hazard)&&Hazard->BlocksRivalManeuver(Rival,A,B,Travel))return true;
         return false;
     };
+    const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(Start,Target);};
     const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
     {
         if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
@@ -1102,24 +1103,47 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     if(!bDefend) Defense.Stop();
     const bool bHazardAhead=!bRecoveringRoute&&!Along.IsNearlyZero()&&Remaining>0.&&
         HazardBlocked(Start+Along*FMath::Min(Remaining,1600.));
+    auto& Detour=Brain.GetHazardDetourState();
+    Detour.Advance(Start,RunningTime);
+    if(!bDefinedTactics||bRecoveringRoute||Brain.IsMotionRecovering())Detour.Clear();
+    const auto DetourChordClear=[&](const FVector& A,const FVector& B)
+    {
+        if(!DefinedTacticalChord(ActiveRoadPlan,A,B,150.)||HazardBlockedChord(A,B)||
+            TacticalTrafficBlocked(B,Along,nullptr))return false;
+        FHitResult Hit;
+        return !GetWorld()->SweepSingleByObjectType(Hit,A,B,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query);
+    };
+    if(Detour.IsActive()&&(!DetourChordClear(Start,Detour.Target())||
+        (!Detour.IsOnExit()&&!DetourChordClear(Detour.Target(),Detour.Exit()))))Detour.Clear();
+    if(!Detour.IsActive()&&bDefinedTactics&&!Brain.IsMotionRecovering()&&bHazardAhead)
+    {
+        FRivalHazardDetourPlan Plan;
+        if(FindRivalHazardDetour(Start,Along,Remaining,LeftClearance,RightClearance,DetourChordClear,Plan))Detour.Start(Plan);
+    }
+    const bool bDetour=Detour.IsActive();
+    if(bDetour)
+    {
+        Passing.Stop();Defense.Stop();bPass=false;bDefend=false;
+        BestPickupScore=0.;CachedPickup.Reset();
+    }
     const auto EffectiveTuning=Rival->GetEffectiveDriveTuning();
     const double CurveLimit=bDefinedPrototype&&!Brain.IsRouteRecovering()?
         DefinedBendSpeedLimit(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
             Progress->Checkpoints.GetProgress(),Start,EffectiveTuning,Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
     const bool bAllowAcceleration=AllowRivalAcceleration(Rival->GetVelocity().Size2D(),
-        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0||bHazardAhead);
+        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0||bHazardAhead||bDetour);
     const bool bHydroStraight=bAllowAcceleration&&Rival->GetVehicleId()==TEXT("V05")&&
         Rival->GetActionEffectRemaining(EActionSlot::Special)>0.&&Rival->GetWaterDepth()>0;
     auto Command = Brain.Update(Start,
         Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
-        EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit,bHydroStraight);
+        EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit,bHydroStraight,bDetour?&Detour.Target():nullptr);
     // Only spend extra sweeps on a real HoverLift opportunity. A clear
     // corridor at full height is insufficient if the pawn hits the obstacle
     // while climbing. Use the actual lift rate, deck and hull geometry.
     bool bVerticalCorridorClear=true;
-    const bool bCompetingManeuver=bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0||bHazardAhead;
+    const bool bCompetingManeuver=bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0||bHazardAhead||bDetour;
     const double LiftSpeed=FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorForwardVector());
     if(Rival->GetVehicleId()==TEXT("V06") &&
         Rival->GetActionCharges(EActionSlot::Special)>0 &&
