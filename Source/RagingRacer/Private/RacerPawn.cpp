@@ -1450,7 +1450,8 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         BestDefenseThreat=FMath::Max(BestDefenseThreat,Score);
         return true;
     };
-    if (ActiveVehicleId==TEXT("V06") && Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
+    if (ActiveVehicleId==TEXT("V06") && !IsEMPActive() &&
+        Actions->GetState().CanActivate(EActionSlot::Defense) && GetWorld())
     {
         FCollisionQueryParams Query(SCENE_QUERY_STAT(GaleSideThreat),false,this);
         FCollisionObjectQueryParams Objects;
