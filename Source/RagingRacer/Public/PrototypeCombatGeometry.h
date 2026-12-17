@@ -175,7 +175,7 @@ namespace RagingRacer
                 for(int32 J=0;J<=Path.Count;++J)Out.Points[J]=Path.Points[J];
                 return true;
             }
-            Position+=Velocity*Dt;
+            Position=Position+Velocity*Dt;
             Path.Points[++Path.Count]=Position;
             Elapsed+=Dt;
             if(!Input.Guided)break;
