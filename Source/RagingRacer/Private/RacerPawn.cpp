@@ -1493,24 +1493,29 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     // can destroy a candidate or change the current effect state.
     auto* RearThreat=(bRearGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Rear))
         ? FindPrototypeTarget(true,Endpoint) : nullptr;
-    auto* FrontThreat=(bFrontGuardReady || Actions->GetState().CanActivate(EActionSlot::Forward))
+    auto* FrontThreat=(bFrontGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Forward))
         ? FindPrototypeTarget(false,Endpoint) : nullptr;
     if(bRearGuardReady)ConsiderDefense(RearThreat,EHitDirection::Rear);
     if(bFrontGuardReady)ConsiderDefense(FrontThreat,EHitDirection::Front);
     if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
-    if (IsValid(RearThreat) && !RearThreat->IsCloaked() && RearThreat->IsDriveEligible())
+    // Cloak protects against targeting, not against a particular hit direction.
+    // Evaluate both visible approaches before firing; preserve the last charge
+    // using the same commitment bounds as threat defenses.
+    if(bCloakReady && !IsCloaked() && !IsEMPActive())
     {
-        // Preserve cloak charges for credible attacks, never refresh an
-        // existing cloak, and keep the final charge for imminent threats.
-        if (ActiveVehicleId==TEXT("V09") && !IsCloaked() && !IsEMPActive() &&
-            Actions->GetState().CanActivate(EActionSlot::Special) && CredibleThreat(RearThreat))
+        const auto CommitCloak=[&](const ARacerPawn* Threat)
         {
-            const FVector Aim=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
-            if(CommitThreatDefense(FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation()),
-                FVector::DotProduct(RearThreat->GetActorForwardVector(),Aim),
-                RearThreat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special)))
-                RequestSelfAction(EActionSlot::Special);
-        }
+            if(!CredibleThreat(Threat))return false;
+            const FVector Aim=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
+            return CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
+                FVector::DotProduct(Threat->GetActorForwardVector(),Aim),
+                Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special));
+        };
+        if(CommitCloak(RearThreat)||CommitCloak(FrontThreat))RequestSelfAction(EActionSlot::Special);
+    }
+    if (Actions->GetState().CanActivate(EActionSlot::Rear) &&
+        IsValid(RearThreat) && !RearThreat->IsCloaked() && RearThreat->IsDriveEligible())
+    {
         const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
         const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
         const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
@@ -1521,7 +1526,8 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
             ShouldCommitRearShot(Tactics,HealthFraction,Distance,GetActionCharges(EActionSlot::Rear),Closing,bFinalLapChase) &&
             Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
     }
-    if (auto* Threat=FrontThreat; IsValid(Threat) && !Threat->IsCloaked() && Threat->IsDriveEligible())
+    if (auto* Threat=FrontThreat; Actions->GetState().CanActivate(EActionSlot::Forward) &&
+        IsValid(Threat) && !Threat->IsCloaked() && Threat->IsDriveEligible())
     {
         const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
         const FVector Toward=(Threat->GetActorLocation()-GetActorLocation()).GetSafeNormal2D();
