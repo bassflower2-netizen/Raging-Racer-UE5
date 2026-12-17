@@ -108,7 +108,7 @@ void AGreyboxProjectile::Step(double Seconds)
     using namespace RagingRacer;
     if (!HasAuthority() || !GetWorld() || !FMath::IsFinite(Seconds) || Seconds <= 0 || Seconds > 0.05) return;
     const double Lifetime=Ballistics.Lifetime;
-    Seconds=FMath::Min(Seconds,Lifetime-Age);
+    Seconds=ActiveProjectileStep(Age,Seconds,Lifetime);
     if (Seconds<=0) { Destroy(); return; }
     Age += Seconds;
     const FVector Start = GetActorLocation();
