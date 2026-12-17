@@ -835,6 +835,19 @@ void CheckRearHazardImpacts()
     CHECK(ActiveProjectileStep(-.1,.05,2.)==0.);
     CHECK(ActiveProjectileStep(0.,-.05,2.)==0.);
     CHECK(ActiveProjectileStep(0.,.05,std::numeric_limits<double>::quiet_NaN())==0.);
+    double ContactTime=-1.;
+    const FVector Origin(0.,0.,0.),Velocity(4000.,0.,0.),Stationary(0.,0.,0.);
+    CHECK(PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,0.),Stationary,120.,2.,ContactTime));
+    CHECK(FMath::IsNearlyEqual(ContactTime,.22));
+    CHECK(PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,0.),FVector(-1000.,0.,0.),120.,2.,ContactTime));
+    CHECK(FMath::IsNearlyEqual(ContactTime,.176));
+    CHECK(!PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,0.),FVector(2000.,0.,0.),120.,2.,ContactTime));
+    CHECK(!PredictProjectileContact(Origin,Velocity,FVector(1000.,121.,0.),Stationary,120.,2.,ContactTime));
+    CHECK(!PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,121.),Stationary,120.,2.,ContactTime));
+    CHECK(!PredictProjectileContact(Origin,Velocity,FVector(-1000.,0.,0.),Stationary,120.,2.,ContactTime));
+    CHECK(!PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,0.),Stationary,120.,.21,ContactTime));
+    CHECK(!PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,0.),Stationary,120.,0.,ContactTime));
+    CHECK(PredictProjectileContact(Origin,Velocity,FVector(100.,0.,0.),Stationary,120.,.01,ContactTime)&&ContactTime==0.);
     const FString BeamVehicles[]={TEXT("V02"),TEXT("V05"),TEXT("V09"),TEXT("V12")};
     const FForwardBeamProfile ExpectedBeams[]={
         {1800.,30.,{0.,0.,0.},1},{2200.,14.,{-65.,65.,0.},2},
@@ -3674,6 +3687,35 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             if(SideGuard&&!CommitDefense)CommitDefense=CommitProtection(SideTarget,EHitDirection::Side,EActionSlot::Defense);
                             if(CloakReady&&!CommitCloak)CommitCloak=CommitProtection(SideTarget,EHitDirection::Side,EActionSlot::Special);
                             if((!SideGuard||CommitDefense)&&(!CloakReady||CommitCloak))break;
+                        }
+                    }
+                    if((DefenseReady&&!CommitDefense)||(CloakReady&&!CommitCloak))
+                    {
+                        for(const auto& Shot:Shots)
+                        {
+                            if(Shot.Used||Shot.Source==Source)continue;
+                            EProjectileProfile Profile=EProjectileProfile::RearNail;
+                            if(!Shot.RearNail)CHECK(ResolveForwardProjectile(Cars[Shot.Source].Vehicle,Profile));
+                            FProjectileBallistics B;
+                            CHECK(ResolveProjectileBallistics(Profile,B));
+                            const FVector Direction=FRotator(0,Shot.Yaw,0).Vector();
+                            double Time=0.;
+                            if(!PredictProjectileContact(Shot.P,Direction*B.Speed,Shooter.P,Shooter.Drive.GetVelocity(),
+                                Radius+B.Radius,B.Lifetime-Shot.Age,Time))continue;
+                            const FVector End=Shot.P+Direction*(B.Speed*Time);
+                            if(Time>0.)
+                            {
+                                if(WallFraction(Shot.P,End,B.Radius)<1.)continue;
+                                const int Blocker=FindTarget(Shot.Source,Shot.P,End,Radius+B.Radius,B.Radius);
+                                if(Blocker>=0&&Blocker!=Source)continue;
+                            }
+                            EDamageKind Kind=EDamageKind::Projectile;
+                            CHECK(ResolveProjectileDamageKind(Profile,Kind));
+                            const bool Guided=Shot.Target==Source&&CanMaintainGuidance(Shooter.Effects);
+                            const auto Impact=ClassifyImpact(FVector::DotProduct(F,Direction*-1));
+                            if(DefenseReady&&!CommitDefense)CommitDefense=ShouldUseDamageThreatDefense(Shooter.Vehicle,Kind,Impact,Guided);
+                            if(CloakReady&&!CommitCloak)CommitCloak=Guided;
+                            if((!DefenseReady||CommitDefense)&&(!CloakReady||CommitCloak))break;
                         }
                     }
                     if(CommitDefense&&Shooter.Actions.TryActivate(EActionSlot::Defense))
