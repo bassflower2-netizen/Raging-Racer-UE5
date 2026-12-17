@@ -122,23 +122,60 @@ namespace RagingRacer
         // already aligned and ready to fire.
         return DefenseCharges>1||Distance<=900.||(Facing>=.9&&Cooldown<=.1);
     }
+    // Direction filtering is shared by the runtime probe planner and
+    // weapon compatibility policy, so a valid threat is never skipped.
+    inline bool CanProbeThreatDefense(EEffectKind Guard,EHitDirection Direction)
+    {
+        if(Direction!=EHitDirection::Front && Direction!=EHitDirection::Rear &&
+            Direction!=EHitDirection::Side)return false;
+        switch(Guard)
+        {
+            case EEffectKind::RearGuard:return Direction==EHitDirection::Rear;
+            case EEffectKind::FrontalShield:return Direction==EHitDirection::Front;
+            case EEffectKind::LateralShield:return Direction==EHitDirection::Side;
+            case EEffectKind::SingleHitGuard:
+            case EEffectKind::ThermalGuard:
+            case EEffectKind::LockDisruption:
+            case EEffectKind::CorrosionGuard:
+            case EEffectKind::BlastGuard:return true;
+            default:return false;
+        }
+    }
+    // Reactive environmental/ongoing damage fallback, not an instant
+    // reaction to direct incoming weapons. Runtime still checks resources.
+    inline bool ShouldReactToRivalDamage(EEffectKind Guard,const FDamageEvent& Event)
+    {
+        if(!FMath::IsFinite(Event.Amount)||Event.Amount<=0.)return false;
+        switch(Guard)
+        {
+            case EEffectKind::ThermalGuard:return Event.Kind==EDamageKind::Heat;
+            case EEffectKind::CorrosionGuard:return Event.Kind==EDamageKind::Corrosion &&
+                Event.Direction==EHitDirection::Unknown;
+            case EEffectKind::ObstacleGuard:return Event.Kind==EDamageKind::Obstacle;
+            case EEffectKind::CollisionGuard:return Event.Kind==EDamageKind::Collision || Event.Kind==EDamageKind::Debris;
+            case EEffectKind::LandingGuard:return Event.Kind==EDamageKind::Landing ||
+                (Event.Kind==EDamageKind::Collision && Event.Direction==EHitDirection::Side);
+            case EEffectKind::SideGuard:return Event.Kind==EDamageKind::Collision && Event.Direction==EHitDirection::Side;
+            default:return false;
+        }
+    }
     inline bool ShouldUseThreatDefense(const FString& Defender,const FString& Attacker,EHitDirection Direction)
     {
         const auto* Guard=FindEffect(Defender,EActionSlot::Defense);
         EDamageKind Damage;
-        if(!Guard||!ForwardThreatDamage(Attacker,Damage)||Direction==EHitDirection::Unknown)return false;
+        if(!Guard||!CanProbeThreatDefense(Guard->Kind,Direction)||!ForwardThreatDamage(Attacker,Damage))return false;
         const bool Direct=Damage==EDamageKind::Projectile||Damage==EDamageKind::Energy;
         const bool Weapon=Direct||Damage==EDamageKind::Blast;
         switch(Guard->Kind)
         {
-            case EEffectKind::RearGuard:return Direction==EHitDirection::Rear;
+            case EEffectKind::RearGuard:return true;
             case EEffectKind::SingleHitGuard:return Weapon;
             case EEffectKind::ThermalGuard:return Damage==EDamageKind::Energy;
             case EEffectKind::LockDisruption:return Attacker==TEXT("V01")||Attacker==TEXT("V08");
-            case EEffectKind::LateralShield:return Weapon&&Direction==EHitDirection::Side;
+            case EEffectKind::LateralShield:return Weapon;
             case EEffectKind::CorrosionGuard:return Direct||Damage==EDamageKind::Corrosion;
             case EEffectKind::BlastGuard:return Damage==EDamageKind::Blast;
-            case EEffectKind::FrontalShield:return Direct&&Direction==EHitDirection::Front;
+            case EEffectKind::FrontalShield:return Direct;
             default:return false;
         }
     }
