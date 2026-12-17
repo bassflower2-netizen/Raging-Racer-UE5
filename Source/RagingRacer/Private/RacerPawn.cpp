@@ -949,6 +949,13 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
              (Guard->Kind==EEffectKind::CorrosionGuard && Event.Kind==EDamageKind::Corrosion &&
               Event.Direction==EHitDirection::Unknown) ||
              (Guard->Kind==EEffectKind::ObstacleGuard && Event.Kind==EDamageKind::Obstacle) ||
+             // These guards also react to a real impact when prediction did
+             // not trigger them (e.g. debris, an unexpected side swipe or landing).
+             (Guard->Kind==EEffectKind::CollisionGuard &&
+              (Event.Kind==EDamageKind::Collision || Event.Kind==EDamageKind::Debris)) ||
+             (Guard->Kind==EEffectKind::LandingGuard &&
+              (Event.Kind==EDamageKind::Landing ||
+               (Event.Kind==EDamageKind::Collision && Event.Direction==EHitDirection::Side))) ||
              (Guard->Kind==EEffectKind::SideGuard && Event.Kind==EDamageKind::Collision &&
               Event.Direction==EHitDirection::Side));
         if(bReact)RequestSelfAction(EActionSlot::Defense);
