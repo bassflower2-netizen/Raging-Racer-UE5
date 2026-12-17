@@ -80,6 +80,27 @@ void AGreyboxHazard::UpdatePresentation()
     Accent->SetVisibility(true);
 }
 
+bool AGreyboxHazard::PredictDamageThreatTo(const ARacerPawn* Target,RagingRacer::FDamageEvent& Event) const
+{
+    using namespace RagingRacer;
+    if(!IsValid(Target)||Target==OwnerRacer.Get()||!Target->IsDriveEligible()||Impact.Damage<=0.||!GetWorld())return false;
+    double Time=0.;
+    const FVector Origin=GetActorLocation();
+    if(!PredictHazardContact(Origin,Target->GetActorLocation(),Target->GetVelocity(),Impact.Radius,Age,Time))return false;
+    const FVector Predicted=Target->GetActorLocation()+Target->GetVelocity()*Time;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(IncomingGroundHazard),false,this);
+    FCollisionObjectQueryParams Objects;
+    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+    FHitResult Hit;
+    if(GetWorld()->LineTraceSingleByObjectType(Hit,Origin,Predicted,Objects,Query))return false;
+    const FVector Delta=Origin-Predicted;
+    const auto Direction=Delta.IsNearlyZero()?EHitDirection::Unknown:
+        ClassifyImpact(FVector::DotProduct(Target->GetActorForwardVector(),Delta.GetSafeNormal2D()));
+    Event={Impact.Damage,Impact.Kind,Direction};
+    return true;
+}
+
 void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
 {
     using namespace RagingRacer;
