@@ -2557,6 +2557,43 @@ void CheckRivalCombatPolicy()
     CHECK(!ShouldUseThreatDefense(TEXT("V05"),TEXT("V04"),EHitDirection::Rear));
     CHECK(!ShouldUseThreatDefense(TEXT("V99"),TEXT("V01"),EHitDirection::Rear));
     CHECK(!ShouldUseThreatDefense(TEXT("V01"),TEXT("V99"),EHitDirection::Rear));
+
+    // Every approved vehicle, four hit directions and all damage families.
+    // These expectations deliberately use chassis IDs rather than copying the
+    // effect-kind switch, so catalog changes are covered too.
+    for(const auto& V:VehicleLoadouts)
+    {
+        const auto* Guard=FindEffect(V.VehicleId,EActionSlot::Defense);
+        CHECK(Guard!=nullptr);
+        if(!Guard)continue;
+        const FString Id=V.VehicleId;
+        for(auto Dir:{EHitDirection::Front,EHitDirection::Rear,EHitDirection::Side,EHitDirection::Unknown})
+        {
+            bool AnyThreat=false;
+            for(const auto& Attacker:VehicleLoadouts)
+                AnyThreat=AnyThreat||ShouldUseThreatDefense(Id,Attacker.VehicleId,Dir);
+            CHECK(CanProbeThreatDefense(Guard->Kind,Dir)==AnyThreat);
+            for(auto Kind:{EDamageKind::Projectile,EDamageKind::Energy,EDamageKind::Blast,
+                EDamageKind::Collision,EDamageKind::Debris,EDamageKind::Heat,
+                EDamageKind::Corrosion,EDamageKind::Obstacle,EDamageKind::Landing})
+            {
+                const bool Expected=
+                    (Id==TEXT("V03")&&(Kind==EDamageKind::Collision||Kind==EDamageKind::Debris))||
+                    (Id==TEXT("V04")&&Kind==EDamageKind::Heat)||
+                    (Id==TEXT("V07")&&Kind==EDamageKind::Corrosion&&Dir==EHitDirection::Unknown)||
+                    (Id==TEXT("V09")&&Kind==EDamageKind::Obstacle)||
+                    (Id==TEXT("V10")&&(Kind==EDamageKind::Landing||
+                        (Kind==EDamageKind::Collision&&Dir==EHitDirection::Side)))||
+                    (Id==TEXT("V12")&&Kind==EDamageKind::Collision&&Dir==EHitDirection::Side);
+                CHECK(ShouldReactToRivalDamage(Guard->Kind,{10.,Kind,Dir})==Expected);
+                CHECK(!ShouldReactToRivalDamage(Guard->Kind,{0.,Kind,Dir}));
+                CHECK(!ShouldReactToRivalDamage(Guard->Kind,{-1.,Kind,Dir}));
+                CHECK(!ShouldReactToRivalDamage(Guard->Kind,{std::numeric_limits<double>::quiet_NaN(),Kind,Dir}));
+                CHECK(!ShouldReactToRivalDamage(Guard->Kind,{std::numeric_limits<double>::infinity(),Kind,Dir}));
+            }
+        }
+        CHECK(!CanProbeThreatDefense(Guard->Kind,static_cast<EHitDirection>(255)));
+    }
 }
 void CheckBendPlanning()
 {
