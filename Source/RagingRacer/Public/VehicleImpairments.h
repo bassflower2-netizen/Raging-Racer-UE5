@@ -20,10 +20,21 @@ namespace RagingRacer
         FSporeStatus Spores;
         FAdhesionStatus Adhesion;
 
-        bool HasMovementImpairment() const
+        bool HasNonSporeMovementImpairment() const
         {
             return Freeze.IsActive() || OilSlip.GetRemaining()>0 || Acid.IsActive() ||
-                GravityImpairment.IsActive() || Spores.IsActive() || Adhesion.IsActive();
+                GravityImpairment.IsActive() || Adhesion.IsActive();
+        }
+        bool HasMovementImpairment() const
+        {
+            return HasNonSporeMovementImpairment() || Spores.IsActive();
+        }
+        // AI choice only: continuous environmental spores are reapplied on
+        // the next simulation step. Wait until leaving the zone if those
+        // spores are the sole impairment. Player action context is unchanged.
+        bool HasRivalPurgeOpportunity(bool ContinuousSporeExposure) const
+        {
+            return HasNonSporeMovementImpairment() || (Spores.IsActive() && !ContinuousSporeExposure);
         }
         void ClearMovement()
         {
