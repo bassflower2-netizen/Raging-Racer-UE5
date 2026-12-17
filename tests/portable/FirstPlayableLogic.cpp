@@ -848,6 +848,21 @@ void CheckRearHazardImpacts()
     CHECK(!PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,0.),Stationary,120.,.21,ContactTime));
     CHECK(!PredictProjectileContact(Origin,Velocity,FVector(1000.,0.,0.),Stationary,120.,0.,ContactTime));
     CHECK(PredictProjectileContact(Origin,Velocity,FVector(100.,0.,0.),Stationary,120.,.01,ContactTime)&&ContactTime==0.);
+    FProjectileForecastInput Curve{Origin,FVector(1.,0.,0.),0.,4000.,FVector(800.,250.,0.),
+        Stationary,120.,2.,false,FVector(800.,250.,0.),Stationary};
+    FProjectileThreatPath ThreatPath;
+    CHECK(!PredictProjectileThreatPath(Curve,ThreatPath)&&ThreatPath.Count==0);
+    Curve.Guided=true;
+    CHECK(PredictProjectileThreatPath(Curve,ThreatPath));
+    CHECK(ThreatPath.Count>1&&ThreatPath.Count<=GuidedForecastSteps);
+    CHECK(ThreatPath.ContactSeconds>0.&&ThreatPath.ContactSeconds<=IncomingProjectileHorizon);
+    CHECK(ThreatPath.ImpactForward.Y>0.);
+    CHECK(FVector::Dist2D(ThreatPath.Points[ThreatPath.Count],Curve.TargetPosition)<=120.+1.e-6);
+    Curve.RemainingLifetime=.05;
+    CHECK(!PredictProjectileThreatPath(Curve,ThreatPath)&&ThreatPath.Count==0);
+    Curve.Guided=false;Curve.RemainingLifetime=2.;Curve.TargetPosition=FVector(1000.,0.,0.);
+    CHECK(PredictProjectileThreatPath(Curve,ThreatPath)&&ThreatPath.Count==1);
+    CHECK(FMath::IsNearlyEqual(ThreatPath.ContactSeconds,.22));
     const FString BeamVehicles[]={TEXT("V02"),TEXT("V05"),TEXT("V09"),TEXT("V12")};
     const FForwardBeamProfile ExpectedBeams[]={
         {1800.,30.,{0.,0.,0.},1},{2200.,14.,{-65.,65.,0.},2},
@@ -3698,21 +3713,26 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             if(!Shot.RearNail)CHECK(ResolveForwardProjectile(Cars[Shot.Source].Vehicle,Profile));
                             FProjectileBallistics B;
                             CHECK(ResolveProjectileBallistics(Profile,B));
-                            const FVector Direction=FRotator(0,Shot.Yaw,0).Vector();
-                            double Time=0.;
-                            if(!PredictProjectileContact(Shot.P,Direction*B.Speed,Shooter.P,Shooter.Drive.GetVelocity(),
-                                Radius+B.Radius,B.Lifetime-Shot.Age,Time))continue;
-                            const FVector End=Shot.P+Direction*(B.Speed*Time);
-                            if(Time>0.)
+                            const bool ActiveGuide=Shot.Target>=0&&Active(Cars[Shot.Target])&&CanMaintainGuidance(Cars[Shot.Target].Effects);
+                            const FProjectileForecastInput Input{Shot.P,FRotator(0,Shot.Yaw,0).Vector(),Shot.Yaw,B.Speed,
+                                Shooter.P,Shooter.Drive.GetVelocity(),Radius+B.Radius,B.Lifetime-Shot.Age,ActiveGuide,
+                                ActiveGuide?Cars[Shot.Target].P:FVector::ZeroVector,
+                                ActiveGuide?Cars[Shot.Target].Drive.GetVelocity():FVector::ZeroVector};
+                            FProjectileThreatPath Path;
+                            if(!PredictProjectileThreatPath(Input,Path))continue;
+                            bool Blocked=false;
+                            for(int32 I=0;I<Path.Count;++I)
                             {
-                                if(WallFraction(Shot.P,End,B.Radius)<1.)continue;
-                                const int Blocker=FindTarget(Shot.Source,Shot.P,End,Radius+B.Radius,B.Radius);
-                                if(Blocker>=0&&Blocker!=Source)continue;
+                                const FVector A=Path.Points[I],End=Path.Points[I+1];
+                                if(WallFraction(A,End,B.Radius)<1.){Blocked=true;break;}
+                                const int Blocker=FindTarget(Shot.Source,A,End,Radius+B.Radius,B.Radius);
+                                if(Blocker>=0&&Blocker!=Source){Blocked=true;break;}
                             }
+                            if(Blocked)continue;
                             EDamageKind Kind=EDamageKind::Projectile;
                             CHECK(ResolveProjectileDamageKind(Profile,Kind));
-                            const bool Guided=Shot.Target==Source&&CanMaintainGuidance(Shooter.Effects);
-                            const auto Impact=ClassifyImpact(FVector::DotProduct(F,Direction*-1));
+                            const bool Guided=ActiveGuide&&Shot.Target==Source;
+                            const auto Impact=ClassifyImpact(FVector::DotProduct(F,Path.ImpactForward*-1));
                             if(DefenseReady&&!CommitDefense)CommitDefense=ShouldUseDamageThreatDefense(Shooter.Vehicle,Kind,Impact,Guided);
                             if(CloakReady&&!CommitCloak)CommitCloak=Guided;
                             if((!DefenseReady||CommitDefense)&&(!CloakReady||CommitCloak))break;
