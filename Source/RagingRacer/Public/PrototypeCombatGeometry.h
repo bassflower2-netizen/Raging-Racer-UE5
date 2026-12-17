@@ -48,6 +48,32 @@ namespace RagingRacer
             Age<0.||Seconds<=0.||Lifetime<=Age)return 0.;
         return FMath::Min(Seconds,Lifetime-Age);
     }
+    // Constant-velocity forecast for a short defensive reaction window.
+    // The real collision sweep remains authoritative, especially for steering,
+    // gravity and guided projectiles.
+    inline constexpr double IncomingProjectileHorizon=.30;
+    inline bool PredictProjectileContact(const FVector& ShotPosition,const FVector& ShotVelocity,
+        const FVector& TargetPosition,const FVector& TargetVelocity,double CombinedRadius,
+        double RemainingLifetime,double& ContactSeconds)
+    {
+        if(ShotPosition.ContainsNaN()||ShotVelocity.ContainsNaN()||
+            TargetPosition.ContainsNaN()||TargetVelocity.ContainsNaN()||
+            !FMath::IsFinite(CombinedRadius)||CombinedRadius<=0.||
+            !FMath::IsFinite(RemainingLifetime)||RemainingLifetime<=0.)return false;
+        const double Window=FMath::Min(RemainingLifetime,IncomingProjectileHorizon);
+        const FVector R=ShotPosition-TargetPosition,V=ShotVelocity-TargetVelocity;
+        const double C=R.SizeSquared()-FMath::Square(CombinedRadius);
+        const double A=V.SizeSquared(),B=FVector::DotProduct(R,V);
+        if(!FMath::IsFinite(C)||!FMath::IsFinite(A)||!FMath::IsFinite(B))return false;
+        if(C<=0.){ContactSeconds=0.;return true;}
+        if(A<=0.||B>=0.)return false;
+        const double Discriminant=B*B-A*C;
+        if(!FMath::IsFinite(Discriminant)||Discriminant<0.)return false;
+        const double T=C/(-B+FMath::Sqrt(Discriminant));
+        if(!FMath::IsFinite(T)||T<0.||T>Window)return false;
+        ContactSeconds=T;
+        return true;
+    }
     struct FForwardBeamProfile
     {
         double Range=0.;
