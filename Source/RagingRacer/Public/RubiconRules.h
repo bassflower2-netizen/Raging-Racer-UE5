@@ -99,6 +99,28 @@ namespace RagingRacer
         Out=Candidate;
         return true;
     }
+    // Unlike a voluntary jump, an emergency return can occur while nearly
+    // stationary. Copy the live flight state so the prediction cannot alter it.
+    inline bool PlanRivalRCSReturn(const FArcadeJump& Current,double Speed,double Gravity,FRivalJumpPlan& Out)
+    {
+        Out={};
+        if(!Current.IsAirborne()||!FMath::IsFinite(Speed)||Speed<0.||
+            !FMath::IsFinite(Gravity)||Gravity<0.||Gravity>3.)return false;
+        FRivalJumpPlan Candidate;
+        FArcadeJump Preview=Current;
+        double Distance=0.;
+        while(Preview.IsAirborne()&&Candidate.Count<FRivalJumpPlan::MaxSamples)
+        {
+            double LandingSpeed=0.;
+            Preview.Advance(FRivalJumpPlan::StepSeconds,LandingSpeed,Gravity,true);
+            Distance+=Speed*FRivalJumpPlan::StepSeconds;
+            if(!FMath::IsFinite(Distance))return false;
+            Candidate.Samples[Candidate.Count++]={Distance,Preview.GetHeight()};
+        }
+        if(Preview.IsAirborne()||Candidate.Count==0)return false;
+        Out=Candidate;
+        return true;
+    }
     inline double LandingDamage(double Speed,double Resistance)
     {
         if (!FMath::IsFinite(Speed)||!FMath::IsFinite(Resistance)||Resistance<0||Resistance>1) return 0;
