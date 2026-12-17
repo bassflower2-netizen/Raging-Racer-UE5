@@ -2505,6 +2505,19 @@ void CheckRivalCombatPolicy()
     CHECK(!ShouldCommitForwardShot(Careful,.1,12,100,1,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,0,100,.2,300));
     CHECK(!ShouldCommitForwardShot(Heavy,1,12,1801,.2,300));
+    FRivalBeamContact Rays[3]={{false,200.,.1,300.},{true,1000.,1.,0.},{true,650.,1.,0.}};
+    CHECK(FindRivalBeamOpportunity(Careful,1,2,Rays,3,false)==2);
+    CHECK(FindRivalBeamOpportunity(Careful,1,2,Rays,2,false)==-1);
+    CHECK(FindRivalBeamOpportunity(Heavy,1,2,Rays,3,false)==1);
+    CHECK(FindRivalBeamOpportunity(Heavy,1,0,Rays,3,false)==-1);
+    Rays[1].Distance=1801.;Rays[2].Distance=1801.;
+    CHECK(FindRivalBeamOpportunity(Heavy,1,12,Rays,3,true)==-1);
+    Rays[1].Distance=1800.;Rays[2].Eligible=false;
+    CHECK(FindRivalBeamOpportunity(Heavy,1,12,Rays,3,true)==1);
+    Rays[1].Eligible=false;
+    CHECK(FindRivalBeamOpportunity(Heavy,1,12,Rays,3,true)==-1);
+    CHECK(FindRivalBeamOpportunity(Heavy,1,12,nullptr,3,true)==-1);
+    CHECK(FindRivalBeamOpportunity(Heavy,1,12,Rays,4,true)==-1);
     for(const auto& Driver:DriverProfiles)
     {
         const auto T=ResolveDriverTactics(Driver.Id);
@@ -3588,7 +3601,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             Shooter.Jump.IsAirborne()||FMath::Abs(Shooter.P.Z-GaleDeckZ)>80.,Shooter.Vehicle!=TEXT("V06"));
                     // Match live activation eligibility and the 1800 cm threat
                     // horizon. The fixture still substitutes planar visibility.
-                    const int Front=(FrontGuard||CloakReady||ForwardReady)?
+                    FForwardBeamProfile BeamProfile;
+                    const bool BeamWeapon=ResolveForwardBeam(Shooter.Vehicle,BeamProfile);
+                    const int Front=(FrontGuard||CloakReady||(ForwardReady&&!BeamWeapon))?
                         FindTarget(Source,Shooter.P,Shooter.P+F*1800.,Radius):-1;
                     const int Rear=(RearGuard||CloakReady||RearReady)?
                         FindTarget(Source,Shooter.P,Shooter.P-F*1800.,Radius):-1;
@@ -3629,22 +3644,50 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     {
                         CHECK(Shooter.Effects.Start(EActionSlot::Special,{}));++CloakUses;
                     }
-                    if(ForwardReady&&Front>=0&&Active(Cars[Front])&&!IsCloaked(Cars[Front].Effects)&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
-                        FVector::Dist2D(Shooter.P,Cars[Front].P),Cars[Front].HealthFraction(),
-                        FVector::DotProduct(Shooter.Drive.GetVelocity()-Cars[Front].Drive.GetVelocity(),
-                            (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
-                        Shooter.Actions.TryActivate(EActionSlot::Forward))
+                    const auto Contact=[&](int Target)
+                    {
+                        FRivalBeamContact C;
+                        if(Target<0||!Active(Cars[Target])||IsCloaked(Cars[Target].Effects))return C;
+                        C.Eligible=true;
+                        C.Distance=FVector::Dist2D(Shooter.P,Cars[Target].P);
+                        C.TargetHealth=Cars[Target].HealthFraction();
+                        C.Closing=FVector::DotProduct(Shooter.Drive.GetVelocity()-Cars[Target].Drive.GetVelocity(),
+                            (Cars[Target].P-Shooter.P).GetSafeNormal2D());
+                        return C;
+                    };
+                    int Attack=-1;
+                    if(ForwardReady&&BeamWeapon)
+                    {
+                        FRivalBeamContact Contacts[3];
+                        int Targets[3]={-1,-1,-1};
+                        const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
+                        for(int32 I=0;I<BeamProfile.Count;++I)
+                        {
+                            const FVector Start=Shooter.P+Right*BeamProfile.Offsets[I];
+                            Targets[I]=FindTarget(Source,Start,Start+F*BeamProfile.Range,Radius);
+                            Contacts[I]=Contact(Targets[I]);
+                        }
+                        const int Ray=FindRivalBeamOpportunity(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
+                            Contacts,BeamProfile.Count,FinalLapChase&&!Recovering);
+                        if(Ray>=0)Attack=Targets[Ray];
+                    }
+                    else if(ForwardReady)
+                    {
+                        const auto C=Contact(Front);
+                        if(C.Eligible&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
+                            C.Distance,C.TargetHealth,C.Closing,FinalLapChase&&!Recovering))Attack=Front;
+                    }
+                    if(Attack>=0&&Shooter.Actions.TryActivate(EActionSlot::Forward))
                     {
                         EProjectileProfile Profile;
                         const bool Guided=ResolveForwardProjectile(Shooter.Vehicle,Profile)&&
-                            AllowsProjectileGuidance(Profile)&&CanMaintainGuidance(Cars[Front].Effects);
+                            AllowsProjectileGuidance(Profile)&&CanMaintainGuidance(Cars[Attack].Effects);
                         const auto SpawnShot=[&](double Angle)
                         {
-                            Shots.Add({Source,Guided?Front:-1,Shooter.P,Shooter.Drive.GetYaw()+Angle});
+                            Shots.Add({Source,Guided?Attack:-1,Shooter.P,Shooter.Drive.GetYaw()+Angle});
                             ++ProjectilesSpawned;
                         };
-                        FForwardBeamProfile BeamProfile;
-                        if(ResolveForwardBeam(Shooter.Vehicle,BeamProfile))
+                        if(BeamWeapon)
                         {
                             const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
                             double Hits[4]={};
