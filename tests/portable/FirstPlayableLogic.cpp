@@ -781,6 +781,21 @@ void CheckRearHazardImpacts()
     CHECK(Impact.Profile==H::Spore);
     H Unused;
     CHECK(!ResolveRearHazard(TEXT("V06"),Unused));
+    using P=EProjectileProfile;
+    const P Expected[]={P::Micro,P::RearNail,P::Mire,P::Salvo,P::RearNail,P::Rotary,
+        P::Acid,P::Heavy,P::RearNail,P::Rapid,P::Vacuum,P::RearNail};
+    for(int32 I=0;I<12;++I)
+    {
+        const auto Vehicle=FString::Printf(TEXT("V%02d"),I+1);
+        P Profile=P::RearNail;
+        const bool Projectile=Expected[I]!=P::RearNail;
+        CHECK(ResolveForwardProjectile(Vehicle,Profile)==Projectile);
+        CHECK(Profile==Expected[I]);
+        CHECK(AllowsProjectileGuidance(Profile)==(I==0||I==7));
+    }
+    P Invalid=P::Mire;
+    CHECK(!ResolveForwardProjectile(TEXT("V99"),Invalid)&&Invalid==P::Mire);
+    CHECK(!AllowsProjectileGuidance(static_cast<P>(255)));
 }
 
 void CheckImpairmentTimers()
@@ -3556,7 +3571,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
                         Shooter.Actions.TryActivate(EActionSlot::Forward))
                     {
-                        const bool Guided=Shooter.Vehicle==TEXT("V01")||Shooter.Vehicle==TEXT("V08");
+                        EProjectileProfile Profile;
+                        const bool Guided=ResolveForwardProjectile(Shooter.Vehicle,Profile)&&
+                            AllowsProjectileGuidance(Profile)&&CanMaintainGuidance(Cars[Front].Effects);
                         const auto SpawnShot=[&](double Angle)
                         {
                             Shots.Add({Source,Guided?Front:-1,Shooter.P,Shooter.Drive.GetYaw()+Angle});
