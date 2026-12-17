@@ -61,6 +61,44 @@ namespace RagingRacer
             return Height-Old;
         }
     };
+    // Constant-speed rival preview, evaluated before any world sweeps.
+    // Failed plans expose no partial path; successful samples use the same
+    // bounded jump simulation as actual vehicle movement.
+    struct FRivalJumpSample
+    {
+        double Distance=0.;
+        double Height=0.;
+    };
+    struct FRivalJumpPlan
+    {
+        static constexpr double StepSeconds=.05;
+        static constexpr int32 MaxSamples=100;
+        FRivalJumpSample Samples[MaxSamples]={};
+        int32 Count=0;
+    };
+    inline bool PlanRivalSuspensionJump(double Speed,double Gravity,double Clearance,double StraightRemaining,
+        FRivalJumpPlan& Out)
+    {
+        Out={};
+        if(!FMath::IsFinite(Speed)||Speed<=0.||!FMath::IsFinite(Gravity)||Gravity<0.||Gravity>3.||
+            !FMath::IsFinite(Clearance)||Clearance<=0.||
+            !FMath::IsFinite(StraightRemaining)||StraightRemaining<=Clearance)return false;
+        FRivalJumpPlan Candidate;
+        FArcadeJump Preview;
+        if(!Preview.Start())return false;
+        double Distance=0.;
+        while(Preview.IsAirborne() && Candidate.Count<FRivalJumpPlan::MaxSamples)
+        {
+            double LandingSpeed=0.;
+            Preview.Advance(FRivalJumpPlan::StepSeconds,LandingSpeed,Gravity);
+            Distance+=Speed*FRivalJumpPlan::StepSeconds;
+            if(!FMath::IsFinite(Distance)||Distance>StraightRemaining)return false;
+            Candidate.Samples[Candidate.Count++]={Distance,Preview.GetHeight()};
+        }
+        if(Preview.IsAirborne()||Distance<=Clearance)return false;
+        Out=Candidate;
+        return true;
+    }
     inline double LandingDamage(double Speed,double Resistance)
     {
         if (!FMath::IsFinite(Speed)||!FMath::IsFinite(Resistance)||Resistance<0||Resistance>1) return 0;
