@@ -1,7 +1,7 @@
 #pragma once
 #include "ArcadeDriveState.h"
 #include "DriverTactics.h"
-#include "VehicleDamageRules.h"
+#include "CombatDispatch.h"
 
 namespace RagingRacer
 {
@@ -97,11 +97,7 @@ namespace RagingRacer
     }
     inline bool ForwardThreatDamage(const FString& Vehicle,EDamageKind& Out)
     {
-        if(!FindLoadout(Vehicle))return false;
-        Out=Vehicle==TEXT("V08")?EDamageKind::Blast:Vehicle==TEXT("V07")?EDamageKind::Corrosion:
-            (Vehicle==TEXT("V02")||Vehicle==TEXT("V03")||Vehicle==TEXT("V05")||Vehicle==TEXT("V06")||
-             Vehicle==TEXT("V09")||Vehicle==TEXT("V11")||Vehicle==TEXT("V12"))?EDamageKind::Energy:EDamageKind::Projectile;
-        return true;
+        return ResolveForwardDamageKind(Vehicle,Out);
     }
     inline bool IsCredibleWeaponThreat(double Distance,double Facing,int32 Charges,double Cooldown,
         bool WeaponDisabled=false,double VerticalSeparation=0.)
