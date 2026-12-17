@@ -26,6 +26,7 @@ namespace RagingRacer
         double RecoverySteer = 0;
         FRivalPassingState Passing;
         FRivalDefenseState Defense;
+        FRivalHazardDetourState HazardDetour;
         double PickupScanRemaining=0;
         bool bCheckpointRoute=false;
         bool bRouteRecovering=false;
@@ -35,7 +36,7 @@ namespace RagingRacer
         {
             Course = InCourse;
             Passing.Clear();
-            Defense.Clear();
+            Defense.Clear(); HazardDetour.Clear();
             PickupScanRemaining=0;
             Tactics=InTactics;
             NextCorner = 0;
@@ -47,7 +48,7 @@ namespace RagingRacer
         }
         void ResetTransientManeuvers()
         {
-            Passing.Clear(); Defense.Clear();
+            Passing.Clear(); Defense.Clear(); HazardDetour.Clear();
             StuckSeconds=RecoverySeconds=RecoverySteer=0;
             bBlockedMotion=false;
             PickupScanRemaining=0;
@@ -83,18 +84,19 @@ namespace RagingRacer
         double GetBrakeMargin() const {return Tactics.BrakeMargin;}
         FRivalDefenseState& GetDefenseState(){return Defense;}
         FRivalPassingState& GetPassingState(){return Passing;}
+        FRivalHazardDetourState& GetHazardDetourState(){return HazardDetour;}
         void SynchronizeRoute(int32 NextGate,const FVector& Position,double Speed=0)
         {
             const auto Route=ResolveRivalRoute(Course,NextGate,Position,Lane,Speed,bRouteRecovering);
             bCheckpointRoute=true;
             bRouteRecovering=Route.bRecovering;
             RouteTarget=Route.Point;
-            if(bRouteRecovering){Passing.Stop();Defense.Stop();}
+            if(bRouteRecovering){Passing.Stop();Defense.Stop();HazardDetour.Clear();}
         }
         void SetDefinedRouteTarget(const FVector& Target,bool Recovering=false)
         {
             bCheckpointRoute=true;bRouteRecovering=Recovering;RouteTarget=Target;
-            if(Recovering){Passing.Stop();Defense.Stop();}
+            if(Recovering){Passing.Stop();Defense.Stop();HazardDetour.Clear();}
         }
         bool IsRouteRecovering() const{return bRouteRecovering;}
         bool IsMotionRecovering()const{return RecoverySeconds>0||bBlockedMotion;}
@@ -102,7 +104,7 @@ namespace RagingRacer
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
             double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr,bool bValidatedDefinedTactics=false,double BendSpeedLimit=0,
-            bool bHydroStraight=false)
+            bool bHydroStraight=false,const FVector* HazardTarget=nullptr)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -113,7 +115,7 @@ namespace RagingRacer
                 !FMath::IsFinite(Tuning.MaxSpeed) || Tuning.MaxSpeed <= 0) return {};
             if (RecoverySeconds > 0)
             {
-                Passing.Stop(); Defense.Stop();
+                Passing.Stop(); Defense.Stop(); HazardDetour.Clear();
                 if (RearClearance < 200)
                 {
                     RecoverySeconds = 0;
@@ -127,7 +129,7 @@ namespace RagingRacer
             else StuckSeconds = 0;
             if (StuckSeconds >= 0.8)
             {
-                Passing.Stop(); Defense.Stop();
+                Passing.Stop(); Defense.Stop(); HazardDetour.Clear();
                 if (RearClearance < 300)
                 {
                     StuckSeconds = 0;
@@ -140,7 +142,7 @@ namespace RagingRacer
             }
             if(bCheckpointRoute && FVector::DistSquared2D(GetRouteCorner(),Position)<1)
             {
-                Passing.Stop();Defense.Stop();
+                Passing.Stop();Defense.Stop();HazardDetour.Clear();
                 return {0,0,1};
             }
             FVector Delta = GetRouteCorner()-Position;
@@ -151,10 +153,12 @@ namespace RagingRacer
                 Delta = Course.Corner(NextCorner,Lane)-Position;
                 Delta.Z = 0;
             }
-            const bool bPassing=!bRouteRecovering && PassTarget && !PassTarget->ContainsNaN() && (bValidatedDefinedTactics||Delta.Size2D()>1800);
-            const bool bPickup=!bRouteRecovering && PickupTarget && !PickupTarget->ContainsNaN() && (bValidatedDefinedTactics||PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0);
-            const bool bDefending=!bRouteRecovering && DefenseTarget && !DefenseTarget->ContainsNaN() && (bValidatedDefinedTactics||Delta.Size2D()>2200);
-            const FVector Aim=bPassing ? *PassTarget-Position : bPickup ? *PickupTarget-Position : bDefending ? *DefenseTarget-Position : Delta;
+            const bool bAvoidingHazard=!bRouteRecovering&&bValidatedDefinedTactics&&HazardTarget&&
+                !HazardTarget->ContainsNaN()&&FVector::DistSquared2D(Position,*HazardTarget)>1.;
+            const bool bPassing=!bAvoidingHazard&&!bRouteRecovering && PassTarget && !PassTarget->ContainsNaN() && (bValidatedDefinedTactics||Delta.Size2D()>1800);
+            const bool bPickup=!bAvoidingHazard&&!bRouteRecovering && PickupTarget && !PickupTarget->ContainsNaN() && (bValidatedDefinedTactics||PickupRouteScore(Course,Position,GetRouteCorner(),*PickupTarget,1)>0);
+            const bool bDefending=!bAvoidingHazard&&!bRouteRecovering && DefenseTarget && !DefenseTarget->ContainsNaN() && (bValidatedDefinedTactics||Delta.Size2D()>2200);
+            const FVector Aim=bAvoidingHazard ? *HazardTarget-Position : bPassing ? *PassTarget-Position : bPickup ? *PickupTarget-Position : bDefending ? *DefenseTarget-Position : Delta;
             const double TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(Aim.Y,Aim.X));
             const double Error = FMath::FindDeltaAngleDegrees(Yaw,TargetYaw);
             const double Distance = Delta.Size();
@@ -169,11 +173,12 @@ namespace RagingRacer
             // The short steering target limits approach speed even on a straight.
             // Carry active jet thrust into the pace request only with a separate
             // clear route horizon. The normal bend and braking limits still apply.
-            if(bHydroStraight&&!bRouteRecovering&&!bBlockedMotion&&!bPassing&&!bPickup&&!bDefending&&
+            if(bHydroStraight&&!bAvoidingHazard&&!bRouteRecovering&&!bBlockedMotion&&!bPassing&&!bPickup&&!bDefending&&
                 ForwardClearance>1800.&&FMath::Abs(Error)<5.)
                 DesiredSpeed=FMath::Min(CruiseSpeed,DesiredSpeed*HydroJetSpeedMultiplier);
             if(!bRouteRecovering&&FMath::IsFinite(BendSpeedLimit)&&BendSpeedLimit>0)
                 DesiredSpeed=FMath::Min(DesiredSpeed,BendSpeedLimit);
+            if(bAvoidingHazard)DesiredSpeed=FMath::Min(DesiredSpeed,CruiseSpeed*.80);
             if(bPickup&&!bPassing)
             {
                 const double PickupLimit=PickupApproachSpeedLimit(Delta,Aim,Tuning.Grip);
@@ -205,6 +210,7 @@ namespace RagingRacer
                     if(bPassing)Passing.Stop();
                     // Defensive positioning is also subordinate to emergency avoidance.
                     if(bDefending)Defense.Stop();
+                    if(bAvoidingHazard)HazardDetour.Clear();
                 }
             }
             return Input;
