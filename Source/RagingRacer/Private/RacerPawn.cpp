@@ -1441,12 +1441,20 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         (bDefenseReady && Guard && Guard->Kind==EEffectKind::LateralShield);
     const bool bCloakReady=ActiveVehicleId==TEXT("V09") && !IsCloaked() &&
         Actions->GetState().CanActivate(EActionSlot::Special);
-    if (!bRearGuardReady && !bFrontGuardReady && !bSideGuardReady && !bCloakReady &&
-        !Actions->GetState().CanActivate(EActionSlot::Forward) &&
-        !Actions->GetState().CanActivate(EActionSlot::Rear)) return;
-    FVector Endpoint;
     const auto Tactics=ResolveDriverTactics(ActiveDriverId);
     const double HealthFraction=GetMaxRaceHealth()>0?GetRaceHealth()/GetMaxRaceHealth():0;
+    // Resolve offensive eligibility before tracing targets. Defenses stay
+    // independent of attack preferences and rear placement constraints.
+    const bool bForwardReady=Actions->GetState().CanActivate(EActionSlot::Forward) &&
+        (ActiveVehicleId!=TEXT("V06") || !GaleBurst.IsActive()) &&
+        ShouldAttackForward(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward));
+    const bool bRearReady=Actions->GetState().CanActivate(EActionSlot::Rear) &&
+        FMath::IsFinite(HealthFraction) && HealthFraction>0. && HealthFraction<=1. &&
+        AllowRivalRearAction(bRecoveringRoute,FVector::DotProduct(GetVelocity(),GetActorForwardVector()),
+            Jump.IsAirborne()||FMath::Abs(GetActorLocation().Z-GaleDeckZ)>80.,ActiveVehicleId!=TEXT("V06"));
+    if (!bRearGuardReady && !bFrontGuardReady && !bSideGuardReady && !bCloakReady &&
+        !bForwardReady && !bRearReady) return;
+    FVector Endpoint;
     // Use identical resource and effect validation as player actions.
     const auto CredibleThreat=[&](const ARacerPawn* Threat)
     {
@@ -1475,9 +1483,9 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
             Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special));
     };
     // Finish threat collection and commit protection before offensive actions.
-    auto* RearThreat=(bRearGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Rear))
+    auto* RearThreat=(bRearGuardReady || bCloakReady || bRearReady)
         ? FindPrototypeTarget(true,Endpoint) : nullptr;
-    auto* FrontThreat=(bFrontGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Forward))
+    auto* FrontThreat=(bFrontGuardReady || bCloakReady || bForwardReady)
         ? FindPrototypeTarget(false,Endpoint) : nullptr;
     bool bCommitDefense=(bRearGuardReady && ConsiderDefense(RearThreat,EHitDirection::Rear)) ||
         (bFrontGuardReady && ConsiderDefense(FrontThreat,EHitDirection::Front));
@@ -1507,20 +1515,16 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     }
     if(bCommitDefense)RequestSelfAction(EActionSlot::Defense);
     if(bCommitCloak && !IsCloaked() && !IsEMPActive())RequestSelfAction(EActionSlot::Special);
-    if (Actions->GetState().CanActivate(EActionSlot::Rear) &&
+    if (bRearReady && Actions->GetState().CanActivate(EActionSlot::Rear) &&
         IsValid(RearThreat) && !RearThreat->IsCloaked() && RearThreat->IsDriveEligible())
     {
         const double Distance=FVector::Dist2D(GetActorLocation(),RearThreat->GetActorLocation());
         const FVector Toward=(GetActorLocation()-RearThreat->GetActorLocation()).GetSafeNormal2D();
         const bool Closing=FVector::DotProduct(RearThreat->GetVelocity()-GetVelocity(),Toward)>100;
-        const double ForwardSpeed=FVector::DotProduct(GetVelocity(),GetActorForwardVector());
-        const bool GroundHazard=ActiveVehicleId!=TEXT("V06");
-        if (AllowRivalRearAction(bRecoveringRoute,ForwardSpeed,Jump.IsAirborne()||
-                FMath::Abs(GetActorLocation().Z-GaleDeckZ)>80.,GroundHazard)&&
-            ShouldCommitRearShot(Tactics,HealthFraction,Distance,GetActionCharges(EActionSlot::Rear),Closing,bFinalLapChase) &&
-            Actions->GetState().CanActivate(EActionSlot::Rear)) RequestRearWeapon();
+        if (ShouldCommitRearShot(Tactics,HealthFraction,Distance,GetActionCharges(EActionSlot::Rear),Closing,bFinalLapChase))
+            RequestRearWeapon();
     }
-    if (auto* Threat=FrontThreat; Actions->GetState().CanActivate(EActionSlot::Forward) &&
+    if (auto* Threat=FrontThreat; bForwardReady && Actions->GetState().CanActivate(EActionSlot::Forward) &&
         IsValid(Threat) && !Threat->IsCloaked() && Threat->IsDriveEligible())
     {
         const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
