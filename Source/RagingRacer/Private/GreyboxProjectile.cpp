@@ -103,6 +103,11 @@ void AGreyboxProjectile::UpdateTrail(const FVector& Position,double Seconds)
     }
 }
 
+bool AGreyboxProjectile::IsGuidedTo(const ARacerPawn* Target) const
+{
+    return IsValid(Target)&&TargetRacer.Get()==Target&&Target->CanBeGuidedTarget();
+}
+
 bool AGreyboxProjectile::PredictThreatTo(const ARacerPawn* Target,double TargetRadius,
     RagingRacer::EDamageKind& Kind,RagingRacer::EHitDirection& Direction,bool& Guided) const
 {
