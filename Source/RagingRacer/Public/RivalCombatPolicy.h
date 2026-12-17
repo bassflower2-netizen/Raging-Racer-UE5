@@ -216,6 +216,22 @@ namespace RagingRacer
         const auto* Guard=FindEffect(Defender,EActionSlot::Defense);
         return Guard&&CanProbeThreatDefense(Guard->Kind,Direction)&&CanCounterDamageThreat(Guard->Kind,Damage,Guided);
     }
+    // Ground hazards still apply their impairment even if direct damage
+    // is reduced. Do not spend protection charges on damage-free traps.
+    inline bool ShouldUseHazardDefense(const FString& Defender,const FDamageEvent& Event)
+    {
+        if(!FMath::IsFinite(Event.Amount)||Event.Amount<=0.)return false;
+        const auto* Guard=FindEffect(Defender,EActionSlot::Defense);
+        return Guard&&(ShouldReactToRivalDamage(Guard->Kind,Event)||
+            ShouldUseDamageThreatDefense(Defender,Event.Kind,Event.Direction,false));
+    }
+    inline bool CanProbeHazardDefense(const FString& Defender)
+    {
+        for(const auto Kind:{EDamageKind::Obstacle,EDamageKind::Blast,EDamageKind::Heat})
+            for(const auto Direction:{EHitDirection::Front,EHitDirection::Rear,EHitDirection::Side})
+                if(ShouldUseHazardDefense(Defender,{1.,Kind,Direction}))return true;
+        return false;
+    }
     inline bool ShouldUseThreatDefense(const FString& Defender,const FString& Attacker,EHitDirection Direction)
     {
         EDamageKind Damage;
