@@ -1362,9 +1362,10 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V08"))
     {
-        const double LocalGravity=GetLocalGravity();
-        const bool GravityDisturbed=Impairments.GravityImpairment.IsActive() ||
-            (FMath::IsFinite(LocalGravity) && !FMath::IsNearlyEqual(LocalGravity,1.0));
+        // Match the driving consumer: combine local gravity and the mine
+        // impairment, then account for this chassis' gravity exposure.
+        const double EffectiveGravity=Impairments.GravityImpairment.Gravity(GetLocalGravity(),false);
+        const bool GravityDisturbed=ShouldUseRivalGravityAnchor(EffectiveGravity,Surface.GravityExposure);
         // Preserve charges while an existing gravity anchor is protecting us.
         // Reactive stabilization remains available even during braking.
         if(GravityDisturbed && !IsEMPActive() &&
