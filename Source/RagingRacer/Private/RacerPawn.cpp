@@ -1464,10 +1464,12 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
             FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
             Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special));
     };
+    FForwardBeamProfile ForwardBeam;
+    const bool bBeamWeapon=ResolveForwardBeam(ActiveVehicleId,ForwardBeam);
     // Finish threat collection and commit protection before offensive actions.
     auto* RearThreat=(bRearGuardReady || bCloakReady || bRearReady)
         ? FindPrototypeTarget(true,Endpoint) : nullptr;
-    auto* FrontThreat=(bFrontGuardReady || bCloakReady || bForwardReady)
+    auto* FrontThreat=(bFrontGuardReady || bCloakReady || (bForwardReady&&!bBeamWeapon))
         ? FindPrototypeTarget(false,Endpoint) : nullptr;
     bool bCommitDefense=(bRearGuardReady && ConsiderDefense(RearThreat,EHitDirection::Rear)) ||
         (bFrontGuardReady && ConsiderDefense(FrontThreat,EHitDirection::Front));
@@ -1506,16 +1508,49 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         if (ShouldCommitRearShot(Tactics,HealthFraction,Distance,GetActionCharges(EActionSlot::Rear),Closing,bFinalLapChase))
             RequestRearWeapon();
     }
-    if (auto* Threat=FrontThreat; bForwardReady && Actions->GetState().CanActivate(EActionSlot::Forward) &&
-        IsValid(Threat) && !Threat->IsCloaked() && Threat->IsDriveEligible())
+    if(bForwardReady&&Actions->GetState().CanActivate(EActionSlot::Forward))
     {
-        const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
-        const FVector Toward=(Threat->GetActorLocation()-GetActorLocation()).GetSafeNormal2D();
-        const double Closing=FVector::DotProduct(GetVelocity()-Threat->GetVelocity(),Toward);
-        const double TargetHealth=Threat->GetMaxRaceHealth()>0?
-            FMath::Clamp(Threat->GetRaceHealth()/Threat->GetMaxRaceHealth(),0.,1.):0.;
-        if(ShouldCommitForwardShot(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
-            Distance,TargetHealth,Closing,bFinalLapChase&&!bRecoveringRoute)&&Actions->GetState().CanActivate(EActionSlot::Forward))RequestForwardWeapon();
+        const auto Contact=[&](const ARacerPawn* Target)
+        {
+            FRivalBeamContact C;
+            if(!IsValid(Target)||Target==this||Target->IsCloaked()||!Target->IsDriveEligible())return C;
+            C.Eligible=true;
+            C.Distance=FVector::Dist2D(GetActorLocation(),Target->GetActorLocation());
+            const FVector Toward=(Target->GetActorLocation()-GetActorLocation()).GetSafeNormal2D();
+            C.Closing=FVector::DotProduct(GetVelocity()-Target->GetVelocity(),Toward);
+            C.TargetHealth=Target->GetMaxRaceHealth()>0?
+                FMath::Clamp(Target->GetRaceHealth()/Target->GetMaxRaceHealth(),0.,1.):0.;
+            return C;
+        };
+        bool bCommitShot=false;
+        if(bBeamWeapon&&GetWorld())
+        {
+            // Trace the actual beam pattern, not the defense sensor's center ray.
+            // Side rays can hit even when the center ray is blocked or misses.
+            FRivalBeamContact Contacts[3];
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalForwardBeam),false,this);
+            FCollisionObjectQueryParams Objects;
+            Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+            Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+            Objects.AddObjectTypesToQuery(ECC_Pawn);
+            for(int32 I=0;I<ForwardBeam.Count;++I)
+            {
+                const FVector Start=GetActorLocation()+GetActorRightVector()*ForwardBeam.Offsets[I];
+                FHitResult Hit;
+                if(GetWorld()->LineTraceSingleByObjectType(Hit,Start,
+                    Start+GetActorForwardVector()*ForwardBeam.Range,Objects,Query))
+                    Contacts[I]=Contact(Cast<ARacerPawn>(Hit.GetActor()));
+            }
+            bCommitShot=FindRivalBeamOpportunity(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
+                Contacts,ForwardBeam.Count,bFinalLapChase&&!bRecoveringRoute)>=0;
+        }
+        else if(!bBeamWeapon)
+        {
+            const auto C=Contact(FrontThreat);
+            bCommitShot=C.Eligible&&ShouldCommitForwardShot(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
+                C.Distance,C.TargetHealth,C.Closing,bFinalLapChase&&!bRecoveringRoute);
+        }
+        if(bCommitShot)RequestForwardWeapon();
     }
 }
 
