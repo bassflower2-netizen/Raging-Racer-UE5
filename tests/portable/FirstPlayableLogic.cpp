@@ -806,6 +806,21 @@ void CheckRearHazardImpacts()
             CHECK(ResolveProjectileDamageKind(Profile,Impact)&&Impact==Kind);
         }
     }
+    // Independent canonical expectations catch accidental balance changes.
+    const P BallisticTypes[]={P::Micro,P::Mire,P::Salvo,P::Rotary,P::RearNail,P::Acid,P::Heavy,P::Rapid,P::Vacuum};
+    const FProjectileBallistics ExpectedBallistics[]={
+        {4000.,35.,18.,2.},{2600.,45.,35.,2.5},{4000.,18.,18.,2.},
+        {5200.,9.,12.,2.},{4600.,16.,10.,2.},{3200.,18.,18.,2.},
+        {2800.,48.,30.,2.},{4600.,15.,18.,2.},{4800.,32.,18.,2.}};
+    FProjectileBallistics Ballistic;
+    for(int32 I=0;I<9;++I)
+    {
+        CHECK(ResolveProjectileBallistics(BallisticTypes[I],Ballistic));
+        const auto& B=ExpectedBallistics[I];
+        CHECK(Ballistic.Speed==B.Speed&&Ballistic.Damage==B.Damage&&
+            Ballistic.Radius==B.Radius&&Ballistic.Lifetime==B.Lifetime);
+    }
+    CHECK(!ResolveProjectileBallistics(static_cast<P>(255),Ballistic)&&Ballistic.Speed==4800.);
     P Invalid=P::Mire;
     CHECK(!ResolveForwardProjectile(TEXT("V99"),Invalid)&&Invalid==P::Mire);
     CHECK(!AllowsProjectileGuidance(static_cast<P>(255)));
@@ -3715,13 +3730,13 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             {
                 if(Shot.Used)continue;
                 const auto& Vehicle=Cars[Shot.Source].Vehicle;
-                const double Lifetime=Vehicle==TEXT("V03")?FMirePlasmaProfile::Lifetime:DefaultProjectileLifetime;
-                const double Speed=Shot.RearNail?GaleNailSpeed:Vehicle==TEXT("V03")?FMirePlasmaProfile::Speed:
-                    Vehicle==TEXT("V06")?GalePlasmaSpeed:Vehicle==TEXT("V07")?3200.:
-                    Vehicle==TEXT("V08")?TitanRocketSpeed:Vehicle==TEXT("V10")?RapidRocketSpeed:
-                    Vehicle==TEXT("V11")?VacuumPlasmaSpeed:MicroProjectileSpeed;
-                const double ShotRadius=Shot.RearNail?10.:Vehicle==TEXT("V03")?FMirePlasmaProfile::Radius:
-                    Vehicle==TEXT("V06")?GalePlasmaRadius:Vehicle==TEXT("V08")?30.:MicroProjectileRadius;
+                EProjectileProfile Profile=EProjectileProfile::RearNail;
+                if(!Shot.RearNail)CHECK(ResolveForwardProjectile(Vehicle,Profile));
+                FProjectileBallistics Ballistic;
+                CHECK(ResolveProjectileBallistics(Profile,Ballistic));
+                const double Lifetime=Ballistic.Lifetime;
+                const double Speed=Ballistic.Speed;
+                const double ShotRadius=Ballistic.Radius;
                 const double Seconds=FMath::Min(Dt,Lifetime-Shot.Age);
                 if(Seconds<=0){Shot.Used=true;continue;}
                 Shot.Age+=Seconds;
@@ -3734,15 +3749,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(Hit>=0)
                 {
                     const auto Dir=ClassifyImpact(FVector::DotProduct(FRotator(0,Cars[Hit].Drive.GetYaw(),0).Vector(),F*-1));
-                    // Use the per-projectile production damage constants.
-                    const double BaseDamage=Shot.RearNail?GaleNailDamage:Vehicle==TEXT("V03")?FMirePlasmaProfile::Damage:
-                        Vehicle==TEXT("V04")?MagmaRocketDamage:Vehicle==TEXT("V06")?GalePlasmaDamage:
-                        Vehicle==TEXT("V07")?AcidImpactDamage:Vehicle==TEXT("V08")?TitanRocketDamage:
-                        Vehicle==TEXT("V10")?RapidRocketDamage:Vehicle==TEXT("V11")?VacuumPlasmaDamage:
-                        MicroProjectileDamage;
                     EDamageKind Kind=EDamageKind::Projectile;
-                    if(!Shot.RearNail)CHECK(ForwardThreatDamage(Vehicle,Kind));
-                    Damage(Shot.Source,Hit,BaseDamage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),Kind,Dir);
+                    CHECK(ResolveProjectileDamageKind(Profile,Kind));
+                    Damage(Shot.Source,Hit,Ballistic.Damage*DriverWeaponMultiplier(FindDriver(Cars[Shot.Source].Driver)),Kind,Dir);
                     if(Vehicle==TEXT("V07")&&Active(Cars[Hit]))
                     {
                         CHECK(Cars[Hit].Impairments.Acid.Apply(AcidDuration,
