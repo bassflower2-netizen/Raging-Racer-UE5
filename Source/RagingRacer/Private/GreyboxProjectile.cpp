@@ -103,6 +103,34 @@ void AGreyboxProjectile::UpdateTrail(const FVector& Position,double Seconds)
     }
 }
 
+bool AGreyboxProjectile::PredictThreatTo(const ARacerPawn* Target,double TargetRadius,
+    RagingRacer::EDamageKind& Kind,RagingRacer::EHitDirection& Direction,bool& Guided) const
+{
+    using namespace RagingRacer;
+    if(!IsValid(Target)||Target==SourceRacer.Get()||!Target->IsDriveEligible()||!GetWorld()||
+        !FMath::IsFinite(TargetRadius)||TargetRadius<=0.)return false;
+    const FVector Origin=GetActorLocation(),Forward=GetActorForwardVector();
+    double Time=0.;
+    if(!PredictProjectileContact(Origin,Forward*Ballistics.Speed,Target->GetActorLocation(),
+        Target->GetVelocity(),TargetRadius+Ballistics.Radius,Ballistics.Lifetime-Age,Time))return false;
+    // Do not anticipate a projectile that would hit an intervening object first.
+    // The defender is ignored because its position is extrapolated by the forecast.
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(IncomingProjectile),false,this);
+    Query.AddIgnoredActor(Target);
+    if(auto* Source=SourceRacer.Get())Query.AddIgnoredActor(Source);
+    FCollisionObjectQueryParams Objects;
+    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+    Objects.AddObjectTypesToQuery(ECC_Pawn);
+    FHitResult Hit;
+    if(Time>0.&&GetWorld()->SweepSingleByObjectType(Hit,Origin,Origin+Forward*(Ballistics.Speed*Time),
+        FQuat::Identity,Objects,FCollisionShape::MakeSphere(Ballistics.Radius),Query))return false;
+    Kind=ImpactKind;
+    Direction=ClassifyImpact(FVector::DotProduct(Target->GetActorForwardVector(),-Forward));
+    Guided=TargetRacer.Get()==Target&&Target->CanBeGuidedTarget();
+    return true;
+}
+
 void AGreyboxProjectile::Step(double Seconds)
 {
     using namespace RagingRacer;
