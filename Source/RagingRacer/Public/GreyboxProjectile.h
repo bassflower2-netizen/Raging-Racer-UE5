@@ -27,6 +27,7 @@ private:
     TWeakObjectPtr<ARacerPawn> TargetRacer;
     double Age = 0;
     double Damage = 35;
+    RagingRacer::EDamageKind ImpactKind=RagingRacer::EDamageKind::Projectile;
     bool bPlasmaShot = false;
     bool bSalvoShot = false;
     bool bRotaryShot = false;
