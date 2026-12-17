@@ -846,6 +846,18 @@ void CheckRearHazardImpacts()
         const auto& B=ExpectedBeams[I];
         CHECK(BeamProfile.Range==B.Range&&BeamProfile.Damage==B.Damage&&BeamProfile.Count==B.Count);
         for(int32 J=0;J<3;++J)CHECK(BeamProfile.Offsets[J]==B.Offsets[J]);
+        for(int32 J=0;J<BeamProfile.Count;++J)
+        {
+            FVector A,Z;
+            CHECK(BuildForwardBeamRay(BeamProfile,J,FVector(100.,200.,300.),FVector(1.,0.,0.),FVector(0.,1.,0.),A,Z));
+            CHECK(A.X==100.&&A.Y==200.+B.Offsets[J]&&A.Z==300.);
+            CHECK(Z.X==100.+B.Range&&Z.Y==A.Y&&Z.Z==A.Z);
+            CHECK(BuildForwardBeamRay(BeamProfile,J,FVector(100.,200.,300.),FVector(0.,1.,0.),FVector(-1.,0.,0.),A,Z));
+            CHECK(A.X==100.-B.Offsets[J]&&A.Y==200.&&Z.X==A.X&&Z.Y==200.+B.Range);
+        }
+        FVector A,Z;
+        CHECK(!BuildForwardBeamRay(BeamProfile,-1,FVector::ZeroVector,FVector(1.,0.,0.),FVector(0.,1.,0.),A,Z));
+        CHECK(!BuildForwardBeamRay(BeamProfile,BeamProfile.Count,FVector::ZeroVector,FVector(1.,0.,0.),FVector(0.,1.,0.),A,Z));
     }
     for(int32 I=0;I<12;++I)
     {
@@ -3634,9 +3646,20 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         const double Facing=FVector::DotProduct(FRotator(0,Attacker.Drive.GetYaw(),0).Vector(),Aim);
                         const double Distance=FVector::Dist2D(Shooter.P,Attacker.P);
                         const double Cooldown=Attacker.Actions.GetRemaining(EActionSlot::Forward);
-                        return ShouldCommitRivalThreatDefense(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
+                        if(!ShouldCommitRivalThreatDefense(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
                             Cooldown,Attacker.Impairments.EMP.IsActive(),Shooter.P.Z-Attacker.P.Z,
-                            Shooter.Actions.GetCharges(Slot),Attacker.Vehicle==TEXT("V06")?&Attacker.Burst:nullptr);
+                            Shooter.Actions.GetCharges(Slot),Attacker.Vehicle==TEXT("V06")?&Attacker.Burst:nullptr))return false;
+                        FForwardBeamProfile Incoming;
+                        if(!ResolveForwardBeam(Attacker.Vehicle,Incoming))return true;
+                        const FVector AF=FRotator(0,Attacker.Drive.GetYaw(),0).Vector();
+                        const FVector AR=FVector::CrossProduct(FVector::UpVector,AF);
+                        for(int32 I=0;I<Incoming.Count;++I)
+                        {
+                            FVector A,B;
+                            CHECK(BuildForwardBeamRay(Incoming,I,Attacker.P,AF,AR,A,B));
+                            if(FindTarget(Target,A,B,Radius)==Source)return true;
+                        }
+                        return false;
                     };
                     bool CommitDefense=(RearGuard&&CommitProtection(Rear,EHitDirection::Rear,EActionSlot::Defense))||
                         (FrontGuard&&CommitProtection(Front,EHitDirection::Front,EActionSlot::Defense));
@@ -3680,8 +3703,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
                         for(int32 I=0;I<BeamProfile.Count;++I)
                         {
-                            const FVector Start=Shooter.P+Right*BeamProfile.Offsets[I];
-                            Targets[I]=FindTarget(Source,Start,Start+F*BeamProfile.Range,Radius);
+                            FVector Start,End;
+                            CHECK(BuildForwardBeamRay(BeamProfile,I,Shooter.P,F,Right,Start,End));
+                            Targets[I]=FindTarget(Source,Start,End,Radius);
                             Contacts[I]=Contact(Targets[I]);
                         }
                         const int Ray=FindRivalBeamOpportunity(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
@@ -3708,15 +3732,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         {
                             const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
                             double Hits[4]={};
-                            const auto Beam=[&](double Offset,double Range,double Amount)
+                            for(int32 I=0;I<BeamProfile.Count;++I)
                             {
                                 ++BeamTraces;
-                                const FVector Start=Shooter.P+Right*Offset;
-                                const int Target=FindTarget(Source,Start,Start+F*Range,Radius);
-                                if(Target>=0)Hits[Target]+=Amount;
-                            };
-                            for(int32 I=0;I<BeamProfile.Count;++I)
-                                Beam(BeamProfile.Offsets[I],BeamProfile.Range,BeamProfile.Damage);
+                                FVector Start,End;
+                                CHECK(BuildForwardBeamRay(BeamProfile,I,Shooter.P,F,Right,Start,End));
+                                const int Target=FindTarget(Source,Start,End,Radius);
+                                if(Target>=0)Hits[Target]+=BeamProfile.Damage;
+                            }
                             ++BeamActivations;
                             for(int Target=0;Target<4;++Target)
                                 if(Hits[Target]>0.&&Active(Cars[Target]))
