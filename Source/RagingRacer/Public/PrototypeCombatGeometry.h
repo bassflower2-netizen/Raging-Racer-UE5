@@ -118,23 +118,23 @@ namespace RagingRacer
     inline constexpr int32 GuidedForecastSteps=15;
     struct FProjectileForecastInput
     {
-        FVector Position,Forward;
+        FVector Position=FVector::ZeroVector,Forward=FVector::ZeroVector;
         double Yaw=0.,Speed=0.;
-        FVector TargetPosition,TargetVelocity;
+        FVector TargetPosition=FVector::ZeroVector,TargetVelocity=FVector::ZeroVector;
         double CombinedRadius=0.,RemainingLifetime=0.;
         bool Guided=false;
-        FVector GuidePosition,GuideVelocity;
+        FVector GuidePosition=FVector::ZeroVector,GuideVelocity=FVector::ZeroVector;
     };
     struct FProjectileThreatPath
     {
         FVector Points[GuidedForecastSteps+1];
-        FVector ImpactForward;
+        FVector ImpactForward=FVector::ZeroVector;
         double ContactSeconds=0.;
         int32 Count=0;
     };
     inline bool PredictProjectileThreatPath(const FProjectileForecastInput& Input,FProjectileThreatPath& Out)
     {
-        Out={};
+        Out.Count=0;Out.ContactSeconds=0.;Out.ImpactForward=FVector::ZeroVector;
         if(!FMath::IsFinite(Input.Speed)||Input.Speed<=0.||!FMath::IsFinite(Input.Yaw)||
             Input.Position.ContainsNaN()||Input.Forward.ContainsNaN()||
             Input.TargetPosition.ContainsNaN()||Input.TargetVelocity.ContainsNaN()||
@@ -163,7 +163,8 @@ namespace RagingRacer
                 if(HitTime>0.)Path.Points[++Path.Count]=Position+Velocity*HitTime;
                 Path.ImpactForward=Forward;
                 Path.ContactSeconds=Elapsed+HitTime;
-                Out=Path;
+                Out.Count=Path.Count;Out.ImpactForward=Path.ImpactForward;Out.ContactSeconds=Path.ContactSeconds;
+                for(int32 J=0;J<=Path.Count;++J)Out.Points[J]=Path.Points[J];
                 return true;
             }
             Position+=Velocity*Dt;
