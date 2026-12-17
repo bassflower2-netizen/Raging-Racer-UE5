@@ -2764,6 +2764,23 @@ void CheckRivalCombatPolicy()
     CHECK(CommitThreatDefense(1500,.95,.1,1));
     CHECK(!CommitThreatDefense(1500,.95,.2,1));
     CHECK(!CommitThreatDefense(900,.8,.3,0));
+    FGaleBurst ThreatBurst;
+    CHECK(!ShouldCommitRivalThreatDefense(900,.95,0,1.,true,0.,1,&ThreatBurst));
+    CHECK(ThreatBurst.Start());
+    CHECK(FMath::IsNearlyEqual(ThreatBurst.SecondsUntilNext(),GaleBurstInterval));
+    CHECK(ShouldCommitRivalThreatDefense(1500,.95,0,1.,true,0.,1,&ThreatBurst));
+    CHECK(!ShouldCommitRivalThreatDefense(1500,.8,0,1.,true,0.,1,&ThreatBurst));
+    CHECK(ShouldCommitRivalThreatDefense(1500,.8,0,1.,true,0.,2,&ThreatBurst));
+    CHECK(!ShouldCommitRivalThreatDefense(900,.95,0,1.,true,181.,2,&ThreatBurst));
+    CHECK(!ShouldCommitRivalThreatDefense(900,.5,0,1.,true,0.,2,&ThreatBurst));
+    CHECK(!ShouldCommitRivalThreatDefense(900,.95,0,1.,true,0.,0,&ThreatBurst));
+    int32 QueuedShots=0;
+    for(int32 I=0;I<15;++I)if(ThreatBurst.Advance(.02))++QueuedShots;
+    CHECK(QueuedShots==GaleBurstShots-1&&!ThreatBurst.IsActive()&&ThreatBurst.SecondsUntilNext()==0.);
+    CHECK(!ShouldCommitRivalThreatDefense(900,.95,0,1.,true,0.,1,&ThreatBurst));
+    CHECK(ShouldCommitRivalThreatDefense(900,.95,1,.3,false,0.,1,&ThreatBurst));
+    CHECK(ThreatBurst.Start());ThreatBurst.Clear();
+    CHECK(!ShouldCommitRivalThreatDefense(900,.95,0,1.,true,0.,1,&ThreatBurst));
     // With spare charges, commitment must match the shared threat bounds.
     for(double Distance:{-1.,0.,900.,1800.,1801.})
         for(double Facing:{.64,.65,.9,1.,1.001})
@@ -3617,9 +3634,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         const double Facing=FVector::DotProduct(FRotator(0,Attacker.Drive.GetYaw(),0).Vector(),Aim);
                         const double Distance=FVector::Dist2D(Shooter.P,Attacker.P);
                         const double Cooldown=Attacker.Actions.GetRemaining(EActionSlot::Forward);
-                        return IsCredibleWeaponThreat(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
-                                Cooldown,Attacker.Impairments.EMP.IsActive(),Shooter.P.Z-Attacker.P.Z)&&
-                            CommitThreatDefense(Distance,Facing,Cooldown,Shooter.Actions.GetCharges(Slot));
+                        return ShouldCommitRivalThreatDefense(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
+                            Cooldown,Attacker.Impairments.EMP.IsActive(),Shooter.P.Z-Attacker.P.Z,
+                            Shooter.Actions.GetCharges(Slot),Attacker.Vehicle==TEXT("V06")?&Attacker.Burst:nullptr);
                     };
                     bool CommitDefense=(RearGuard&&CommitProtection(Rear,EHitDirection::Rear,EActionSlot::Defense))||
                         (FrontGuard&&CommitProtection(Front,EHitDirection::Front,EActionSlot::Defense));
