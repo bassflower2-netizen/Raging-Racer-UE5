@@ -1152,8 +1152,8 @@ bool ARacerPawn::RequestForwardWeapon()
         TMap<ARacerPawn*,double> Hits;
         for(int32 I=0;I<Beam.Count;++I)
         {
-            const FVector Start=GetActorLocation()+GetActorRightVector()*Beam.Offsets[I];
-            const FVector End=Start+GetActorForwardVector()*Beam.Range;
+            FVector Start,End;
+            if(!BuildForwardBeamRay(Beam,I,GetActorLocation(),GetActorForwardVector(),GetActorRightVector(),Start,End))continue;
             FHitResult Hit;
             const bool Blocked=GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query);
             DrawDebugLine(GetWorld(),Start,Blocked?Hit.ImpactPoint:End,Color,false,.12f,0,Width);
@@ -1443,16 +1443,35 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     {
         if(!IsValid(Threat)||Threat->IsCloaked()||!Threat->IsDriveEligible())return false;
         const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
-        return ShouldCommitRivalThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
+        if(!ShouldCommitRivalThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
             FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
             Threat->GetActionCharges(EActionSlot::Forward),Threat->GetActionCooldown(EActionSlot::Forward),
             Threat->IsEMPActive(),GetActorLocation().Z-Threat->GetActorLocation().Z,
-            GetActionCharges(Slot),Threat->GetVehicleId()==TEXT("V06")?&Threat->GaleBurst:nullptr);
+            GetActionCharges(Slot),Threat->GetVehicleId()==TEXT("V06")?&Threat->GaleBurst:nullptr))return false;
+        // Instant weapons need an unobstructed ray to the defender now;
+        // guided/projectile threats still use the existing anticipation policy.
+        FForwardBeamProfile Beam;
+        if(!ResolveForwardBeam(Threat->GetVehicleId(),Beam))return true;
+        if(!GetWorld())return false;
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalIncomingBeam),false,Threat);
+        FCollisionObjectQueryParams Objects;
+        Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+        Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+        Objects.AddObjectTypesToQuery(ECC_Pawn);
+        for(int32 I=0;I<Beam.Count;++I)
+        {
+            FVector Start,End;
+            if(!BuildForwardBeamRay(Beam,I,Threat->GetActorLocation(),Threat->GetActorForwardVector(),
+                Threat->GetActorRightVector(),Start,End))continue;
+            FHitResult Hit;
+            if(GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query)&&Hit.GetActor()==this)return true;
+        }
+        return false;
     };
     const auto ConsiderDefense=[&](const ARacerPawn* Threat,EHitDirection Direction)
     {
-        return bDefenseReady&&!IsEMPActive()&&ConsiderProtection(Threat,EActionSlot::Defense)&&
-            ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction);
+        return bDefenseReady&&!IsEMPActive()&&IsValid(Threat)&&
+            ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction)&&ConsiderProtection(Threat,EActionSlot::Defense);
     };
     const auto ConsiderCloak=[&](const ARacerPawn* Threat)
     {
@@ -1529,10 +1548,10 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
             Objects.AddObjectTypesToQuery(ECC_Pawn);
             for(int32 I=0;I<ForwardBeam.Count;++I)
             {
-                const FVector Start=GetActorLocation()+GetActorRightVector()*ForwardBeam.Offsets[I];
+                FVector Start,End;
+                if(!BuildForwardBeamRay(ForwardBeam,I,GetActorLocation(),GetActorForwardVector(),GetActorRightVector(),Start,End))continue;
                 FHitResult Hit;
-                if(GetWorld()->LineTraceSingleByObjectType(Hit,Start,
-                    Start+GetActorForwardVector()*ForwardBeam.Range,Objects,Query))
+                if(GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query))
                     Contacts[I]=Contact(Cast<ARacerPawn>(Hit.GetActor()));
             }
             bCommitShot=FindRivalBeamOpportunity(Tactics,HealthFraction,GetActionCharges(EActionSlot::Forward),
