@@ -935,10 +935,24 @@ RagingRacer::EHealthChange ARacerPawn::ReceiveRaceDamage(const RagingRacer::FDam
     const uint64 LifeId = Combat->GetLife().GetLifeId();
     auto Adjusted = Event;
     Adjusted.Amount /= RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Defense);
-    if (ActiveVehicleId==TEXT("V09") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Obstacle && Event.Amount>0)
-        RequestSelfAction(RagingRacer::EActionSlot::Defense);
-    if (ActiveVehicleId==TEXT("V12") && !IsPlayerControlled() && Event.Kind==RagingRacer::EDamageKind::Collision && Event.Direction==RagingRacer::EHitDirection::Side && Event.Amount>0)
-        RequestSelfAction(RagingRacer::EActionSlot::Defense);
+    // React to actual terrain/ongoing damage in one place. Direct weapon
+    // encounters remain governed by the predictive rival combat policy.
+    using namespace RagingRacer;
+    if(HasAuthority() && bDriveEligible && !IsPlayerControlled() && !IsEMPActive() &&
+        FMath::IsFinite(Adjusted.Amount) && Adjusted.Amount>0. &&
+        Actions->GetState().CanActivate(EActionSlot::Defense) &&
+        Actions->GetEffects().CanStart(EActionSlot::Defense,BuildSelfActionContext()))
+    {
+        const auto* Guard=FindEffect(ActiveVehicleId,EActionSlot::Defense);
+        const bool bReact=Guard &&
+            ((Guard->Kind==EEffectKind::ThermalGuard && Event.Kind==EDamageKind::Heat) ||
+             (Guard->Kind==EEffectKind::CorrosionGuard && Event.Kind==EDamageKind::Corrosion &&
+              Event.Direction==EHitDirection::Unknown) ||
+             (Guard->Kind==EEffectKind::ObstacleGuard && Event.Kind==EDamageKind::Obstacle) ||
+             (Guard->Kind==EEffectKind::SideGuard && Event.Kind==EDamageKind::Collision &&
+              Event.Direction==EHitDirection::Side));
+        if(bReact)RequestSelfAction(EActionSlot::Defense);
+    }
     const double HealthBefore=GetRaceHealth();
     const auto Result = Combat->ReceiveDamage(Adjusted);
     if(IsPlayerControlled()&&Result==RagingRacer::EHealthChange::Damaged&&GetMaxRaceHealth()>0&&
@@ -1678,11 +1692,7 @@ void ARacerPawn::ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Cours
     const double Amount=bDefinedTrack?HeatDamageInZone(bInDefinedHeat,Surface.HeatExposure,Seconds):
         HeatDamage(Course,GetActorLocation(),Surface.HeatExposure,Seconds);
     if (Amount>0)
-    {
-        if (ActiveVehicleId == TEXT("V04") && !IsPlayerControlled() && Actions->GetState().CanActivate(EActionSlot::Defense))
-            RequestSelfAction(EActionSlot::Defense);
         ReceiveRaceDamage({Amount,EDamageKind::Heat,EHitDirection::Unknown},nullptr);
-    }
 }
 
 bool ARacerPawn::CanBeGuidedTarget() const
@@ -1708,11 +1718,7 @@ void ARacerPawn::ApplyEnvironmentalCorrosion(double Seconds)
             GetActorLocation(),Surface.CorrosionExposure,Seconds):
         CorrosionDamage(RaceCourse,GetActorLocation(),Surface.CorrosionExposure,Seconds);
     if (Amount>0)
-    {
-        if (ActiveVehicleId==TEXT("V07") && !IsPlayerControlled() && Actions->GetState().CanActivate(EActionSlot::Defense))
-            RequestSelfAction(EActionSlot::Defense);
         ReceiveRaceDamage({Amount,EDamageKind::Corrosion,EHitDirection::Unknown},nullptr);
-    }
 }
 
 void ARacerPawn::ApplyRearImpairment(const RagingRacer::FRearHazardImpact& Impact,ARacerPawn* Source)
