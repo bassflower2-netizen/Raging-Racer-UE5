@@ -65,6 +65,13 @@ namespace RagingRacer
     }
     // Reserve the last optional acceleration charge until the final lap.
     // Reactive and obstacle avoidance abilities do not use this policy.
+    inline bool ShouldUseRivalMudAssist(const FArcadeDriveInput& Input,bool Mud,double Speed,double SpeedCap,double Clearance,bool AllowAcceleration)
+    {
+        return Mud&&AllowAcceleration&&FMath::IsFinite(Input.Throttle)&&Input.Throttle>.3&&Input.Throttle<=1.&&
+            FMath::IsFinite(Input.Steering)&&FMath::Abs(Input.Steering)<.20&&Input.Brake==0.&&
+            FMath::IsFinite(Speed)&&Speed>100.&&FMath::IsFinite(SpeedCap)&&SpeedCap>0.&&
+            Input.Throttle*SpeedCap-Speed>=150.-1.e-6&&FMath::IsFinite(Clearance)&&Clearance>1500.;
+    }
     inline bool ShouldUseRivalTractionAssist(double Grip,double LateralSpeed,double ForwardSpeed,double Clearance)
     {
         return FMath::IsFinite(Grip)&&Grip>0.&&Grip<1.&&

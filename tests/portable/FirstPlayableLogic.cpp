@@ -2476,6 +2476,11 @@ void CheckRivalCombatPolicy()
     CHECK(ShouldUseRivalLandBoost(TEXT("V01"),{.24,0.,0.},500.,3000.,2300.,true));
     CHECK(!ShouldUseRivalLandBoost(TEXT("V12"),{.24,0.,0.},500.,3000.,2300.,true));
     CHECK(!ShouldUseRivalLandBoost(TEXT("V05"),{.24,0.,0.},500.,3000.,2600.,true));
+    CHECK(ShouldUseRivalMudAssist({.8,0.,0.},true,600.,1500.,2000.,true));
+    CHECK(!ShouldUseRivalMudAssist({.8,0.,0.},false,600.,1500.,2000.,true));
+    CHECK(!ShouldUseRivalMudAssist({.8,0.,0.},true,1150.,1500.,2000.,true));
+    CHECK(!ShouldUseRivalMudAssist({.8,0.,0.},true,600.,1500.,2000.,false));
+    CHECK(!ShouldUseRivalMudAssist({.8,0.,0.},true,600.,1500.,1500.,true));
     CHECK(ShouldUseRivalTractionAssist(.7,350.,1000.,800.));
     CHECK(!ShouldUseRivalTractionAssist(.7,250.,2000.,800.));
     CHECK(!ShouldUseRivalTractionAssist(1.,350.,1000.,800.));

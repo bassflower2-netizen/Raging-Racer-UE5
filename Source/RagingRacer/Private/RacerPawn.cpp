@@ -1394,9 +1394,8 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     if (ActiveVehicleId == TEXT("V02") &&
         ShouldUseRivalTractionAssist(Surface.Grip,Lateral,ForwardSpeed,ForwardClearance))
         RequestSelfAction(EActionSlot::Special);
-    else if (ActiveVehicleId == TEXT("V03") && Surface.bMud && Command.Throttle > 0.3 &&
-        FMath::Abs(Command.Steering)<.20 && ForwardClearance > 1500 &&
-        FVector::DotProduct(GetVelocity(),GetActorForwardVector())>100.)
+    else if (ActiveVehicleId == TEXT("V03") &&
+        ShouldUseRivalMudAssist(Command,Surface.bMud,ForwardSpeed,PlannedSpeedCap,ForwardClearance,bAllowAcceleration))
         RequestSelfAction(EActionSlot::Special);
     // Trigger lift by time to obstacle rather than a fixed distance window.
     // Keep the existing minimum clearance and conservative steering limit.
