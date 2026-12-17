@@ -3493,53 +3493,64 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     const bool FinalLapChase=ShooterProgress&&ShooterProgress->Checkpoints.GetCompletedLaps()==2&&
                         Shooter.View.GetRank(Shooter.Id)>1;
                     const double Health=Shooter.HealthFraction();
-                    const int Front=FindTarget(Source,Shooter.P,Shooter.P+F*1800.,Radius);
-                    const int Rear=FindTarget(Source,Shooter.P,Shooter.P-F*1000.,Radius);
-                    // Use production threat and guard compatibility policies.
-                    const auto DefenseThreat=[&](int Target,EHitDirection Direction)
+                    const auto* Guard=FindEffect(Shooter.Vehicle,EActionSlot::Defense);
+                    const bool DefenseReady=AllArmed&&Guard&&Shooter.Actions.CanActivate(EActionSlot::Defense)&&
+                        Shooter.Effects.CanStart(EActionSlot::Defense,{});
+                    const bool FrontGuard=DefenseReady&&CanProbeThreatDefense(Guard->Kind,EHitDirection::Front);
+                    const bool RearGuard=DefenseReady&&CanProbeThreatDefense(Guard->Kind,EHitDirection::Rear);
+                    const bool SideGuard=DefenseReady&&CanProbeThreatDefense(Guard->Kind,EHitDirection::Side);
+                    const bool CloakReady=Full&&Shooter.Vehicle==TEXT("V09")&&!IsCloaked(Shooter.Effects)&&
+                        Shooter.Actions.CanActivate(EActionSlot::Special)&&Shooter.Effects.CanStart(EActionSlot::Special,{});
+                    const bool ForwardReady=Shooter.Actions.CanActivate(EActionSlot::Forward)&&
+                        !Shooter.Burst.IsActive()&&ShouldAttackForward(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward));
+                    const bool RearReady=Shooter.Actions.CanActivate(EActionSlot::Rear)&&
+                        FMath::IsFinite(Health)&&Health>0.&&Health<=1.&&
+                        AllowRivalRearAction(Recovering,FVector::DotProduct(Shooter.Drive.GetVelocity(),F),
+                            Shooter.Jump.IsAirborne()||FMath::Abs(Shooter.P.Z-GaleDeckZ)>80.,Shooter.Vehicle!=TEXT("V06"));
+                    // Match live activation eligibility and the 1800 cm threat
+                    // horizon. The fixture still substitutes planar visibility.
+                    const int Front=(FrontGuard||CloakReady||ForwardReady)?
+                        FindTarget(Source,Shooter.P,Shooter.P+F*1800.,Radius):-1;
+                    const int Rear=(RearGuard||CloakReady||RearReady)?
+                        FindTarget(Source,Shooter.P,Shooter.P-F*1800.,Radius):-1;
+                    const auto CommitProtection=[&](int Target,EHitDirection Direction,EActionSlot Slot)
                     {
-                        if(Target<0)return false;
+                        if(Target<0||!Active(Cars[Target]))return false;
                         const auto& Attacker=Cars[Target];
+                        if(IsCloaked(Attacker.Effects)||
+                            (Slot==EActionSlot::Defense&&!ShouldUseThreatDefense(Shooter.Vehicle,Attacker.Vehicle,Direction)))return false;
                         const FVector Aim=(Shooter.P-Attacker.P).GetSafeNormal2D();
                         const double Facing=FVector::DotProduct(FRotator(0,Attacker.Drive.GetYaw(),0).Vector(),Aim);
                         const double Distance=FVector::Dist2D(Shooter.P,Attacker.P);
                         const double Cooldown=Attacker.Actions.GetRemaining(EActionSlot::Forward);
-                        return !IsCloaked(Attacker.Effects)&&ShouldUseThreatDefense(Shooter.Vehicle,Attacker.Vehicle,Direction)&&
-                            IsCredibleWeaponThreat(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
+                        return IsCredibleWeaponThreat(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
                                 Cooldown,Attacker.Impairments.EMP.IsActive(),Shooter.P.Z-Attacker.P.Z)&&
-                            CommitThreatDefense(Distance,Facing,Cooldown,Shooter.Actions.GetCharges(EActionSlot::Defense));
+                            CommitThreatDefense(Distance,Facing,Cooldown,Shooter.Actions.GetCharges(Slot));
                     };
-                    bool SideThreat=false;
-                    if(AllArmed&&Shooter.Vehicle==TEXT("V06"))
+                    bool CommitDefense=(RearGuard&&CommitProtection(Rear,EHitDirection::Rear,EActionSlot::Defense))||
+                        (FrontGuard&&CommitProtection(Front,EHitDirection::Front,EActionSlot::Defense));
+                    bool CommitCloak=CloakReady&&(CommitProtection(Rear,EHitDirection::Rear,EActionSlot::Special)||
+                        CommitProtection(Front,EHitDirection::Front,EActionSlot::Special));
+                    if((SideGuard&&!CommitDefense)||(CloakReady&&!CommitCloak))
                     {
                         const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
                         for(double Side:{-1.,1.})
                         {
-                            const int SideTarget=FindTarget(Source,Shooter.P,Shooter.P+Right*Side*900.,Radius);
-                            if(DefenseThreat(SideTarget,EHitDirection::Side))SideThreat=true;
+                            const int SideTarget=FindTarget(Source,Shooter.P,Shooter.P+Right*Side*1800.,Radius);
+                            if(SideGuard&&!CommitDefense)CommitDefense=CommitProtection(SideTarget,EHitDirection::Side,EActionSlot::Defense);
+                            if(CloakReady&&!CommitCloak)CommitCloak=CommitProtection(SideTarget,EHitDirection::Side,EActionSlot::Special);
+                            if((!SideGuard||CommitDefense)&&(!CloakReady||CommitCloak))break;
                         }
                     }
-                    if(AllArmed&&(SideThreat||DefenseThreat(Rear,EHitDirection::Rear)||DefenseThreat(Front,EHitDirection::Front))&&
-                        Shooter.Effects.CanStart(EActionSlot::Defense,{})&&Shooter.Actions.TryActivate(EActionSlot::Defense))
+                    if(CommitDefense&&Shooter.Actions.TryActivate(EActionSlot::Defense))
                     {
                         CHECK(Shooter.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
                     }
-                    if(Full&&Rear>=0&&!IsCloaked(Cars[Rear].Effects)&&Shooter.Vehicle==TEXT("V09")&&!IsCloaked(Shooter.Effects))
+                    if(CommitCloak&&Shooter.Actions.TryActivate(EActionSlot::Special))
                     {
-                        const auto& Attacker=Cars[Rear];
-                        const double Distance=FVector::Dist2D(Shooter.P,Attacker.P);
-                        const double Facing=FVector::DotProduct(FRotator(0,Attacker.Drive.GetYaw(),0).Vector(),
-                            (Shooter.P-Attacker.P).GetSafeNormal2D());
-                        const double Cooldown=Attacker.Actions.GetRemaining(EActionSlot::Forward);
-                        if(IsCredibleWeaponThreat(Distance,Facing,Attacker.Actions.GetCharges(EActionSlot::Forward),
-                            Cooldown,Attacker.Impairments.EMP.IsActive(),Shooter.P.Z-Attacker.P.Z)&&
-                            CommitThreatDefense(Distance,Facing,Cooldown,Shooter.Actions.GetCharges(EActionSlot::Special))&&
-                            Shooter.Effects.CanStart(EActionSlot::Special,{})&&Shooter.Actions.TryActivate(EActionSlot::Special))
-                        {
-                            CHECK(Shooter.Effects.Start(EActionSlot::Special,{}));++CloakUses;
-                        }
+                        CHECK(Shooter.Effects.Start(EActionSlot::Special,{}));++CloakUses;
                     }
-                    if(Front>=0&&!Shooter.Burst.IsActive()&&!IsCloaked(Cars[Front].Effects)&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
+                    if(ForwardReady&&Front>=0&&Active(Cars[Front])&&!IsCloaked(Cars[Front].Effects)&&ShouldCommitForwardShot(Tactics,Health,Shooter.Actions.GetCharges(EActionSlot::Forward),
                         FVector::Dist2D(Shooter.P,Cars[Front].P),Cars[Front].HealthFraction(),
                         FVector::DotProduct(Shooter.Drive.GetVelocity()-Cars[Front].Drive.GetVelocity(),
                             (Cars[Front].P-Shooter.P).GetSafeNormal2D()),FinalLapChase&&!Recovering)&&
@@ -3596,7 +3607,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         if(Coverage)Coverage->Front.insert(*Shooter.Vehicle);
                         ++Fired;
                     }
-                    if(Rear>=0&&!IsCloaked(Cars[Rear].Effects))
+                    if(RearReady&&Rear>=0&&Active(Cars[Rear])&&!IsCloaked(Cars[Rear].Effects))
                     {
                         // Match live AI closing speed along the actual line
                         // between the rear target and shooter, not chassis yaw.
