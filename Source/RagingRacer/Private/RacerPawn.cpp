@@ -1422,6 +1422,12 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     using namespace RagingRacer;
     // EMP blocks weapon and defensive actions; avoid target probes until recovery.
     if (!HasAuthority() || !bDriveEligible || IsEMPActive() || (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V02") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V04") && ActiveVehicleId != TEXT("V05") && ActiveVehicleId != TEXT("V06") && ActiveVehicleId != TEXT("V07") && ActiveVehicleId != TEXT("V08") && ActiveVehicleId != TEXT("V09") && ActiveVehicleId != TEXT("V10") && ActiveVehicleId != TEXT("V11") && ActiveVehicleId != TEXT("V12"))) return;
+    const bool bDefenseReady=Actions->GetState().CanActivate(EActionSlot::Defense);
+    const bool bCloakReady=ActiveVehicleId==TEXT("V09") && !IsCloaked() &&
+        Actions->GetState().CanActivate(EActionSlot::Special);
+    if (!bDefenseReady && !bCloakReady &&
+        !Actions->GetState().CanActivate(EActionSlot::Forward) &&
+        !Actions->GetState().CanActivate(EActionSlot::Rear)) return;
     FVector Endpoint;
     const auto Tactics=ResolveDriverTactics(ActiveDriverId);
     const double HealthFraction=GetMaxRaceHealth()>0?GetRaceHealth()/GetMaxRaceHealth():0;
