@@ -2500,6 +2500,40 @@ void CheckRivalCombatPolicy()
     CHECK(!AllowRivalAccelerationCharge(2,3,3));
     CHECK(!AllowRivalAccelerationCharge(2,-1,3));
     CHECK(!AllowRivalAccelerationCharge(2,0,0));
+    FRivalJumpPlan JumpPlan;
+    for(double Gravity:{0.,.16,1.,3.})
+    {
+        CHECK(PlanRivalSuspensionJump(900.,Gravity,100.,10000.,JumpPlan));
+        CHECK(JumpPlan.Count>1&&JumpPlan.Count<=FRivalJumpPlan::MaxSamples);
+        if(JumpPlan.Count<=1||JumpPlan.Count>FRivalJumpPlan::MaxSamples)continue;
+        FArcadeJump Actual;
+        CHECK(Actual.Start());
+        for(int32 I=0;I<JumpPlan.Count;++I)
+        {
+            double LandingSpeed=0.;
+            Actual.Advance(FRivalJumpPlan::StepSeconds,LandingSpeed,Gravity);
+            const auto& Sample=JumpPlan.Samples[I];
+            CHECK(FMath::IsNearlyEqual(Sample.Distance,900.*FRivalJumpPlan::StepSeconds*(I+1),.001));
+            CHECK(FMath::IsNearlyEqual(Sample.Height,Actual.GetHeight(),.001));
+            CHECK(Sample.Height>=0.&&Sample.Height<=250.);
+        }
+        CHECK(!Actual.IsAirborne());
+        CHECK(JumpPlan.Samples[JumpPlan.Count-1].Height==0.);
+        CHECK(JumpPlan.Samples[JumpPlan.Count-1].Distance>100.);
+    }
+    CHECK(PlanRivalSuspensionJump(900.,1.,600.,3000.,JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(900.,1.,600.,700.,JumpPlan)); // straight ends mid-flight
+    CHECK(JumpPlan.Count==0);
+    CHECK(!PlanRivalSuspensionJump(900.,1.,3000.,5000.,JumpPlan)); // lands before obstruction
+    CHECK(!PlanRivalSuspensionJump(900.,1.,600.,600.,JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(0.,1.,600.,3000.,JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(-900.,1.,600.,3000.,JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(900.,-1.,600.,3000.,JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(900.,3.1,600.,3000.,JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(900.,1.,0.,3000.,JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(900.,1.,600.,std::numeric_limits<double>::infinity(),JumpPlan));
+    CHECK(!PlanRivalSuspensionJump(900.,std::numeric_limits<double>::quiet_NaN(),600.,3000.,JumpPlan));
+    CHECK(JumpPlan.Count==0);
     FGaleLiftPlan LiftPlan;
     CHECK(PlanGaleLift(GaleDeckZ,900.,600.,1.,LiftPlan));
     CHECK(FMath::IsNearlyEqual(LiftPlan.RiseDistance,300.));
