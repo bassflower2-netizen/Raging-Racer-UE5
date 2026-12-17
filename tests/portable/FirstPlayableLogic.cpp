@@ -2476,6 +2476,14 @@ void CheckRivalCombatPolicy()
     CHECK(ShouldUseRivalLandBoost(TEXT("V01"),{.24,0.,0.},500.,3000.,2300.,true));
     CHECK(!ShouldUseRivalLandBoost(TEXT("V12"),{.24,0.,0.},500.,3000.,2300.,true));
     CHECK(!ShouldUseRivalLandBoost(TEXT("V05"),{.24,0.,0.},500.,3000.,2600.,true));
+    CHECK(ShouldUseRivalGaleLift({.5,0.,0.},900.,600.));
+    CHECK(ShouldUseRivalGaleLift({.5,0.,0.},1800.,1200.));
+    CHECK(!ShouldUseRivalGaleLift({.5,0.,0.},900.,1200.));
+    CHECK(!ShouldUseRivalGaleLift({.5,0.,0.},1800.,400.));
+    CHECK(!ShouldUseRivalGaleLift({.5,.3,0.},900.,600.));
+    CHECK(!ShouldUseRivalGaleLift({.5,0.,.1},900.,600.));
+    CHECK(!ShouldUseRivalGaleLift({.5,0.,0.},700.,600.));
+    CHECK(!ShouldUseRivalGaleLift({.5,0.,0.},900.,std::numeric_limits<double>::quiet_NaN()));
     CHECK(IsCredibleWeaponThreat(900,.8,1,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,true,0.));
     CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,false,181.));
