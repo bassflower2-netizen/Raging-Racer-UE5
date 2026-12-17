@@ -1111,7 +1111,9 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             Elevated+Direction*(ForwardClearance+500.),FQuat::Identity,Objects,
             FCollisionShape::MakeSphere(100),Query);
     }
-    Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration&&!Brain.IsMotionRecovering(),EffectiveTuning.MaxSpeed,
+    const bool bAccelerationCharge=AllowRivalAccelerationCharge(
+        Rival->GetActionCharges(EActionSlot::Special),Progress->Checkpoints.GetCompletedLaps(),3);
+    Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration&&!Brain.IsMotionRecovering()&&bAccelerationCharge,EffectiveTuning.MaxSpeed,
         bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0||!bGaleLiftCorridorClear);
     // V03 braking defense is already evaluated inside ConsiderAISpecial.
     return Command;

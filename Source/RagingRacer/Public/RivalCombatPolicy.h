@@ -63,6 +63,13 @@ namespace RagingRacer
             FMath::IsFinite(Speed)&&Speed>700.&&FMath::IsFinite(Clearance)&&
             Clearance>300.&&Clearance<FMath::Clamp(Speed*.8,800.,1600.)&&Clearance/Speed>.25;
     }
+    // Reserve the last optional acceleration charge until the final lap.
+    // Reactive and obstacle avoidance abilities do not use this policy.
+    inline bool AllowRivalAccelerationCharge(int32 Charges,int32 CompletedLaps,int32 TotalLaps)
+    {
+        return Charges>0&&TotalLaps>0&&CompletedLaps>=0&&CompletedLaps<TotalLaps&&
+            (Charges>1||CompletedLaps==TotalLaps-1);
+    }
     // AI only: a rear attack should not consume resources while trying
     // to regain the racing line or while moving backwards. V06 fires a
     // projectile rather than placing a hazard on the deck.
