@@ -29,13 +29,6 @@ private:
     double Damage = 35;
     RagingRacer::EDamageKind ImpactKind=RagingRacer::EDamageKind::Projectile;
     RagingRacer::FProjectileBallistics Ballistics;
-    bool bPlasmaShot = false;
-    bool bSalvoShot = false;
-    bool bRotaryShot = false;
-    bool bNailShot = false;
     bool bAcidShot = false;
-    bool bHeavyShot = false;
-    bool bRapidShot = false;
-    bool bVacuumShot = false;
     double AcidRate = 0;
 };
