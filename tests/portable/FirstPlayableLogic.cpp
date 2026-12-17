@@ -835,6 +835,24 @@ void CheckRearHazardImpacts()
     CHECK(ActiveProjectileStep(-.1,.05,2.)==0.);
     CHECK(ActiveProjectileStep(0.,-.05,2.)==0.);
     CHECK(ActiveProjectileStep(0.,.05,std::numeric_limits<double>::quiet_NaN())==0.);
+    const FString BeamVehicles[]={TEXT("V02"),TEXT("V05"),TEXT("V09"),TEXT("V12")};
+    const FForwardBeamProfile ExpectedBeams[]={
+        {1800.,30.,{0.,0.,0.},1},{2200.,14.,{-65.,65.,0.},2},
+        {2400.,26.,{0.,0.,0.},1},{2000.,11.,{-75.,0.,75.},3}};
+    FForwardBeamProfile BeamProfile;
+    for(int32 I=0;I<4;++I)
+    {
+        CHECK(ResolveForwardBeam(BeamVehicles[I],BeamProfile));
+        const auto& B=ExpectedBeams[I];
+        CHECK(BeamProfile.Range==B.Range&&BeamProfile.Damage==B.Damage&&BeamProfile.Count==B.Count);
+        for(int32 J=0;J<3;++J)CHECK(BeamProfile.Offsets[J]==B.Offsets[J]);
+    }
+    for(int32 I=0;I<12;++I)
+    {
+        const auto Vehicle=FString::Printf(TEXT("V%02d"),I+1);
+        CHECK(ResolveForwardBeam(Vehicle,BeamProfile)==(ExpectedProjectile[I]==P::RearNail));
+    }
+    CHECK(!ResolveForwardBeam(TEXT("V99"),BeamProfile));
     P Invalid=P::Mire;
     CHECK(!ResolveForwardProjectile(TEXT("V99"),Invalid)&&Invalid==P::Mire);
     CHECK(!AllowsProjectileGuidance(static_cast<P>(255)));
@@ -3625,8 +3643,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             Shots.Add({Source,Guided?Front:-1,Shooter.P,Shooter.Drive.GetYaw()+Angle});
                             ++ProjectilesSpawned;
                         };
-                        if(Shooter.Vehicle==TEXT("V02")||Shooter.Vehicle==TEXT("V05")||
-                            Shooter.Vehicle==TEXT("V09")||Shooter.Vehicle==TEXT("V12"))
+                        FForwardBeamProfile BeamProfile;
+                        if(ResolveForwardBeam(Shooter.Vehicle,BeamProfile))
                         {
                             const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
                             double Hits[4]={};
@@ -3637,17 +3655,16 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                                 const int Target=FindTarget(Source,Start,Start+F*Range,Radius);
                                 if(Target>=0)Hits[Target]+=Amount;
                             };
-                            if(Shooter.Vehicle==TEXT("V02"))Beam(0.,1800.,30.);
-                            else if(Shooter.Vehicle==TEXT("V05"))
-                                for(double Side:{-1.,1.})Beam(Side*HydroPulseOffset,HydroPulseRange,HydroPulseDamage);
-                            else if(Shooter.Vehicle==TEXT("V09"))Beam(0.,CuttingLaserRange,CuttingLaserDamage);
-                            else for(double Offset:{-75.,0.,75.})Beam(Offset,PulseBatteryRange,PulseBatteryDamage);
+                            for(int32 I=0;I<BeamProfile.Count;++I)
+                                Beam(BeamProfile.Offsets[I],BeamProfile.Range,BeamProfile.Damage);
                             ++BeamActivations;
                             for(int Target=0;Target<4;++Target)
                                 if(Hits[Target]>0.&&Active(Cars[Target]))
                                 {
+                                    const FVector Incoming=Shooter.Vehicle==TEXT("V02")?
+                                        (Shooter.P-Cars[Target].P).GetSafeNormal():F*-1;
                                     const auto Dir=ClassifyImpact(FVector::DotProduct(
-                                        FRotator(0,Cars[Target].Drive.GetYaw(),0).Vector(),F*-1));
+                                        FRotator(0,Cars[Target].Drive.GetYaw(),0).Vector(),Incoming));
                                     Damage(Source,Target,Hits[Target]*DriverWeaponMultiplier(FindDriver(Shooter.Driver)),
                                         EDamageKind::Energy,Dir);
                                     if(Coverage)Coverage->FrontHits.insert(*Shooter.Vehicle);
