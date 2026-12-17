@@ -965,6 +965,20 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         for(const auto& Other:Rivals)if(Threatens(Other.Get()))return true;
         return false;
     };
+    // Ground traps have no blocking mesh. Validate their timed trigger
+    // corridor separately from wall and moving-traffic sweeps.
+    TArray<AGreyboxHazard*> ManeuverHazards;
+    if(!bRecoveringRoute)
+        for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
+            if(IsValid(*It)&&FVector::DistSquared2D(Start,It->GetActorLocation())<=FMath::Square(3600.))
+                ManeuverHazards.Add(*It);
+    const auto HazardBlocked=[&](const FVector& Target)
+    {
+        const double Travel=HazardRouteTravelSeconds(Start,Target,Rival->GetVelocity().Size2D());
+        for(const auto* Hazard:ManeuverHazards)
+            if(IsValid(Hazard)&&Hazard->BlocksRivalManeuver(Rival,Start,Target,Travel))return true;
+        return false;
+    };
     const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
     {
         if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
@@ -977,7 +991,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         if(Score<=BestPickupScore) return;
         // Revalidate moving traffic even for a cached pickup. The static
         // sweep alone cannot see a racer about to cross the approach lane.
-        if(TacticalTrafficBlocked(P,(P-Start).GetSafeNormal2D(),nullptr))return;
+        if(HazardBlocked(P)||TacticalTrafficBlocked(P,(P-Start).GetSafeNormal2D(),nullptr))return;
         FHitResult Hit;
         if(GetWorld()->SweepSingleByObjectType(Hit,Start,P,FQuat::Identity,Objects,FCollisionShape::MakeSphere(100),Query)) return;
         BestPickupScore=Score;
@@ -1027,7 +1041,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             if((Side<0?LeftClearance:RightClearance)<550) return false;
             FVector Target;
             if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
-            if(TacticalTrafficBlocked(Target,Along,Lead))return false;
+            if(HazardBlocked(Target)||TacticalTrafficBlocked(Target,Along,Lead))return false;
             FHitResult Hit;
             if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
             PassTarget=Target;
@@ -1078,7 +1092,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
                 (Side<0?LeftClearance:RightClearance)>1000 &&
                 (bDefinedPrototype?DefinedDefenseTarget(ActiveRoadPlan,Start,Along,Remaining,Side,DefenseTarget):MakeDefensiveTarget(DefensiveCourse,Start,Corner,Side,DefenseTarget)))
             {
-                const bool bTrafficThreat=TacticalTrafficBlocked(DefenseTarget,Along,nullptr);
+                const bool bTrafficThreat=HazardBlocked(DefenseTarget)||TacticalTrafficBlocked(DefenseTarget,Along,nullptr);
                 FHitResult Hit;
                 if(!bTrafficThreat&&!GetWorld()->SweepSingleByObjectType(Hit,Start,DefenseTarget,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query))
                 {Defense.Start(Side);bDefend=true;}
@@ -1086,12 +1100,14 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         }
     }
     if(!bDefend) Defense.Stop();
+    const bool bHazardAhead=!bRecoveringRoute&&!Along.IsNearlyZero()&&Remaining>0.&&
+        HazardBlocked(Start+Along*FMath::Min(Remaining,1600.));
     const auto EffectiveTuning=Rival->GetEffectiveDriveTuning();
     const double CurveLimit=bDefinedPrototype&&!Brain.IsRouteRecovering()?
         DefinedBendSpeedLimit(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
             Progress->Checkpoints.GetProgress(),Start,EffectiveTuning,Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
     const bool bAllowAcceleration=AllowRivalAcceleration(Rival->GetVelocity().Size2D(),
-        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0);
+        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0||bHazardAhead);
     const bool bHydroStraight=bAllowAcceleration&&Rival->GetVehicleId()==TEXT("V05")&&
         Rival->GetActionEffectRemaining(EActionSlot::Special)>0.&&Rival->GetWaterDepth()>0;
     auto Command = Brain.Update(Start,
@@ -1103,7 +1119,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     // corridor at full height is insufficient if the pawn hits the obstacle
     // while climbing. Use the actual lift rate, deck and hull geometry.
     bool bVerticalCorridorClear=true;
-    const bool bCompetingManeuver=bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0;
+    const bool bCompetingManeuver=bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0||bHazardAhead;
     const double LiftSpeed=FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorForwardVector());
     if(Rival->GetVehicleId()==TEXT("V06") &&
         Rival->GetActionCharges(EActionSlot::Special)>0 &&
