@@ -873,6 +873,17 @@ void CheckRearHazardImpacts()
     CHECK(!MayProjectileReachTarget(Curve));
     Curve.TargetPosition=FVector(100.,0.,0.);Curve.RemainingLifetime=0.;
     CHECK(!MayProjectileReachTarget(Curve));
+    CHECK(PredictHazardContact(Origin,FVector(300.,0.,0.),FVector(-1000.,0.,0.),170.,1.,ContactTime));
+    CHECK(FMath::IsNearlyEqual(ContactTime,.13));
+    CHECK(PredictHazardContact(Origin,FVector(300.,0.,0.),FVector(-1000.,0.,0.),170.,0.,ContactTime));
+    CHECK(FMath::IsNearlyEqual(ContactTime,HazardArmSeconds));
+    CHECK(!PredictHazardContact(Origin,FVector(300.,0.,0.),FVector(-3000.,0.,0.),170.,0.,ContactTime));
+    CHECK(!PredictHazardContact(Origin,FVector(300.,0.,0.),FVector(-1000.,0.,0.),170.,11.9,ContactTime));
+    CHECK(!PredictHazardContact(Origin,FVector(100.,0.,161.),Stationary,170.,1.,ContactTime));
+    CHECK(PredictHazardContact(Origin,FVector(100.,0.,200.),FVector(0.,0.,-200.),170.,1.,ContactTime));
+    CHECK(FMath::IsNearlyEqual(ContactTime,.2));
+    CHECK(!PredictHazardContact(Origin,FVector(300.,0.,0.),FVector(1000.,0.,0.),170.,1.,ContactTime));
+    CHECK(!PredictHazardContact(Origin,FVector(100.,0.,0.),Stationary,170.,HazardLifetime,ContactTime));
     const FString BeamVehicles[]={TEXT("V02"),TEXT("V05"),TEXT("V09"),TEXT("V12")};
     const FForwardBeamProfile ExpectedBeams[]={
         {1800.,30.,{0.,0.,0.},1},{2200.,14.,{-65.,65.,0.},2},
@@ -2554,6 +2565,14 @@ void CheckRivalCombatPolicy()
     CHECK(!CanCounterDamageThreat(EEffectKind::ObstacleGuard,EDamageKind::Energy,true));
     CHECK(!CanCounterDamageThreat(EEffectKind::CollisionGuard,EDamageKind::Blast,true));
     CHECK(!CanCounterDamageThreat(EEffectKind::LandingGuard,EDamageKind::Projectile,true));
+    CHECK(CanProbeHazardDefense(TEXT("V08"))&&CanProbeHazardDefense(TEXT("V09")));
+    CHECK(!CanProbeHazardDefense(TEXT("V05"))&&!CanProbeHazardDefense(TEXT("V03")));
+    CHECK(ShouldUseHazardDefense(TEXT("V08"),{25.,EDamageKind::Blast,EHitDirection::Front}));
+    CHECK(!ShouldUseHazardDefense(TEXT("V08"),{0.,EDamageKind::Blast,EHitDirection::Front}));
+    CHECK(ShouldUseHazardDefense(TEXT("V09"),{25.,EDamageKind::Obstacle,EHitDirection::Front}));
+    CHECK(!ShouldUseHazardDefense(TEXT("V09"),{25.,EDamageKind::Blast,EHitDirection::Front}));
+    CHECK(ShouldUseHazardDefense(TEXT("V04"),{25.,EDamageKind::Heat,EHitDirection::Rear}));
+    CHECK(!ShouldUseHazardDefense(TEXT("V04"),{25.,EDamageKind::Blast,EHitDirection::Rear}));
     CHECK(!ShouldCommitForwardShot(Careful,1,2,1000,1,0));
     CHECK(ShouldCommitForwardShot(Careful,1,2,650,1,0));
     CHECK(ShouldCommitForwardShot(Careful,1,2,1000,.25,0));
@@ -3757,6 +3776,22 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                             if(PotentialGuard)CommitDefense=ShouldUseDamageThreatDefense(Shooter.Vehicle,Kind,Impact,Guided);
                             if(PotentialCloak)CommitCloak=Guided;
                             if((!ProjectileGuardReady||CommitDefense)&&(!CloakReady||CommitCloak))break;
+                        }
+                    }
+                    if(DefenseReady&&!CommitDefense&&CanProbeHazardDefense(Shooter.Vehicle))
+                    {
+                        for(const auto& Trap:Traps)
+                        {
+                            if(Trap.Used||Trap.Source==Source||Trap.Impact.Damage<=0.)continue;
+                            double Time=0.;
+                            if(!PredictHazardContact(Trap.P,Shooter.P,Shooter.Drive.GetVelocity(),Trap.Impact.Radius,Trap.Age,Time))continue;
+                            const FVector Predicted=Shooter.P+Shooter.Drive.GetVelocity()*Time;
+                            if(WallFraction(Trap.P,Predicted,0.)<1.)continue;
+                            const FVector Delta=Trap.P-Predicted;
+                            const auto Dir=Delta.IsNearlyZero()?EHitDirection::Unknown:
+                                ClassifyImpact(FVector::DotProduct(F,Delta.GetSafeNormal2D()));
+                            if(ShouldUseHazardDefense(Shooter.Vehicle,{Trap.Impact.Damage,Trap.Impact.Kind,Dir}))
+                            {CommitDefense=true;break;}
                         }
                     }
                     if(CommitDefense&&Shooter.Actions.TryActivate(EActionSlot::Defense))
