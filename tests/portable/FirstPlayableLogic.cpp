@@ -682,6 +682,55 @@ void CheckGroundVisual()
         CHECK(!S.Get(0));
     }
 }
+void CheckRivalHydroJet()
+{
+    const FArcadeDriveInput Command{.22,0.,0.};
+    // Same 660 cm/s target at two speed caps, with a 240 cm/s deficit.
+    CHECK(ShouldUseRivalHydroJet(Command,1,420.,3000.,2100.,true));
+    CHECK(ShouldUseRivalHydroJet({.44,0.,0.},2,420.,1500.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,0,420.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,3,420.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,420.,3000.,2100.,false));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,420.,3000.,1800.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,100.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,-300.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet({.22,.15,0.},2,420.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet({.22,0.,.01},2,420.,3000.,2100.,true));
+    CHECK(ShouldUseRivalHydroJet(Command,2,510.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,511.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet({.6,0.,0.},2,1800.,3000.,2100.,true));
+    const double Bad=std::numeric_limits<double>::quiet_NaN();
+    CHECK(!ShouldUseRivalHydroJet({Bad,0.,0.},2,420.,3000.,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,420.,Bad,2100.,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,420.,3000.,Bad,true));
+    CHECK(!ShouldUseRivalHydroJet(Command,2,Bad,3000.,2100.,true));
+    // The first wet step accelerates faster with the normal effect active.
+    FArcadeDriveState Normal;
+    FArcadeDriveTuning Base;
+    for(int I=0;I<12;++I)CHECK(Normal.Step(Command,Base,.02));
+    auto Boosted=Normal;
+    CHECK(ShouldUseRivalHydroJet(Command,2,Normal.GetVelocity().X,Base.MaxSpeed,2100.,true));
+    CHECK(Normal.Step(Command,Base,.02));
+    CHECK(Boosted.Step(Command,ApplyHydroJet(Base,2,true),.02));
+    CHECK(Boosted.GetVelocity().X>Normal.GetVelocity().X);
+    // Compare the same short steering target with and without a validated
+    // wet straight. Traffic and actual bend advice must still win.
+    const auto Plan=[&](bool Straight,double Bend,double Clearance)
+    {
+        FGreyboxRivalBrain Brain;
+        Brain.Initialize(0.,.7);
+        Brain.SetDefinedRouteTarget(FVector(450.,0.,120.),false);
+        const auto Tuning=ApplyHydroJet(Base,2,true);
+        const auto Input=Brain.Update({0.,0.,120.},0.,450.,.02,Clearance,3000.,3000.,3000.,
+            Tuning,0.,nullptr,nullptr,{},nullptr,true,Bend,Straight);
+        return Input.Throttle*Tuning.MaxSpeed;
+    };
+    const double NormalTarget=Plan(false,0.,3000.);
+    CHECK(FMath::IsNearlyEqual(Plan(true,0.,3000.),NormalTarget*HydroJetSpeedMultiplier));
+    CHECK(FMath::IsNearlyEqual(Plan(true,0.,1800.),NormalTarget));
+    CHECK(FMath::IsNearlyEqual(Plan(true,550.,3000.),550.));
+}
+
 void CheckRearHazardImpacts()
 {
     using H=EHazardProfile;
@@ -2937,7 +2986,7 @@ void CheckClosedLoop()
 struct FMixedCombatCoverage
 {
     std::set<std::string> Front,Rear,Special,Defense,FrontHits,RearHits;
-    int Beams=0,Bursts=0,RearNails=0,AcidTicks=0,Respawns=0;
+    int Beams=0,Bursts=0,RearNails=0,AcidTicks=0,Respawns=0,HydroJets=0;
     int Recharges=0,Values=0,Repairs=0,Mitigated=0;
 };
 
@@ -3605,9 +3654,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const auto EffectiveTuning=Effective();
             const double CurveLimit=Found&&!Recovering?DefinedBendSpeedLimit(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,EffectiveTuning,C.Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
+            const bool AllowAcceleration=AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0);
+            const bool HydroStraight=AllowAcceleration&&WaterDepth>0&&C.Effects.HasEffect(EEffectKind::WaterPropulsion);
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
-                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit);
+                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,HydroStraight);
             const bool BraceJump=C.Vehicle==TEXT("V10")&&C.Jump.IsAirborne();
             const bool BraceStop=C.Vehicle==TEXT("V03")&&Input.Brake>0&&Front<500&&Speed>900;
             if(MixedCombat&&(BraceJump||BraceStop)&&!C.Impairments.EMP.IsActive()&&
@@ -3623,9 +3674,10 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             {
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++GripUses;
             }
-            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V05")&&WaterDepth>0&&!Recovering&&Input.Brake<=0&&
-                Input.Throttle>.4&&Front>1800&&FMath::Abs(Input.Steering)<.15&&
-                FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>100.&&
+            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V05")&&
+                ShouldUseRivalHydroJet(Input,WaterDepth,
+                    FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector()),
+                    EffectiveTuning.MaxSpeed,Front,AllowAcceleration)&&
                 !C.Effects.HasEffect(EEffectKind::WaterPropulsion))
             {
                 FEffectContext Context;Context.bInWater=true;
@@ -3665,8 +3717,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const bool AccelerationReady=C.Vehicle==TEXT("V12")?
                 Input.Throttle>.5&&Front>2400:Input.Throttle>.4&&Front>2200&&Speed>600;
             if(Full&&C.CanUseMobility()&&SpecialProfile&&SpecialProfile->Kind==EEffectKind::Acceleration&&
-                AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0)&&
-                Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&AccelerationReady&&
+                AllowAcceleration&&Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&AccelerationReady&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
             {
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++Boosts;
@@ -3996,6 +4047,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 // shield. Check those interactions across all mixed races.
                 CHECK((Boosts>0)==(BoostTicks>0));
                 CHECK((Recharges>0)==(RefilledFront+RefilledRear>0));
+                if(HydroUses>0)CHECK(FString(World)==TEXT("P05")&&HydroUses<=3);
+                Coverage->HydroJets+=HydroUses;
                 Coverage->Beams+=BeamHits;Coverage->RearNails+=RearShotHits;
                 Coverage->Mitigated+=MitigatedHits;Coverage->Respawns+=Respawns;
                 Coverage->Repairs+=Repairs;Coverage->Recharges+=Recharges;Coverage->Values+=Values;
@@ -4012,8 +4065,9 @@ void CheckMixedCombat()
     std::cout << "Mixed combat chassis: front=" << Coverage.Front.size() << " rear=" << Coverage.Rear.size()
         << " front hits=" << Coverage.FrontHits.size() << " rear hits=" << Coverage.RearHits.size() << " special=" << Coverage.Special.size()
         << " defense=" << Coverage.Defense.size() << " beam hits=" << Coverage.Beams
-        << " bursts=" << Coverage.Bursts << " nail hits=" << Coverage.RearNails
+        << " hydro jets=" << Coverage.HydroJets << " bursts=" << Coverage.Bursts << " nail hits=" << Coverage.RearNails
         << " acid ticks=" << Coverage.AcidTicks << " respawns=" << Coverage.Respawns << std::endl;
+    CHECK(Coverage.HydroJets>0&&Coverage.Special.contains("V05"));
     CHECK(Coverage.Front.size()==12&&Coverage.Rear.size()==12);
     CHECK(Coverage.FrontHits==Coverage.Front&&Coverage.RearHits==Coverage.Rear);
     CHECK(Coverage.Special.size()>=6&&Coverage.Defense.size()>=4);
@@ -4152,7 +4206,7 @@ void CheckUpgradeEconomy()
 int main()
 {
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

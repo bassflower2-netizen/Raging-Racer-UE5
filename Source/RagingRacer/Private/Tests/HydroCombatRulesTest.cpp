@@ -15,6 +15,14 @@ bool FHydroCombatRulesTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Refresh no stacking"),EMP.IsActive());
     EMP.Apply(EMPDuration); EMP.Clear();
     TestFalse(TEXT("Life reset"),EMP.IsActive());
+    const FArcadeDriveInput Request{.22,0.,0.};
+    TestTrue(TEXT("Clear shallow water and speed deficit"),ShouldUseRivalHydroJet(Request,1,420.,3000.,2100.,true));
+    TestTrue(TEXT("Deep water with same target"),ShouldUseRivalHydroJet({.44,0.,0.},2,420.,1500.,2100.,true));
+    TestFalse(TEXT("Dry road"),ShouldUseRivalHydroJet(Request,0,420.,3000.,2100.,true));
+    TestFalse(TEXT("At target speed"),ShouldUseRivalHydroJet(Request,1,660.,3000.,2100.,true));
+    TestFalse(TEXT("No straight available"),ShouldUseRivalHydroJet(Request,1,420.,3000.,2100.,false));
+    TestFalse(TEXT("Obstruction"),ShouldUseRivalHydroJet(Request,1,420.,3000.,1800.,true));
+    TestFalse(TEXT("Braking"),ShouldUseRivalHydroJet({.22,0.,.1},1,420.,3000.,2100.,true));
     FArcadeDriveTuning Base;
     TestEqual(TEXT("Dry no boost"),ApplyHydroJet(Base,0,true).MaxSpeed,Base.MaxSpeed);
     TestTrue(TEXT("Wet boost"),ApplyHydroJet(Base,2,true).Acceleration>Base.Acceleration);

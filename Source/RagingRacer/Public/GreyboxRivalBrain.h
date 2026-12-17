@@ -1,5 +1,6 @@
 #pragma once
 #include "ArcadeDriveState.h"
+#include "HydroCombatRules.h"
 #include "GreyboxCourse.h"
 #include "WorldDriveTuning.h"
 #include "DriverTactics.h"
@@ -100,7 +101,8 @@ namespace RagingRacer
         FVector GetRouteCorner() const { return bCheckpointRoute?RouteTarget:Course.Corner(NextCorner,Lane); }
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
-            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr,bool bValidatedDefinedTactics=false,double BendSpeedLimit=0)
+            double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr,bool bValidatedDefinedTactics=false,double BendSpeedLimit=0,
+            bool bHydroStraight=false)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -164,6 +166,12 @@ namespace RagingRacer
             const double HeadingSpeed = FMath::Lerp(CruiseSpeed,CornerSpeed,
                 FMath::Clamp(FMath::Abs(Error)/65.0,0.0,1.0));
             double DesiredSpeed = FMath::Min(bRouteRecovering?FMath::Min(HeadingSpeed,650.0):HeadingSpeed,ApproachSpeed);
+            // The short steering target limits approach speed even on a straight.
+            // Carry active jet thrust into the pace request only with a separate
+            // clear route horizon. The normal bend and braking limits still apply.
+            if(bHydroStraight&&!bRouteRecovering&&!bBlockedMotion&&!bPassing&&!bPickup&&!bDefending&&
+                ForwardClearance>1800.&&FMath::Abs(Error)<5.)
+                DesiredSpeed=FMath::Min(CruiseSpeed,DesiredSpeed*HydroJetSpeedMultiplier);
             if(!bRouteRecovering&&FMath::IsFinite(BendSpeedLimit)&&BendSpeedLimit>0)
                 DesiredSpeed=FMath::Min(DesiredSpeed,BendSpeedLimit);
             if(bPickup&&!bPassing)

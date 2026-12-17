@@ -1334,7 +1334,7 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
 }
 
 void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance,
-    bool bAllowAcceleration)
+    bool bAllowAcceleration,double PlannedSpeedCap)
 {
     using namespace RagingRacer;
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V07"))
@@ -1404,9 +1404,8 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         FMath::Abs(Command.Steering)<.20 && ForwardClearance<800 && ForwardClearance>300 &&
         FVector::DotProduct(GetVelocity(),GetActorForwardVector())>700)
         RequestSelfAction(EActionSlot::Special);
-    else if (ActiveVehicleId == TEXT("V05") && GetWaterDepth()>0 && Command.Throttle>0.4 &&
-        ForwardClearance>1800 && FMath::Abs(Command.Steering)<0.15 &&
-        FVector::DotProduct(GetVelocity(),GetActorForwardVector())>100.)
+    else if (ActiveVehicleId == TEXT("V05") &&
+        ShouldUseRivalHydroJet(Command,GetWaterDepth(),ForwardSpeed,PlannedSpeedCap,ForwardClearance,bAllowAcceleration))
         RequestSelfAction(EActionSlot::Special);
     else if (bAllowAcceleration && (ActiveVehicleId == TEXT("V01") || ActiveVehicleId == TEXT("V04")) && FMath::Abs(Command.Steering) < 0.10 &&
         Command.Throttle > 0.4 && ForwardClearance > 2200 && GetVelocity().Size() > 600)

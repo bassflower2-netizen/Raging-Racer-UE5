@@ -1090,14 +1090,16 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double CurveLimit=bDefinedPrototype&&!Brain.IsRouteRecovering()?
         DefinedBendSpeedLimit(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
             Progress->Checkpoints.GetProgress(),Start,EffectiveTuning,Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
+    const bool bAllowAcceleration=AllowRivalAcceleration(Rival->GetVelocity().Size2D(),
+        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0);
+    const bool bHydroStraight=bAllowAcceleration&&Rival->GetVehicleId()==TEXT("V05")&&
+        Rival->GetActionEffectRemaining(EActionSlot::Special)>0.&&Rival->GetWaterDepth()>0;
     auto Command = Brain.Update(Start,
         Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
-        EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit);
-    const bool bAllowAcceleration=AllowRivalAcceleration(Rival->GetVelocity().Size2D(),
-        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0);
-    Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration);
+        EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit,bHydroStraight);
+    Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration,EffectiveTuning.MaxSpeed);
     // V03 braking defense is already evaluated inside ConsiderAISpecial.
     return Command;
 }
