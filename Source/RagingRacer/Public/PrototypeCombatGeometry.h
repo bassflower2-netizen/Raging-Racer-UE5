@@ -7,6 +7,9 @@
 #include "TitanCombatRules.h"
 #include "CanyonCombatRules.h"
 #include "ZeroGCombatRules.h"
+#include "HydroCombatRules.h"
+#include "SporeCombatRules.h"
+#include "NeonCombatRules.h"
 
 namespace RagingRacer
 {
@@ -44,6 +47,22 @@ namespace RagingRacer
         if(!FMath::IsFinite(Age)||!FMath::IsFinite(Seconds)||!FMath::IsFinite(Lifetime)||
             Age<0.||Seconds<=0.||Lifetime<=Age)return 0.;
         return FMath::Min(Seconds,Lifetime-Age);
+    }
+    struct FForwardBeamProfile
+    {
+        double Range=0.;
+        double Damage=0.;
+        double Offsets[3]={};
+        int32 Count=0;
+    };
+    inline bool ResolveForwardBeam(const FString& Vehicle,FForwardBeamProfile& Out)
+    {
+        if(Vehicle==TEXT("V02"))Out={1800.,30.,{0.,0.,0.},1};
+        else if(Vehicle==TEXT("V05"))Out={HydroPulseRange,HydroPulseDamage,{-HydroPulseOffset,HydroPulseOffset,0.},2};
+        else if(Vehicle==TEXT("V09"))Out={CuttingLaserRange,CuttingLaserDamage,{0.,0.,0.},1};
+        else if(Vehicle==TEXT("V12"))Out={PulseBatteryRange,PulseBatteryDamage,{-75.,0.,75.},3};
+        else return false;
+        return true;
     }
     inline constexpr double HazardLifetime=12.0;
     inline constexpr double HazardArmSeconds=.25;
