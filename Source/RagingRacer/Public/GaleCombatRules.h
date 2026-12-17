@@ -49,6 +49,7 @@ namespace RagingRacer
     public:
         void Clear(){ Pending=0; UntilNext=0; }
         bool IsActive() const { return Pending>0; }
+        double SecondsUntilNext() const { return IsActive()?UntilNext:0.; }
         bool Start()
         {
             if (IsActive()) return false;
