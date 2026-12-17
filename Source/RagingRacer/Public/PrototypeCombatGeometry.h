@@ -1,5 +1,12 @@
 #pragma once
-#include "VehicleDamageRules.h"
+#include "CombatDispatch.h"
+#include "MireCombatRules.h"
+#include "MagmaCombatRules.h"
+#include "GaleCombatRules.h"
+#include "AcidCombatRules.h"
+#include "TitanCombatRules.h"
+#include "CanyonCombatRules.h"
+#include "ZeroGCombatRules.h"
 
 namespace RagingRacer
 {
@@ -8,6 +15,29 @@ namespace RagingRacer
     inline constexpr double MicroProjectileDamage=35.0;
     inline constexpr double MicroProjectileRadius=18.0;
     inline constexpr double DefaultProjectileLifetime=2.0;
+    struct FProjectileBallistics
+    {
+        double Speed=MicroProjectileSpeed;
+        double Damage=MicroProjectileDamage;
+        double Radius=MicroProjectileRadius;
+        double Lifetime=DefaultProjectileLifetime;
+    };
+    inline bool ResolveProjectileBallistics(EProjectileProfile Profile,FProjectileBallistics& Out)
+    {
+        switch(Profile)
+        {
+            case EProjectileProfile::Micro: Out={};return true;
+            case EProjectileProfile::Mire: Out={FMirePlasmaProfile::Speed,FMirePlasmaProfile::Damage,FMirePlasmaProfile::Radius,FMirePlasmaProfile::Lifetime};return true;
+            case EProjectileProfile::Salvo: Out={MicroProjectileSpeed,MagmaRocketDamage,MicroProjectileRadius,DefaultProjectileLifetime};return true;
+            case EProjectileProfile::Rotary: Out={GalePlasmaSpeed,GalePlasmaDamage,GalePlasmaRadius,DefaultProjectileLifetime};return true;
+            case EProjectileProfile::RearNail: Out={GaleNailSpeed,GaleNailDamage,10.,DefaultProjectileLifetime};return true;
+            case EProjectileProfile::Acid: Out={3200.,AcidImpactDamage,MicroProjectileRadius,DefaultProjectileLifetime};return true;
+            case EProjectileProfile::Heavy: Out={TitanRocketSpeed,TitanRocketDamage,30.,DefaultProjectileLifetime};return true;
+            case EProjectileProfile::Rapid: Out={RapidRocketSpeed,RapidRocketDamage,MicroProjectileRadius,DefaultProjectileLifetime};return true;
+            case EProjectileProfile::Vacuum: Out={VacuumPlasmaSpeed,VacuumPlasmaDamage,MicroProjectileRadius,DefaultProjectileLifetime};return true;
+        }
+        return false;
+    }
     inline constexpr double HazardLifetime=12.0;
     inline constexpr double HazardArmSeconds=.25;
     inline constexpr double CaltropRadius=170.0;
