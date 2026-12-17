@@ -17,6 +17,7 @@ public:
     AGreyboxHazard();
     bool Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile Profile);
     void Step(double Seconds, const TArray<ARacerPawn*>& Racers);
+    bool PredictDamageThreatTo(const ARacerPawn* Target,RagingRacer::FDamageEvent& Event) const;
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Accent;
