@@ -64,6 +64,19 @@ namespace RagingRacer
         else return false;
         return true;
     }
+    // The effect, attack preview, and threat preview must use identical rays.
+    inline bool BuildForwardBeamRay(const FForwardBeamProfile& Profile,int32 Index,
+        const FVector& Origin,const FVector& Forward,const FVector& Right,FVector& Start,FVector& End)
+    {
+        if(Profile.Count<1||Profile.Count>3||Index<0||Index>=Profile.Count||
+            !FMath::IsFinite(Profile.Range)||Profile.Range<=0.||!FMath::IsFinite(Profile.Offsets[Index])||
+            Origin.ContainsNaN()||Forward.ContainsNaN()||Right.ContainsNaN())return false;
+        const FVector A=Origin+Right*Profile.Offsets[Index];
+        const FVector B=A+Forward*Profile.Range;
+        if(A.ContainsNaN()||B.ContainsNaN())return false;
+        Start=A;End=B;
+        return true;
+    }
     inline constexpr double HazardLifetime=12.0;
     inline constexpr double HazardArmSeconds=.25;
     inline constexpr double CaltropRadius=170.0;
