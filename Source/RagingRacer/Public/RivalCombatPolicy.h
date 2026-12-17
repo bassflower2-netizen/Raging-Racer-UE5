@@ -1,4 +1,5 @@
 #pragma once
+#include "ArcadeDriveState.h"
 #include "DriverTactics.h"
 #include "VehicleDamageRules.h"
 
@@ -38,6 +39,21 @@ namespace RagingRacer
         const double Required=FMath::Max(650.+Speed*.9,1600.);
         if(!FMath::IsFinite(Required))return false;
         return ForwardClearance>=Required&&StraightRemaining>=Required;
+    }
+    // The throttle is a normalized target speed, not an acceleration pedal.
+    // Use the actual forward speed deficit so high-cap chassis are not
+    // penalized merely for requesting the same pace with a lower throttle.
+    inline bool ShouldUseRivalLandBoost(const FString& Vehicle,const FArcadeDriveInput& Input,
+        double ForwardSpeed,double SpeedCap,double Clearance,bool ClearStraight)
+    {
+        if(Vehicle!=TEXT("V01")&&Vehicle!=TEXT("V04")&&Vehicle!=TEXT("V12"))return false;
+        const double MinClearance=Vehicle==TEXT("V12")?2400.:2200.;
+        return ClearStraight&&FMath::IsFinite(Clearance)&&Clearance>MinClearance&&
+            FMath::IsFinite(ForwardSpeed)&&ForwardSpeed>100.&&
+            FMath::IsFinite(SpeedCap)&&SpeedCap>0.&&
+            FMath::IsFinite(Input.Throttle)&&Input.Throttle>0.&&Input.Throttle<=1.&&
+            FMath::IsFinite(Input.Steering)&&FMath::Abs(Input.Steering)<.10&&Input.Brake==0.&&
+            Input.Throttle*SpeedCap-ForwardSpeed>=150.;
     }
     // AI only: a rear attack should not consume resources while trying
     // to regain the racing line or while moving backwards. V06 fires a

@@ -2458,6 +2458,24 @@ void CheckRivalCombatPolicy()
     CHECK(!AllowRivalAcceleration(-1.,4000.,4000.,false));
     CHECK(!AllowRivalAcceleration(3000.,std::numeric_limits<double>::infinity(),4000.,false));
     CHECK(!AllowRivalAcceleration(std::numeric_limits<double>::quiet_NaN(),3000.,3000.,false));
+    for(const char* Vehicle:{"V01","V04","V12"})
+    {
+        CHECK(ShouldUseRivalLandBoost(Vehicle,{.24,0.,0.},500.,3000.,2600.,true));
+        CHECK(ShouldUseRivalLandBoost(Vehicle,{.48,0.,0.},500.,1500.,2600.,true));
+        CHECK(ShouldUseRivalLandBoost(Vehicle,{.24,0.,0.},570.,3000.,2600.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.24,0.,0.},571.,3000.,2600.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.6,0.,0.},1800.,3000.,2600.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.24,0.,0.},-500.,3000.,2600.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.24,.10,0.},500.,3000.,2600.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.24,0.,.01},500.,3000.,2600.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.24,0.,0.},500.,3000.,2600.,false));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.24,0.,0.},500.,3000.,2200.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{.24,0.,0.},500.,std::numeric_limits<double>::infinity(),2600.,true));
+        CHECK(!ShouldUseRivalLandBoost(Vehicle,{std::numeric_limits<double>::quiet_NaN(),0.,0.},500.,3000.,2600.,true));
+    }
+    CHECK(ShouldUseRivalLandBoost(TEXT("V01"),{.24,0.,0.},500.,3000.,2300.,true));
+    CHECK(!ShouldUseRivalLandBoost(TEXT("V12"),{.24,0.,0.},500.,3000.,2300.,true));
+    CHECK(!ShouldUseRivalLandBoost(TEXT("V05"),{.24,0.,0.},500.,3000.,2600.,true));
     CHECK(IsCredibleWeaponThreat(900,.8,1,.3));
     CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,true,0.));
     CHECK(!IsCredibleWeaponThreat(900,.8,1,.3,false,181.));
@@ -3677,7 +3695,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V05")&&
                 ShouldUseRivalHydroJet(Input,WaterDepth,
                     FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector()),
-                    EffectiveTuning.MaxSpeed,Front,AllowAcceleration)&&
+                    EffectiveTuning.MaxSpeed,Front,AllowAcceleration&&!C.Brain.IsMotionRecovering())&&
                 !C.Effects.HasEffect(EEffectKind::WaterPropulsion))
             {
                 FEffectContext Context;Context.bInWater=true;
@@ -3714,10 +3732,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 }
             }
             const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
-            const bool AccelerationReady=C.Vehicle==TEXT("V12")?
-                Input.Throttle>.5&&Front>2400:Input.Throttle>.4&&Front>2200&&Speed>600;
+            const bool AccelerationReady=ShouldUseRivalLandBoost(C.Vehicle,Input,
+                FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector()),
+                EffectiveTuning.MaxSpeed,Front,AllowAcceleration&&!C.Brain.IsMotionRecovering());
             if(Full&&C.CanUseMobility()&&SpecialProfile&&SpecialProfile->Kind==EEffectKind::Acceleration&&
-                AllowAcceleration&&Input.Brake==0&&FMath::Abs(Input.Steering)<.10&&AccelerationReady&&
+                AccelerationReady&&
                 C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
             {
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++Boosts;
@@ -4068,6 +4087,7 @@ void CheckMixedCombat()
         << " hydro jets=" << Coverage.HydroJets << " bursts=" << Coverage.Bursts << " nail hits=" << Coverage.RearNails
         << " acid ticks=" << Coverage.AcidTicks << " respawns=" << Coverage.Respawns << std::endl;
     CHECK(Coverage.HydroJets>0&&Coverage.Special.contains("V05"));
+    for(const char* Vehicle:{"V01","V04","V12"})CHECK(Coverage.Special.contains(Vehicle));
     CHECK(Coverage.Front.size()==12&&Coverage.Rear.size()==12);
     CHECK(Coverage.FrontHits==Coverage.Front&&Coverage.RearHits==Coverage.Rear);
     CHECK(Coverage.Special.size()>=6&&Coverage.Defense.size()>=4);

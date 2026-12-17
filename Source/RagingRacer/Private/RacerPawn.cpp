@@ -1387,8 +1387,6 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         RequestSelfAction(EActionSlot::Defense);
     if (!HasAuthority() || !bDriveEligible || IsFrozen() || IsEMPActive() || Command.Throttle <= 0 ||
         Command.Brake > 0 || !Actions->GetState().CanActivate(EActionSlot::Special)) return;
-    if (bAllowAcceleration && ActiveVehicleId==TEXT("V12") && Command.Throttle>.5 && FMath::Abs(Command.Steering)<.1 && ForwardClearance>2400)
-        RequestSelfAction(EActionSlot::Special);
     const double Lateral = FMath::Abs(FVector::DotProduct(GetVelocity(),GetActorRightVector()));
     const double ForwardSpeed=FVector::DotProduct(GetVelocity(),GetActorForwardVector());
     // Traction assistance should address actual forward-driving instability,
@@ -1407,8 +1405,7 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     else if (ActiveVehicleId == TEXT("V05") &&
         ShouldUseRivalHydroJet(Command,GetWaterDepth(),ForwardSpeed,PlannedSpeedCap,ForwardClearance,bAllowAcceleration))
         RequestSelfAction(EActionSlot::Special);
-    else if (bAllowAcceleration && (ActiveVehicleId == TEXT("V01") || ActiveVehicleId == TEXT("V04")) && FMath::Abs(Command.Steering) < 0.10 &&
-        Command.Throttle > 0.4 && ForwardClearance > 2200 && GetVelocity().Size() > 600)
+    else if (ShouldUseRivalLandBoost(ActiveVehicleId,Command,ForwardSpeed,PlannedSpeedCap,ForwardClearance,bAllowAcceleration))
         RequestSelfAction(EActionSlot::Special);
 }
 
