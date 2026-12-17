@@ -784,6 +784,10 @@ void CheckRearHazardImpacts()
     using P=EProjectileProfile;
     const P ExpectedProjectile[]={P::Micro,P::RearNail,P::Mire,P::Salvo,P::RearNail,P::Rotary,
         P::Acid,P::Heavy,P::RearNail,P::Rapid,P::Vacuum,P::RearNail};
+    using DamageType=EDamageKind;
+    const DamageType ExpectedForwardDamage[]={DamageType::Projectile,DamageType::Energy,DamageType::Energy,
+        DamageType::Projectile,DamageType::Energy,DamageType::Energy,DamageType::Corrosion,DamageType::Blast,
+        DamageType::Energy,DamageType::Projectile,DamageType::Energy,DamageType::Energy};
     for(int32 I=0;I<12;++I)
     {
         const auto Vehicle=FString::Printf(TEXT("V%02d"),I+1);
@@ -792,10 +796,23 @@ void CheckRearHazardImpacts()
         CHECK(ResolveForwardProjectile(Vehicle,Profile)==Projectile);
         CHECK(Profile==ExpectedProjectile[I]);
         CHECK(AllowsProjectileGuidance(Profile)==(I==0||I==7));
+        DamageType Kind=DamageType::Collision;
+        CHECK(ResolveForwardDamageKind(Vehicle,Kind)&&Kind==ExpectedForwardDamage[I]);
+        DamageType Threat=DamageType::Collision;
+        CHECK(ForwardThreatDamage(Vehicle,Threat)&&Threat==Kind);
+        if(Projectile)
+        {
+            DamageType Impact=DamageType::Collision;
+            CHECK(ResolveProjectileDamageKind(Profile,Impact)&&Impact==Kind);
+        }
     }
     P Invalid=P::Mire;
     CHECK(!ResolveForwardProjectile(TEXT("V99"),Invalid)&&Invalid==P::Mire);
     CHECK(!AllowsProjectileGuidance(static_cast<P>(255)));
+    DamageType RearImpact=DamageType::Collision;
+    CHECK(ResolveProjectileDamageKind(P::RearNail,RearImpact)&&RearImpact==DamageType::Projectile);
+    CHECK(!ResolveProjectileDamageKind(static_cast<P>(255),RearImpact)&&RearImpact==DamageType::Projectile);
+    CHECK(!ResolveForwardDamageKind(TEXT("V99"),RearImpact)&&RearImpact==DamageType::Projectile);
 }
 
 void CheckImpairmentTimers()
