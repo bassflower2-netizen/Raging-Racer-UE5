@@ -895,6 +895,34 @@ void CheckRearHazardImpacts()
     CHECK(HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,0.,1.));
     CHECK(!HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,HazardLifetime,1.));
     CHECK(!HazardBlocksRouteChord(FVector(500.,0.,0.),Origin,ChordEnd,170.,1.,0.));
+    FRivalHazardDetourPlan EscapePlan;
+    const auto ClearDetour=[](const FVector& A,const FVector& B)
+    {
+        return !HazardBlocksRouteChord(FVector(1000.,0.,0.),A,B,220.,1.,1.);
+    };
+    CHECK(FindRivalHazardDetour(Origin,FVector(1.,0.,0.),3000.,2000.,2000.,ClearDetour,EscapePlan));
+    CHECK(EscapePlan.Entry.Y==-450.&&EscapePlan.Exit.Y==-450.&&EscapePlan.Exit.X>EscapePlan.Entry.X);
+    CHECK(FindRivalHazardDetour(Origin,FVector(1.,0.,0.),3000.,500.,2000.,ClearDetour,EscapePlan));
+    CHECK(EscapePlan.Entry.Y==450.&&EscapePlan.Exit.Y==450.);
+    CHECK(!FindRivalHazardDetour(Origin,FVector(1.,0.,0.),2399.,2000.,2000.,ClearDetour,EscapePlan));
+    CHECK(!FindRivalHazardDetour(Origin,FVector(1.,0.,0.),3000.,2000.,2000.,
+        [](const FVector&,const FVector&){return false;},EscapePlan));
+    FRivalHazardDetourState EscapeState;
+    EscapeState.Start(EscapePlan);
+    CHECK(EscapeState.IsActive()&&!EscapeState.IsOnExit());
+    EscapeState.Advance(EscapePlan.Entry,.02);
+    CHECK(EscapeState.IsActive()&&EscapeState.IsOnExit());
+    EscapeState.Advance(EscapePlan.Exit,.02);
+    CHECK(!EscapeState.IsActive());
+    EscapeState.Start(EscapePlan);
+    for(int32 I=0;I<126;++I)EscapeState.Advance(Origin,.02);
+    CHECK(!EscapeState.IsActive());
+    FGreyboxRivalBrain HazardBrain;
+    HazardBrain.Initialize(0.,.70);
+    HazardBrain.SetDefinedRouteTarget(FVector(3000.,0.,0.));
+    const auto NormalCommand=HazardBrain.Update(Origin,0.,1000.,.02,3000.,3000.,3000.,3000.,{},0.,nullptr,nullptr,{},nullptr,true);
+    const auto EscapeCommand=HazardBrain.Update(Origin,0.,1000.,.02,3000.,3000.,3000.,3000.,{},0.,nullptr,nullptr,{},nullptr,true,0.,false,&EscapePlan.Entry);
+    CHECK(EscapeCommand.Steering>0.&&EscapeCommand.Throttle<NormalCommand.Throttle);
     const FString BeamVehicles[]={TEXT("V02"),TEXT("V05"),TEXT("V09"),TEXT("V12")};
     const FForwardBeamProfile ExpectedBeams[]={
         {1800.,30.,{0.,0.,0.},1},{2200.,14.,{-65.,65.,0.},2},
@@ -4058,14 +4086,15 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             double Remaining=0;
             const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,Along,Remaining);
-            const auto HazardBlocked=[&](const FVector& Target)
+            const auto HazardBlockedChord=[&](const FVector& A,const FVector& B)
             {
-                const double Travel=HazardRouteTravelSeconds(C.P,Target,Speed);
+                const double Travel=HazardRouteTravelSeconds(A,B,Speed);
                 for(const auto& Trap:Traps)
                     if(!Trap.Used && &Cars[Trap.Source]!=&C &&
-                        HazardBlocksRouteChord(Trap.P,C.P,Target,Trap.Impact.Radius+HazardRouteSafetyMargin,Trap.Age,Travel))return true;
+                        HazardBlocksRouteChord(Trap.P,A,B,Trap.Impact.Radius+HazardRouteSafetyMargin,Trap.Age,Travel))return true;
                 return false;
             };
+            const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(C.P,Target);};
             double BestPickup=0;
             bool RepairSelected=false;
             if(Full&&Tactics&&Front>350)
@@ -4131,6 +4160,34 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     }
                 }
             }
+            const bool HazardAhead=Tactics&&Remaining>0.&&HazardBlocked(C.P+Along*FMath::Min(Remaining,1600.));
+            auto& Detour=C.Brain.GetHazardDetourState();
+            Detour.Advance(C.P,Dt);
+            if(!Tactics||Recovering||C.Brain.IsMotionRecovering())Detour.Clear();
+            const auto DetourChordClear=[&](const FVector& A,const FVector& B)
+            {
+                if(!DefinedTacticalChord(Road,A,B,150.)||!ClearObstacleChord(A,B)||HazardBlockedChord(A,B))return false;
+                for(const auto& Other:Cars)
+                {
+                    if(&Other==&C||!Active(Other)||Other.Deferred)continue;
+                    if(SegmentDistance(A,B,Other.P)<Radius+130.)return false;
+                    const FVector Lane=B-C.P,Offset=Other.P-C.P,Relative=Other.Drive.GetVelocity()-C.Drive.GetVelocity();
+                    const FVector Across=FVector::CrossProduct(FVector::UpVector,Along);
+                    if(PassingLaneThreat(FVector::DotProduct(Offset,Along),FVector::DotProduct(Offset,Across),
+                        FVector::DotProduct(Relative,Along),FVector::DotProduct(Relative,Across),
+                        FVector::DotProduct(Lane,Along),FVector::DotProduct(Lane,Across)))return false;
+                }
+                return true;
+            };
+            if(Detour.IsActive()&&(!DetourChordClear(C.P,Detour.Target())||
+                (!Detour.IsOnExit()&&!DetourChordClear(Detour.Target(),Detour.Exit()))))Detour.Clear();
+            if(!Detour.IsActive()&&Tactics&&!C.Brain.IsMotionRecovering()&&HazardAhead)
+            {
+                FRivalHazardDetourPlan Plan;
+                if(FindRivalHazardDetour(C.P,Along,Remaining,Left,Right,DetourChordClear,Plan))Detour.Start(Plan);
+            }
+            const bool AvoidHazard=Detour.IsActive();
+            if(AvoidHazard){Pass=false;BestPickup=0.;}
             if(!Pass)Passing.Stop();else ++C.PassTicks;
             const double Lateral=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw()+90,0).Vector());
             FArcadeDriveTuning LocalTuning=C.Tuning;
@@ -4194,12 +4251,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const auto EffectiveTuning=Effective();
             const double CurveLimit=Found&&!Recovering?DefinedBendSpeedLimit(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,EffectiveTuning,C.Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
-            const bool HazardAhead=Tactics&&Remaining>0.&&HazardBlocked(C.P+Along*FMath::Min(Remaining,1600.));
-            const bool AllowAcceleration=AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0||HazardAhead);
+            const bool AllowAcceleration=AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0||HazardAhead||AvoidHazard);
             const bool HydroStraight=AllowAcceleration&&WaterDepth>0&&C.Effects.HasEffect(EEffectKind::WaterPropulsion);
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
-                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,HydroStraight);
+                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,HydroStraight,AvoidHazard?&Detour.Target():nullptr);
             const double ForwardSpeed=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector());
             const bool AccelerationCharge=AllowRivalAccelerationCharge(C.Actions.GetCharges(EActionSlot::Special),
                 Progress->Checkpoints.GetCompletedLaps(),3,C.View.GetRank(C.Id),4,Full?C.HealthFraction():1.);
@@ -4245,7 +4301,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             // runtime trigger and bounded flight plans, but leave actual
             // three-dimensional hull sweep validation to native UE testing.
             const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
-            const bool CompetingManeuver=!Tactics||Recovering||C.Brain.IsMotionRecovering()||Pass||BestPickup>0.||HazardAhead;
+            const bool CompetingManeuver=!Tactics||Recovering||C.Brain.IsMotionRecovering()||Pass||BestPickup>0.||HazardAhead||AvoidHazard;
             const bool LiftOpportunity=ShouldUseRivalGaleLift(Input,ForwardSpeed,Front,CompetingManeuver);
             if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V06")&&LiftOpportunity&&
                 SpecialProfile&&SpecialProfile->Kind==EEffectKind::VerticalLift&&
