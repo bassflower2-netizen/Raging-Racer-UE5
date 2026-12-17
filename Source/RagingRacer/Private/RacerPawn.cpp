@@ -1349,11 +1349,15 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
     using namespace RagingRacer;
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V07"))
     {
-        // Use the same impairment predicate as actual action validation.
         // Reactive cleansing remains available while stationary or frozen.
+        // Do not waste a charge on spores alone while the track reapplies them.
         if(!IsEMPActive() && Actions->GetState().CanActivate(EActionSlot::Special) &&
             BuildSelfActionContext().bHasMovementImpairment)
-            RequestSelfAction(EActionSlot::Special);
+        {
+            const bool ContinuousSpores=GetLocalOrganicZone()==2 && FMath::IsFinite(Surface.SporeExposure) &&
+                Surface.SporeExposure>0. && Surface.SporeExposure<=1.2;
+            if(Impairments.HasRivalPurgeOpportunity(ContinuousSpores))RequestSelfAction(EActionSlot::Special);
+        }
         return;
     }
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V08"))
