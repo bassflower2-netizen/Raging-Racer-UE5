@@ -3234,7 +3234,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         Profile==EHazardProfile::Drift?DriftNailDamage:
                         Profile==EHazardProfile::Gravity?TitanMineDamage:
                         Profile==EHazardProfile::Proximity?MagmaMineDamage:
-                        Profile==EHazardProfile::Caltrop?CaltropDamage:0.;
+                        Profile==EHazardProfile::Caltrops?CaltropDamage:0.;
                     const auto Kind=Profile==EHazardProfile::FireOil?EDamageKind::Heat:
                         (Profile==EHazardProfile::Adhesion||Profile==EHazardProfile::Gravity||
                          Profile==EHazardProfile::Proximity)?EDamageKind::Blast:EDamageKind::Obstacle;
