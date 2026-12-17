@@ -24,6 +24,7 @@
 #include "VehicleCombatComponent.h"
 #include "RacerPawn.generated.h"
 
+namespace RagingRacer { struct FRearHazardImpact; }
 class ARacerPawn;
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FConfirmedRacerKill, ARacerPawn*, ARacerPawn*, uint64);
 
@@ -71,9 +72,7 @@ public:
     bool IsLocalGravel() const;
     void ResolveAcidDamage(double Seconds);
     void ApplyEnvironmentalSpores();
-    bool ApplySporeTrap(double Seconds);
     bool IsCloaked() const;
-    bool ApplyMagneticAdhesion(double Seconds);
     bool IsMagneticallySlowed() const { return Impairments.Adhesion.IsActive(); }
     bool IsReturningToDeck() const { return bRCSReturn && Jump.IsAirborne(); }
     bool IsJumping() const { return Jump.IsAirborne(); }
@@ -110,14 +109,11 @@ public:
     double GetActionEffectRemaining(RagingRacer::EActionSlot Slot) const;
     const TCHAR* GetSelfActionContextHint(RagingRacer::EActionSlot Slot) const;
     RagingRacer::EActionAttemptNotice GetActionAttemptNotice(RagingRacer::EActionSlot Slot) const;
-    bool ApplyFreeze(double Seconds);
-    bool ApplyOilSlip(double Seconds);
-    bool ApplyEMP(double Seconds);
-    bool ApplyGravityImpairment(double Seconds);
     int32 GetUrbanZone() const;
     double GetLunarGravity() const;
     double GetLocalGravity() const;
     bool IsGravityImpaired() const { return Impairments.GravityImpairment.IsActive(); }
+    void ApplyRearImpairment(const RagingRacer::FRearHazardImpact& Impact,ARacerPawn* Source);
     bool ApplyAcid(double Seconds,double Rate,ARacerPawn* Source);
     bool IsCorroding() const { return Impairments.Acid.IsActive(); }
     bool CanBeGuidedTarget() const;

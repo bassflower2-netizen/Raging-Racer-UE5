@@ -602,3 +602,9 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] AI route recovery sector consistency source/portable CI passed (49868667861 / 49868667440); native pending.
 - [ ] Unconfirmed gate-plane reapproach: detect physical plane side despite clamped sector tolerance; preserve legitimate approach and scoring, twelve-world regression. CI/native pending.
+
+## Combat and race feedback — 2026-12-17
+- [x] Repair the portable caltrops build and display seven live race-time impairment countdowns, including oil. V07 displays a purge prompt when its special card is available. Source and portable CI passed on 401a197.
+- [x] Share ground hazard impact rules and exercise the armed mixed field on P01–P12. Preserve the existing V01 stress races and separate environment and unarmed runs.
+- [ ] Investigate specific AI opportunities before changing balance. Across local portable seeds 173, 17 and 42, all 12 chassis landed front and rear hits. Eight used their special and eight used active defense at least once. Specials absent from these mixed races were V01, V05, V06 and V12. Defenses absent were V04, V08, V09 and V12. Some require specific damage classes or collision events absent from this grid. Use controlled scenarios to separate missing opportunities from faulty decisions. The default CI matrix uses seed 173.
+- [ ] In the next batched UE 5.9 playtest, verify condition label spacing, countdown pause, oil refresh, V07 purge availability under EMP, respawn cleanup, trap placement near barriers and obstruction of hits. The last owner-reported working baseline remains c2af20d. Keep that build and personal save backups.

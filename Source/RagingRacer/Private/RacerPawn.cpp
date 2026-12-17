@@ -45,6 +45,7 @@
 #include "CollisionQueryParams.h"
 #include "DrawDebugHelpers.h"
 #include "GreyboxHazard.h"
+#include "RearHazardRules.h"
 #include "GreyboxProjectile.h"
 #include "VehicleCombatComponent.h"
 
@@ -1542,12 +1543,11 @@ bool ARacerPawn::RequestRearWeapon(bool* PlacementBlocked)
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     auto* Hazard = GetWorld()->SpawnActor<AGreyboxHazard>(Position,FRotator::ZeroRotator,Params);
     if (!IsValid(Hazard)) return false;
-    if (!Actions->RequestAction(EActionSlot::Rear,FEffectContext{},true))
+    if (!Hazard->Initialize(this,Profile) || !Actions->RequestAction(EActionSlot::Rear,FEffectContext{},true))
     {
         Hazard->Destroy();
         return false;
     }
-    Hazard->Initialize(this,Profile);
     return true;
 }
 
@@ -1616,20 +1616,6 @@ double ARacerPawn::GetOffenseMultiplier() const
     return RagingRacer::UpgradeMultiplier(RaceUpgrades,RagingRacer::EUpgradeCategory::Offense)*RagingRacer::DriverWeaponMultiplier(RagingRacer::FindDriver(ActiveDriverId));
 }
 
-bool ARacerPawn::ApplyFreeze(double Seconds)
-{
-    if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds <= 0) return false;
-    Impairments.Freeze.Apply(Seconds);
-    return true;
-}
-
-bool ARacerPawn::ApplyOilSlip(double Seconds)
-{
-    if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds <= 0) return false;
-    Impairments.OilSlip.Apply(Seconds);
-    return true;
-}
-
 void ARacerPawn::DiscardPendingCollisionDamage()
 {
     PendingCollision = {};
@@ -1667,13 +1653,6 @@ void ARacerPawn::ApplyEnvironmentalHeat(const RagingRacer::FGreyboxCourse& Cours
     }
 }
 
-bool ARacerPawn::ApplyEMP(double Seconds)
-{
-    if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds<=0) return false;
-    Impairments.EMP.Apply(Seconds);
-    return true;
-}
-
 bool ARacerPawn::CanBeGuidedTarget() const
 {
     return bDriveEligible && RagingRacer::CanMaintainGuidance(Actions->GetEffects());
@@ -1704,6 +1683,13 @@ void ARacerPawn::ApplyEnvironmentalCorrosion(double Seconds)
     }
 }
 
+void ARacerPawn::ApplyRearImpairment(const RagingRacer::FRearHazardImpact& Impact,ARacerPawn* Source)
+{
+    if (!HasAuthority() || !bDriveEligible || Source==this) return;
+    if (Impact.ApplyImpairment(Impairments,ActiveVehicleId,Surface.SporeExposure))
+        AcidSource=Source;
+}
+
 bool ARacerPawn::ApplyAcid(double Seconds,double Rate,ARacerPawn* Source)
 {
     if (!HasAuthority() || !bDriveEligible || Source==this) return false;
@@ -1721,13 +1707,6 @@ void ARacerPawn::ResolveAcidDamage(double Seconds)
     if (Damage>0) ReceiveRaceDamage({Damage,RagingRacer::EDamageKind::Corrosion,RagingRacer::EHitDirection::Unknown},Source);
 }
 
-bool ARacerPawn::ApplyGravityImpairment(double Seconds)
-{
-    if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds<=0) return false;
-    Impairments.GravityImpairment.Apply(Seconds);
-    return true;
-}
-
 void ARacerPawn::ApplyEnvironmentalSpores()
 {
     if (!HasAuthority() || !bDriveEligible) return;
@@ -1738,18 +1717,4 @@ void ARacerPawn::ApplyEnvironmentalSpores()
 bool ARacerPawn::IsCloaked() const
 {
     return bDriveEligible && RagingRacer::IsCloaked(Actions->GetEffects());
-}
-
-bool ARacerPawn::ApplySporeTrap(double Seconds)
-{
-    if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds<=0) return false;
-    Impairments.Spores.Apply(Seconds,ActiveVehicleId==TEXT("V09")?0.2:Surface.SporeExposure);
-    return true;
-}
-
-bool ARacerPawn::ApplyMagneticAdhesion(double Seconds)
-{
-    if (!HasAuthority() || !bDriveEligible || !FMath::IsFinite(Seconds) || Seconds<=0) return false;
-    Impairments.Adhesion.Apply(Seconds);
-    return true;
 }

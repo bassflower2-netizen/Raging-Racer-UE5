@@ -717,3 +717,9 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Vehicle condition timers — 2026-12-17
 - Fixed the portable caltrops profile spelling in 8a37ecd. Source and portable CI passed in runs 50026847194 and 50026847491.
 - Show remaining race time for EMP, corrosion, gravity mines, spores, adhesion, freezing and oil slip. The V07 purge prompt uses the ready state of the existing special action card. Shared impairment state keeps movement, HUD and purge eligibility in sync. No save or balance changes. Native HUD verification pending.
+
+## Mixed combat regression across twelve worlds — 2026-12-17
+- Vehicle condition timers passed source and portable CI in runs 50027657214 and 50027657264. The UE 5.9 HUD still needs a rendered check.
+- The previous armed traffic tests used V01 on P01 exclusively. Keep these tests and the unarmed traffic matrix. Add one armed four-car, three-lap simulation on each defined circuit with independently rotated drivers, their health and fire rate, seeded pickups and AI attack decisions every 0.2 s.
+- Resolve all eleven ground hazards once at deployment using the same profile, damage multiplier and impairment rules in the game and portable tests. V06 still fires a rear projectile. Keep actor contact, geometry obstruction, authority, damage attribution and charge validation in the UE adapter. Preserve the existing radii, damage and durations.
+- Count actual front and rear hits per chassis. Check separate shot, burst, beam and charge accounting, EMP, movement effects, delayed acid damage, exact one-second respawn with unchanged checkpoint progress, individual rewards, and all four finishes. The test uses sampled geometry and planar vehicle contacts. Environmental heat and corrosion damage remain separate scenarios. This does not establish native performance, balance or UE actor behavior.

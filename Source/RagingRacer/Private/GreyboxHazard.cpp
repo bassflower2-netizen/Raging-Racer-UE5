@@ -5,14 +5,6 @@
 #include "Misc/Parse.h"
 #include "PrototypeCombatGeometry.h"
 #include "RacerPawn.h"
-#include "MagmaCombatRules.h"
-#include "HydroCombatRules.h"
-#include "AcidCombatRules.h"
-#include "TitanCombatRules.h"
-#include "SporeCombatRules.h"
-#include "CanyonCombatRules.h"
-#include "ZeroGCombatRules.h"
-#include "NeonCombatRules.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "Components/StaticMeshComponent.h"
@@ -45,32 +37,13 @@ AGreyboxHazard::AGreyboxHazard()
     Accent->SetVisibility(false);
 }
 
-void AGreyboxHazard::Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile Profile)
+bool AGreyboxHazard::Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile Profile)
 {
     using namespace RagingRacer;
-    const bool bFreezeMine=Profile==EHazardProfile::Freeze;
-    const bool bOilPatch=Profile==EHazardProfile::Oil;
-    const bool bProximity=Profile==EHazardProfile::Proximity;
-    const bool bEMP=Profile==EHazardProfile::EMP;
-    const bool bAcid=Profile==EHazardProfile::Acid;
-    const bool bGravity=Profile==EHazardProfile::Gravity;
-    const bool bSpore=Profile==EHazardProfile::Spore;
-    const bool bDrift=Profile==EHazardProfile::Drift;
-    const bool bAdhesion=Profile==EHazardProfile::Adhesion;
-    const bool bFireOil=Profile==EHazardProfile::FireOil;
-    OwnerRacer = Source;
-    Age = 0;
-    bElectronic = bEMP;
-    bAcidTrap = bAcid;
-    bGravityMine = bGravity;
-    bSporeTrap = bSpore;
-    bDriftNails = bDrift;
-    bAdhesionMine = bAdhesion;
-    bFireOilMine = bFireOil;
-    AcidRate = RagingRacer::AcidTrapRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
-    bMagnetic = bProximity;
-    bOil = bOilPatch;
-    bFreezing = bFreezeMine && !bOil;
+    if(!HasAuthority() || !IsValid(Source) ||
+        !ResolveRearHazardImpact(Profile,Source->GetOffenseMultiplier(),Impact))return false;
+    OwnerRacer=Source;
+    Age=0;
     if(ResolveHazardVisual(Profile,VisualProfile))
     {
         using S=EHazardVisualShape;
@@ -91,7 +64,7 @@ void AGreyboxHazard::Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile 
             UpdatePresentation();
         }
     }
-    Damage = ((bFreezing || bOil || bElectronic || bAcidTrap || bSporeTrap) ? 0.0 : bFireOilMine ? RagingRacer::FireOilDamage : bAdhesionMine ? RagingRacer::MagneticAdhesionDamage : bDriftNails ? RagingRacer::DriftNailDamage : bGravityMine ? RagingRacer::TitanMineDamage : bMagnetic ? RagingRacer::MagmaMineDamage : CaltropDamage) * (IsValid(Source) ? Source->GetOffenseMultiplier() : 1.0);
+    return true;
 }
 
 void AGreyboxHazard::UpdatePresentation()
@@ -119,7 +92,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
     {
         if (!IsValid(Racer) || Racer == OwnerRacer.Get() || !Racer->IsDriveEligible()) continue;
         const FVector Delta = GetActorLocation() - Racer->GetActorLocation();
-        if (!HazardInRange(Delta,bFireOilMine ? FireOilRadius : bAdhesionMine ? 250.0 : bDriftNails ? DriftNailRadius : bSporeTrap ? SporeTrapRadius : bGravityMine ? 280.0 : bMagnetic ? MagmaMineRadius : bElectronic ? 240.0 : (bOil || bAcidTrap) ? 220.0 : CaltropRadius)) continue;
+        if (!HazardInRange(Delta,Impact.Radius)) continue;
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             ClassifyImpact(Alignment);
@@ -132,31 +105,10 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
             FHitResult Hit;
             if (!GetWorld() || GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),Racer->GetActorLocation(),Objects,Query)) continue;
         }
-        if (bMagnetic || bElectronic || bGravityMine || bAdhesionMine)
-        {
-            if (bElectronic) Racer->ApplyEMP(EMPDuration);
-            else
-            {
-                Racer->ReceiveRaceDamage({Damage,EDamageKind::Blast,Direction},OwnerRacer.Get());
-                if (bGravityMine && Racer->IsDriveEligible()) Racer->ApplyGravityImpairment(TitanMineDuration);
-                if (bAdhesionMine && Racer->IsDriveEligible()) Racer->ApplyMagneticAdhesion(MagneticAdhesionDuration);
-            }
-        }
-        else if (bFireOilMine)
-        {
-            Racer->ReceiveRaceDamage({Damage,EDamageKind::Heat,Direction},OwnerRacer.Get());
-            if (Racer->IsDriveEligible()) Racer->ApplyOilSlip(FireOilDuration);
-        }
-        else if (bDriftNails)
-        {
-            Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
-            if (Racer->IsDriveEligible()) Racer->ApplyOilSlip(DriftNailDuration);
-        }
-        else if (bSporeTrap) Racer->ApplySporeTrap(SporeTrapDuration);
-        else if (bAcidTrap) Racer->ApplyAcid(AcidDuration,AcidRate,OwnerRacer.Get());
-        else if (bOil) Racer->ApplyOilSlip(2.5);
-        else if (bFreezing) Racer->ApplyFreeze(2.0);
-        else Racer->ReceiveRaceDamage({Damage,EDamageKind::Obstacle,Direction},OwnerRacer.Get());
+        if (Impact.Damage>0.)
+            Racer->ReceiveRaceDamage({Impact.Damage,Impact.Kind,Direction},OwnerRacer.Get());
+        if (Racer->IsDriveEligible() && Impact.Duration>0.)
+            Racer->ApplyRearImpairment(Impact,OwnerRacer.Get());
         Destroy();
         return;
     }
