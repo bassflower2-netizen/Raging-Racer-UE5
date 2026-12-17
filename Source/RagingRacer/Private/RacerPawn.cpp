@@ -1398,9 +1398,12 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
         FMath::Abs(Command.Steering)<.20 && ForwardClearance > 1500 &&
         FVector::DotProduct(GetVelocity(),GetActorForwardVector())>100.)
         RequestSelfAction(EActionSlot::Special);
+    // Trigger lift by time to obstacle rather than a fixed distance window.
+    // Keep the existing minimum clearance and conservative steering limit.
     else if (ActiveVehicleId==TEXT("V06") && Command.Throttle>0.3 &&
-        FMath::Abs(Command.Steering)<.20 && ForwardClearance<800 && ForwardClearance>300 &&
-        FVector::DotProduct(GetVelocity(),GetActorForwardVector())>700)
+        FMath::Abs(Command.Steering)<.20 && ForwardSpeed>700. &&
+        ForwardClearance>300. && ForwardClearance<FMath::Clamp(ForwardSpeed*.8,800.,1600.) &&
+        ForwardClearance/ForwardSpeed>.25)
         RequestSelfAction(EActionSlot::Special);
     else if (ActiveVehicleId == TEXT("V05") &&
         ShouldUseRivalHydroJet(Command,GetWaterDepth(),ForwardSpeed,PlannedSpeedCap,ForwardClearance,bAllowAcceleration))
