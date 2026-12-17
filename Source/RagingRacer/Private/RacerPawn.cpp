@@ -1135,30 +1135,38 @@ bool ARacerPawn::RequestForwardWeapon()
     using namespace RagingRacer;
     if (!HasAuthority() || !bDriveEligible || !GetWorld()) return false;
     if (Impairments.EMP.IsActive() || !Actions->GetState().CanActivate(EActionSlot::Forward)) return false;
-    if (ActiveVehicleId == TEXT("V12"))
+    FForwardBeamProfile Beam;
+    if (ResolveForwardBeam(ActiveVehicleId,Beam))
     {
         if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true)) return false;
-        FCollisionQueryParams Query(SCENE_QUERY_STAT(PulseBattery),false,this);
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(ForwardBeam),false,this);
         FCollisionObjectQueryParams Objects;
         Objects.AddObjectTypesToQuery(ECC_WorldStatic);
         Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
         Objects.AddObjectTypesToQuery(ECC_Pawn);
+        const bool bIon=ActiveVehicleId==TEXT("V02");
+        const bool bLaser=ActiveVehicleId==TEXT("V09");
+        const FColor Color=bIon?FColor::Cyan:ActiveVehicleId==TEXT("V12")?FColor::Magenta:FColor::Green;
+        const float Width=bIon?6.f:bLaser?5.f:4.f;
+        // Collect every beam contact before applying damage, including simultaneous hits.
         TMap<ARacerPawn*,double> Hits;
-        for (double Offset : {-75.0,0.0,75.0})
+        for(int32 I=0;I<Beam.Count;++I)
         {
-            const FVector Start=GetActorLocation()+GetActorRightVector()*Offset;
-            const FVector End=Start+GetActorForwardVector()*PulseBatteryRange;
+            const FVector Start=GetActorLocation()+GetActorRightVector()*Beam.Offsets[I];
+            const FVector End=Start+GetActorForwardVector()*Beam.Range;
             FHitResult Hit;
             const bool Blocked=GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query);
-            DrawDebugLine(GetWorld(),Start,Blocked?Hit.ImpactPoint:End,FColor::Magenta,false,.12f,0,4);
+            DrawDebugLine(GetWorld(),Start,Blocked?Hit.ImpactPoint:End,Color,false,.12f,0,Width);
             auto* Target=Blocked?Cast<ARacerPawn>(Hit.GetActor()):nullptr;
-            if (IsValid(Target) && Target!=this && Target->IsDriveEligible()) Hits.FindOrAdd(Target)+=PulseBatteryDamage;
+            if(IsValid(Target)&&Target!=this&&Target->IsDriveEligible())Hits.FindOrAdd(Target)+=Beam.Damage;
         }
-        for (const auto& Pair:Hits)
+        for(const auto& Pair:Hits)
         {
-            const double Alignment=FVector::DotProduct(Pair.Key->GetActorForwardVector(),-GetActorForwardVector());
-            const auto Direction=Alignment>.5?EHitDirection::Front:Alignment<-.5?EHitDirection::Rear:EHitDirection::Side;
-            Pair.Key->ReceiveRaceDamage({Pair.Value*GetOffenseMultiplier(),EDamageKind::Energy,Direction},this);
+            auto* Target=Pair.Key;
+            // Keep the ion weapon's original source-relative impact direction.
+            const FVector Incoming=bIon?(GetActorLocation()-Target->GetActorLocation()).GetSafeNormal():-GetActorForwardVector();
+            const auto Direction=ClassifyImpact(FVector::DotProduct(Target->GetActorForwardVector(),Incoming));
+            Target->ReceiveRaceDamage({Pair.Value*GetOffenseMultiplier(),EDamageKind::Energy,Direction},this);
         }
         return true;
     }
@@ -1189,27 +1197,6 @@ bool ARacerPawn::RequestForwardWeapon()
         for (auto* S:Shots) S->Initialize(this,nullptr,EProjectileProfile::Rapid);
         return true;
     }
-    if (ActiveVehicleId == TEXT("V09"))
-    {
-        if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true)) return false;
-        const FVector Start=GetActorLocation(), End=Start+GetActorForwardVector()*CuttingLaserRange;
-        FCollisionQueryParams Query(SCENE_QUERY_STAT(CuttingLaser),false,this);
-        FCollisionObjectQueryParams Objects;
-        Objects.AddObjectTypesToQuery(ECC_WorldStatic);
-        Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-        Objects.AddObjectTypesToQuery(ECC_Pawn);
-        FHitResult Hit;
-        const bool Blocked=GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query);
-        DrawDebugLine(GetWorld(),Start,Blocked?Hit.ImpactPoint:End,FColor::Green,false,0.12f,0,5);
-        auto* Target=Blocked?Cast<ARacerPawn>(Hit.GetActor()):nullptr;
-        if (IsValid(Target) && Target!=this && Target->IsDriveEligible())
-        {
-            const double Alignment=FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
-            const auto Direction=Alignment>0.5?EHitDirection::Front:Alignment< -0.5?EHitDirection::Rear:EHitDirection::Side;
-            Target->ReceiveRaceDamage({CuttingLaserDamage*GetOffenseMultiplier(),EDamageKind::Energy,Direction},this);
-        }
-        return true;
-    }
     if (ActiveVehicleId == TEXT("V07"))
     {
         FActorSpawnParameters Params;
@@ -1235,51 +1222,6 @@ bool ARacerPawn::RequestForwardWeapon()
         }
         Shot->Initialize(this,nullptr,RagingRacer::EProjectileProfile::Rotary);
         GaleBurst.Start();
-        return true;
-    }
-    if (ActiveVehicleId == TEXT("V05"))
-    {
-        if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true)) return false;
-        FCollisionQueryParams Query(SCENE_QUERY_STAT(HydroPulse),false,this);
-        FCollisionObjectQueryParams Objects;
-        Objects.AddObjectTypesToQuery(ECC_WorldStatic);
-        Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-        Objects.AddObjectTypesToQuery(ECC_Pawn);
-        // Both traces are evaluated before damage; aggregate simultaneous hits on the same target.
-        TMap<ARacerPawn*,double> Hits;
-        for (double Side : {-1.0,1.0})
-        {
-            const FVector Start=GetActorLocation()+GetActorRightVector()*Side*HydroPulseOffset;
-            const FVector End=Start+GetActorForwardVector()*HydroPulseRange;
-            FHitResult Hit;
-            const bool Blocked=GetWorld()->LineTraceSingleByObjectType(Hit,Start,End,Objects,Query);
-            DrawDebugLine(GetWorld(),Start,Blocked?Hit.ImpactPoint:End,FColor::Green,false,0.12f,0,4);
-            auto* Target=Blocked?Cast<ARacerPawn>(Hit.GetActor()):nullptr;
-            if (IsValid(Target) && Target!=this && Target->IsDriveEligible()) Hits.FindOrAdd(Target)+=HydroPulseDamage;
-        }
-        for (const auto& Pair:Hits)
-        {
-            auto* Target=Pair.Key;
-            const double Alignment=FVector::DotProduct(Target->GetActorForwardVector(),-GetActorForwardVector());
-            const auto Direction=Alignment>0.5?EHitDirection::Front:Alignment< -0.5?EHitDirection::Rear:EHitDirection::Side;
-            Target->ReceiveRaceDamage({Pair.Value*GetOffenseMultiplier(),EDamageKind::Energy,Direction},this);
-        }
-        return true;
-    }
-    if (ActiveVehicleId == TEXT("V02"))
-    {
-        FVector Endpoint = GetActorLocation();
-        auto* Target = FindPrototypeTarget(false,Endpoint);
-        if (!Actions->RequestAction(EActionSlot::Forward,FEffectContext{},true)) return false;
-        DrawDebugLine(GetWorld(),GetActorLocation(),Endpoint,FColor::Cyan,false,0.12f,0,6);
-        if (IsValid(Target))
-        {
-            const FVector TowardSource = (GetActorLocation()-Target->GetActorLocation()).GetSafeNormal();
-            const double Alignment = FVector::DotProduct(Target->GetActorForwardVector(),TowardSource);
-            const auto Direction = Alignment > 0.5 ? EHitDirection::Front :
-                Alignment < -0.5 ? EHitDirection::Rear : EHitDirection::Side;
-            Target->ReceiveRaceDamage({30*GetOffenseMultiplier(),EDamageKind::Energy,Direction},this);
-        }
         return true;
     }
     if (ActiveVehicleId == TEXT("V04"))
