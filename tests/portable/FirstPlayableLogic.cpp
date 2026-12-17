@@ -2479,6 +2479,11 @@ void CheckRivalCombatPolicy()
     CHECK(AllowRivalAccelerationCharge(2,0,3));
     CHECK(!AllowRivalAccelerationCharge(1,0,3));
     CHECK(!AllowRivalAccelerationCharge(1,1,3));
+    CHECK(AllowRivalAccelerationCharge(1,1,3,4,4,.8));
+    CHECK(!AllowRivalAccelerationCharge(1,0,3,4,4,.8));
+    CHECK(!AllowRivalAccelerationCharge(1,1,3,2,4,.8));
+    CHECK(!AllowRivalAccelerationCharge(1,1,3,4,4,.4));
+    CHECK(!AllowRivalAccelerationCharge(1,1,3,5,4,.8));
     CHECK(AllowRivalAccelerationCharge(1,2,3));
     CHECK(!AllowRivalAccelerationCharge(0,2,3));
     CHECK(!AllowRivalAccelerationCharge(2,3,3));

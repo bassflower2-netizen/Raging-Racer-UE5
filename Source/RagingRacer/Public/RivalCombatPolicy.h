@@ -65,10 +65,13 @@ namespace RagingRacer
     }
     // Reserve the last optional acceleration charge until the final lap.
     // Reactive and obstacle avoidance abilities do not use this policy.
-    inline bool AllowRivalAccelerationCharge(int32 Charges,int32 CompletedLaps,int32 TotalLaps)
+    inline bool AllowRivalAccelerationCharge(int32 Charges,int32 CompletedLaps,int32 TotalLaps,
+        int32 Rank=1,int32 Participants=4,double HealthFraction=1.)
     {
         return Charges>0&&TotalLaps>0&&CompletedLaps>=0&&CompletedLaps<TotalLaps&&
-            (Charges>1||CompletedLaps==TotalLaps-1);
+            (Charges>1||CompletedLaps==TotalLaps-1||
+             (CompletedLaps>0&&Participants>=2&&Rank>Participants/2&&Rank<=Participants&&
+              FMath::IsFinite(HealthFraction)&&HealthFraction>=.5&&HealthFraction<=1.));
     }
     // AI only: a rear attack should not consume resources while trying
     // to regain the racing line or while moving backwards. V06 fires a
