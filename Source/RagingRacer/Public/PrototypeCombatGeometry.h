@@ -114,6 +114,65 @@ namespace RagingRacer
         const double Error=FMath::FindDeltaAngleDegrees(Yaw,Desired);
         return Yaw+FMath::Clamp(Error,-180.0*Seconds,180.0*Seconds);
     }
+    // The short guided forecast follows the same yaw-rate rule as Step.
+    inline constexpr int32 GuidedForecastSteps=15;
+    struct FProjectileForecastInput
+    {
+        FVector Position,Forward;
+        double Yaw=0.,Speed=0.;
+        FVector TargetPosition,TargetVelocity;
+        double CombinedRadius=0.,RemainingLifetime=0.;
+        bool Guided=false;
+        FVector GuidePosition,GuideVelocity;
+    };
+    struct FProjectileThreatPath
+    {
+        FVector Points[GuidedForecastSteps+1];
+        FVector ImpactForward;
+        double ContactSeconds=0.;
+        int32 Count=0;
+    };
+    inline bool PredictProjectileThreatPath(const FProjectileForecastInput& Input,FProjectileThreatPath& Out)
+    {
+        Out={};
+        if(!FMath::IsFinite(Input.Speed)||Input.Speed<=0.||!FMath::IsFinite(Input.Yaw)||
+            Input.Position.ContainsNaN()||Input.Forward.ContainsNaN()||
+            Input.TargetPosition.ContainsNaN()||Input.TargetVelocity.ContainsNaN()||
+            !FMath::IsFinite(Input.CombinedRadius)||Input.CombinedRadius<=0.||
+            !FMath::IsFinite(Input.RemainingLifetime)||Input.RemainingLifetime<=0.||
+            (Input.Guided&&(Input.GuidePosition.ContainsNaN()||Input.GuideVelocity.ContainsNaN())))return false;
+        const double Window=FMath::Min(Input.RemainingLifetime,IncomingProjectileHorizon);
+        const double Slice=Input.Guided?IncomingProjectileHorizon/GuidedForecastSteps:Window;
+        FVector Position=Input.Position,Forward=Input.Forward;
+        double Elapsed=0.,Yaw=Input.Yaw;
+        FProjectileThreatPath Path{};
+        Path.Points[0]=Position;
+        for(int32 I=0;I<GuidedForecastSteps&&Elapsed<Window;++I)
+        {
+            const double Dt=FMath::Min(Slice,Window-Elapsed);
+            if(Input.Guided)
+            {
+                Yaw=GuidedProjectileYaw(Yaw,Input.GuidePosition+Input.GuideVelocity*Elapsed-Position,Dt);
+                Forward=FRotator(0,Yaw,0).Vector();
+            }
+            const FVector Velocity=Forward*Input.Speed;
+            double HitTime=0.;
+            if(PredictProjectileContact(Position,Velocity,Input.TargetPosition+Input.TargetVelocity*Elapsed,
+                Input.TargetVelocity,Input.CombinedRadius,Dt,HitTime))
+            {
+                if(HitTime>0.)Path.Points[++Path.Count]=Position+Velocity*HitTime;
+                Path.ImpactForward=Forward;
+                Path.ContactSeconds=Elapsed+HitTime;
+                Out=Path;
+                return true;
+            }
+            Position+=Velocity*Dt;
+            Path.Points[++Path.Count]=Position;
+            Elapsed+=Dt;
+            if(!Input.Guided)break;
+        }
+        return false;
+    }
     inline EHitDirection ClassifyImpact(double Alignment)
     {
         return Alignment>.5?EHitDirection::Front:Alignment<-.5?EHitDirection::Rear:EHitDirection::Side;
