@@ -193,13 +193,12 @@ namespace RagingRacer
             default:return false;
         }
     }
-    inline bool ShouldUseDamageThreatDefense(const FString& Defender,EDamageKind Damage,EHitDirection Direction,bool Guided)
+    // Cheap damage-family filter before forecasting a projectile path.
+    inline bool CanCounterDamageThreat(EEffectKind Guard,EDamageKind Damage,bool Guided)
     {
-        const auto* Guard=FindEffect(Defender,EActionSlot::Defense);
-        if(!Guard||!CanProbeThreatDefense(Guard->Kind,Direction))return false;
         const bool Direct=Damage==EDamageKind::Projectile||Damage==EDamageKind::Energy;
         const bool Weapon=Direct||Damage==EDamageKind::Blast;
-        switch(Guard->Kind)
+        switch(Guard)
         {
             case EEffectKind::RearGuard:return true;
             case EEffectKind::SingleHitGuard:return Weapon;
@@ -211,6 +210,11 @@ namespace RagingRacer
             case EEffectKind::FrontalShield:return Direct;
             default:return false;
         }
+    }
+    inline bool ShouldUseDamageThreatDefense(const FString& Defender,EDamageKind Damage,EHitDirection Direction,bool Guided)
+    {
+        const auto* Guard=FindEffect(Defender,EActionSlot::Defense);
+        return Guard&&CanProbeThreatDefense(Guard->Kind,Direction)&&CanCounterDamageThreat(Guard->Kind,Damage,Guided);
     }
     inline bool ShouldUseThreatDefense(const FString& Defender,const FString& Attacker,EHitDirection Direction)
     {
