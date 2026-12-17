@@ -80,6 +80,13 @@ void AGreyboxHazard::UpdatePresentation()
     Accent->SetVisibility(true);
 }
 
+bool AGreyboxHazard::BlocksRivalManeuver(const ARacerPawn* Racer,const FVector& A,const FVector& B,double TravelSeconds) const
+{
+    using namespace RagingRacer;
+    return IsValid(Racer)&&Racer!=OwnerRacer.Get()&&Racer->IsDriveEligible()&&Impact.Radius>0.&&
+        HazardBlocksRouteChord(GetActorLocation(),A,B,Impact.Radius+HazardRouteSafetyMargin,Age,TravelSeconds);
+}
+
 bool AGreyboxHazard::PredictDamageThreatTo(const ARacerPawn* Target,RagingRacer::FDamageEvent& Event) const
 {
     using namespace RagingRacer;
