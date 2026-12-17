@@ -224,4 +224,39 @@ namespace RagingRacer
         ContactSeconds=Contact;
         return true;
     }
+    // Check an optional steering chord over its estimated traversal time.
+    // The test is conservative at expiry and uses the actual trigger radius,
+    // with an extra planning margin supplied by the caller.
+    inline bool HazardBlocksRouteChord(const FVector& Hazard,const FVector& A,const FVector& B,
+        double Radius,double Age,double TravelSeconds)
+    {
+        if(Hazard.ContainsNaN()||A.ContainsNaN()||B.ContainsNaN()||
+            !FMath::IsFinite(Radius)||Radius<=0.||!FMath::IsFinite(Age)||Age<0.||Age>=HazardLifetime||
+            !FMath::IsFinite(TravelSeconds)||TravelSeconds<=0.)return false;
+        double Begin=FMath::Max(0.,(HazardArmSeconds-Age)/TravelSeconds);
+        double End=FMath::Min(1.,(HazardLifetime-Age)/TravelSeconds);
+        const FVector Delta=B-A,Offset=A-Hazard;
+        if(FMath::Abs(Delta.Z)<=UE_SMALL_NUMBER)
+        {
+            if(FMath::Abs(Offset.Z)>160.)return false;
+        }
+        else
+        {
+            const double T1=(-160.-Offset.Z)/Delta.Z,T2=(160.-Offset.Z)/Delta.Z;
+            Begin=FMath::Max(Begin,FMath::Min(T1,T2));
+            End=FMath::Min(End,FMath::Max(T1,T2));
+        }
+        if(Begin>End)return false;
+        const double PlanarLengthSquared=Delta.SizeSquared2D();
+        const double Closest=PlanarLengthSquared>0.?
+            FMath::Clamp(-(Offset.X*Delta.X+Offset.Y*Delta.Y)/PlanarLengthSquared,Begin,End):Begin;
+        return (Offset+Delta*Closest).SizeSquared2D()<=FMath::Square(Radius);
+    }
+    inline double HazardRouteTravelSeconds(const FVector& A,const FVector& B,double Speed)
+    {
+        if(A.ContainsNaN()||B.ContainsNaN()||!FMath::IsFinite(Speed)||Speed<0.)return 0.;
+        return FVector::Dist2D(A,B)/FMath::Max(600.,Speed);
+    }
+    inline constexpr double HazardRouteSafetyMargin=50.;
+
 }
