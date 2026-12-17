@@ -3934,20 +3934,30 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));++HydroUses;
                 }
             }
-            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V06")&&!Recovering&&Input.Brake<=0&&Input.Throttle>.3&&
-                FMath::Abs(Input.Steering)<.20&&Front>300.&&Front<800.&&
-                FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>700.&&
-                !C.Effects.HasEffect(EEffectKind::VerticalLift)&&
-                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+            // The portable collision fixture remains planar; share the
+            // runtime trigger and bounded flight plans, but leave actual
+            // three-dimensional hull sweep validation to native UE testing.
+            const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
+            const bool CompetingManeuver=!Tactics||Recovering||C.Brain.IsMotionRecovering()||Pass||BestPickup>0.;
+            const bool LiftOpportunity=ShouldUseRivalGaleLift(Input,ForwardSpeed,Front,CompetingManeuver);
+            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V06")&&LiftOpportunity&&
+                SpecialProfile&&SpecialProfile->Kind==EEffectKind::VerticalLift&&
+                C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,{}))
             {
-                CHECK(C.Effects.Start(EActionSlot::Special,{}));++LiftUses;
+                FGaleLiftPlan Plan;
+                if(PlanGaleLift(C.P.Z,ForwardSpeed,Front,SpecialProfile->DurationSeconds,Plan)&&
+                    C.Actions.TryActivate(EActionSlot::Special))
+                {
+                    CHECK(C.Effects.Start(EActionSlot::Special,{}));++LiftUses;
+                }
             }
-            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V10")&&!C.Jump.IsAirborne()&&!Recovering&&Input.Brake<=0&&
-                Input.Throttle>.3&&FMath::Abs(Input.Steering)<.20&&Front>300.&&Front<800.&&
-                FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector())>700.)
+            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V10")&&!C.Jump.IsAirborne()&&LiftOpportunity)
             {
                 FEffectContext Context;Context.bGrounded=FMath::Abs(C.P.Z-GaleDeckZ)<1.;
-                if(C.Effects.CanStart(EActionSlot::Special,Context)&&C.Actions.TryActivate(EActionSlot::Special))
+                FRivalJumpPlan Plan;
+                if(C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,Context)&&
+                    PlanRivalSuspensionJump(ForwardSpeed,LunarGravity,Front,Remaining,Plan)&&
+                    C.Actions.TryActivate(EActionSlot::Special))
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));CHECK(C.Jump.Start(650));++JumpUses;
                 }
@@ -3956,12 +3966,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 ((FMath::IsFinite(Front)&&Front>=0.&&Front<900.)||C.Jump.GetHeight()>180.))
             {
                 FEffectContext Context;Context.bGrounded=false;
-                if(C.Effects.CanStart(EActionSlot::Special,Context)&&C.Actions.TryActivate(EActionSlot::Special))
+                FRivalJumpPlan Plan;
+                if(C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,Context)&&
+                    PlanRivalRCSReturn(C.Jump,C.Drive.GetVelocity().Size2D(),LunarGravity,Plan)&&
+                    C.Actions.TryActivate(EActionSlot::Special))
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));C.RCSReturn=true;++ReturnUses;
                 }
             }
-            const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
             const bool AccelerationReady=ShouldUseRivalLandBoost(C.Vehicle,Input,
                 FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector()),
                 EffectiveTuning.MaxSpeed,Front,AccelerationAllowed);
