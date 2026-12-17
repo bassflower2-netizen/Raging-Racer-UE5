@@ -136,13 +136,13 @@ namespace RagingRacer
     // cover more than speed times the short remaining forecast window.
     inline bool MayProjectileReachTarget(const FProjectileForecastInput& Input)
     {
-        if(Input.Position.ContainsNaN()||Input.TargetPosition.ContainsNaN()||Input.TargetVelocity.ContainsNaN()||
+        if(Input.Position.ContainsNaN()||Input.Forward.ContainsNaN()||Input.TargetPosition.ContainsNaN()||Input.TargetVelocity.ContainsNaN()||
             !FMath::IsFinite(Input.Speed)||Input.Speed<=0.||!FMath::IsFinite(Input.CombinedRadius)||Input.CombinedRadius<=0.||
             !FMath::IsFinite(Input.RemainingLifetime)||Input.RemainingLifetime<=0.)return false;
         const double Window=FMath::Min(Input.RemainingLifetime,IncomingProjectileHorizon);
-        const double Reach=Input.CombinedRadius+(Input.Speed+Input.TargetVelocity.Size())*Window;
+        const double Reach=Input.CombinedRadius+(Input.Speed*FMath::Max(1.,Input.Forward.Size())+Input.TargetVelocity.Size())*Window;
         const double DistanceSquared=(Input.TargetPosition-Input.Position).SizeSquared();
-        return FMath::IsFinite(Reach)&&FMath::IsFinite(DistanceSquared)&&DistanceSquared<=FMath::Square(Reach);
+        return FMath::IsFinite(Reach)&&FMath::IsFinite(DistanceSquared)&&DistanceSquared<=FMath::Square(Reach+1.e-6);
     }
     inline bool PredictProjectileThreatPath(const FProjectileForecastInput& Input,FProjectileThreatPath& Out)
     {
