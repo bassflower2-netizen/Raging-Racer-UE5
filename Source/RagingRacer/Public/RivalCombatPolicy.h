@@ -16,6 +16,28 @@ namespace RagingRacer
         const int32 Reserve=(T.RearReserve>0 && !(bFinalLapChase&&Health>.40))?2:1;
         return Charges>Reserve||Distance<=650||TargetHealth<=.25||Closing>=180;
     }
+    struct FRivalBeamContact
+    {
+        bool Eligible=false;
+        double Distance=0.;
+        double TargetHealth=0.;
+        double Closing=0.;
+    };
+    // A fixed beam pattern is fired as one action. One credible contact
+    // on any of its actual rays is sufficient; blocked or hidden contacts
+    // cannot justify spending the charge.
+    inline int32 FindRivalBeamOpportunity(const FDriverTactics& T,double Health,int32 Charges,
+        const FRivalBeamContact* Contacts,int32 Count,bool FinalLapChase)
+    {
+        if(!Contacts||Count<1||Count>3)return -1;
+        for(int32 I=0;I<Count;++I)
+        {
+            const auto& C=Contacts[I];
+            if(C.Eligible&&ShouldCommitForwardShot(T,Health,Charges,C.Distance,C.TargetHealth,C.Closing,FinalLapChase))
+                return I;
+        }
+        return -1;
+    }
     // In the final lap, a healthy chasing rival may use its last rear
     // charge against a nearby pursuer even without rapid closing speed.
     // Normal range, resource, and movement checks remain mandatory.
