@@ -1437,7 +1437,8 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         (bDefenseReady && Guard && Guard->Kind==EEffectKind::RearGuard);
     const bool bFrontGuardReady=bOmnidirectionalGuardReady ||
         (bDefenseReady && Guard && Guard->Kind==EEffectKind::FrontalShield);
-    const bool bSideGuardReady=bDefenseReady && Guard && Guard->Kind==EEffectKind::LateralShield;
+    const bool bSideGuardReady=bOmnidirectionalGuardReady ||
+        (bDefenseReady && Guard && Guard->Kind==EEffectKind::LateralShield);
     const bool bCloakReady=ActiveVehicleId==TEXT("V09") && !IsCloaked() &&
         Actions->GetState().CanActivate(EActionSlot::Special);
     if (!bRearGuardReady && !bFrontGuardReady && !bSideGuardReady && !bCloakReady &&
@@ -1456,25 +1457,36 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
             Threat->GetActionCharges(EActionSlot::Forward),Threat->GetActionCooldown(EActionSlot::Forward),
             Threat->IsEMPActive(),GetActorLocation().Z-Threat->GetActorLocation().Z);
     };
-    double BestDefenseThreat=-1.;
     const auto ConsiderDefense=[&](const ARacerPawn* Threat,EHitDirection Direction)
     {
         if(!bDefenseReady||IsEMPActive()||
             !CredibleThreat(Threat)||!ShouldUseThreatDefense(ActiveVehicleId,Threat->GetVehicleId(),Direction))return false;
         const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
-        const double Distance=FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation());
-        const double Facing=FVector::DotProduct(Threat->GetActorForwardVector(),Toward);
-        const double Cooldown=Threat->GetActionCooldown(EActionSlot::Forward);
-        if(!CommitThreatDefense(Distance,Facing,Cooldown,GetActionCharges(EActionSlot::Defense)))return false;
-        // Score only compatible, credible threats; prioritize readiness,
-        // alignment and proximity. Activate once after all probes.
-        const double Score=(1.-Distance/1800.)+Facing+(1.-Cooldown/.4);
-        BestDefenseThreat=FMath::Max(BestDefenseThreat,Score);
-        return true;
+        return CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
+            FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
+            Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Defense));
     };
-    if (bSideGuardReady && GetWorld())
+    const auto ConsiderCloak=[&](const ARacerPawn* Threat)
     {
-        FCollisionQueryParams Query(SCENE_QUERY_STAT(GaleSideThreat),false,this);
+        if(!bCloakReady||!CredibleThreat(Threat))return false;
+        const FVector Toward=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
+        return CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
+            FVector::DotProduct(Threat->GetActorForwardVector(),Toward),
+            Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special));
+    };
+    // Finish threat collection and commit protection before offensive actions.
+    auto* RearThreat=(bRearGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Rear))
+        ? FindPrototypeTarget(true,Endpoint) : nullptr;
+    auto* FrontThreat=(bFrontGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Forward))
+        ? FindPrototypeTarget(false,Endpoint) : nullptr;
+    bool bCommitDefense=(bRearGuardReady && ConsiderDefense(RearThreat,EHitDirection::Rear)) ||
+        (bFrontGuardReady && ConsiderDefense(FrontThreat,EHitDirection::Front));
+    bool bCommitCloak=ConsiderCloak(RearThreat)||ConsiderCloak(FrontThreat);
+    // Check side approaches for compatible guards and cloak. If protection
+    // is already justified by a front/rear threat, avoid redundant side traces.
+    if (((bSideGuardReady && !bCommitDefense) || (bCloakReady && !bCommitCloak)) && GetWorld())
+    {
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalSideThreat),false,this);
         FCollisionObjectQueryParams Objects;
         Objects.AddObjectTypesToQuery(ECC_Pawn);
         Objects.AddObjectTypesToQuery(ECC_WorldStatic);
@@ -1482,37 +1494,19 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
         for (double Side:{-1.0,1.0})
         {
             FHitResult Hit;
-            if (GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),GetActorLocation()+GetActorRightVector()*Side*900,Objects,Query))
+            if (GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),
+                GetActorLocation()+GetActorRightVector()*Side*1800.,Objects,Query))
             {
                 auto* Threat=Cast<ARacerPawn>(Hit.GetActor());
-                ConsiderDefense(Threat,EHitDirection::Side);
+                if(bSideGuardReady && !bCommitDefense)
+                    bCommitDefense=ConsiderDefense(Threat,EHitDirection::Side);
+                if(bCloakReady && !bCommitCloak)bCommitCloak=ConsiderCloak(Threat);
             }
+            if((!bSideGuardReady||bCommitDefense)&&(!bCloakReady||bCommitCloak))break;
         }
     }
-    // Finish threat collection and commit protection before offensive actions
-    // can destroy a candidate or change the current effect state.
-    auto* RearThreat=(bRearGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Rear))
-        ? FindPrototypeTarget(true,Endpoint) : nullptr;
-    auto* FrontThreat=(bFrontGuardReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Forward))
-        ? FindPrototypeTarget(false,Endpoint) : nullptr;
-    if(bRearGuardReady)ConsiderDefense(RearThreat,EHitDirection::Rear);
-    if(bFrontGuardReady)ConsiderDefense(FrontThreat,EHitDirection::Front);
-    if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
-    // Cloak protects against targeting, not against a particular hit direction.
-    // Evaluate both visible approaches before firing; preserve the last charge
-    // using the same commitment bounds as threat defenses.
-    if(bCloakReady && !IsCloaked() && !IsEMPActive())
-    {
-        const auto CommitCloak=[&](const ARacerPawn* Threat)
-        {
-            if(!CredibleThreat(Threat))return false;
-            const FVector Aim=(GetActorLocation()-Threat->GetActorLocation()).GetSafeNormal2D();
-            return CommitThreatDefense(FVector::Dist2D(GetActorLocation(),Threat->GetActorLocation()),
-                FVector::DotProduct(Threat->GetActorForwardVector(),Aim),
-                Threat->GetActionCooldown(EActionSlot::Forward),GetActionCharges(EActionSlot::Special));
-        };
-        if(CommitCloak(RearThreat)||CommitCloak(FrontThreat))RequestSelfAction(EActionSlot::Special);
-    }
+    if(bCommitDefense)RequestSelfAction(EActionSlot::Defense);
+    if(bCommitCloak && !IsCloaked() && !IsEMPActive())RequestSelfAction(EActionSlot::Special);
     if (Actions->GetState().CanActivate(EActionSlot::Rear) &&
         IsValid(RearThreat) && !RearThreat->IsCloaked() && RearThreat->IsDriveEligible())
     {
