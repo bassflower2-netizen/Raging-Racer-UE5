@@ -50,7 +50,7 @@ void AGreyboxProjectile::Initialize(ARacerPawn* Source, ARacerPawn* Target, Ragi
     bRapidShot = bRapid;
     bVacuumShot = bVacuum;
     AcidRate = RagingRacer::AcidProjectileRate*(IsValid(Source)?Source->GetOffenseMultiplier():1.0);
-    TargetRacer = (bPlasma || bSalvo || bRotary || bRearNail || bAcid || bRapid || bVacuum) ? nullptr : Target;
+    TargetRacer = AllowsProjectileGuidance(Profile) ? Target : nullptr;
     const double Radius=bHeavy ? .6 : bRotary || bRearNail ? .24 : bPlasma ? .7 : .35;
     // Rockets and nails read as directional silhouettes. Plasma stays round.
     const bool bEnergy=bPlasma||bRotary||bVacuum||bAcid;
