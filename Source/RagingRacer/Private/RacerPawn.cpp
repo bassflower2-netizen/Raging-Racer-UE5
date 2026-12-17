@@ -42,6 +42,7 @@
 #include "VehicleActionInput.h"
 #include "LocalDriveInput.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "CollisionQueryParams.h"
 #include "DrawDebugHelpers.h"
 #include "GreyboxHazard.h"
@@ -1508,6 +1509,22 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
                 if(bCloakReady && !bCommitCloak)bCommitCloak=ConsiderCloak(Threat);
             }
             if((!bSideGuardReady||bCommitDefense)&&(!bCloakReady||bCommitCloak))break;
+        }
+    }
+    // The attacker itself may have moved away, or no longer have ammunition.
+    // Already flying shots can still justify a compatible guard. Cloak only
+    // helps against a projectile that is actively guided to this racer.
+    if(((bDefenseReady&&!bCommitDefense)||(bCloakReady&&!bCommitCloak))&&GetWorld())
+    {
+        for(TActorIterator<AGreyboxProjectile> It(GetWorld());It;++It)
+        {
+            EDamageKind Kind;
+            EHitDirection Direction;
+            bool Guided=false;
+            if(!IsValid(*It)||!It->PredictThreatTo(this,Hull->GetScaledSphereRadius(),Kind,Direction,Guided))continue;
+            if(bDefenseReady&&!bCommitDefense)bCommitDefense=ShouldUseDamageThreatDefense(ActiveVehicleId,Kind,Direction,Guided);
+            if(bCloakReady&&!bCommitCloak)bCommitCloak=Guided;
+            if((!bDefenseReady||bCommitDefense)&&(!bCloakReady||bCommitCloak))break;
         }
     }
     if(bCommitDefense)RequestSelfAction(EActionSlot::Defense);
