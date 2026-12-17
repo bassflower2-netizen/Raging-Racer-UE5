@@ -1155,30 +1155,20 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     {
         const double Gravity=Rival->GetLunarGravity();
         const FVector Direction=FRotator(0,Rival->GetActorRotation().Yaw,0).Vector();
-        FArcadeJump Preview;
-        bVerticalCorridorClear=FMath::IsFinite(Gravity) && Gravity>=0. && Gravity<=3. &&
-            Preview.Start();
-        constexpr double PreviewStep=.05;
-        constexpr int32 MaxPreviewSteps=100;
-        double Distance=0.;
+        FRivalJumpPlan Plan;
+        bVerticalCorridorClear=PlanRivalSuspensionJump(LiftSpeed,Gravity,ForwardClearance,Remaining,Plan);
+        // Reject impossible flight plans before spending any collision queries.
         FVector Previous=Start;
-        for(int32 I=0;bVerticalCorridorClear && Preview.IsAirborne() && I<MaxPreviewSteps;++I)
+        for(int32 I=0;bVerticalCorridorClear && I<Plan.Count;++I)
         {
-            double LandingSpeed=0.;
-            Preview.Advance(PreviewStep,LandingSpeed,Gravity);
-            Distance+=LiftSpeed*PreviewStep;
-            FVector Next=Start+Direction*Distance;
-            Next.Z=GaleDeckZ+Preview.GetHeight();
+            const auto& Sample=Plan.Samples[I];
+            FVector Next=Start+Direction*Sample.Distance;
+            Next.Z=GaleDeckZ+Sample.Height;
             FHitResult JumpHit;
-            bVerticalCorridorClear=Distance<=Remaining &&
-                !GetWorld()->SweepSingleByObjectType(JumpHit,Previous,Next,FQuat::Identity,Objects,
-                    FCollisionShape::MakeSphere(110),Query);
+            bVerticalCorridorClear=!GetWorld()->SweepSingleByObjectType(JumpHit,Previous,Next,FQuat::Identity,Objects,
+                FCollisionShape::MakeSphere(110),Query);
             Previous=Next;
         }
-        // Reject incomplete/blocked previews and jumps that would land
-        // before reaching the sensed obstruction.
-        bVerticalCorridorClear=bVerticalCorridorClear && !Preview.IsAirborne() &&
-            Distance>ForwardClearance;
     }
     const bool bAccelerationCharge=AllowRivalAccelerationCharge(
         Rival->GetActionCharges(EActionSlot::Special),Progress->Checkpoints.GetCompletedLaps(),3,
