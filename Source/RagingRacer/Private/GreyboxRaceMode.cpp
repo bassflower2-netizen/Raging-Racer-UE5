@@ -1102,7 +1102,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     // Only spend extra sweeps on a real HoverLift opportunity. A clear
     // corridor at full height is insufficient if the pawn hits the obstacle
     // while climbing. Use the actual lift rate, deck and hull geometry.
-    bool bGaleLiftCorridorClear=true;
+    bool bVerticalCorridorClear=true;
     const bool bCompetingManeuver=bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0;
     const double LiftSpeed=FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorForwardVector());
     if(Rival->GetVehicleId()==TEXT("V06") &&
@@ -1115,9 +1115,9 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         const FVector Direction=FRotator(0,Rival->GetActorRotation().Yaw,0).Vector();
         const auto* LiftProfile=FindEffect(Rival->GetVehicleId(),EActionSlot::Special);
         FGaleLiftPlan Plan;
-        bGaleLiftCorridorClear=LiftProfile && LiftProfile->Kind==EEffectKind::VerticalLift &&
+        bVerticalCorridorClear=LiftProfile && LiftProfile->Kind==EEffectKind::VerticalLift &&
             PlanGaleLift(Start.Z,LiftSpeed,ForwardClearance,LiftProfile->DurationSeconds,Plan);
-        if(bGaleLiftCorridorClear)
+        if(bVerticalCorridorClear)
         {
             const auto AtHeight=[&](double Distance,double Z)
             {
@@ -1138,16 +1138,53 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             };
             // Include the real effect expiry and descent, not an imaginary
             // full-height corridor extending indefinitely past the obstacle.
-            bGaleLiftCorridorClear=ClearSegment(Start,Elevated) &&
+            bVerticalCorridorClear=ClearSegment(Start,Elevated) &&
                 ClearSegment(Elevated,HoldEnd) && ClearSegment(HoldEnd,Landing) &&
                 (ExitDistance<=Plan.LandingDistance || ClearSegment(Landing,AtHeight(ExitDistance,GaleDeckZ)));
         }
+    }
+    // The suspension jump has a ballistic arc, not a fixed-height hold.
+    // Preview the same bounded jump state used by actual movement before
+    // requesting a jump. Existing airborne brace handling is unaffected.
+    if(Rival->GetVehicleId()==TEXT("V10") && !Rival->IsJumping() &&
+        Rival->GetActionCharges(EActionSlot::Special)>0 &&
+        Rival->GetActionCooldown(EActionSlot::Special)<=0. &&
+        !Rival->IsEMPActive() && !Rival->IsFrozen() &&
+        !Rival->GetSelfActionContextHint(EActionSlot::Special) &&
+        ShouldUseRivalGaleLift(Command,LiftSpeed,ForwardClearance,bCompetingManeuver))
+    {
+        const double Gravity=Rival->GetLunarGravity();
+        const FVector Direction=FRotator(0,Rival->GetActorRotation().Yaw,0).Vector();
+        FArcadeJump Preview;
+        bVerticalCorridorClear=FMath::IsFinite(Gravity) && Gravity>=0. && Gravity<=3. &&
+            Preview.Start();
+        constexpr double PreviewStep=.05;
+        constexpr int32 MaxPreviewSteps=100;
+        double Distance=0.;
+        FVector Previous=Start;
+        for(int32 I=0;bVerticalCorridorClear && Preview.IsAirborne() && I<MaxPreviewSteps;++I)
+        {
+            double LandingSpeed=0.;
+            Preview.Advance(PreviewStep,LandingSpeed,Gravity);
+            Distance+=LiftSpeed*PreviewStep;
+            FVector Next=Start+Direction*Distance;
+            Next.Z=GaleDeckZ+Preview.GetHeight();
+            FHitResult JumpHit;
+            bVerticalCorridorClear=Distance<=Remaining &&
+                !GetWorld()->SweepSingleByObjectType(JumpHit,Previous,Next,FQuat::Identity,Objects,
+                    FCollisionShape::MakeSphere(110),Query);
+            Previous=Next;
+        }
+        // Reject incomplete/blocked previews and jumps that would land
+        // before reaching the sensed obstruction.
+        bVerticalCorridorClear=bVerticalCorridorClear && !Preview.IsAirborne() &&
+            Distance>ForwardClearance;
     }
     const bool bAccelerationCharge=AllowRivalAccelerationCharge(
         Rival->GetActionCharges(EActionSlot::Special),Progress->Checkpoints.GetCompletedLaps(),3,
         Director.GetRank(RacerId),GetParticipantCount(),HealthFraction);
     Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration&&!Brain.IsMotionRecovering()&&bAccelerationCharge,EffectiveTuning.MaxSpeed,
-        bCompetingManeuver||!bGaleLiftCorridorClear);
+        bCompetingManeuver||!bVerticalCorridorClear);
     // V03 braking defense is already evaluated inside ConsiderAISpecial.
     return Command;
 }
