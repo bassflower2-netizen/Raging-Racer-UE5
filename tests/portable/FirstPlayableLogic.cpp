@@ -821,6 +821,20 @@ void CheckRearHazardImpacts()
             Ballistic.Radius==B.Radius&&Ballistic.Lifetime==B.Lifetime);
     }
     CHECK(!ResolveProjectileBallistics(static_cast<P>(255),Ballistic)&&Ballistic.Speed==4800.);
+    for(const P Profile:BallisticTypes)
+    {
+        CHECK(ResolveProjectileBallistics(Profile,Ballistic));
+        const double End=Ballistic.Lifetime;
+        const double Active=ActiveProjectileStep(End-.01,.05,End);
+        CHECK(FMath::IsNearlyEqual(Active,.01));
+        CHECK(FMath::IsNearlyEqual(Active*Ballistic.Speed,.01*Ballistic.Speed));
+        CHECK(ActiveProjectileStep(End,.05,End)==0.);
+        CHECK(ActiveProjectileStep(End+.01,.05,End)==0.);
+        CHECK(ActiveProjectileStep(0.,.05,End)==.05);
+    }
+    CHECK(ActiveProjectileStep(-.1,.05,2.)==0.);
+    CHECK(ActiveProjectileStep(0.,-.05,2.)==0.);
+    CHECK(ActiveProjectileStep(0.,.05,std::numeric_limits<double>::quiet_NaN())==0.);
     P Invalid=P::Mire;
     CHECK(!ResolveForwardProjectile(TEXT("V99"),Invalid)&&Invalid==P::Mire);
     CHECK(!AllowsProjectileGuidance(static_cast<P>(255)));
@@ -3737,7 +3751,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 const double Lifetime=Ballistic.Lifetime;
                 const double Speed=Ballistic.Speed;
                 const double ShotRadius=Ballistic.Radius;
-                const double Seconds=FMath::Min(Dt,Lifetime-Shot.Age);
+                const double Seconds=ActiveProjectileStep(Shot.Age,Dt,Lifetime);
                 if(Seconds<=0){Shot.Used=true;continue;}
                 Shot.Age+=Seconds;
                 if(Shot.Target>=0&&Active(Cars[Shot.Target])&&CanMaintainGuidance(Cars[Shot.Target].Effects))
