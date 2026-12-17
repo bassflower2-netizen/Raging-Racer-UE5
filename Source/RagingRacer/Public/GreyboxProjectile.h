@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "CombatDispatch.h"
+#include "PrototypeCombatGeometry.h"
 #include "PrototypeCombatVisual.h"
 #include "GameFramework/Actor.h"
 #include "GreyboxProjectile.generated.h"
@@ -28,6 +28,7 @@ private:
     double Age = 0;
     double Damage = 35;
     RagingRacer::EDamageKind ImpactKind=RagingRacer::EDamageKind::Projectile;
+    RagingRacer::FProjectileBallistics Ballistics;
     bool bPlasmaShot = false;
     bool bSalvoShot = false;
     bool bRotaryShot = false;
