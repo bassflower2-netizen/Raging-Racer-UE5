@@ -2,6 +2,7 @@
 #include "ArcadeDriveState.h"
 #include "DriverTactics.h"
 #include "CombatDispatch.h"
+#include "GaleCombatRules.h"
 
 namespace RagingRacer
 {
@@ -139,6 +140,21 @@ namespace RagingRacer
         // Reserve the final defensive charge for a closer opponent or one
         // already aligned and ready to fire.
         return DefenseCharges>1||Distance<=900.||(Facing>=.9&&Cooldown<=.1);
+    }
+    // A committed rotary burst keeps firing even when its ammo is spent
+    // or an EMP prevents starting another action. Its next queued shot
+    // replaces the ordinary weapon cooldown in this defensive prediction.
+    inline bool ShouldCommitRivalThreatDefense(double Distance,double Facing,int32 Charges,double Cooldown,
+        bool WeaponDisabled,double VerticalSeparation,int32 DefenseCharges,const FGaleBurst* Burst=nullptr)
+    {
+        if(Burst&&Burst->IsActive())
+        {
+            Charges=1;
+            Cooldown=Burst->SecondsUntilNext();
+            WeaponDisabled=false;
+        }
+        return IsCredibleWeaponThreat(Distance,Facing,Charges,Cooldown,WeaponDisabled,VerticalSeparation)&&
+            CommitThreatDefense(Distance,Facing,Cooldown,DefenseCharges);
     }
     // Direction filtering is shared by the runtime probe planner and
     // weapon compatibility policy, so a valid threat is never skipped.
