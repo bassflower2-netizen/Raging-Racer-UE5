@@ -1477,8 +1477,10 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
     }
     // Finish threat collection and commit protection before offensive actions
     // can destroy a candidate or change the current effect state.
-    auto* RearThreat=FindPrototypeTarget(true,Endpoint);
-    auto* FrontThreat=FindPrototypeTarget(false,Endpoint);
+    auto* RearThreat=(bDefenseReady || bCloakReady || Actions->GetState().CanActivate(EActionSlot::Rear))
+        ? FindPrototypeTarget(true,Endpoint) : nullptr;
+    auto* FrontThreat=(bDefenseReady || Actions->GetState().CanActivate(EActionSlot::Forward))
+        ? FindPrototypeTarget(false,Endpoint) : nullptr;
     ConsiderDefense(RearThreat,EHitDirection::Rear);
     ConsiderDefense(FrontThreat,EHitDirection::Front);
     if(BestDefenseThreat>=0.)RequestSelfAction(EActionSlot::Defense);
