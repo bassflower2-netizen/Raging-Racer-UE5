@@ -29,6 +29,63 @@ namespace RagingRacer
         Out=Target;
         return true;
     }
+    // Two validated waypoints keep a racer on its chosen side until it
+    // has passed the danger, rather than immediately returning to center.
+    struct FRivalHazardDetourPlan
+    {
+        FVector Entry=FVector::ZeroVector,Exit=FVector::ZeroVector,Forward=FVector::ZeroVector;
+    };
+    template<typename ClearChord>
+    inline bool FindRivalHazardDetour(const FVector& Position,const FVector& Forward,double Remaining,
+        double LeftClearance,double RightClearance,ClearChord&& IsClear,FRivalHazardDetourPlan& Out)
+    {
+        if(Position.ContainsNaN()||Forward.ContainsNaN()||FMath::Abs(Forward.SizeSquared2D()-1.)>.001||
+            !FMath::IsFinite(Remaining)||Remaining<2400.||
+            !FMath::IsFinite(LeftClearance)||!FMath::IsFinite(RightClearance))return false;
+        const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
+        const int32 Preferred=LeftClearance>=RightClearance?-1:1;
+        for(int32 Side:{Preferred,-Preferred})
+        {
+            if((Side<0?LeftClearance:RightClearance)<700.)continue;
+            for(double Offset:{450.,600.})
+            {
+                const FVector Entry=Position+Forward*650.+Right*(Side*Offset);
+                const FVector Exit=Position+Forward*1700.+Right*(Side*Offset);
+                if(IsClear(Position,Entry)&&IsClear(Entry,Exit))
+                {
+                    Out={Entry,Exit,Forward};return true;
+                }
+            }
+        }
+        return false;
+    }
+    class FRivalHazardDetourState
+    {
+        FRivalHazardDetourPlan Plan;
+        double Remaining=0.;
+        bool bExit=false;
+        bool Reached(const FVector& Position,const FVector& Point) const
+        {
+            return FVector::DistSquared2D(Position,Point)<=FMath::Square(150.)||
+                FVector::DotProduct(Position-Point,Plan.Forward)>=0.;
+        }
+    public:
+        void Clear(){Remaining=0.;bExit=false;}
+        bool IsActive() const{return Remaining>0.;}
+        bool IsOnExit() const{return bExit;}
+        const FVector& Target() const{return bExit?Plan.Exit:Plan.Entry;}
+        const FVector& Exit() const{return Plan.Exit;}
+        void Start(const FRivalHazardDetourPlan& InPlan){Plan=InPlan;Remaining=2.5;bExit=false;}
+        void Advance(const FVector& Position,double Dt)
+        {
+            if(!IsActive())return;
+            if(Position.ContainsNaN()||!FMath::IsFinite(Dt)||Dt<0.||Dt>.05){Clear();return;}
+            Remaining=FMath::Max(0.,Remaining-Dt);
+            if(!IsActive())return;
+            if(!bExit&&Reached(Position,Plan.Entry))bExit=true;
+            if(bExit&&Reached(Position,Plan.Exit))Clear();
+        }
+    };
     class FRivalDefenseState
     {
         int32 Side=0;
