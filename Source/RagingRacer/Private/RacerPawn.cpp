@@ -1385,10 +1385,12 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
             const double Gravity=GetLunarGravity();
             FVector PlanarVelocity=GetVelocity();
             PlanarVelocity.Z=0.;
-            bool bClear=FMath::IsFinite(Gravity) && Gravity>=0. && Gravity<=3. &&
-                !PlanarVelocity.ContainsNaN() && !GetActorLocation().ContainsNaN();
-            FArcadeJump Preview=Jump;
             const FVector Start=GetActorLocation();
+            FRivalJumpPlan Plan;
+            const double Speed=PlanarVelocity.Size2D();
+            bool bClear=!Start.ContainsNaN() && !PlanarVelocity.ContainsNaN() &&
+                PlanRivalRCSReturn(Jump,Speed,Gravity,Plan);
+            const FVector Direction=Speed>0.?PlanarVelocity/Speed:FVector::ZeroVector;
             FVector Previous=Start;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalRCSReturn),false,this);
             FCollisionObjectQueryParams Objects;
@@ -1396,19 +1398,17 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
             Objects.AddObjectTypesToQuery(ECC_WorldStatic);
             Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
             const auto Hull=FCollisionShape::MakeSphere(110);
-            constexpr double Step=.05;
-            for(int32 I=0;bClear && Preview.IsAirborne() && I<100;++I)
+            for(int32 I=0;bClear && I<Plan.Count;++I)
             {
-                double LandingSpeed=0.;
-                Preview.Advance(Step,LandingSpeed,Gravity,true);
-                FVector Next=Start+PlanarVelocity*(Step*(I+1));
-                Next.Z=GaleDeckZ+Preview.GetHeight();
+                const auto& Sample=Plan.Samples[I];
+                FVector Next=Start+Direction*Sample.Distance;
+                Next.Z=GaleDeckZ+Sample.Height;
                 FHitResult ReturnHit;
                 bClear=!Next.ContainsNaN() && !GetWorld()->SweepSingleByObjectType(ReturnHit,Previous,Next,
                     FQuat::Identity,Objects,Hull,Query);
                 Previous=Next;
             }
-            if(bClear && !Preview.IsAirborne())RequestSelfAction(EActionSlot::Special);
+            if(bClear)RequestSelfAction(EActionSlot::Special);
         }
         return;
     }
