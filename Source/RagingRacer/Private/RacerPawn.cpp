@@ -1306,9 +1306,12 @@ bool ARacerPawn::RequestForwardWeapon()
         for (auto* Shot : Salvo) Shot->Initialize(this,nullptr,EProjectileProfile::Salvo);
         return true;
     }
-    if (ActiveVehicleId != TEXT("V01") && ActiveVehicleId != TEXT("V03") && ActiveVehicleId != TEXT("V08")) return false;
+    EProjectileProfile Profile;
+    if (!ResolveForwardProjectile(ActiveVehicleId,Profile) ||
+        (Profile!=EProjectileProfile::Micro && Profile!=EProjectileProfile::Mire && Profile!=EProjectileProfile::Heavy)) return false;
+    // Unguided plasma needs no additional target trace or lock evaluation.
     FVector Endpoint;
-    auto* Target = FindPrototypeTarget(false,Endpoint);
+    auto* Target = AllowsProjectileGuidance(Profile)?FindPrototypeTarget(false,Endpoint):nullptr;
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     auto* Shot = GetWorld()->SpawnActor<AGreyboxProjectile>(GetActorLocation(),
@@ -1319,7 +1322,7 @@ bool ARacerPawn::RequestForwardWeapon()
         Shot->Destroy();
         return false;
     }
-    Shot->Initialize(this,IsValid(Target) && Target->CanBeGuidedTarget()?Target:nullptr,ActiveVehicleId==TEXT("V03")?EProjectileProfile::Mire:ActiveVehicleId==TEXT("V08")?EProjectileProfile::Heavy:EProjectileProfile::Micro);
+    Shot->Initialize(this,IsValid(Target) && Target->CanBeGuidedTarget()?Target:nullptr,Profile);
     return true;
 }
 
