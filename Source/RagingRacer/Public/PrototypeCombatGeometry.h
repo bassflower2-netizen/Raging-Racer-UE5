@@ -38,6 +38,13 @@ namespace RagingRacer
         }
         return false;
     }
+    // Never sweep beyond a projectile's remaining active flight time.
+    inline double ActiveProjectileStep(double Age,double Seconds,double Lifetime)
+    {
+        if(!FMath::IsFinite(Age)||!FMath::IsFinite(Seconds)||!FMath::IsFinite(Lifetime)||
+            Age<0.||Seconds<=0.||Lifetime<=Age)return 0.;
+        return FMath::Min(Seconds,Lifetime-Age);
+    }
     inline constexpr double HazardLifetime=12.0;
     inline constexpr double HazardArmSeconds=.25;
     inline constexpr double CaltropRadius=170.0;
