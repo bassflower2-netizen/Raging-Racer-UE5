@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "VehicleDamageRules.h"
 namespace RagingRacer
 {
     enum class EProjectileProfile : uint8 { Micro, Mire, Salvo, Rotary, RearNail, Acid, Heavy, Rapid, Vacuum };
@@ -22,6 +23,34 @@ namespace RagingRacer
     inline bool AllowsProjectileGuidance(EProjectileProfile Profile)
     {
         return Profile==EProjectileProfile::Micro||Profile==EProjectileProfile::Heavy;
+    }
+    // Projectiles, beam impacts and AI threat classification share the
+    // actual damage categories. Invalid identities never mutate the output.
+    inline bool ResolveProjectileDamageKind(EProjectileProfile Profile,EDamageKind& Out)
+    {
+        switch(Profile)
+        {
+            case EProjectileProfile::Micro:
+            case EProjectileProfile::Salvo:
+            case EProjectileProfile::RearNail:
+            case EProjectileProfile::Rapid:Out=EDamageKind::Projectile;return true;
+            case EProjectileProfile::Mire:
+            case EProjectileProfile::Rotary:
+            case EProjectileProfile::Vacuum:Out=EDamageKind::Energy;return true;
+            case EProjectileProfile::Acid:Out=EDamageKind::Corrosion;return true;
+            case EProjectileProfile::Heavy:Out=EDamageKind::Blast;return true;
+            default:return false;
+        }
+    }
+    inline bool ResolveForwardDamageKind(const FString& Vehicle,EDamageKind& Out)
+    {
+        EProjectileProfile Profile;
+        if(ResolveForwardProjectile(Vehicle,Profile))return ResolveProjectileDamageKind(Profile,Out);
+        if(Vehicle==TEXT("V02")||Vehicle==TEXT("V05")||Vehicle==TEXT("V09")||Vehicle==TEXT("V12"))
+        {
+            Out=EDamageKind::Energy;return true;
+        }
+        return false;
     }
     inline bool ResolveRearHazard(const FString& Vehicle, EHazardProfile& Out)
     {
