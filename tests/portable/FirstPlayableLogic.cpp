@@ -722,13 +722,52 @@ void CheckRivalHydroJet()
         Brain.SetDefinedRouteTarget(FVector(450.,0.,120.),false);
         const auto Tuning=ApplyHydroJet(Base,2,true);
         const auto Input=Brain.Update({0.,0.,120.},0.,450.,.02,Clearance,3000.,3000.,3000.,
-            Tuning,0.,nullptr,nullptr,{},nullptr,true,Bend,Straight);
+            Tuning,0.,nullptr,nullptr,{},nullptr,true,Bend,RivalStraightBoost(TEXT("V05"),Straight,true,2));
         return Input.Throttle*Tuning.MaxSpeed;
     };
     const double NormalTarget=Plan(false,0.,3000.);
     CHECK(FMath::IsNearlyEqual(Plan(true,0.,3000.),NormalTarget*HydroJetSpeedMultiplier));
     CHECK(FMath::IsNearlyEqual(Plan(true,0.,1800.),NormalTarget));
     CHECK(FMath::IsNearlyEqual(Plan(true,550.,3000.),550.));
+}
+
+void CheckRivalStraightPace()
+{
+    using B=ERivalStraightBoost;
+    CHECK(RivalStraightBoost(TEXT("V05"),true,true,1)==B::HydroJet);
+    CHECK(RivalStraightBoost(TEXT("V05"),true,true,0)==B::None);
+    CHECK(RivalStraightBoost(TEXT("V05"),true,true,3)==B::None);
+    CHECK(RivalStraightBoost(TEXT("V12"),true,true,0)==B::None);
+    CHECK(RivalStraightBoost(TEXT("V06"),true,true,2)==B::None);
+    CHECK(RivalStraightMultiplier(static_cast<B>(255))==1.);
+    for(const FString& Vehicle:{FString(TEXT("V01")),FString(TEXT("V04"))})
+    {
+        const FArcadeDriveTuning Base;
+        const auto Tuning=ApplyAccelerationAbility(Base,Vehicle==TEXT("V04"));
+        const B Active=RivalStraightBoost(Vehicle,true,true,0);
+        CHECK(Active==(Vehicle==TEXT("V04")?B::ThermalOverdrive:B::DuneBoost));
+        CHECK(RivalStraightBoost(Vehicle,false,true,0)==B::None);
+        CHECK(RivalStraightBoost(Vehicle,true,false,0)==B::None);
+        CHECK(FMath::IsNearlyEqual(Base.MaxSpeed*RivalStraightMultiplier(Active),Tuning.MaxSpeed));
+        const FVector Diversion(600.,0.,120.);
+        const auto Plan=[&](B Boost,double Bend,double Clearance,double Yaw,bool Recovery,
+            const FVector* Pass=nullptr,const FVector* Hazard=nullptr)
+        {
+            FGreyboxRivalBrain Brain;
+            Brain.Initialize(0.,.7);
+            Brain.SetDefinedRouteTarget(FVector(450.,0.,120.),Recovery);
+            return Brain.Update({0.,0.,120.},Yaw,450.,.02,Clearance,3000.,3000.,3000.,
+                Tuning,0.,nullptr,Pass,{},nullptr,true,Bend,Boost,Hazard).Throttle*Tuning.MaxSpeed;
+        };
+        const double Target=Plan(B::None,0.,3000.,0.,false);
+        CHECK(FMath::IsNearlyEqual(Plan(Active,0.,3000.,0.,false),Target*Tuning.MaxSpeed/Base.MaxSpeed));
+        CHECK(FMath::IsNearlyEqual(Plan(Active,0.,1800.,0.,false),Target));
+        CHECK(FMath::IsNearlyEqual(Plan(Active,550.,3000.,0.,false),550.));
+        CHECK(Plan(Active,0.,3000.,5.,false)==Plan(B::None,0.,3000.,5.,false));
+        CHECK(Plan(Active,0.,3000.,0.,true)==Plan(B::None,0.,3000.,0.,true));
+        CHECK(Plan(Active,0.,3000.,0.,false,&Diversion)==Plan(B::None,0.,3000.,0.,false,&Diversion));
+        CHECK(Plan(Active,0.,3000.,0.,false,nullptr,&Diversion)==Plan(B::None,0.,3000.,0.,false,nullptr,&Diversion));
+    }
 }
 
 void CheckRearHazardImpacts()
@@ -955,7 +994,7 @@ void CheckRearHazardImpacts()
     HazardBrain.Initialize(0.,.70);
     HazardBrain.SetDefinedRouteTarget(FVector(3000.,0.,0.));
     const auto NormalCommand=HazardBrain.Update(Origin,0.,1000.,.02,3000.,3000.,3000.,3000.,{},0.,nullptr,nullptr,{},nullptr,true);
-    const auto EscapeCommand=HazardBrain.Update(Origin,0.,1000.,.02,3000.,3000.,3000.,3000.,{},0.,nullptr,nullptr,{},nullptr,true,0.,false,&EscapePlan.Entry);
+    const auto EscapeCommand=HazardBrain.Update(Origin,0.,1000.,.02,3000.,3000.,3000.,3000.,{},0.,nullptr,nullptr,{},nullptr,true,0.,ERivalStraightBoost::None,&EscapePlan.Entry);
     CHECK(EscapeCommand.Steering>0.&&EscapeCommand.Throttle<NormalCommand.Throttle);
     const FString BeamVehicles[]={TEXT("V02"),TEXT("V05"),TEXT("V09"),TEXT("V12")};
     const FForwardBeamProfile ExpectedBeams[]={
@@ -4314,10 +4353,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const double CurveLimit=Found&&!Recovering?DefinedBendSpeedLimit(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,EffectiveTuning,C.Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
             const bool AllowAcceleration=AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0||HazardAhead||AvoidHazard);
-            const bool HydroStraight=AllowAcceleration&&WaterDepth>0&&C.Effects.HasEffect(EEffectKind::WaterPropulsion);
+            const auto StraightBoost=RivalStraightBoost(C.Vehicle,AllowAcceleration,
+                Full&&C.Effects.IsActive(EActionSlot::Special),WaterDepth);
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
-                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,HydroStraight,AvoidHazard?&Detour.Target():nullptr);
+                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,StraightBoost,AvoidHazard?&Detour.Target():nullptr);
             const double ForwardSpeed=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector());
             const bool AccelerationCharge=AllowRivalAccelerationCharge(C.Actions.GetCharges(EActionSlot::Special),
                 Progress->Checkpoints.GetCompletedLaps(),3,C.View.GetRank(C.Id),4,Full?C.HealthFraction():1.);
@@ -4904,7 +4944,7 @@ void CheckUpgradeEconomy()
 int main()
 {
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

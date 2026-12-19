@@ -1125,13 +1125,14 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             Progress->Checkpoints.GetProgress(),Start,EffectiveTuning,Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
     const bool bAllowAcceleration=AllowRivalAcceleration(Rival->GetVelocity().Size2D(),
         ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0||bHazardAhead||bDetour);
-    const bool bHydroStraight=bAllowAcceleration&&Rival->GetVehicleId()==TEXT("V05")&&
-        Rival->GetActionEffectRemaining(EActionSlot::Special)>0.&&Rival->GetWaterDepth()>0;
+    const bool bActiveSpecial=bAllowAcceleration&&Rival->GetActionEffectRemaining(EActionSlot::Special)>0.;
+    const auto StraightBoost=RivalStraightBoost(Rival->GetVehicleId(),bAllowAcceleration,bActiveSpecial,
+        bActiveSpecial&&Rival->GetVehicleId()==TEXT("V05")?Rival->GetWaterDepth():0);
     auto Command = Brain.Update(Start,
         Rival->GetActorRotation().Yaw, Rival->GetVelocity().Size(), RunningTime,
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
-        EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit,bHydroStraight,bDetour?&Detour.Target():nullptr);
+        EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit,StraightBoost,bDetour?&Detour.Target():nullptr);
     // Only spend extra sweeps on a real HoverLift opportunity. A clear
     // corridor at full height is insufficient if the pawn hits the obstacle
     // while climbing. Use the actual lift rate, deck and hull geometry.

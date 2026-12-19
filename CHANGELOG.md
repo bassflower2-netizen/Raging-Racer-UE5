@@ -741,3 +741,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Rival lift and jump exits — 2026-12-19
 - Gale-Phantom now needs room for ascent, the timed hold, descent and the existing five-metre exit beyond the obstruction before the next bend or gate. Check this before spending sweeps or requesting HoverLift.
 - Share the planned lift and suspension-jump paths with the portable harness. Check live ground traps on every leg, including descent, while retaining native hull sweeps. No extra charges, changes to player flight, or relaxation of braking and steering checks.
+
+## Rival boost pace — 2026-12-19
+- Carry active DuneBoost and ThermalOverdrive into the target speed on clear straights. Share the existing physical multipliers and keep cruise, bend, traffic and diversion limits. Preserve wet-only HydroJet behavior.
+- Compared with the flight revision across P01/P04/P07/P10 and pickup seeds 173, 17, 42, V01 finished sooner in 11 of 12 starts (mean 6.24 s faster) and V04 in 10 of 12 (4.43 s). These are armed portable races. V12 keeps its original pace after trials on P03/P06/P09/P12 lost time. No changes to player tuning or charge rules.

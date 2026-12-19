@@ -618,3 +618,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [ ] In the next batched UE 5.9 run, check both sides of a two-waypoint detour at speed, including a late mine, a passing racer and a nearby checkpoint. Actual motion may differ from the constant-speed forecast.
 - [x] Check V06 flight through landing and exit against the available straight. Check timed trap contact along V06 and V10 flight segments. The pre-change mixed-grid runs with pickup seeds 173, 17 and 42 saw one V06 lift in twelve starts. Do not treat activation alone as proof of a safe pass.
 - [ ] At the next native batch verify ascent, touchdown, low-gravity jump arcs and interrupted flight. Portable traffic collision remains planar.
+- [x] Use sustained clear-straight pace for V01 and V04 only. Compare elapsed time across three seeds against the same flight code. Rejected higher V12 pace after P12 regressions, including a trial with grip and lateral speed limits.
+- [ ] Batch-test braking and traffic after active land boosts in UE. Investigate V12 losses on P12 separately from changes to charge conservation.
