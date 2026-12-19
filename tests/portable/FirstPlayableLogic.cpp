@@ -62,6 +62,7 @@
 #include "PickupContact.h"
 #include "PrototypePickupVisual.h"
 #include "PrototypeCombatGeometry.h"
+#include "PlayerHazardWarning.h"
 #include "MagmaCombatRules.h"
 #include "MireCombatRules.h"
 #include "AcidCombatRules.h"
@@ -767,6 +768,60 @@ void CheckRivalStraightPace()
         CHECK(Plan(Active,0.,3000.,0.,true)==Plan(B::None,0.,3000.,0.,true));
         CHECK(Plan(Active,0.,3000.,0.,false,&Diversion)==Plan(B::None,0.,3000.,0.,false,&Diversion));
         CHECK(Plan(Active,0.,3000.,0.,false,nullptr,&Diversion)==Plan(B::None,0.,3000.,0.,false,nullptr,&Diversion));
+    }
+}
+
+void CheckPlayerHazardWarning()
+{
+    const FVector Origin(0.,0.,GaleDeckZ),Speed(1000.,0.,0.);
+    const auto Clear=[](const FVector&){return true;};
+    const auto At=[&](double X){return Origin+FVector(X,0.,0.);};
+    FPlayerHazardWarning Warning;
+    CHECK(!Warning.IsVisible()&&!Warning.IsUrgent());
+    double Contact=-1.;
+    CHECK(!PredictHazardContact(At(1100.),Origin,Speed,100.,1.,Contact));
+    CHECK(!PredictProjectileContact(At(1100.),FVector::ZeroVector,Origin,Speed,100.,2.,Contact));
+    CHECK(!PredictHazardContactWithin(At(700.),Origin,Speed,100.,1.,std::numeric_limits<double>::infinity(),Contact));
+    CHECK(!PredictHazardContactWithin(At(700.),Origin,Speed,100.,1.,0.,Contact));
+    CHECK(!Warning.Consider(At(1100.1),100.,1.,Origin,Speed,Clear));
+    CHECK(Warning.Consider(At(1100.),100.,1.,Origin,Speed,Clear));
+    CHECK(Warning.IsVisible()&&!Warning.IsUrgent()&&FMath::IsNearlyEqual(Warning.ContactSeconds,1.));
+    CHECK(Warning.Consider(At(700.),100.,1.,Origin,Speed,Clear));
+    int Traces=0;
+    CHECK(!Warning.Consider(At(850.),100.,1.,Origin,Speed,[&](const FVector&){++Traces;return true;}));
+    CHECK(Traces==0);
+    CHECK(!Warning.Consider(At(500.),100.,1.,Origin,Speed,[&](const FVector&){++Traces;return false;}));
+    CHECK(Traces==1);
+    CHECK(!Warning.Consider(At(500.),100.,1.,Origin,Speed,[&](const FVector& Point){++Traces;return Point.Equals(Origin);}));
+    CHECK(Traces==3&&Warning.Position.Equals(At(700.)));
+    CHECK(Warning.Consider(At(450.),100.,1.,Origin,Speed,Clear)&&Warning.IsUrgent());
+    CHECK(Warning.Consider(At(200.),100.,0.,Origin,Speed,Clear));
+    CHECK(FMath::IsNearlyEqual(Warning.ContactSeconds,HazardArmSeconds));
+    CHECK(!Warning.Consider(At(50.),100.,0.,Origin,Speed,Clear));
+    Warning={};
+    CHECK(!Warning.IsVisible());
+    CHECK(!Warning.Consider(At(600.),100.,HazardLifetime-.5,Origin,Speed,Clear));
+    CHECK(!Warning.Consider(At(500.),100.,1.,Origin,FVector::ZeroVector,Clear));
+    CHECK(!Warning.Consider(At(-500.),100.,1.,Origin,Speed,Clear));
+    CHECK(!Warning.Consider(At(500.)+FVector(0.,100.1,0.),100.,1.,Origin,Speed,Clear));
+    CHECK(!Warning.Consider(At(500.),100.,1.,Origin+FVector(0.,0.,161.),Speed,Clear));
+    CHECK(!Warning.Consider(At(500.),100.,-1.,Origin,Speed,Clear));
+    CHECK(!Warning.Consider(At(500.),0.,1.,Origin,Speed,Clear));
+    CHECK(!Warning.Consider(At(500.),100.,1.,Origin,FVector(std::numeric_limits<double>::quiet_NaN(),0.,0.),Clear));
+    CHECK(!Warning.IsVisible());
+    // Stationary inside an unarmed trap, including a tie on the arm time.
+    CHECK(Warning.Consider(At(90.),100.,0.,Origin,FVector::ZeroVector,Clear));
+    CHECK(Warning.Consider(At(50.),100.,0.,Origin,FVector::ZeroVector,Clear));
+    CHECK(!Warning.Consider(At(90.),100.,0.,Origin,FVector::ZeroVector,Clear));
+    CHECK(Warning.Position.Equals(At(50.))&&Warning.IsUrgent());
+    for(const auto Profile:{EHazardProfile::Oil,EHazardProfile::EMP,EHazardProfile::Proximity})
+    {
+        FRearHazardImpact Impact;
+        CHECK(ResolveRearHazardImpact(Profile,1.,Impact));
+        Warning={};
+        CHECK(Warning.Consider(At(900.),Impact.Radius,1.,Origin,Speed,Clear));
+        CHECK(FMath::IsNearlyEqual(Warning.ContactSeconds,(900.-Impact.Radius)/1000.));
+        CHECK(!Warning.IsUrgent());
     }
 }
 
@@ -4944,7 +4999,7 @@ void CheckUpgradeEconomy()
 int main()
 {
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

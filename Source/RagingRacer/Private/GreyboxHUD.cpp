@@ -16,6 +16,37 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
+void AGreyboxHUD::DrawHazardWarning(const APlayerController* PC,const RagingRacer::FPlayerHazardWarning& Warning,float Scale)
+{
+    if(!Warning.IsVisible())return;
+    FVector2D Screen;
+    if(!PC->ProjectWorldLocationToScreen(Warning.Position+FVector(0,0,20),Screen,true)||
+        !FMath::IsFinite(Screen.X)||!FMath::IsFinite(Screen.Y))return;
+    const float X=float(Screen.X),Y=float(Screen.Y);
+    const bool bUrgent=Warning.IsUrgent();
+    const float Size=FMath::Max(Scale,.65f);
+    const float R=(bUrgent?17.f:14.f)*Size;
+    if(X<R||X>Canvas->ClipX-R||Y<2.8f*R||Y>Canvas->ClipY)return;
+    const FLinearColor Ink(.012f,.02f,.035f,.96f);
+    const FLinearColor Accent=bUrgent?FLinearColor(1.f,.12f,.045f):FLinearColor(1.f,.66f,.04f);
+    // Keep the trap itself visible. A second chevron conveys urgency even
+    // when the two colors are difficult to distinguish.
+    const auto Mark=[&](const FLinearColor& Color,float Width)
+    {
+        DrawLine(X-R,Y-.82f*R,X,Y-.24f*R,Color,Width);
+        DrawLine(X,Y-.24f*R,X+R,Y-.82f*R,Color,Width);
+        if(bUrgent)
+        {
+            DrawLine(X-R,Y-1.22f*R,X,Y-.64f*R,Color,Width);
+            DrawLine(X,Y-.64f*R,X+R,Y-1.22f*R,Color,Width);
+        }
+        DrawLine(X,Y-2.5f*R,X,Y-1.7f*R,Color,Width+Size);
+        DrawLine(X,Y-1.4f*R,X,Y-1.25f*R,Color,Width+Size);
+    };
+    Mark(Ink,6.f*Size);
+    Mark(Accent,3.f*Size);
+}
+
 void AGreyboxHUD::DrawHUD()
 {
     Super::DrawHUD();
@@ -854,6 +885,8 @@ void AGreyboxHUD::DrawHUD()
                 }
             }
         };
+        if(Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible())
+            DrawHazardWarning(PC,Mode->GetPlayerHazardWarning(),Scale);
         DrawCombatCue(Pawn);
         for(int32 I=0;I<3;++I)DrawCombatCue(Mode->GetRivalAt(I));
     }

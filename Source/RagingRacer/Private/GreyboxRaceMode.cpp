@@ -574,6 +574,7 @@ bool AGreyboxRaceMode::StartFixture()
     }
     LastAudibleCountdown=INDEX_NONE;
     RaceAnnouncements.Reset();
+    PlayerHazardWarning={};
     PickupNotice.Reset();
     RewardNotice.Reset();
     FixtureStartError.Reset();
@@ -828,6 +829,15 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
             Hazard=*It;
         }
         if(!Hazard)return Fail(TEXT("Contact caltrop actor missing"));
+        // Observe an unarmed trap from the stationary target, without spending
+        // a defense or advancing its clock. This is separate from HUD sampling.
+        FPlayerHazardWarning SmokeWarning;
+        Hazard->ConsiderPlayerWarning(Pawn,SmokeWarning);
+        if(SmokeWarning.IsVisible())return Fail(TEXT("Own caltrop warning"));
+        Hazard->ConsiderPlayerWarning(Retired,SmokeWarning);
+        if(!SmokeWarning.IsUrgent()||!FMath::IsNearlyEqual(SmokeWarning.ContactSeconds,HazardArmSeconds,.001)||
+            !SmokeWarning.Position.Equals(Hazard->GetActorLocation(),.01))
+            return Fail(TEXT("Incoming caltrop warning or arm delay"));
         const TArray<ARacerPawn*> Targets={Pawn,Retired};
         for(int32 I=0;I<29;++I)Hazard->Step(CombatStep,Targets);
         if(!IsValid(Hazard)||Hazard->IsActorBeingDestroyed() ||
@@ -1545,8 +1555,19 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             if (ActiveWorld == TEXT("P07"))
                 for (auto* Participant : Participants)
                     if (IsValid(Participant)) Participant->ApplyEnvironmentalCorrosion(RunningTime);
+            // Reuse the trap pass after motion. Forecast only on the last fixed
+            // step of this frame and only after each trap has resolved contact.
+            const bool bSampleHazards=Accumulator<FixedStep&&!bStartupSmoke&&!bFullRaceSmoke&&
+                GetNetMode()!=NM_DedicatedServer;
+            if(bSampleHazards)PlayerHazardWarning={};
             for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
-                if (IsValid(*It)) It->Step(RunningTime,Participants);
+            {
+                AGreyboxHazard* Hazard=*It;
+                if(!IsValid(Hazard))continue;
+                Hazard->Step(RunningTime,Participants);
+                if(bSampleHazards&&IsValid(Hazard))
+                    Hazard->ConsiderPlayerWarning(PlayerRacer.Get(),PlayerHazardWarning);
+            }
             for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
                 if (IsValid(*It)) It->Step(RunningTime);
             // The startup smoke isolates deterministic player movement and
@@ -1605,6 +1626,7 @@ void AGreyboxRaceMode::CloseFixture()
     using namespace RagingRacer;
     if (bFixtureClosed) return;
     bFixtureClosed = true;
+    PlayerHazardWarning={};
     if(IsValid(Track.Get()))
     {
         Track->UpdateStartZoneLighting(Director);
@@ -1792,6 +1814,7 @@ void AGreyboxRaceMode::ResetFixture()
     bFixtureClosed = false;
     Accumulator = 0;
     AICombatElapsed = 0;
+    PlayerHazardWarning={};
     PickupSeed = 0;
     GarageFeedback.Reset();
     FixtureStartError.Reset();

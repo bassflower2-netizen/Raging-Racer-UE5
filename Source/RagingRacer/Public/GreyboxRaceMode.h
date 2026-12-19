@@ -4,6 +4,7 @@
 #include "RaceMotionBatch.h"
 #include "RaceLedger.h"
 #include "RaceRewardNotice.h"
+#include "PlayerHazardWarning.h"
 #include "RaceAnnouncementState.h"
 #include "PrototypePickupVisual.h"
 #include "CareerTransactions.h"
@@ -36,6 +37,7 @@ public:
     bool IsRacePaused() const { return bDemoMenuOpen && DemoMenu.bPause; }
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
+    const RagingRacer::FPlayerHazardWarning& GetPlayerHazardWarning() const { return PlayerHazardWarning; }
     FGuid GetPresentationRaceId() const { return RaceId; }
     TArray<FGuid> GetPresentationRacerIds() const
     {
@@ -208,6 +210,7 @@ private:
     TWeakObjectPtr<AGreyboxPickup> SmokePlayerPickup;
     int32 LastAudibleCountdown=INDEX_NONE;
     RagingRacer::FRaceAnnouncementState RaceAnnouncements;
+    RagingRacer::FPlayerHazardWarning PlayerHazardWarning;
     RagingRacer::FPickupNotice PickupNotice;
     RagingRacer::FRaceRewardNotice RewardNotice;
     RagingRacer::FDemoMenuState DemoMenu;

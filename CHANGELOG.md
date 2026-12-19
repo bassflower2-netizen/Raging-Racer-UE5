@@ -745,3 +745,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Rival boost pace — 2026-12-19
 - Carry active DuneBoost and ThermalOverdrive into the target speed on clear straights. Share the existing physical multipliers and keep cruise, bend, traffic and diversion limits. Preserve wet-only HydroJet behavior.
 - Compared with the flight revision across P01/P04/P07/P10 and pickup seeds 173, 17, 42, V01 finished sooner in 11 of 12 starts (mean 6.24 s faster) and V04 in 10 of 12 (4.43 s). These are armed portable races. V12 keeps its original pace after trials on P03/P06/P09/P12 lost time. No changes to player tuning or charge rules.
+
+## Player ground hazard warning — 2026-12-19
+- A world-space marker singles out the first hostile ground trap likely to trigger within one second on the current course. At 0.35 s a second chevron appears and the color changes. Include non-damaging oil and EMP traps.
+- Use the existing post-motion hazard pass, real trigger areas, arming and expiry, deck position and obstacle traces. Skip consumed and owned traps, flight, dedicated servers and smoke runs. The separate 0.30 s defense and projectile prediction windows, damage and scoring remain unchanged.

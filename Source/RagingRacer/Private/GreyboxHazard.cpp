@@ -4,6 +4,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "PrototypeCombatGeometry.h"
+#include "PlayerHazardWarning.h"
 #include "RacerPawn.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
@@ -87,6 +88,27 @@ bool AGreyboxHazard::BlocksRivalManeuver(const ARacerPawn* Racer,const RagingRac
         Leg.BlockedBy(GetActorLocation(),Impact.Radius,Age);
 }
 
+bool AGreyboxHazard::HasClearTriggerPath(const FVector& Point) const
+{
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(GroundHazardPath),false,this);
+    FCollisionObjectQueryParams Objects;
+    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+    FHitResult Hit;
+    return GetWorld()&&!GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),Point,Objects,Query);
+}
+
+void AGreyboxHazard::ConsiderPlayerWarning(const ARacerPawn* Target,RagingRacer::FPlayerHazardWarning& Warning) const
+{
+    if(!IsValid(Target)||Target==OwnerRacer.Get()||!Target->IsDriveEligible()||IsActorBeingDestroyed())return;
+    // The pawn supplies planar velocity. Wait for a return to the deck before
+    // extrapolating its path, including after a lifted or interrupted jump.
+    const FVector PlayerPosition=Target->GetActorLocation();
+    if(Target->IsJumping()||FMath::Abs(PlayerPosition.Z-RagingRacer::GaleDeckZ)>=3.)return;
+    Warning.Consider(GetActorLocation(),Impact.Radius,Age,PlayerPosition,Target->GetVelocity(),
+        [this](const FVector& Point){return HasClearTriggerPath(Point);});
+}
+
 bool AGreyboxHazard::PredictDamageThreatTo(const ARacerPawn* Target,RagingRacer::FDamageEvent& Event) const
 {
     using namespace RagingRacer;
@@ -95,12 +117,7 @@ bool AGreyboxHazard::PredictDamageThreatTo(const ARacerPawn* Target,RagingRacer:
     const FVector Origin=GetActorLocation();
     if(!PredictHazardContact(Origin,Target->GetActorLocation(),Target->GetVelocity(),Impact.Radius,Age,Time))return false;
     const FVector Predicted=Target->GetActorLocation()+Target->GetVelocity()*Time;
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(IncomingGroundHazard),false,this);
-    FCollisionObjectQueryParams Objects;
-    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
-    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-    FHitResult Hit;
-    if(GetWorld()->LineTraceSingleByObjectType(Hit,Origin,Predicted,Objects,Query))return false;
+    if(!HasClearTriggerPath(Predicted))return false;
     const FVector Delta=Origin-Predicted;
     const auto Direction=Delta.IsNearlyZero()?EHitDirection::Unknown:
         ClassifyImpact(FVector::DotProduct(Target->GetActorForwardVector(),Delta.GetSafeNormal2D()));
@@ -124,15 +141,7 @@ void AGreyboxHazard::Step(double Seconds, const TArray<ARacerPawn*>& Racers)
         const double Alignment = FVector::DotProduct(Racer->GetActorForwardVector(),Delta.GetSafeNormal2D());
         const auto Direction = Delta.IsNearlyZero() ? EHitDirection::Unknown :
             ClassifyImpact(Alignment);
-        {
-            // Every trap must respect blocking track geometry.
-            FCollisionQueryParams Query(SCENE_QUERY_STAT(MagneticMine),false,this);
-            FCollisionObjectQueryParams Objects;
-            Objects.AddObjectTypesToQuery(ECC_WorldStatic);
-            Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-            FHitResult Hit;
-            if (!GetWorld() || GetWorld()->LineTraceSingleByObjectType(Hit,GetActorLocation(),Racer->GetActorLocation(),Objects,Query)) continue;
-        }
+        if(!HasClearTriggerPath(Racer->GetActorLocation()))continue;
         if (Impact.Damage>0.)
             Racer->ReceiveRaceDamage({Impact.Damage,Impact.Kind,Direction},OwnerRacer.Get());
         if (Racer->IsDriveEligible() && Impact.Duration>0.)

@@ -620,3 +620,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [ ] At the next native batch verify ascent, touchdown, low-gravity jump arcs and interrupted flight. Portable traffic collision remains planar.
 - [x] Use sustained clear-straight pace for V01 and V04 only. Compare elapsed time across three seeds against the same flight code. Rejected higher V12 pace after P12 regressions, including a trial with grip and lateral speed limits.
 - [ ] Batch-test braking and traffic after active land boosts in UE. Investigate V12 losses on P12 separately from changes to charge conservation.
+
+## Player combat readability — 2026-12-19
+- [x] Add an on-course warning for the first visible hostile ground hazard, including non-damaging traps. Test timing, approach direction, vertical separation, obstruction and priority in portable code.
+- [ ] At the next native batch check both camera modes, small screens and color-independent urgency. Verify a course change, flight, another racer consuming a mine, respawn and restart remove the cue. Check overlap with pickup and checkpoint labels.

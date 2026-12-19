@@ -6,6 +6,7 @@
 #include "GreyboxHazard.generated.h"
 
 class ARacerPawn;
+namespace RagingRacer { struct FPlayerHazardWarning; }
 class UStaticMeshComponent;
 class UStaticMesh;
 
@@ -18,6 +19,7 @@ public:
     bool Initialize(ARacerPawn* Source, RagingRacer::EHazardProfile Profile);
     void Step(double Seconds, const TArray<ARacerPawn*>& Racers);
     bool PredictDamageThreatTo(const ARacerPawn* Target,RagingRacer::FDamageEvent& Event) const;
+    void ConsiderPlayerWarning(const ARacerPawn* Target,RagingRacer::FPlayerHazardWarning& Warning) const;
     bool BlocksRivalManeuver(const ARacerPawn* Racer,const RagingRacer::FHazardRouteLeg& Leg) const;
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
@@ -30,6 +32,7 @@ private:
     bool bAnimateVisual=false;
     double LastVisualAge=-1.;
     void UpdatePresentation();
+    bool HasClearTriggerPath(const FVector& Point) const;
     TWeakObjectPtr<ARacerPawn> OwnerRacer;
     double Age = 0;
     RagingRacer::FRearHazardImpact Impact;

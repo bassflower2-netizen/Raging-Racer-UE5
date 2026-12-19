@@ -52,15 +52,14 @@ namespace RagingRacer
     // The real collision sweep remains authoritative, especially for steering,
     // gravity and guided projectiles.
     inline constexpr double IncomingProjectileHorizon=.30;
-    inline bool PredictProjectileContact(const FVector& ShotPosition,const FVector& ShotVelocity,
+    inline bool PredictLinearContact(const FVector& ShotPosition,const FVector& ShotVelocity,
         const FVector& TargetPosition,const FVector& TargetVelocity,double CombinedRadius,
-        double RemainingLifetime,double& ContactSeconds)
+        double Window,double& ContactSeconds)
     {
         if(ShotPosition.ContainsNaN()||ShotVelocity.ContainsNaN()||
             TargetPosition.ContainsNaN()||TargetVelocity.ContainsNaN()||
             !FMath::IsFinite(CombinedRadius)||CombinedRadius<=0.||
-            !FMath::IsFinite(RemainingLifetime)||RemainingLifetime<=0.)return false;
-        const double Window=FMath::Min(RemainingLifetime,IncomingProjectileHorizon);
+            !FMath::IsFinite(Window)||Window<=0.)return false;
         const FVector R=ShotPosition-TargetPosition,V=ShotVelocity-TargetVelocity;
         const double C=R.SizeSquared()-FMath::Square(CombinedRadius);
         const double A=V.SizeSquared(),B=FVector::DotProduct(R,V);
@@ -73,6 +72,13 @@ namespace RagingRacer
         if(!FMath::IsFinite(T)||T<0.||T>Window)return false;
         ContactSeconds=T;
         return true;
+    }
+    inline bool PredictProjectileContact(const FVector& ShotPosition,const FVector& ShotVelocity,
+        const FVector& TargetPosition,const FVector& TargetVelocity,double CombinedRadius,
+        double RemainingLifetime,double& ContactSeconds)
+    {
+        return FMath::IsFinite(RemainingLifetime)&&PredictLinearContact(ShotPosition,ShotVelocity,
+            TargetPosition,TargetVelocity,CombinedRadius,FMath::Min(RemainingLifetime,IncomingProjectileHorizon),ContactSeconds);
     }
     struct FForwardBeamProfile
     {
@@ -193,14 +199,15 @@ namespace RagingRacer
     }
     // Predict the first short contact with an armed, still-live ground hazard.
     // Clip the interval by arming delay and the same vertical band as Step.
-    inline bool PredictHazardContact(const FVector& Hazard,const FVector& Target,const FVector& Velocity,
-        double Radius,double Age,double& ContactSeconds)
+    inline bool PredictHazardContactWithin(const FVector& Hazard,const FVector& Target,const FVector& Velocity,
+        double Radius,double Age,double Horizon,double& ContactSeconds)
     {
+        if(!FMath::IsFinite(Horizon)||Horizon<=0.)return false;
         if(Hazard.ContainsNaN()||Target.ContainsNaN()||Velocity.ContainsNaN()||
             !FMath::IsFinite(Radius)||Radius<=0.||!FMath::IsFinite(Age)||Age<0.||Age>=HazardLifetime)return false;
         double Begin=FMath::Max(0.,HazardArmSeconds-Age);
         const double Expiry=HazardLifetime-Age;
-        double End=FMath::Min(IncomingProjectileHorizon,Expiry);
+        double End=FMath::Min(Horizon,Expiry);
         const double Z=Target.Z-Hazard.Z;
         if(FMath::Abs(Velocity.Z)<=UE_SMALL_NUMBER)
         {
@@ -218,11 +225,16 @@ namespace RagingRacer
         const FVector PlanarVelocity(Velocity.X,Velocity.Y,0.);
         double Time=0.;
         if((PlanarStart-PlanarHazard).SizeSquared()>FMath::Square(Radius)&&
-            !PredictProjectileContact(PlanarHazard,FVector::ZeroVector,PlanarStart,PlanarVelocity,Radius,End-Begin,Time))return false;
+            !PredictLinearContact(PlanarHazard,FVector::ZeroVector,PlanarStart,PlanarVelocity,Radius,End-Begin,Time))return false;
         const double Contact=Begin+Time;
         if(Contact>=Expiry||Contact>End)return false;
         ContactSeconds=Contact;
         return true;
+    }
+    inline bool PredictHazardContact(const FVector& Hazard,const FVector& Target,const FVector& Velocity,
+        double Radius,double Age,double& ContactSeconds)
+    {
+        return PredictHazardContactWithin(Hazard,Target,Velocity,Radius,Age,IncomingProjectileHorizon,ContactSeconds);
     }
     // Check an optional steering chord over its estimated traversal time.
     // The test is conservative at expiry and uses the actual trigger radius,

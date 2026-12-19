@@ -1,4 +1,5 @@
 #include "CombatCueState.h"
+#include "PlayerHazardWarning.h"
 #include "PrototypeCombatVisual.h"
 #include "PrototypeHazardVisual.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -7,6 +8,19 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatCueStateTest,"RagingRacer.UI.CombatCueSt
 bool FCombatCueStateTest::RunTest(const FString& Parameters)
 {
     using namespace RagingRacer;
+    FPlayerHazardWarning Warning;
+    const auto Clear=[](const FVector&){return true;};
+    const FVector Player(0.,0.,GaleDeckZ),Speed(1000.,0.,0.),Mine(900.,0.,GaleDeckZ);
+    TestFalse(TEXT("No stale threat"),Warning.IsVisible());
+    TestTrue(TEXT("Approaching mine"),Warning.Consider(Mine,200.,1.,Player,Speed,Clear));
+    TestTrue(TEXT("Unhurried warning"),FMath::IsNearlyEqual(Warning.ContactSeconds,.7)&&!Warning.IsUrgent());
+    TestFalse(TEXT("Closer behind wall"),Warning.Consider(Mine,200.,1.,Player,Speed*3.,
+        [](const FVector&){return false;}));
+    TestTrue(TEXT("Soonest visible contact"),Warning.Consider(Mine,200.,1.,Player,Speed*3.,Clear)&&Warning.IsUrgent());
+    Warning={};
+    TestFalse(TEXT("Turn away"),Warning.Consider(Mine,200.,1.,Player,-Speed,Clear));
+    TestFalse(TEXT("Gone before arrival"),Warning.Consider(Mine,200.,HazardLifetime-.5,Player,Speed,Clear));
+    TestFalse(TEXT("New sample cleared"),Warning.IsVisible());
     FCombatCueState Cue;
     double Progress=0;
     TestFalse(TEXT("Initially inactive"),Cue.Sample(0,Progress));
