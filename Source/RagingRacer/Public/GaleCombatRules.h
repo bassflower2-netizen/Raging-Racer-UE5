@@ -42,6 +42,31 @@ namespace RagingRacer
         Out={Rise,Hold,Landing};
         return true;
     }
+    // A ground probe alone does not establish a safe landing. Check the
+    // complete path up to deck level and at least 5 m beyond the obstruction.
+    template<typename ClearSegment>
+    inline bool ClearRivalGaleRoute(const FVector& Start,const FVector& Heading,double Speed,
+        double Clearance,double Duration,double StraightRemaining,ClearSegment&& Clear)
+    {
+        FGaleLiftPlan Plan;
+        if(Start.ContainsNaN()||Heading.ContainsNaN()||FMath::Abs(Heading.Z)>.001||
+            FMath::Abs(Heading.SizeSquared2D()-1.)>.001||!FMath::IsFinite(StraightRemaining)||
+            !PlanGaleLift(Start.Z,Speed,Clearance,Duration,Plan))return false;
+        const double ExitDistance=FMath::Max(Plan.LandingDistance,Clearance+500.);
+        if(ExitDistance>StraightRemaining)return false;
+        const auto Point=[&](double Distance,double Z)
+        {
+            FVector P=Start+Heading*Distance;
+            P.Z=Z;
+            return P;
+        };
+        const double LiftZ=GaleDeckZ+GaleLiftHeight;
+        const FVector Elevated=Point(Plan.RiseDistance,LiftZ);
+        const FVector HoldEnd=Point(Plan.HoldEndDistance,LiftZ);
+        const FVector Landing=Point(Plan.LandingDistance,GaleDeckZ);
+        return (Plan.RiseDistance<=0.||Clear(Start,Elevated))&&Clear(Elevated,HoldEnd)&&
+            Clear(HoldEnd,Landing)&&(ExitDistance<=Plan.LandingDistance||Clear(Landing,Point(ExitDistance,GaleDeckZ)));
+    }
     class FGaleBurst
     {
         int32 Pending=0;

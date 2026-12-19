@@ -15,6 +15,15 @@ bool FGaleCombatRulesTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Lifted racer still crosses gate"),Gate.Sweep(FVector(-10,0,Z),FVector(10,0,Z),true,Alpha));
     for (int32 I=0; I<100; ++I) Z+=GaleVerticalDelta(Z,false,0.01);
     TestEqual(TEXT("Return to deck"),Z,GaleDeckZ);
+    const FVector Deck(0.,0.,GaleDeckZ);
+    int32 Sweeps=0;
+    const auto Clear=[&](const FVector&,const FVector&){++Sweeps;return true;};
+    TestFalse(TEXT("Bend before landing"),ClearRivalGaleRoute(Deck,FVector::ForwardVector,900.,600.,1.,1199.,Clear));
+    TestEqual(TEXT("Invalid path rejected before sweeps"),Sweeps,0);
+    TestTrue(TEXT("Entire flight fits"),ClearRivalGaleRoute(Deck,FVector::ForwardVector,900.,600.,1.,1200.,Clear));
+    TestEqual(TEXT("Ascent, hold and landing checked"),Sweeps,3);
+    TestFalse(TEXT("Obstruction on descent"),ClearRivalGaleRoute(Deck,FVector::ForwardVector,900.,600.,1.,1800.,
+        [](const FVector& A,const FVector& B){return B.Z>=A.Z;}));
     FGaleBurst Burst;
     TestTrue(TEXT("Start burst"),Burst.Start());
     TestFalse(TEXT("No duplicate start"),Burst.Start());

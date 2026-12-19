@@ -2792,6 +2792,16 @@ void CheckRivalCombatPolicy()
         CHECK(JumpPlan.Samples[JumpPlan.Count-1].Distance>100.);
     }
     CHECK(PlanRivalSuspensionJump(900.,1.,600.,3000.,JumpPlan));
+    const FVector JumpStart(0.,0.,GaleDeckZ),JumpForward(1.,0.,0.);
+    int JumpSweeps=0;
+    CHECK(ClearRivalJumpRoute(JumpStart,JumpForward,GaleDeckZ,JumpPlan,
+        [&](const FVector&,const FVector&){++JumpSweeps;return true;}));
+    CHECK(JumpSweeps==JumpPlan.Count);
+    CHECK(!ClearRivalJumpRoute(JumpStart,JumpForward,GaleDeckZ,JumpPlan,
+        [&](const FVector& A,const FVector& B)
+        {return !FHazardRouteLeg(JumpStart,A,B,900.).BlockedBy(FVector(1100.,0.,GaleDeckZ),170.,1.);}));
+    CHECK(!ClearRivalJumpRoute(JumpStart,JumpForward,GaleDeckZ,FRivalJumpPlan{},
+        [](const FVector&,const FVector&){return true;}));
     CHECK(!PlanRivalSuspensionJump(900.,1.,600.,700.,JumpPlan)); // straight ends mid-flight
     CHECK(JumpPlan.Count==0);
     CHECK(!PlanRivalSuspensionJump(900.,1.,3000.,5000.,JumpPlan)); // lands before obstruction
@@ -2872,6 +2882,32 @@ void CheckRivalCombatPolicy()
     CHECK(!ShouldUseRivalGravityAnchor(MineGravity.Gravity(1.,false),0.));
     MineGravity.Advance(3.);
     CHECK(!ShouldUseRivalGravityAnchor(MineGravity.Gravity(1.,false),1.));
+    // A clear ascent is insufficient if descent or the exit segment overlaps
+    // a trap, or if the required checkpoint interrupts the flight corridor.
+    const FVector LiftStart(0.,0.,GaleDeckZ),LiftDirection(1.,0.,0.);
+    int Sweeps=0;
+    const auto ClearFlight=[&](const FVector&,const FVector&){++Sweeps;return true;};
+    CHECK(!ClearRivalGaleRoute(LiftStart,LiftDirection,900.,600.,1.,1199.,ClearFlight));
+    CHECK(!ClearRivalGaleRoute(LiftStart,LiftDirection,900.,760.,1.,1259.,ClearFlight));
+    CHECK(!ClearRivalGaleRoute(LiftStart,FVector(1.,0.,1.),900.,600.,1.,2500.,ClearFlight));
+    CHECK(!ClearRivalGaleRoute(LiftStart,LiftDirection,900.,600.,1.,std::numeric_limits<double>::quiet_NaN(),ClearFlight));
+    CHECK(Sweeps==0);
+    CHECK(ClearRivalGaleRoute(LiftStart,LiftDirection,900.,600.,1.,1200.,ClearFlight)&&Sweeps==3);
+    for(int FailAt=1;FailAt<=4;++FailAt)
+    {
+        Sweeps=0;
+        CHECK(!ClearRivalGaleRoute(LiftStart,LiftDirection,900.,760.,1.,1260.,
+            [&](const FVector&,const FVector&){return ++Sweeps!=FailAt;}));
+        CHECK(Sweeps==FailAt);
+    }
+    const auto LiftPast=[&](double X,double Age)
+    {
+        return ClearRivalGaleRoute(LiftStart,LiftDirection,900.,600.,1.,1600.,
+            [&](const FVector& A,const FVector& B)
+            {return !FHazardRouteLeg(LiftStart,A,B,900.).BlockedBy(FVector(X,0.,GaleDeckZ),170.,Age);});
+    };
+    CHECK(!LiftPast(150.,1.)&&LiftPast(600.,1.)&&!LiftPast(1100.,1.));
+    CHECK(LiftPast(1100.,11.25)); // expires in flight
     FGaleLiftPlan LiftPlan;
     CHECK(PlanGaleLift(GaleDeckZ,900.,600.,1.,LiftPlan));
     CHECK(FMath::IsNearlyEqual(LiftPlan.RiseDistance,300.));
@@ -4120,15 +4156,15 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             double Remaining=0;
             const bool Tactics=Found&&!Recovering&&DefinedStraightHorizon(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,Along,Remaining);
-            const auto HazardBlockedChord=[&](const FVector& A,const FVector& B)
+            const auto HazardBlockedChord=[&](const FVector& A,const FVector& B,double TravelSpeed)
             {
                 if(Traps.Num()==0)return false;
-                const FHazardRouteLeg Leg(C.P,A,B,Speed);
+                const FHazardRouteLeg Leg(C.P,A,B,TravelSpeed);
                 for(const auto& Trap:Traps)
                     if(!Trap.Used && &Cars[Trap.Source]!=&C && Leg.BlockedBy(Trap.P,Trap.Impact.Radius,Trap.Age))return true;
                 return false;
             };
-            const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(C.P,Target);};
+            const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(C.P,Target,Speed);};
             double BestPickup=0;
             bool RepairSelected=false;
             if(Full&&Tactics&&Front>350)
@@ -4198,7 +4234,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             auto& Detour=C.Brain.GetHazardDetourState();
             const auto DetourChordClear=[&](const FVector& A,const FVector& B)
             {
-                if(!DefinedTacticalChord(Road,A,B,150.)||!ClearObstacleChord(A,B)||HazardBlockedChord(A,B))return false;
+                if(!DefinedTacticalChord(Road,A,B,150.)||!ClearObstacleChord(A,B)||HazardBlockedChord(A,B,Speed))return false;
                 for(const auto& Other:Cars)
                 {
                     if(&Other==&C||!Active(Other)||Other.Deferred)continue;
@@ -4328,14 +4364,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             // three-dimensional hull sweep validation to native UE testing.
             const auto* SpecialProfile=FindEffect(C.Vehicle,EActionSlot::Special);
             const bool CompetingManeuver=!Tactics||Recovering||C.Brain.IsMotionRecovering()||Pass||BestPickup>0.||HazardAhead||AvoidHazard;
+            const auto ClearFlight=[&](const FVector& A,const FVector& B){return !HazardBlockedChord(A,B,ForwardSpeed);};
             const bool LiftOpportunity=ShouldUseRivalGaleLift(Input,ForwardSpeed,Front,CompetingManeuver);
             if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V06")&&LiftOpportunity&&
                 SpecialProfile&&SpecialProfile->Kind==EEffectKind::VerticalLift&&
                 C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,{}))
             {
-                FGaleLiftPlan Plan;
-                if(PlanGaleLift(C.P.Z,ForwardSpeed,Front,SpecialProfile->DurationSeconds,Plan)&&
-                    C.Actions.TryActivate(EActionSlot::Special))
+                if(ClearRivalGaleRoute(C.P,FRotator(0,C.Drive.GetYaw(),0).Vector(),ForwardSpeed,
+                    Front,SpecialProfile->DurationSeconds,Remaining,ClearFlight)&&C.Actions.TryActivate(EActionSlot::Special))
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,{}));++LiftUses;
                 }
@@ -4346,6 +4382,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 FRivalJumpPlan Plan;
                 if(C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,Context)&&
                     PlanRivalSuspensionJump(ForwardSpeed,LunarGravity,Front,Remaining,Plan)&&
+                    ClearRivalJumpRoute(C.P,FRotator(0,C.Drive.GetYaw(),0).Vector(),GaleDeckZ,Plan,ClearFlight)&&
                     C.Actions.TryActivate(EActionSlot::Special))
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));CHECK(C.Jump.Start(650));++JumpUses;

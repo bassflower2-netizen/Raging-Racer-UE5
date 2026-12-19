@@ -616,3 +616,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Rival hazard navigation — 2026-12-19
 - [x] Share entry and exit validation across runtime and portable race planning. Include arrival time for second-leg trap checks and release a held detour when the straight ends early, the route becomes invalid or the timer expires.
 - [ ] In the next batched UE 5.9 run, check both sides of a two-waypoint detour at speed, including a late mine, a passing racer and a nearby checkpoint. Actual motion may differ from the constant-speed forecast.
+- [x] Check V06 flight through landing and exit against the available straight. Check timed trap contact along V06 and V10 flight segments. The pre-change mixed-grid runs with pickup seeds 173, 17 and 42 saw one V06 lift in twelve starts. Do not treat activation alone as proof of a safe pass.
+- [ ] At the next native batch verify ascent, touchdown, low-gravity jump arcs and interrupted flight. Portable traffic collision remains planar.

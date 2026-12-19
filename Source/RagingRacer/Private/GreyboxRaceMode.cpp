@@ -972,15 +972,15 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
             if(IsValid(*It)&&FVector::DistSquared2D(Start,It->GetActorLocation())<=FMath::Square(3600.))
                 ManeuverHazards.Add(*It);
-    const auto HazardBlockedChord=[&](const FVector& A,const FVector& B)
+    const auto HazardBlockedChord=[&](const FVector& A,const FVector& B,double Speed)
     {
         if(ManeuverHazards.Num()==0)return false;
-        const FHazardRouteLeg Leg(Start,A,B,Rival->GetVelocity().Size2D());
+        const FHazardRouteLeg Leg(Start,A,B,Speed);
         for(const auto* Hazard:ManeuverHazards)
             if(IsValid(Hazard)&&Hazard->BlocksRivalManeuver(Rival,Leg))return true;
         return false;
     };
-    const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(Start,Target);};
+    const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(Start,Target,Rival->GetVelocity().Size2D());};
     const auto EvaluatePickup=[&](AGreyboxPickup* Pickup)
     {
         if(!IsValid(Pickup)||!Pickup->IsAvailable()) return;
@@ -1107,7 +1107,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     auto& Detour=Brain.GetHazardDetourState();
     const auto DetourChordClear=[&](const FVector& A,const FVector& B)
     {
-        if(!DefinedTacticalChord(ActiveRoadPlan,A,B,150.)||HazardBlockedChord(A,B)||
+        if(!DefinedTacticalChord(ActiveRoadPlan,A,B,150.)||HazardBlockedChord(A,B,Rival->GetVelocity().Size2D())||
             TacticalTrafficBlocked(B,Along,nullptr))return false;
         FHitResult Hit;
         return !GetWorld()->SweepSingleByObjectType(Hit,A,B,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query);
@@ -1138,6 +1138,14 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     bool bVerticalCorridorClear=true;
     const bool bCompetingManeuver=bRecoveringRoute||Brain.IsMotionRecovering()||bPass||bDefend||BestPickupScore>0||bHazardAhead||bDetour;
     const double LiftSpeed=FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorForwardVector());
+    const auto ClearFlight=[&](const FVector& From,const FVector& To)
+    {
+        // Nonblocking traps can still trigger on ascent or descent.
+        if(HazardBlockedChord(From,To,LiftSpeed))return false;
+        FHitResult FlightHit;
+        return !GetWorld()->SweepSingleByObjectType(FlightHit,From,To,FQuat::Identity,Objects,
+            FCollisionShape::MakeSphere(110),Query);
+    };
     if(Rival->GetVehicleId()==TEXT("V06") &&
         Rival->GetActionCharges(EActionSlot::Special)>0 &&
         Rival->GetActionCooldown(EActionSlot::Special)<=0. &&
@@ -1147,34 +1155,9 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     {
         const FVector Direction=FRotator(0,Rival->GetActorRotation().Yaw,0).Vector();
         const auto* LiftProfile=FindEffect(Rival->GetVehicleId(),EActionSlot::Special);
-        FGaleLiftPlan Plan;
-        bVerticalCorridorClear=LiftProfile && LiftProfile->Kind==EEffectKind::VerticalLift &&
-            PlanGaleLift(Start.Z,LiftSpeed,ForwardClearance,LiftProfile->DurationSeconds,Plan);
-        if(bVerticalCorridorClear)
-        {
-            const auto AtHeight=[&](double Distance,double Z)
-            {
-                FVector Point=Start+Direction*Distance;
-                Point.Z=Z;
-                return Point;
-            };
-            const double LiftZ=GaleDeckZ+GaleLiftHeight;
-            const FVector Elevated=AtHeight(Plan.RiseDistance,LiftZ);
-            const FVector HoldEnd=AtHeight(Plan.HoldEndDistance,LiftZ);
-            const FVector Landing=AtHeight(Plan.LandingDistance,GaleDeckZ);
-            const double ExitDistance=FMath::Max(Plan.LandingDistance,ForwardClearance+500.);
-            FHitResult LiftHit;
-            const auto Hull=FCollisionShape::MakeSphere(110);
-            const auto ClearSegment=[&](const FVector& From,const FVector& To)
-            {
-                return !GetWorld()->SweepSingleByObjectType(LiftHit,From,To,FQuat::Identity,Objects,Hull,Query);
-            };
-            // Include the real effect expiry and descent, not an imaginary
-            // full-height corridor extending indefinitely past the obstacle.
-            bVerticalCorridorClear=ClearSegment(Start,Elevated) &&
-                ClearSegment(Elevated,HoldEnd) && ClearSegment(HoldEnd,Landing) &&
-                (ExitDistance<=Plan.LandingDistance || ClearSegment(Landing,AtHeight(ExitDistance,GaleDeckZ)));
-        }
+        bVerticalCorridorClear=LiftProfile&&LiftProfile->Kind==EEffectKind::VerticalLift&&
+            ClearRivalGaleRoute(Start,Direction,LiftSpeed,ForwardClearance,
+                LiftProfile->DurationSeconds,Remaining,ClearFlight);
     }
     // The suspension jump has a ballistic arc, not a fixed-height hold.
     // Preview the same bounded jump state used by actual movement before
@@ -1189,19 +1172,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         const double Gravity=Rival->GetLunarGravity();
         const FVector Direction=FRotator(0,Rival->GetActorRotation().Yaw,0).Vector();
         FRivalJumpPlan Plan;
-        bVerticalCorridorClear=PlanRivalSuspensionJump(LiftSpeed,Gravity,ForwardClearance,Remaining,Plan);
-        // Reject impossible flight plans before spending any collision queries.
-        FVector Previous=Start;
-        for(int32 I=0;bVerticalCorridorClear && I<Plan.Count;++I)
-        {
-            const auto& Sample=Plan.Samples[I];
-            FVector Next=Start+Direction*Sample.Distance;
-            Next.Z=GaleDeckZ+Sample.Height;
-            FHitResult JumpHit;
-            bVerticalCorridorClear=!GetWorld()->SweepSingleByObjectType(JumpHit,Previous,Next,FQuat::Identity,Objects,
-                FCollisionShape::MakeSphere(110),Query);
-            Previous=Next;
-        }
+        bVerticalCorridorClear=PlanRivalSuspensionJump(LiftSpeed,Gravity,ForwardClearance,Remaining,Plan)&&
+            ClearRivalJumpRoute(Start,Direction,GaleDeckZ,Plan,ClearFlight);
     }
     const bool bAccelerationCharge=AllowRivalAccelerationCharge(
         Rival->GetActionCharges(EActionSlot::Special),Progress->Checkpoints.GetCompletedLaps(),3,

@@ -737,3 +737,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Rival detour timing — 2026-12-19
 - Evaluate the second leg at the estimated arrival time at the entry waypoint. Refresh this estimate from the current vehicle position on every step. Revalidate the retained path against the upcoming gate or bend, traffic and live traps.
 - The runtime and portable races now use the same detour state update. Regression cases cover mines arming or expiring on approach, a newly blocked exit, timeout on the exit leg and checkpoint recovery. Only planning changed. Actual hazard contact, ownership, scoring and vehicle stats are unchanged.
+
+## Rival lift and jump exits — 2026-12-19
+- Gale-Phantom now needs room for ascent, the timed hold, descent and the existing five-metre exit beyond the obstruction before the next bend or gate. Check this before spending sweeps or requesting HoverLift.
+- Share the planned lift and suspension-jump paths with the portable harness. Check live ground traps on every leg, including descent, while retaining native hull sweeps. No extra charges, changes to player flight, or relaxation of braking and steering checks.

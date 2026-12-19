@@ -99,6 +99,24 @@ namespace RagingRacer
         Out=Candidate;
         return true;
     }
+    template<typename ClearSegment>
+    inline bool ClearRivalJumpRoute(const FVector& Start,const FVector& Heading,double Deck,
+        const FRivalJumpPlan& Plan,ClearSegment&& Clear)
+    {
+        if(Start.ContainsNaN()||Heading.ContainsNaN()||FMath::Abs(Heading.Z)>.001||
+            FMath::Abs(Heading.SizeSquared2D()-1.)>.001||!FMath::IsFinite(Deck)||
+            Plan.Count<=0||Plan.Count>FRivalJumpPlan::MaxSamples)return false;
+        FVector Previous=Start;
+        for(int32 I=0;I<Plan.Count;++I)
+        {
+            const auto& Sample=Plan.Samples[I];
+            FVector Next=Start+Heading*Sample.Distance;
+            Next.Z=Deck+Sample.Height;
+            if(Next.ContainsNaN()||!Clear(Previous,Next))return false;
+            Previous=Next;
+        }
+        return true;
+    }
     // Unlike a voluntary jump, an emergency return can occur while nearly
     // stationary. Copy the live flight state so the prediction cannot alter it.
     inline bool PlanRivalRCSReturn(const FArcadeJump& Current,double Speed,double Gravity,FRivalJumpPlan& Out)
