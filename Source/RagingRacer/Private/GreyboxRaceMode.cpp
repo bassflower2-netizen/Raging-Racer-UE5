@@ -1109,7 +1109,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     }
     if(!bDefend) Defense.Stop();
     const bool bHazardAhead=!bRecoveringRoute&&!Along.IsNearlyZero()&&Remaining>0.&&
-        HazardBlocked(Start+Along*FMath::Min(Remaining,1600.));
+        HazardBlocked(Start+Along*FMath::Min(Remaining,RivalDetourHorizon));
     auto& Detour=Brain.GetHazardDetourState();
     const auto DetourChordClear=[&](const FVector& A,const FVector& B)
     {
@@ -1129,8 +1129,9 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double CurveLimit=bDefinedPrototype&&!Brain.IsRouteRecovering()?
         DefinedBendSpeedLimit(ActiveTrackDefinition,Progress->Checkpoints.GetNextGate(),
             Progress->Checkpoints.GetProgress(),Start,EffectiveTuning,Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
-    const bool bAllowAcceleration=AllowRivalAcceleration(Rival->GetVelocity().Size2D(),
-        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0||bHazardAhead||bDetour);
+    const bool bAllowAcceleration=ClearRivalAccelerationRoute(Rival->GetVelocity().Size2D(),
+        ForwardClearance,Remaining,bRecoveringRoute||bPass||bDefend||BestPickupScore>0||bDetour,bHazardAhead,
+        [&](double Distance){return HazardBlocked(Start+Along*Distance);});
     const bool bActiveSpecial=bAllowAcceleration&&Rival->GetActionEffectRemaining(EActionSlot::Special)>0.;
     const auto StraightBoost=RivalStraightBoost(Rival->GetVehicleId(),bAllowAcceleration,bActiveSpecial,
         bActiveSpecial&&Rival->GetVehicleId()==TEXT("V05")?Rival->GetWaterDepth():0);

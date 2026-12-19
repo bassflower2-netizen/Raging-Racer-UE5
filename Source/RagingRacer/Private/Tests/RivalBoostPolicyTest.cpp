@@ -14,6 +14,12 @@ bool FRivalBoostPolicyTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("UrbanDash keeps normal target"),RivalStraightBoost(TEXT("V12"),true,true,0)==B::None);
     TestTrue(TEXT("HydroJet requires water"),RivalStraightBoost(TEXT("V05"),true,true,0)==B::None);
     TestTrue(TEXT("Deep water"),RivalStraightBoost(TEXT("V05"),true,true,2)==B::HydroJet);
+    int32 Scans=0;
+    const auto MineAhead=[&](double Range){++Scans;return Range>2000.;};
+    TestFalse(TEXT("Far mine within boost distance"),ClearRivalAccelerationRoute(2100.,3000.,3000.,false,false,MineAhead));
+    TestTrue(TEXT("No need to recheck a short straight"),ClearRivalAccelerationRoute(800.,3000.,3000.,false,false,MineAhead));
+    TestFalse(TEXT("Near trap still wins"),ClearRivalAccelerationRoute(800.,3000.,3000.,false,true,MineAhead));
+    TestEqual(TEXT("One extended scan"),Scans,1);
     TestTrue(TEXT("Clear straight"),AllowRivalAcceleration(1200.,2500.,2500.,false));
     TestFalse(TEXT("Bend despite clear probe"),AllowRivalAcceleration(1200.,2500.,1000.,false));
     TestFalse(TEXT("Obstacle despite straight"),AllowRivalAcceleration(1200.,1000.,2500.,false));

@@ -2833,6 +2833,27 @@ void CheckRivalCombatPolicy()
     CHECK(!AllowRivalAcceleration(3000.,3000.,4000.,false));
     CHECK(!AllowRivalAcceleration(3000.,4000.,3000.,false));
     CHECK(AllowRivalAcceleration(3000.,3350.,3350.,false));
+    {
+        const FVector Start(0.,0.,GaleDeckZ),Mine(2300.,0.,GaleDeckZ);
+        int ExtendedScans=0;
+        double Age=.4;
+        const auto Blocked=[&](double Distance)
+        {
+            ++ExtendedScans;
+            return FHazardRouteLeg(Start,Start,Start+FVector(Distance,0.,0.),2100.).BlockedBy(Mine,170.,Age);
+        };
+        CHECK(!Blocked(RivalDetourHorizon));
+        CHECK(!ClearRivalAccelerationRoute(2100.,3000.,3000.,false,false,Blocked));
+        CHECK(ExtendedScans==2&&RequiredRivalStraight(2100.)==2540.);
+        Age=11.8; // This mine expires before arrival.
+        CHECK(ClearRivalAccelerationRoute(2100.,3000.,3000.,false,false,Blocked));
+        CHECK(!ClearRivalAccelerationRoute(2100.,3000.,3000.,false,true,Blocked));
+        CHECK(!ClearRivalAccelerationRoute(2100.,3000.,3000.,true,false,Blocked));
+        CHECK(!ClearRivalAccelerationRoute(2100.,2400.,3000.,false,false,Blocked));
+        CHECK(!ClearRivalAccelerationRoute(2100.,3000.,2400.,false,false,Blocked));
+        CHECK(ClearRivalAccelerationRoute(800.,3000.,3000.,false,false,Blocked));
+        CHECK(ExtendedScans==3);
+    }
     CHECK(!AllowRivalAcceleration(3000.,3349.9,3350.,false));
     CHECK(!AllowRivalAcceleration(3000.,3350.,3349.9,false));
     CHECK(!AllowRivalAcceleration(3000.,4000.,4000.,true));
@@ -4341,7 +4362,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     }
                 }
             }
-            const bool HazardAhead=Tactics&&Remaining>0.&&HazardBlocked(C.P+Along*FMath::Min(Remaining,1600.));
+            const bool HazardAhead=Tactics&&Remaining>0.&&HazardBlocked(C.P+Along*FMath::Min(Remaining,RivalDetourHorizon));
             auto& Detour=C.Brain.GetHazardDetourState();
             const auto DetourChordClear=[&](const FVector& A,const FVector& B)
             {
@@ -4424,7 +4445,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const auto EffectiveTuning=Effective();
             const double CurveLimit=Found&&!Recovering?DefinedBendSpeedLimit(D,Progress->Checkpoints.GetNextGate(),
                 Progress->Checkpoints.GetProgress(),C.P,EffectiveTuning,C.Brain.GetBrakeMargin()*Strategy.BrakeMargin):0.;
-            const bool AllowAcceleration=AllowRivalAcceleration(Speed,Front,Remaining,!Tactics||Recovering||Pass||BestPickup>0||HazardAhead||AvoidHazard);
+            const bool AllowAcceleration=ClearRivalAccelerationRoute(Speed,Front,Remaining,
+                !Tactics||Recovering||Pass||BestPickup>0||AvoidHazard,HazardAhead,
+                [&](double Distance){return HazardBlocked(C.P+Along*Distance);});
             const auto StraightBoost=RivalStraightBoost(C.Vehicle,AllowAcceleration,
                 Full&&C.Effects.IsActive(EActionSlot::Special),WaterDepth);
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,

@@ -753,3 +753,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Fixed-step hazard collection — 2026-12-19
 - Gather live traps once per running physics step for driving decisions and post-motion contact. Reuse array capacity only within a frame. Preserve owner exclusion, check validity on use and keep autonomous weapon deployment after contact.
 - Cull each potential obstacle against the current leg with its trigger radius and safety margin. Remove the fixed 36 m search radius that could hide a far landing. Compare the fast test with exact chord timing over 840 combinations.
+
+## Speed-dependent boost safety — 2026-12-19
+- Before requesting acceleration or raising the active target, check live traps over the same straight distance as braking and traffic clearance. A distant trap can cancel extra throttle without causing an early swerve. Reuse the short scan at lower speeds and skip extended scans when already blocked.

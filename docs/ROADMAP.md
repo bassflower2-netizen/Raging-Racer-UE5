@@ -626,3 +626,4 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [ ] At the next native batch check both camera modes, small screens and color-independent urgency. Verify a course change, flight, another racer consuming a mine, respawn and restart remove the cue. Check overlap with pickup and checkpoint labels.
 - [x] Share live trap discovery within a fixed step and check the whole planned leg. Portable comparisons cover distant landings, both directions, arming, expiry and lane edges.
 - [ ] Profile the native hazard pass on a busy grid, including a catch-up frame after a hitch. Verify firing and consuming a trap between steps in the same frame.
+- [x] Cover a live trap outside the 16 m detour range but inside the high-speed acceleration path. Preserve the short steering horizon, arming and expiry checks.

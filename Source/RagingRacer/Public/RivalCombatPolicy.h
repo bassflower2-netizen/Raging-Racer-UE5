@@ -52,6 +52,11 @@ namespace RagingRacer
     // Acceleration abilities are optional. A clear collision probe alone
     // does not prove that the route remains straight. Require an additional
     // bounded stretch of validated route and no competing maneuver.
+    inline constexpr double RivalDetourHorizon=1600.;
+    inline double RequiredRivalStraight(double Speed)
+    {
+        return FMath::Max(650.+Speed*.9,RivalDetourHorizon);
+    }
     inline bool AllowRivalAcceleration(double Speed,double ForwardClearance,double StraightRemaining,
         bool CompetingManeuver)
     {
@@ -59,9 +64,19 @@ namespace RagingRacer
             !FMath::IsFinite(ForwardClearance)||!FMath::IsFinite(StraightRemaining))return false;
         // At higher speeds the required clear stretch must keep growing;
         // a fixed upper cap would approve a boost with shrinking reaction time.
-        const double Required=FMath::Max(650.+Speed*.9,1600.);
+        const double Required=RequiredRivalStraight(Speed);
         if(!FMath::IsFinite(Required))return false;
         return ForwardClearance>=Required&&StraightRemaining>=Required;
+    }
+    // A far mine may be outside the immediate steering window but inside
+    // the clear straight required at this speed. Withhold acceleration only.
+    template<typename FBlocked>
+    inline bool ClearRivalAccelerationRoute(double Speed,double ForwardClearance,double StraightRemaining,
+        bool CompetingManeuver,bool NearbyHazard,FBlocked&& BlockedTo)
+    {
+        if(NearbyHazard||!AllowRivalAcceleration(Speed,ForwardClearance,StraightRemaining,CompetingManeuver))return false;
+        const double Required=RequiredRivalStraight(Speed);
+        return Required<=RivalDetourHorizon||!BlockedTo(Required);
     }
     // The throttle is a normalized target speed, not an acceleration pedal.
     // Use the actual forward speed deficit so high-cap chassis are not
