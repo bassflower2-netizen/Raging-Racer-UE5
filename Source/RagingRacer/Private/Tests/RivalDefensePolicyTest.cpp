@@ -32,6 +32,11 @@ bool FRivalDefensePolicyTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Mine arms during entry"),Second.BlockedBy(Mine,170.,0.));
     TestFalse(TEXT("Direct approach precedes arming"),Direct.BlockedBy(Mine,170.,0.));
     TestFalse(TEXT("Mine expires before second leg"),Second.BlockedBy(Mine,170.,11.8));
+    const FVector FarStart(4100.,0.,120.),FarEnd(5100.,0.,120.);
+    const FHazardRouteLeg Landing(Start,FarStart,FarEnd,2200.);
+    TestTrue(TEXT("Far touchdown hazard"),Landing.BlockedBy(FarEnd,170.,0.));
+    TestFalse(TEXT("Far hazard expired by touchdown"),Landing.BlockedBy(FarEnd,170.,11.));
+    TestFalse(TEXT("Outside landing lane"),Landing.BlockedBy(FarEnd+FVector(0.,221.,0.),170.,1.));
     FRivalHazardDetourState Detour;
     const auto Clear=[&](const FVector& A,const FVector& B)
     {

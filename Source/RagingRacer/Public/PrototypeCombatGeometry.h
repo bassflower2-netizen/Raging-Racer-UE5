@@ -282,8 +282,12 @@ namespace RagingRacer
               Travel(HazardRouteTravelSeconds(From,To,Speed)) {}
         bool BlockedBy(const FVector& Hazard,double Radius,double Age) const
         {
-            return Age>=0.&&Radius>0.&&HazardBlocksRouteChord(Hazard,A,B,
-                Radius+HazardRouteSafetyMargin,Age+Delay,Travel);
+            // Reject distant traps relative to this leg, not the current
+            // vehicle. A landing or second waypoint can be far from the start.
+            const double R=Radius+HazardRouteSafetyMargin;
+            if(Hazard.X<FMath::Min(A.X,B.X)-R||Hazard.X>FMath::Max(A.X,B.X)+R||
+                Hazard.Y<FMath::Min(A.Y,B.Y)-R||Hazard.Y>FMath::Max(A.Y,B.Y)+R)return false;
+            return Age>=0.&&Radius>0.&&HazardBlocksRouteChord(Hazard,A,B,R,Age+Delay,Travel);
         }
     };
 

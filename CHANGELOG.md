@@ -749,3 +749,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Player ground hazard warning — 2026-12-19
 - A world-space marker singles out the first hostile ground trap likely to trigger within one second on the current course. At 0.35 s a second chevron appears and the color changes. Include non-damaging oil and EMP traps.
 - Use the existing post-motion hazard pass, real trigger areas, arming and expiry, deck position and obstacle traces. Skip consumed and owned traps, flight, dedicated servers and smoke runs. The separate 0.30 s defense and projectile prediction windows, damage and scoring remain unchanged.
+
+## Fixed-step hazard collection — 2026-12-19
+- Gather live traps once per running physics step for driving decisions and post-motion contact. Reuse array capacity only within a frame. Preserve owner exclusion, check validity on use and keep autonomous weapon deployment after contact.
+- Cull each potential obstacle against the current leg with its trigger radius and safety margin. Remove the fixed 36 m search radius that could hide a far landing. Compare the fast test with exact chord timing over 840 combinations.

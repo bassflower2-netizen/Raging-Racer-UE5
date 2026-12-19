@@ -23,6 +23,7 @@
 class ARacerPawn;
 class AGreyboxTrack;
 class AGreyboxPickup;
+class AGreyboxHazard;
 
 // Initial single-player development fixture, not a career race.
 UCLASS()
@@ -201,7 +202,8 @@ private:
     bool CheckFullRaceSmoke();
     RagingRacer::FArcadeDriveInput BuildAICommand(ARacerPawn* Rival,const FGuid& RacerId,
         const RagingRacer::FRacerProgress* Progress,RagingRacer::FGreyboxRivalBrain& Brain,
-        TWeakObjectPtr<AGreyboxPickup>& CachedPickup,double RunningTime);
+        TWeakObjectPtr<AGreyboxPickup>& CachedPickup,double RunningTime,
+        const TArray<TWeakObjectPtr<AGreyboxHazard>>& StepHazards);
     bool bFullRaceSmoke=false;
     bool bFullRaceSmokeDone=false;
     double NextFullRaceReport=0;

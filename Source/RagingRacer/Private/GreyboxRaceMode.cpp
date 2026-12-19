@@ -885,7 +885,8 @@ const AGreyboxPickup* AGreyboxRaceMode::GetPickupAt(int32 Index) const
 
 RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Rival,const FGuid& RacerId,
     const RagingRacer::FRacerProgress* Progress,RagingRacer::FGreyboxRivalBrain& Brain,
-    TWeakObjectPtr<AGreyboxPickup>& CachedPickup,double RunningTime)
+    TWeakObjectPtr<AGreyboxPickup>& CachedPickup,double RunningTime,
+    const TArray<TWeakObjectPtr<AGreyboxHazard>>& StepHazards)
 {
     using namespace RagingRacer;
     // Sphere probes match the approximate pawn hull, ignore self and
@@ -977,17 +978,12 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     };
     // Ground traps have no blocking mesh. Validate their timed trigger
     // corridor separately from wall and moving-traffic sweeps.
-    TArray<AGreyboxHazard*> ManeuverHazards;
-    if(!bRecoveringRoute)
-        for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
-            if(IsValid(*It)&&FVector::DistSquared2D(Start,It->GetActorLocation())<=FMath::Square(3600.))
-                ManeuverHazards.Add(*It);
     const auto HazardBlockedChord=[&](const FVector& A,const FVector& B,double Speed)
     {
-        if(ManeuverHazards.Num()==0)return false;
+        if(StepHazards.Num()==0||bRecoveringRoute)return false;
         const FHazardRouteLeg Leg(Start,A,B,Speed);
-        for(const auto* Hazard:ManeuverHazards)
-            if(IsValid(Hazard)&&Hazard->BlocksRivalManeuver(Rival,Leg))return true;
+        for(const auto& Entry:StepHazards)
+            if(const auto* Hazard=Entry.Get();Hazard&&Hazard->BlocksRivalManeuver(Rival,Leg))return true;
         return false;
     };
     const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(Start,Target,Rival->GetVelocity().Size2D());};
@@ -1432,6 +1428,8 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
         Input.Throttle=bCrossed?0.0:0.6;
         Input.Brake=bCrossed?1.0:0.0;
     }
+    // Local to this tick. Reuse capacity across catch-up steps, never contents.
+    TArray<TWeakObjectPtr<AGreyboxHazard>> StepHazards;
     while (Accumulator >= FixedStep)
     {
         Accumulator -= FixedStep;
@@ -1450,6 +1448,11 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             }
         }
         if (RunningTime <= 0 || Director.GetPhase() != ERacePhase::Running) continue;
+        // Local rear actions have already been polled. Autonomous rear weapons
+        // fire after hazard contact, so their new traps join on the next step.
+        StepHazards.Reset();
+        for(TActorIterator<AGreyboxHazard> It(GetWorld());It;++It)
+            if(IsValid(*It)&&!It->IsActorBeingDestroyed())StepHazards.Add(*It);
         FRacerMotion Motion;
         Motion.Racer = PlayerId;
         const bool bPlayerEligible = PlayerRacer->IsDriveEligible();
@@ -1463,7 +1466,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             {
                 const auto* Progress=Director.Find(PlayerId);
                 if(!Progress){AbortRuntime(TEXT("Player race progress missing"));break;}
-                Input=BuildAICommand(PlayerRacer.Get(),PlayerId,Progress,SmokePlayerBrain,SmokePlayerPickup,RunningTime);
+                Input=BuildAICommand(PlayerRacer.Get(),PlayerId,Progress,SmokePlayerBrain,SmokePlayerPickup,RunningTime,StepHazards);
             }
             else
             {
@@ -1501,7 +1504,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 RivalPickupTargets[I].Reset();
                 continue;
             }
-            const auto Command=BuildAICommand(Rival,RivalIds[I],Progress,RivalBrains[I],RivalPickupTargets[I],RunningTime);
+            const auto Command=BuildAICommand(Rival,RivalIds[I],Progress,RivalBrains[I],RivalPickupTargets[I],RunningTime,StepHazards);
             FRacerMotion RM;
             RM.Racer = RivalIds[I];
             if (!Rival->StepDrive(Command,RunningTime,RM.Previous,RM.Current,RM.MotionFraction))
@@ -1560,10 +1563,10 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             const bool bSampleHazards=Accumulator<FixedStep&&!bStartupSmoke&&!bFullRaceSmoke&&
                 GetNetMode()!=NM_DedicatedServer;
             if(bSampleHazards)PlayerHazardWarning={};
-            for (TActorIterator<AGreyboxHazard> It(GetWorld()); It; ++It)
+            for(const auto& Entry:StepHazards)
             {
-                AGreyboxHazard* Hazard=*It;
-                if(!IsValid(Hazard))continue;
+                AGreyboxHazard* Hazard=Entry.Get();
+                if(!Hazard||Hazard->IsActorBeingDestroyed())continue;
                 Hazard->Step(RunningTime,Participants);
                 if(bSampleHazards&&IsValid(Hazard))
                     Hazard->ConsiderPlayerWarning(PlayerRacer.Get(),PlayerHazardWarning);

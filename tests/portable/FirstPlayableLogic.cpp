@@ -1019,6 +1019,23 @@ void CheckRearHazardImpacts()
     CHECK(ExitLeg.BlockedBy(Mine,170.,0.)&&!Direct.BlockedBy(Mine,170.,0.));
     CHECK(!ExitLeg.BlockedBy(Mine,170.,11.8)&&Direct.BlockedBy(Mine,170.,11.8));
     CHECK(!ExitLeg.BlockedBy(Mine,0.,1.)&&!ExitLeg.BlockedBy(Mine,170.,-.01));
+    // The leg-local broad phase must agree with the exact timed chord, even
+    // for a reverse segment, high flight, a tangent or a remote touchdown.
+    for(const double Sign:{-1.,1.})
+    for(const double Height:{0.,160.,380.})
+    for(const double Age:{0.,.2,9.,11.9})
+    {
+        const FVector A(4100.*Sign,0.,Height),B(5100.*Sign,0.,0.);
+        const FHazardRouteLeg FarLeg(Origin,A,B,2000.);
+        for(const double Along:{-221.,-220.,0.,500.,1000.,1220.,1221.})
+        for(const double Across:{-221.,-220.,0.,220.,221.})
+        {
+            const FVector Trap(A.X+Along*Sign,Across,0.);
+            const bool Exact=HazardBlocksRouteChord(Trap,A,B,170.+HazardRouteSafetyMargin,
+                Age+FarLeg.Delay,FarLeg.Travel);
+            CHECK(FarLeg.BlockedBy(Trap,170.,Age)==Exact);
+        }
+    }
     const auto ClearOnArrival=[&](const FVector& A,const FVector& B)
     {
         return !FHazardRouteLeg(Origin,A,B,2200.).BlockedBy(Mine,170.,0.);

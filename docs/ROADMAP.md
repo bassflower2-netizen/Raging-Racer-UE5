@@ -624,3 +624,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Player combat readability — 2026-12-19
 - [x] Add an on-course warning for the first visible hostile ground hazard, including non-damaging traps. Test timing, approach direction, vertical separation, obstruction and priority in portable code.
 - [ ] At the next native batch check both camera modes, small screens and color-independent urgency. Verify a course change, flight, another racer consuming a mine, respawn and restart remove the cue. Check overlap with pickup and checkpoint labels.
+- [x] Share live trap discovery within a fixed step and check the whole planned leg. Portable comparisons cover distant landings, both directions, arming, expiry and lane edges.
+- [ ] Profile the native hazard pass on a busy grid, including a catch-up frame after a hitch. Verify firing and consuming a trap between steps in the same frame.
