@@ -198,3 +198,14 @@ Defined-course AI route recovery uses the same expected-sector projection as ran
 AI near a still-required gate now distinguishes the physical approach side from positions on or beyond the gate plane, even within the sector projection tolerance. The latter must reapproach for a valid directed crossing. Existing gate scoring, player controls and obstacle clearance remain unchanged. Native behavior pending.
 
 V01/V04/V12 rival land boosts now use a target-speed deficit instead of a fixed throttle threshold. The 150 cm/s deficit and minimum 100 cm/s forward speed are provisional AI decisions; existing route and resource checks stay in force. At the next batched native playtest, verify meaningful activation on clear straights, no activation during braking/recovery, actual charge spending and later-lap availability. The player's four actions and physical boost multipliers are unchanged.
+
+### Repeat selected armed races
+
+Build the portable executable with the same C++20 flags as CI. Running it without arguments still runs the entire suite. For a quick local comparison, use a signed 32-bit pickup seed and one or more distinct planet IDs.
+
+```sh
+./rr-portable-logic --mixed 173 P01 P04 P07 P10
+./rr-portable-logic --mixed 42 P03 P06 P09 P12
+```
+
+Compare the same worlds and seeds on both revisions. Each Loadout line includes driver, vehicle, placement, elapsed seconds, successful special charges on each lap, ground traps suffered and the number of 20 ms simulation steps spent detouring. Each race checks the four finishers, contact totals and charge accounting. The targeted run omits cross-world coverage checks. The portable random stream differs from Unreal, so compare seeds within the same harness and toolchain. It is a simulation with planar traffic and cannot establish native performance or final balance.

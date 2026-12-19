@@ -69,6 +69,8 @@
 #include "TitanCombatRules.h"
 #include "CanyonCombatRules.h"
 #include <iostream>
+#include <charconv>
+#include <string_view>
 #include <set>
 #include <limits>
 using namespace RagingRacer;
@@ -3723,7 +3725,18 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         int DestroyedStep=-1;
         FVector P,Next;
         bool Finished=false;
-        int Blocks=0,PassTicks=0;
+        int Blocks=0,PassTicks=0,TrapContacts=0,DetourTicks=0;
+        int SpecialPerLap[3]={};
+        bool TrySpecial()
+        {
+            if(!Actions.TryActivate(EActionSlot::Special))return false;
+            const auto* Progress=View.Find(Id);
+            CHECK(Progress);
+            const int Lap=Progress->Checkpoints.GetCompletedLaps();
+            CHECK(Lap>=0&&Lap<3);
+            ++SpecialPerLap[Lap];
+            return true;
+        }
         double Fraction=1;
     };
     FCar Cars[4];
@@ -3782,9 +3795,13 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     }
     if(Full)
     {
-        const auto Slots=MakeDefinedPickupLayout(D,Seed);
+        const auto Slots=MakeDefinedPickupLayout(D,Seed,Zones);
         CHECK(Slots.Num()==12);
-        for(const auto& Slot:Slots)Items.Add({FGuid::NewGuid(),Slot.Position,Slot.Kind});
+        for(const auto& Slot:Slots)
+        {
+            CHECK(ClearsDefinedObstacles(Obstacles,Slot.Position));
+            Items.Add({FGuid::NewGuid(),Slot.Position,Slot.Kind});
+        }
     }
     struct FShot {int Source,Target;FVector P;double Yaw,Age=0;bool Used=false;bool RearNail=false;};
     struct FTrap {int Source;FVector P;FRearHazardImpact Impact;double Age=0;bool Used=false;};
@@ -4039,7 +4056,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     {
                         CHECK(Shooter.Effects.Start(EActionSlot::Defense,{}));++DefenseUses;
                     }
-                    if(CommitCloak&&Shooter.Actions.TryActivate(EActionSlot::Special))
+                    if(CommitCloak&&Shooter.TrySpecial())
                     {
                         CHECK(Shooter.Effects.Start(EActionSlot::Special,{}));++CloakUses;
                     }
@@ -4178,6 +4195,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         if(Active(Target)&&Impact.ApplyImpairment(Target.Impairments,Target.Vehicle,Target.Surface.SporeExposure))
                             Target.AcidSource=Trap.Source;
                         if(Coverage)Coverage->RearHits.insert(*Cars[Trap.Source].Vehicle);
+                        ++Target.TrapContacts;
                         ++TrapHits;Trap.Used=true;break;
                     }
                 }
@@ -4381,7 +4399,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             };
             const bool AvoidHazard=Detour.Update(C.P,Along,Remaining,Left,Right,Dt,
                 Tactics&&!Recovering&&!C.Brain.IsMotionRecovering(),HazardAhead,DetourChordClear);
-            if(AvoidHazard){Pass=false;BestPickup=0.;}
+            if(AvoidHazard){++C.DetourTicks;Pass=false;BestPickup=0.;}
             if(!Pass)Passing.Stop();else ++C.PassTicks;
             const double Lateral=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw()+90,0).Vector());
             FArcadeDriveTuning LocalTuning=C.Tuning;
@@ -4399,7 +4417,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     State.GravityImpairment.Gravity(Local.Gravity,false),C.Surface.GravityExposure);
                 if(Full&&C.Vehicle==TEXT("V08")&&GravityDisturbed&&!State.EMP.IsActive()&&
                     !C.Effects.HasEffect(EEffectKind::GravityStability)&&
-                    C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+                    C.Effects.CanStart(EActionSlot::Special,{})&&C.TrySpecial())
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,{}));++AnchorUses;
                 }
@@ -4413,7 +4431,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 {
                     FEffectContext Context;
                     Context.bHasMovementImpairment=State.HasMovementImpairment();
-                    if(C.Effects.CanStart(EActionSlot::Special,Context)&&C.Actions.TryActivate(EActionSlot::Special))
+                    if(C.Effects.CanStart(EActionSlot::Special,Context)&&C.TrySpecial())
                     {
                         CHECK(C.Effects.Start(EActionSlot::Special,Context));
                         State.ClearMovement();C.AcidSource=-1;
@@ -4457,11 +4475,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const bool AccelerationCharge=AllowRivalAccelerationCharge(C.Actions.GetCharges(EActionSlot::Special),
                 Progress->Checkpoints.GetCompletedLaps(),3,C.View.GetRank(C.Id),4,Full?C.HealthFraction():1.);
             const bool AccelerationAllowed=AllowAcceleration&&!C.Brain.IsMotionRecovering()&&AccelerationCharge;
-            // Keep the portable stress race on the same command-aware mud
-            // policy as the live pawn; apply the newly active effect to motion.
+            // The live pawn gates MudSurge on the world surface. A marked
+            // patch applies an additional local penalty to the drive tuning.
             if(Mixed&&Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V03")&&
-                ShouldUseRivalMudAssist(Input,Local.Mud,ForwardSpeed,EffectiveTuning.MaxSpeed,Front,AccelerationAllowed)&&
-                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+                ShouldUseRivalMudAssist(Input,C.Surface.bMud,ForwardSpeed,EffectiveTuning.MaxSpeed,Front,AccelerationAllowed)&&
+                C.Effects.CanStart(EActionSlot::Special,{})&&C.TrySpecial())
             {
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++MudUses;
                 Local.MudResistance=true;
@@ -4478,7 +4496,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V02")&&Input.Throttle>0&&Input.Brake==0.&&
                 ShouldUseRivalTractionAssist(C.Surface.Grip,FMath::Abs(Lateral),ForwardSpeed,Front)&&
                 !C.Effects.HasEffect(EEffectKind::GripBoost)&&
-                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+                C.Effects.CanStart(EActionSlot::Special,{})&&C.TrySpecial())
             {
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++GripUses;
             }
@@ -4489,7 +4507,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 !C.Effects.HasEffect(EEffectKind::WaterPropulsion))
             {
                 FEffectContext Context;Context.bInWater=true;
-                if(C.Effects.CanStart(EActionSlot::Special,Context)&&C.Actions.TryActivate(EActionSlot::Special))
+                if(C.Effects.CanStart(EActionSlot::Special,Context)&&C.TrySpecial())
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));++HydroUses;
                 }
@@ -4506,7 +4524,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,{}))
             {
                 if(ClearRivalGaleRoute(C.P,FRotator(0,C.Drive.GetYaw(),0).Vector(),ForwardSpeed,
-                    Front,SpecialProfile->DurationSeconds,Remaining,ClearFlight)&&C.Actions.TryActivate(EActionSlot::Special))
+                    Front,SpecialProfile->DurationSeconds,Remaining,ClearFlight)&&C.TrySpecial())
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,{}));++LiftUses;
                 }
@@ -4518,7 +4536,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,Context)&&
                     PlanRivalSuspensionJump(ForwardSpeed,LunarGravity,Front,Remaining,Plan)&&
                     ClearRivalJumpRoute(C.P,FRotator(0,C.Drive.GetYaw(),0).Vector(),GaleDeckZ,Plan,ClearFlight)&&
-                    C.Actions.TryActivate(EActionSlot::Special))
+                    C.TrySpecial())
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));CHECK(C.Jump.Start(650));++JumpUses;
                 }
@@ -4530,7 +4548,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 FRivalJumpPlan Plan;
                 if(C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,Context)&&
                     PlanRivalRCSReturn(C.Jump,C.Drive.GetVelocity().Size2D(),LunarGravity,Plan)&&
-                    C.Actions.TryActivate(EActionSlot::Special))
+                    C.TrySpecial())
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));C.RCSReturn=true;++ReturnUses;
                 }
@@ -4540,7 +4558,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 EffectiveTuning.MaxSpeed,Front,AccelerationAllowed);
             if(Full&&C.CanUseMobility()&&SpecialProfile&&SpecialProfile->Kind==EEffectKind::Acceleration&&
                 AccelerationReady&&
-                C.Effects.CanStart(EActionSlot::Special,{})&&C.Actions.TryActivate(EActionSlot::Special))
+                C.Effects.CanStart(EActionSlot::Special,{})&&C.TrySpecial())
             {
                 CHECK(C.Effects.Start(EActionSlot::Special,{}));++Boosts;
             }
@@ -4788,9 +4806,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             {
                 if(C.Actions.GetCharges(EActionSlot::Special)<3)Coverage->Special.insert(*C.Vehicle);
                 if(C.Actions.GetCharges(EActionSlot::Defense)<3)Coverage->Defense.insert(*C.Vehicle);
+                CHECK(C.SpecialPerLap[0]+C.SpecialPerLap[1]+C.SpecialPerLap[2]==3-C.Actions.GetCharges(EActionSlot::Special));
                 std::cout << "Loadout " << *C.Vehicle << " " << *C.Driver
                     << " special=" << 3-C.Actions.GetCharges(EActionSlot::Special)
-                    << " defense=" << 3-C.Actions.GetCharges(EActionSlot::Defense) << std::endl;
+                    << " defense=" << 3-C.Actions.GetCharges(EActionSlot::Defense)
+                    << " world=" << World << " seed=" << Seed << " rank=" << Result->FinishRank
+                    << " time=" << Result->FinishTime << " specialsByLap=" << C.SpecialPerLap[0]
+                    << "," << C.SpecialPerLap[1] << "," << C.SpecialPerLap[2]
+                    << " trapHitsTaken=" << C.TrapContacts << " detourTicks=" << C.DetourTicks << std::endl;
             }
         }
         if(EnvironmentalDamage)
@@ -4835,6 +4858,9 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             << " beams=" << BeamTraces << " beam hits=" << BeamHits << " projectiles=" << ProjectilesSpawned << " traps=" << Deployed << " trap hits=" << TrapHits << " respawns=" << Respawns
             << " defense uses=" << DefenseUses << " mitigated hits=" << MitigatedHits << std::endl;
         CHECK(Fired>0&&ShotHits+BeamHits>0);
+        int AccountedTraps=0;
+        for(const auto& C:Cars)AccountedTraps+=C.TrapContacts;
+        CHECK(AccountedTraps==TrapHits);
         CHECK(Deployed+RearShots>0&&TrapHits+RearShotHits>0);
         CHECK(BeamActivations<=Fired&&BeamTraces>=BeamActivations&&BeamTraces<=3*BeamActivations);
         CHECK(BeamHits<=BeamTraces);
@@ -5036,8 +5062,52 @@ void CheckUpgradeEconomy()
     U.Levels[0]=6;
     CHECK(SummarizeUpgrades(U).Installed==0);
 }
-int main()
+// An explicit local diagnostic reuses the full armed race fixture. CI runs
+// without arguments and always executes the whole suite.
+bool ParseMixedSeed(std::string_view Text,int32& Seed)
 {
+    if(Text.empty())return false;
+    int32 Parsed=0;
+    const auto Result=std::from_chars(Text.data(),Text.data()+Text.size(),Parsed);
+    if(Result.ec!=std::errc{}||Result.ptr!=Text.data()+Text.size())return false;
+    Seed=Parsed;
+    return true;
+}
+
+int main(int argc,char** argv)
+{
+    if(argc>1)
+    {
+        int32 Seed=0;
+        if(argc<4||argc>15||std::string_view(argv[1])!="--mixed"||!ParseMixedSeed(argv[2],Seed))
+        {
+            std::cerr<<"Usage: rr-portable-logic --mixed SEED P01 [P02 ... P12]\n";
+            return 2;
+        }
+        std::set<std::string> Worlds;
+        for(int I=3;I<argc;++I)
+        {
+            FTrackDefinition Definition;
+            if(!ResolveDefinedWorld(argv[I],Definition)||!Worlds.insert(argv[I]).second)
+            {
+                std::cerr<<"Expected unique worlds P01 to P12\n";
+                return 2;
+            }
+        }
+        FMixedCombatCoverage Coverage;
+        for(int I=3;I<argc;++I)
+            CheckTrafficRace(true,true,true,true,Seed,argv[I],true,false,&Coverage);
+        std::cout<<"PASS: "<<Worlds.size()<<" selected mixed races, seed "<<Seed
+            <<", "<<Checks<<" assertions (diagnostic only)\n";
+        return 0;
+    }
+    int32 SampleSeed=0;
+    CHECK(ParseMixedSeed("173",SampleSeed)&&SampleSeed==173);
+    for(const char* Bad:{"","-","42x"," 17","2147483648","-2147483649"})CHECK(!ParseMixedSeed(Bad,SampleSeed));
+    CHECK(SampleSeed==173);
+    CHECK(ParseMixedSeed("0",SampleSeed)&&SampleSeed==0);
+    CHECK(ParseMixedSeed("-2147483648",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::min());
+    CHECK(ParseMixedSeed("2147483647",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::max());
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
     CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();

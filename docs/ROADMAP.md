@@ -627,3 +627,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] Share live trap discovery within a fixed step and check the whole planned leg. Portable comparisons cover distant landings, both directions, arming, expiry and lane edges.
 - [ ] Profile the native hazard pass on a busy grid, including a catch-up frame after a hitch. Verify firing and consuming a trap between steps in the same frame.
 - [x] Cover a live trap outside the 16 m detour range but inside the high-speed acceleration path. Preserve the short steering horizon, arming and expiry checks.
+
+## Reproducible race comparisons — 2026-12-19
+- [x] Record actual special spends per lap, including cloak, and per-car trap contacts. Run selected armed planets with a fixed pickup seed. See docs/BUILD.md.
+- [ ] Investigate MudSurge exit timing before changing V03. On P03 with seeds 17, 23, 42, 71, 173 and 612, applying the speed-deficit rule without the throttle floor lost 0.59 s on average. Also restoring pace with the base mud speed ratio lost 0.62 s. Retain the current rules.

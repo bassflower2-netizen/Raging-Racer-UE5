@@ -756,3 +756,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## Speed-dependent boost safety — 2026-12-19
 - Before requesting acceleration or raising the active target, check live traps over the same straight distance as braking and traffic clearance. A distant trap can cancel extra throttle without causing an early swerve. Reuse the short scan at lower speeds and skip extended scans when already blocked.
+
+## Repeatable mixed-race diagnostics — 2026-12-19
+- Add an optional seed and world selection to the portable test executable. Report special use per lap, detour ticks and trap contacts alongside rank and race time. Cross-check totals. Default CI still runs the full suite.
+- Use the active obstacle zones when generating pickups in the armed harness. Match the live MudSurge eligibility rule on Bog-Prime. Local mud zones modify grip in addition to the world profile. Leave gameplay unchanged after two more aggressive variants both lost time on average in six seeded trials.
