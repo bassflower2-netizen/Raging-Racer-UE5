@@ -917,7 +917,41 @@ void CheckRearHazardImpacts()
     EscapeState.Start(EscapePlan);
     for(int32 I=0;I<126;++I)EscapeState.Advance(Origin,.02);
     CHECK(!EscapeState.IsActive());
+    // A mine near the entry of leg two arms while we approach the first
+    // waypoint. Restarting its clock at leg two would miss this contact.
+    const FVector East(1.,0.,0.),Entry(650.,-450.,0.),Exit(1700.,-450.,0.),Mine(950.,-450.,0.);
+    const FHazardRouteLeg ExitLeg(Origin,Entry,Exit,2200.),Direct(Entry,Entry,Exit,2200.);
+    CHECK(Direct.Delay==0.&&ExitLeg.Delay>.25&&ExitLeg.Travel==Direct.Travel);
+    CHECK(ExitLeg.BlockedBy(Mine,170.,0.)&&!Direct.BlockedBy(Mine,170.,0.));
+    CHECK(!ExitLeg.BlockedBy(Mine,170.,11.8)&&Direct.BlockedBy(Mine,170.,11.8));
+    CHECK(!ExitLeg.BlockedBy(Mine,0.,1.)&&!ExitLeg.BlockedBy(Mine,170.,-.01));
+    const auto ClearOnArrival=[&](const FVector& A,const FVector& B)
+    {
+        return !FHazardRouteLeg(Origin,A,B,2200.).BlockedBy(Mine,170.,0.);
+    };
+    CHECK(EscapeState.Update(Origin,East,3000.,2000.,2000.,.02,true,true,ClearOnArrival));
+    CHECK(EscapeState.Target().Y==450.); // both left offsets now unsafe
+    int Chords=0;
+    const auto ClearRoad=[&](const FVector&,const FVector&){++Chords;return true;};
+    CHECK(EscapeState.Update(Origin,East,3000.,2000.,2000.,.02,true,false,ClearRoad)&&Chords==2);
+    const auto ExitBlocked=[](const FVector& A,const FVector&){return A.X<600.;};
+    CHECK(!EscapeState.Update(Origin,East,3000.,2000.,2000.,.02,true,false,ExitBlocked));
+    CHECK(EscapeState.Update(Origin,East,3000.,2000.,2000.,.02,true,true,ClearRoad));
+    CHECK(!EscapeState.Update(Origin,East,1650.,2000.,2000.,.02,true,true,ClearRoad));
+    EscapeState.Start(EscapePlan);
+    CHECK(!EscapeState.Update(Origin,East,3000.,2000.,2000.,.02,false,true,ClearRoad));
+    EscapeState.Start(EscapePlan);
+    CHECK(!EscapeState.Update(Origin,East,3000.,2000.,2000.,.1,true,true,ClearRoad));
+    EscapeState.Start(EscapePlan);
+    Chords=0;
+    CHECK(EscapeState.Update(FVector(680.,450.,0.),East,2200.,2000.,2000.,.02,true,false,ClearRoad));
+    CHECK(EscapeState.IsOnExit()&&Chords==1);
+    for(int32 I=0;I<124;++I)EscapeState.Advance(FVector(680.,450.,0.),.02);
+    CHECK(!EscapeState.IsActive()&&!EscapeState.IsOnExit());
     FGreyboxRivalBrain HazardBrain;
+    HazardBrain.GetHazardDetourState().Start(EscapePlan);
+    HazardBrain.SetDefinedRouteTarget(Entry,true);
+    CHECK(!HazardBrain.GetHazardDetourState().IsActive());
     HazardBrain.Initialize(0.,.70);
     HazardBrain.SetDefinedRouteTarget(FVector(3000.,0.,0.));
     const auto NormalCommand=HazardBrain.Update(Origin,0.,1000.,.02,3000.,3000.,3000.,3000.,{},0.,nullptr,nullptr,{},nullptr,true);
@@ -4088,10 +4122,10 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 Progress->Checkpoints.GetProgress(),C.P,Along,Remaining);
             const auto HazardBlockedChord=[&](const FVector& A,const FVector& B)
             {
-                const double Travel=HazardRouteTravelSeconds(A,B,Speed);
+                if(Traps.Num()==0)return false;
+                const FHazardRouteLeg Leg(C.P,A,B,Speed);
                 for(const auto& Trap:Traps)
-                    if(!Trap.Used && &Cars[Trap.Source]!=&C &&
-                        HazardBlocksRouteChord(Trap.P,A,B,Trap.Impact.Radius+HazardRouteSafetyMargin,Trap.Age,Travel))return true;
+                    if(!Trap.Used && &Cars[Trap.Source]!=&C && Leg.BlockedBy(Trap.P,Trap.Impact.Radius,Trap.Age))return true;
                 return false;
             };
             const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(C.P,Target);};
@@ -4162,8 +4196,6 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             }
             const bool HazardAhead=Tactics&&Remaining>0.&&HazardBlocked(C.P+Along*FMath::Min(Remaining,1600.));
             auto& Detour=C.Brain.GetHazardDetourState();
-            Detour.Advance(C.P,Dt);
-            if(!Tactics||Recovering||C.Brain.IsMotionRecovering())Detour.Clear();
             const auto DetourChordClear=[&](const FVector& A,const FVector& B)
             {
                 if(!DefinedTacticalChord(Road,A,B,150.)||!ClearObstacleChord(A,B)||HazardBlockedChord(A,B))return false;
@@ -4179,14 +4211,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 }
                 return true;
             };
-            if(Detour.IsActive()&&(!DetourChordClear(C.P,Detour.Target())||
-                (!Detour.IsOnExit()&&!DetourChordClear(Detour.Target(),Detour.Exit()))))Detour.Clear();
-            if(!Detour.IsActive()&&Tactics&&!C.Brain.IsMotionRecovering()&&HazardAhead)
-            {
-                FRivalHazardDetourPlan Plan;
-                if(FindRivalHazardDetour(C.P,Along,Remaining,Left,Right,DetourChordClear,Plan))Detour.Start(Plan);
-            }
-            const bool AvoidHazard=Detour.IsActive();
+            const bool AvoidHazard=Detour.Update(C.P,Along,Remaining,Left,Right,Dt,
+                Tactics&&!Recovering&&!C.Brain.IsMotionRecovering(),HazardAhead,DetourChordClear);
             if(AvoidHazard){Pass=false;BestPickup=0.;}
             if(!Pass)Passing.Stop();else ++C.PassTicks;
             const double Lateral=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw()+90,0).Vector());

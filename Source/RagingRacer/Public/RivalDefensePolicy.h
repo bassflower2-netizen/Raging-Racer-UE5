@@ -80,10 +80,38 @@ namespace RagingRacer
         {
             if(!IsActive())return;
             if(Position.ContainsNaN()||!FMath::IsFinite(Dt)||Dt<0.||Dt>.05){Clear();return;}
-            Remaining=FMath::Max(0.,Remaining-Dt);
-            if(!IsActive())return;
+            Remaining-=Dt;
+            if(Remaining<=UE_SMALL_NUMBER){Clear();return;}
             if(!bExit&&Reached(Position,Plan.Entry))bExit=true;
             if(bExit&&Reached(Position,Plan.Exit))Clear();
+        }
+        // Keep the remaining path inside the currently validated straight.
+        // Rechecking both legs prevents a newly placed trap, a moving car or
+        // a missed gate from leaving an obsolete waypoint in control.
+        template<typename ClearChord>
+        bool Update(const FVector& Position,const FVector& Forward,double Horizon,
+            double Left,double Right,double Dt,bool Eligible,bool HazardAhead,ClearChord&& IsClear)
+        {
+            if(!Eligible||Position.ContainsNaN()||Forward.ContainsNaN()||
+                FMath::Abs(Forward.SizeSquared2D()-1.)>.001||!FMath::IsFinite(Horizon)||Horizon<=0.||
+                !FMath::IsFinite(Dt)||Dt<0.||Dt>.05)
+            {
+                Clear();
+                return false;
+            }
+            Advance(Position,Dt);
+            if(IsActive())
+            {
+                const double ExitAhead=FVector::DotProduct(Plan.Exit-Position,Forward);
+                if(FVector::DotProduct(Forward,Plan.Forward)<.995||ExitAhead<=0.||ExitAhead>Horizon||
+                    !IsClear(Position,Target())||(!bExit&&!IsClear(Plan.Entry,Plan.Exit)))Clear();
+            }
+            if(!IsActive()&&HazardAhead)
+            {
+                FRivalHazardDetourPlan Candidate;
+                if(FindRivalHazardDetour(Position,Forward,Horizon,Left,Right,IsClear,Candidate))Start(Candidate);
+            }
+            return IsActive();
         }
     };
     class FRivalDefenseState

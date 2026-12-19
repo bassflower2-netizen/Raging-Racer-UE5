@@ -612,3 +612,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [ ] Check the value of retaining later-lap charges before changing resource strategy. V01, V06 and V12 still need their own opportunity analysis. Include V05 timing on shallow and deep water at the next batched native test.
 - [x] V01/V04/V12: replace throttle percentage heuristics with shared forward speed-deficit policy, retain clear route and per-chassis probe requirements; cover all three activations in the seeded armed mixed grid. Native playtest pending.
 - [ ] V06 HoverLift opportunity analysis and lap-aware special charge conservation. Compare retained charges and actual outcomes before changing resource strategy; do not lower safety checks merely to force activation.
+
+## Rival hazard navigation — 2026-12-19
+- [x] Share entry and exit validation across runtime and portable race planning. Include arrival time for second-leg trap checks and release a held detour when the straight ends early, the route becomes invalid or the timer expires.
+- [ ] In the next batched UE 5.9 run, check both sides of a two-waypoint detour at speed, including a late mine, a passing racer and a nearby checkpoint. Actual motion may differ from the constant-speed forecast.

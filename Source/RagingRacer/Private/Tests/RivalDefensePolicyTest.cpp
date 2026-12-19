@@ -1,4 +1,5 @@
 #include "RivalDefensePolicy.h"
+#include "PrototypeCombatGeometry.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRivalDefensePolicyTest,"RagingRacer.AI.DefensiveLine",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -25,6 +26,19 @@ bool FRivalDefensePolicyTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Cannot weave"),S.CanStart());
     for(int32 I=0;I<41;++I) S.Advance(.05);
     TestTrue(TEXT("Cooldown expires"),S.CanStart());
+    const FVector Start(0.,0.,120.),Forward(1.,0.,0.),Entry(650.,-450.,120.),Exit(1700.,-450.,120.);
+    const FVector Mine(950.,-450.,120.);
+    const FHazardRouteLeg Second(Start,Entry,Exit,2200.),Direct(Entry,Entry,Exit,2200.);
+    TestTrue(TEXT("Mine arms during entry"),Second.BlockedBy(Mine,170.,0.));
+    TestFalse(TEXT("Direct approach precedes arming"),Direct.BlockedBy(Mine,170.,0.));
+    TestFalse(TEXT("Mine expires before second leg"),Second.BlockedBy(Mine,170.,11.8));
+    FRivalHazardDetourState Detour;
+    const auto Clear=[&](const FVector& A,const FVector& B)
+    {
+        return !FHazardRouteLeg(Start,A,B,2200.).BlockedBy(Mine,170.,0.);
+    };
+    TestTrue(TEXT("Use clear right lane"),Detour.Update(Start,Forward,3000.,2000.,2000.,.02,true,true,Clear)&&Detour.Target().Y>0.);
+    TestFalse(TEXT("No diversion past required gate"),Detour.Update(Start,Forward,1500.,2000.,2000.,.02,true,true,Clear));
     return true;
 }
 #endif

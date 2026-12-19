@@ -974,9 +974,10 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
                 ManeuverHazards.Add(*It);
     const auto HazardBlockedChord=[&](const FVector& A,const FVector& B)
     {
-        const double Travel=HazardRouteTravelSeconds(A,B,Rival->GetVelocity().Size2D());
+        if(ManeuverHazards.Num()==0)return false;
+        const FHazardRouteLeg Leg(Start,A,B,Rival->GetVelocity().Size2D());
         for(const auto* Hazard:ManeuverHazards)
-            if(IsValid(Hazard)&&Hazard->BlocksRivalManeuver(Rival,A,B,Travel))return true;
+            if(IsValid(Hazard)&&Hazard->BlocksRivalManeuver(Rival,Leg))return true;
         return false;
     };
     const auto HazardBlocked=[&](const FVector& Target){return HazardBlockedChord(Start,Target);};
@@ -1104,8 +1105,6 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const bool bHazardAhead=!bRecoveringRoute&&!Along.IsNearlyZero()&&Remaining>0.&&
         HazardBlocked(Start+Along*FMath::Min(Remaining,1600.));
     auto& Detour=Brain.GetHazardDetourState();
-    Detour.Advance(Start,RunningTime);
-    if(!bDefinedTactics||bRecoveringRoute||Brain.IsMotionRecovering())Detour.Clear();
     const auto DetourChordClear=[&](const FVector& A,const FVector& B)
     {
         if(!DefinedTacticalChord(ActiveRoadPlan,A,B,150.)||HazardBlockedChord(A,B)||
@@ -1113,14 +1112,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         FHitResult Hit;
         return !GetWorld()->SweepSingleByObjectType(Hit,A,B,FQuat::Identity,Objects,FCollisionShape::MakeSphere(130),Query);
     };
-    if(Detour.IsActive()&&(!DetourChordClear(Start,Detour.Target())||
-        (!Detour.IsOnExit()&&!DetourChordClear(Detour.Target(),Detour.Exit()))))Detour.Clear();
-    if(!Detour.IsActive()&&bDefinedTactics&&!Brain.IsMotionRecovering()&&bHazardAhead)
-    {
-        FRivalHazardDetourPlan Plan;
-        if(FindRivalHazardDetour(Start,Along,Remaining,LeftClearance,RightClearance,DetourChordClear,Plan))Detour.Start(Plan);
-    }
-    const bool bDetour=Detour.IsActive();
+    const bool bDetour=Detour.Update(Start,Along,Remaining,LeftClearance,RightClearance,RunningTime,
+        bDefinedTactics&&!bRecoveringRoute&&!Brain.IsMotionRecovering(),bHazardAhead,DetourChordClear);
     if(bDetour)
     {
         Passing.Stop();Defense.Stop();bPass=false;bDefend=false;

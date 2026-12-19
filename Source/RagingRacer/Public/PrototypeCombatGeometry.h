@@ -258,5 +258,21 @@ namespace RagingRacer
         return FVector::Dist2D(A,B)/FMath::Max(600.,Speed);
     }
     inline constexpr double HazardRouteSafetyMargin=50.;
+    // The second leg starts when the racer reaches the first waypoint.
+    // Rebuild from the current position each tick, including after the switch
+    // to the exit. A direct leg then has zero delay again.
+    struct FHazardRouteLeg
+    {
+        FVector A,B;
+        double Delay,Travel;
+        FHazardRouteLeg(const FVector& Position,const FVector& From,const FVector& To,double Speed)
+            : A(From),B(To),Delay(HazardRouteTravelSeconds(Position,From,Speed)),
+              Travel(HazardRouteTravelSeconds(From,To,Speed)) {}
+        bool BlockedBy(const FVector& Hazard,double Radius,double Age) const
+        {
+            return Age>=0.&&Radius>0.&&HazardBlocksRouteChord(Hazard,A,B,
+                Radius+HazardRouteSafetyMargin,Age+Delay,Travel);
+        }
+    };
 
 }
