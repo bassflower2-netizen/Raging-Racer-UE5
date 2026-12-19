@@ -631,3 +631,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Reproducible race comparisons — 2026-12-19
 - [x] Record actual special spends per lap, including cloak, and per-car trap contacts. Run selected armed planets with a fixed pickup seed. See docs/BUILD.md.
 - [ ] Investigate MudSurge exit timing before changing V03. On P03 with seeds 17, 23, 42, 71, 173 and 612, applying the speed-deficit rule without the throttle floor lost 0.59 s on average. Also restoring pace with the base mud speed ratio lost 0.62 s. Retain the current rules.
+- [x] Add an incoming projectile direction marker with guided lock feedback. Exercise curved paths, blocked segments, earliest threat and 24 screen directions at three scales.
+- [ ] Verify projectile marker and actual hit side in UE for a side pass and two simultaneous shots. Check occlusion, breaking guidance, name-tag clearance and frame cost in the next native batch.

@@ -1527,12 +1527,10 @@ void ARacerPawn::UpdatePrototypeAICombat(bool bRecoveringRoute,bool bFinalLapCha
                 CanCounterDamageThreat(Guard->Kind,It->GetImpactKind(),bLockedHere);
             const bool bPotentialCloak=bCloakReady&&!bCommitCloak&&bLockedHere;
             if(!bPotentialGuard&&!bPotentialCloak)continue;
-            EDamageKind Kind;
-            EHitDirection Direction;
-            bool Guided=false;
-            if(!It->PredictThreatTo(this,Hull->GetScaledSphereRadius(),Kind,Direction,Guided))continue;
-            if(bPotentialGuard)bCommitDefense=ShouldUseDamageThreatDefense(ActiveVehicleId,Kind,Direction,Guided);
-            if(bPotentialCloak)bCommitCloak=Guided;
+            FIncomingProjectile Threat;
+            if(!It->ConsiderThreatTo(this,Threat))continue;
+            if(bPotentialGuard)bCommitDefense=ShouldUseDamageThreatDefense(ActiveVehicleId,Threat.Kind,Threat.Direction,Threat.Guided);
+            if(bPotentialCloak)bCommitCloak=Threat.Guided;
             if((!bProjectileGuardReady||bCommitDefense)&&(!bCloakReady||bCommitCloak))break;
         }
     }
@@ -1663,6 +1661,11 @@ bool ARacerPawn::ApplyRechargePickup()
     const int32 Front = Actions->RefillAction(EActionSlot::Forward,6);
     const int32 Rear = Actions->RefillAction(EActionSlot::Rear,3);
     return Front+Rear > 0;
+}
+
+double ARacerPawn::GetProjectileTargetRadius() const
+{
+    return IsValid(Hull.Get())?double(Hull->GetScaledSphereRadius()):0.;
 }
 
 double ARacerPawn::GetRaceHealth() const { return Combat->GetLife().GetHealth(); }

@@ -102,6 +102,7 @@ public:
     void AdvanceCombat(double Seconds);
     const FString& GetVehicleId() const { return ActiveVehicleId; }
     double GetRaceHealth() const;
+    double GetProjectileTargetRadius() const;
     int32 GetActionCharges(RagingRacer::EActionSlot Slot) const;
     double GetActionCooldown(RagingRacer::EActionSlot Slot) const;
     int32 GetActionCapacity(RagingRacer::EActionSlot Slot) const;

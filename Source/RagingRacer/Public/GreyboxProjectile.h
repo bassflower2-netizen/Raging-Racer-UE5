@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "PrototypeCombatGeometry.h"
+#include "IncomingProjectile.h"
 #include "PrototypeCombatVisual.h"
 #include "GameFramework/Actor.h"
 #include "GreyboxProjectile.generated.h"
@@ -17,8 +17,7 @@ public:
     void Step(double Seconds);
     RagingRacer::EDamageKind GetImpactKind() const { return ImpactKind; }
     bool IsGuidedTo(const ARacerPawn* Target) const;
-    bool PredictThreatTo(const ARacerPawn* Target,double TargetRadius,RagingRacer::EDamageKind& Kind,
-        RagingRacer::EHitDirection& Direction,bool& Guided) const;
+    bool ConsiderThreatTo(const ARacerPawn* Target,RagingRacer::FIncomingProjectile& Earliest) const;
 private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> TrailMeshes;

@@ -575,6 +575,7 @@ bool AGreyboxRaceMode::StartFixture()
     LastAudibleCountdown=INDEX_NONE;
     RaceAnnouncements.Reset();
     PlayerHazardWarning={};
+    IncomingShot={};
     PickupNotice.Reset();
     RewardNotice.Reset();
     FixtureStartError.Reset();
@@ -813,6 +814,10 @@ bool AGreyboxRaceMode::CheckStartupSmoke()
             Rocket=*It;
         }
         if(!Rocket)return Fail(TEXT("Contact rocket actor missing"));
+        FIncomingProjectile SmokeShot;
+        if(Rocket->ConsiderThreatTo(Pawn,SmokeShot)||!Rocket->ConsiderThreatTo(Retired,SmokeShot)||
+            !SmokeShot.IsVisible()||SmokeShot.Direction!=EHitDirection::Rear)
+            return Fail(TEXT("Rocket forecast, owner exclusion or approach direction"));
         for(int32 I=0;I<120 && IsValid(Rocket)&&!Rocket->IsActorBeingDestroyed();++I)Rocket->Step(CombatStep);
         if((IsValid(Rocket)&&!Rocket->IsActorBeingDestroyed()) ||
            !FMath::IsNearlyEqual(Retired->GetRaceHealth(),FrontHealth-MicroProjectileDamage*Pawn->GetOffenseMultiplier(),.01) ||
@@ -1561,19 +1566,29 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                     if (IsValid(Participant)) Participant->ApplyEnvironmentalCorrosion(RunningTime);
             // Reuse the trap pass after motion. Forecast only on the last fixed
             // step of this frame and only after each trap has resolved contact.
-            const bool bSampleHazards=Accumulator<FixedStep&&!bStartupSmoke&&!bFullRaceSmoke&&
+            const bool bSampleWarnings=Accumulator<FixedStep&&!bStartupSmoke&&!bFullRaceSmoke&&
                 GetNetMode()!=NM_DedicatedServer;
-            if(bSampleHazards)PlayerHazardWarning={};
+            if(bSampleWarnings)
+            {
+                PlayerHazardWarning={};
+                IncomingShot={};
+            }
             for(const auto& Entry:StepHazards)
             {
                 AGreyboxHazard* Hazard=Entry.Get();
                 if(!Hazard||Hazard->IsActorBeingDestroyed())continue;
                 Hazard->Step(RunningTime,Participants);
-                if(bSampleHazards&&IsValid(Hazard))
+                if(bSampleWarnings&&IsValid(Hazard))
                     Hazard->ConsiderPlayerWarning(PlayerRacer.Get(),PlayerHazardWarning);
             }
             for (TActorIterator<AGreyboxProjectile> It(GetWorld()); It; ++It)
-                if (IsValid(*It)) It->Step(RunningTime);
+            {
+                AGreyboxProjectile* Shot=*It;
+                if(!IsValid(Shot))continue;
+                Shot->Step(RunningTime);
+                if(bSampleWarnings&&IsValid(Shot))
+                    Shot->ConsiderThreatTo(PlayerRacer.Get(),IncomingShot);
+            }
             // The startup smoke isolates deterministic player movement and
             // action consumers from autonomous weapon attacks. Normal races
             // retain the full combat schedule.
@@ -1631,6 +1646,7 @@ void AGreyboxRaceMode::CloseFixture()
     if (bFixtureClosed) return;
     bFixtureClosed = true;
     PlayerHazardWarning={};
+    IncomingShot={};
     if(IsValid(Track.Get()))
     {
         Track->UpdateStartZoneLighting(Director);
@@ -1819,6 +1835,7 @@ void AGreyboxRaceMode::ResetFixture()
     Accumulator = 0;
     AICombatElapsed = 0;
     PlayerHazardWarning={};
+    IncomingShot={};
     PickupSeed = 0;
     GarageFeedback.Reset();
     FixtureStartError.Reset();

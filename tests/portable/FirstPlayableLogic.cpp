@@ -63,6 +63,7 @@
 #include "PrototypePickupVisual.h"
 #include "PrototypeCombatGeometry.h"
 #include "PlayerHazardWarning.h"
+#include "IncomingProjectile.h"
 #include "MagmaCombatRules.h"
 #include "MireCombatRules.h"
 #include "AcidCombatRules.h"
@@ -770,6 +771,69 @@ void CheckRivalStraightPace()
         CHECK(Plan(Active,0.,3000.,0.,true)==Plan(B::None,0.,3000.,0.,true));
         CHECK(Plan(Active,0.,3000.,0.,false,&Diversion)==Plan(B::None,0.,3000.,0.,false,&Diversion));
         CHECK(Plan(Active,0.,3000.,0.,false,nullptr,&Diversion)==Plan(B::None,0.,3000.,0.,false,nullptr,&Diversion));
+    }
+}
+
+void CheckIncomingProjectile()
+{
+    const FVector Origin=FVector::ZeroVector,East(1.,0.,0.),North(0.,1.,0.);
+    const auto Clear=[](const FVector&,const FVector&){return true;};
+    FIncomingProjectile First;
+    FProjectileThreatPath Path{};
+    FProjectileForecastInput Shot{Origin,East,0.,4000.,FVector(1000.,0.,0.),Origin,120.,2.,false,Origin,Origin};
+    CHECK(!First.IsVisible());
+    CHECK(PredictProjectileThreatPath(Shot,Path));
+    CHECK(First.Consider(Path,East,EDamageKind::Projectile,false,Clear));
+    CHECK(First.IsVisible()&&First.Direction==EHitDirection::Rear&&!First.Guided);
+    CHECK(First.IncomingSide.Equals(East*-1.)&&FMath::IsNearlyEqual(First.ContactSeconds,.22));
+    int Sweeps=0;
+    const auto Count=[&](const FVector&,const FVector&){++Sweeps;return true;};
+    CHECK(!First.Consider(Path,North,EDamageKind::Corrosion,true,Count)&&Sweeps==0);
+    Shot.TargetPosition=FVector(800.,250.,0.);
+    Shot.Guided=true;
+    Shot.GuidePosition=Shot.TargetPosition;
+    CHECK(PredictProjectileThreatPath(Shot,Path)&&Path.Count>=2&&Path.ContactSeconds<First.ContactSeconds);
+    const auto Obstructed=[&](const FVector&,const FVector&){return ++Sweeps<Path.Count;};
+    CHECK(!First.Consider(Path,North,EDamageKind::Energy,true,Obstructed));
+    CHECK(Sweeps==Path.Count&&!First.Guided&&First.Kind==EDamageKind::Projectile);
+    CHECK(First.Consider(Path,North,EDamageKind::Energy,true,Clear));
+    CHECK(First.Guided&&First.Kind==EDamageKind::Energy&&First.Direction==EHitDirection::Side);
+    CHECK(First.IncomingSide.Y<0.&&First.IncomingSide.Equals(Path.ImpactForward*-1.));
+    const auto GuidedTime=First.ContactSeconds;
+    Shot.Guided=false;Shot.TargetPosition=FVector(400.,0.,0.);
+    CHECK(PredictProjectileThreatPath(Shot,Path)&&Path.ContactSeconds<GuidedTime);
+    CHECK(First.Consider(Path,East*-1.,EDamageKind::Corrosion,false,Clear));
+    CHECK(!First.Guided&&First.Direction==EHitDirection::Front&&First.Kind==EDamageKind::Corrosion);
+    First={};
+    CHECK(!First.IsVisible());
+    Path.Count=GuidedForecastSteps+1;
+    CHECK(!First.Consider(Path,East,EDamageKind::Energy,false,Clear));
+    Path.Count=1;Path.ContactSeconds=IncomingProjectileHorizon+.01;
+    CHECK(!First.Consider(Path,East,EDamageKind::Energy,false,Clear));
+    Path.ContactSeconds=.1;Path.ImpactForward=Origin;
+    CHECK(!First.Consider(Path,East,EDamageKind::Energy,false,Clear));
+    Path.ImpactForward=East;Path.Points[1].X=std::numeric_limits<double>::quiet_NaN();
+    CHECK(!First.Consider(Path,East,EDamageKind::Energy,false,Clear));
+    CHECK(!First.IsVisible());
+    FIncomingMarker Marker;
+    const FVector Center(800.,450.,0.);
+    CHECK(!MakeIncomingMarker(Center,Center,1.,.1,Marker));
+    CHECK(!MakeIncomingMarker(Center,Center+East,0.,.1,Marker));
+    CHECK(!MakeIncomingMarker(Center,Center+East,1.,-.1,Marker));
+    CHECK(!MakeIncomingMarker(Center,Center+East,1.,std::numeric_limits<double>::quiet_NaN(),Marker));
+    for(const double Scale:{.5,1.,1.5})
+    for(int Degrees=0;Degrees<360;Degrees+=15)
+    {
+        const auto Axis=FRotator(0.,Degrees,0.).Vector();
+        CHECK(MakeIncomingMarker(Center,Center+Axis*75.,Scale,.30,Marker));
+        CHECK((Marker.Tip-Center).GetSafeNormal2D().Equals(Axis));
+        CHECK(Marker.LockOffset.GetSafeNormal2D().Equals(Axis));
+        const double Early=FVector::Dist2D(Center,Marker.Tip);
+        CHECK(MakeIncomingMarker(Center,Center+Axis*75.,Scale,.02,Marker));
+        CHECK(FVector::Dist2D(Center,Marker.Tip)<Early);
+        CHECK(FVector::DotProduct(Marker.Left-Marker.Tip,Axis)>0.);
+        CHECK(FVector::DotProduct(Marker.Right-Marker.Tip,Axis)>0.);
+        CHECK(FMath::IsNearlyEqual(FVector::Dist2D(Marker.Left,Marker.Tip),FVector::Dist2D(Marker.Right,Marker.Tip)));
     }
 }
 
@@ -3873,12 +3937,12 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 }
                 return 1.;
             };
-            const auto FindTarget=[&](int Source,const FVector& A,const FVector& B,double R,double WallRadius=0.)
+            const auto FindTarget=[&](int Source,const FVector& A,const FVector& B,double R,double WallRadius=0.,int Ignored=-1)
             {
                 int Target=-1;double First=1.;
                 for(int J=0;J<4;++J)
                 {
-                    if(J==Source||!Active(Cars[J]))continue;
+                    if(J==Source||J==Ignored||!Active(Cars[J]))continue;
                     double T=0;
                     if(FindPickupContact({Cars[Source].Id,A,B,true,true,1},Cars[J].P,R,T)&&T<First)
                     {First=T;Target=J;}
@@ -4021,18 +4085,17 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                                 ActiveGuide?Cars[Shot.Target].Drive.GetVelocity():FVector::ZeroVector};
                             FProjectileThreatPath Path;
                             if(!PredictProjectileThreatPath(Input,Path))continue;
-                            bool Blocked=false;
-                            for(int32 I=0;I<Path.Count;++I)
+                            FIncomingProjectile Threat;
+                            const auto ClearSegment=[&](const FVector& A,const FVector& End)
                             {
-                                const FVector A=Path.Points[I],End=Path.Points[I+1];
-                                if(WallFraction(A,End,B.Radius)<1.){Blocked=true;break;}
-                                const int Blocker=FindTarget(Shot.Source,A,End,Radius+B.Radius,B.Radius);
-                                if(Blocker>=0&&Blocker!=Source){Blocked=true;break;}
-                            }
-                            if(Blocked)continue;
-                            const auto Impact=ClassifyImpact(FVector::DotProduct(F,Path.ImpactForward*-1));
-                            if(PotentialGuard)CommitDefense=ShouldUseDamageThreatDefense(Shooter.Vehicle,Kind,Impact,Guided);
-                            if(PotentialCloak)CommitCloak=Guided;
+                                // As in the actor sweep, exclude both the source and
+                                // the defender whose motion was already extrapolated.
+                                return WallFraction(A,End,B.Radius)>=1.&&
+                                    FindTarget(Shot.Source,A,End,Radius+B.Radius,B.Radius,Source)<0;
+                            };
+                            if(!Threat.Consider(Path,F,Kind,Guided,ClearSegment))continue;
+                            if(PotentialGuard)CommitDefense=ShouldUseDamageThreatDefense(Shooter.Vehicle,Threat.Kind,Threat.Direction,Threat.Guided);
+                            if(PotentialCloak)CommitCloak=Threat.Guided;
                             if((!ProjectileGuardReady||CommitDefense)&&(!CloakReady||CommitCloak))break;
                         }
                     }
@@ -5109,7 +5172,7 @@ int main(int argc,char** argv)
     CHECK(ParseMixedSeed("-2147483648",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::min());
     CHECK(ParseMixedSeed("2147483647",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::max());
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

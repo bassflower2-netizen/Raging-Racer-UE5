@@ -760,3 +760,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Repeatable mixed-race diagnostics — 2026-12-19
 - Add an optional seed and world selection to the portable test executable. Report special use per lap, detour ticks and trap contacts alongside rank and race time. Cross-check totals. Default CI still runs the full suite.
 - Use the active obstacle zones when generating pickups in the armed harness. Match the live MudSurge eligibility rule on Bog-Prime. Local mud zones modify grip in addition to the world profile. Leave gameplay unchanged after two more aggressive variants both lost time on average in six seeded trials.
+
+## Incoming projectile direction — 2026-12-19
+- Draw an inward marker on the expected impact side for the earliest unobstructed projectile within 0.30 seconds. Add a second chevron when the projectile is actively guided to the player. Project the approach direction in the current camera without displaying the attacker.
+- Reuse the opponent defense forecast and pawn hull radius. Preserve the existing guided path sweeps against track geometry and intervening racers. Sample once per rendered physics frame. No automatic player action, hit resolution or balance change.

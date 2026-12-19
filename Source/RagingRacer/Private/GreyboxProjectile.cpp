@@ -108,12 +108,12 @@ bool AGreyboxProjectile::IsGuidedTo(const ARacerPawn* Target) const
     return IsValid(Target)&&TargetRacer.Get()==Target&&Target->CanBeGuidedTarget();
 }
 
-bool AGreyboxProjectile::PredictThreatTo(const ARacerPawn* Target,double TargetRadius,
-    RagingRacer::EDamageKind& Kind,RagingRacer::EHitDirection& Direction,bool& Guided) const
+bool AGreyboxProjectile::ConsiderThreatTo(const ARacerPawn* Target,RagingRacer::FIncomingProjectile& Earliest) const
 {
     using namespace RagingRacer;
-    if(!IsValid(Target)||Target==SourceRacer.Get()||!Target->IsDriveEligible()||!GetWorld()||
-        !FMath::IsFinite(TargetRadius)||TargetRadius<=0.)return false;
+    if(!IsValid(Target)||Target==SourceRacer.Get()||!Target->IsDriveEligible()||!GetWorld()||IsActorBeingDestroyed())return false;
+    const double TargetRadius=Target->GetProjectileTargetRadius();
+    if(!FMath::IsFinite(TargetRadius)||TargetRadius<=0.)return false;
     const auto* Guide=TargetRacer.Get();
     const bool bActiveGuide=IsValid(Guide)&&Guide->CanBeGuidedTarget();
     const FProjectileForecastInput Input{
@@ -132,16 +132,13 @@ bool AGreyboxProjectile::PredictThreatTo(const ARacerPawn* Target,double TargetR
     Objects.AddObjectTypesToQuery(ECC_WorldStatic);
     Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
     Objects.AddObjectTypesToQuery(ECC_Pawn);
-    for(int32 I=0;I<Path.Count;++I)
-    {
-        FHitResult Hit;
-        if(GetWorld()->SweepSingleByObjectType(Hit,Path.Points[I],Path.Points[I+1],FQuat::Identity,
-            Objects,FCollisionShape::MakeSphere(Ballistics.Radius),Query))return false;
-    }
-    Kind=ImpactKind;
-    Direction=ClassifyImpact(FVector::DotProduct(Target->GetActorForwardVector(),-Path.ImpactForward));
-    Guided=bActiveGuide&&Guide==Target;
-    return true;
+    return Earliest.Consider(Path,Target->GetActorForwardVector(),ImpactKind,bActiveGuide&&Guide==Target,
+        [&](const FVector& From,const FVector& To)
+        {
+            FHitResult Hit;
+            return !GetWorld()->SweepSingleByObjectType(Hit,From,To,FQuat::Identity,
+                Objects,FCollisionShape::MakeSphere(Ballistics.Radius),Query);
+        });
 }
 
 void AGreyboxProjectile::Step(double Seconds)

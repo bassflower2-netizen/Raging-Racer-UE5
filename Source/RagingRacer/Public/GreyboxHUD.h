@@ -5,7 +5,7 @@
 #include "PrototypeTrackGuidance.h"
 #include "GreyboxHUD.generated.h"
 
-namespace RagingRacer { struct FPlayerHazardWarning; }
+namespace RagingRacer { struct FPlayerHazardWarning; struct FIncomingProjectile; }
 
 UCLASS()
 class RAGINGRACER_API AGreyboxHUD : public AHUD
@@ -14,6 +14,8 @@ class RAGINGRACER_API AGreyboxHUD : public AHUD
     RagingRacer::FRaceHUDRankCue RankCue;
     RagingRacer::FRaceHUDFinishCue FinishCue;
     RagingRacer::FWrongWayCue WrongWayCue;
+    void DrawIncomingShot(const APlayerController* PC,const RagingRacer::FIncomingProjectile& Shot,
+        const FVector& Position,float Scale);
     void DrawHazardWarning(const APlayerController* PC,const RagingRacer::FPlayerHazardWarning& Warning,float Scale);
 public:
     virtual void DrawHUD() override;

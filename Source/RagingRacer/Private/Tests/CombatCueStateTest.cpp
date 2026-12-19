@@ -1,5 +1,6 @@
 #include "CombatCueState.h"
 #include "PlayerHazardWarning.h"
+#include "IncomingProjectile.h"
 #include "PrototypeCombatVisual.h"
 #include "PrototypeHazardVisual.h"
 #if WITH_DEV_AUTOMATION_TESTS
@@ -21,6 +22,22 @@ bool FCombatCueStateTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Turn away"),Warning.Consider(Mine,200.,1.,Player,-Speed,Clear));
     TestFalse(TEXT("Gone before arrival"),Warning.Consider(Mine,200.,HazardLifetime-.5,Player,Speed,Clear));
     TestFalse(TEXT("New sample cleared"),Warning.IsVisible());
+    FProjectileThreatPath Path{};
+    FIncomingProjectile Shot;
+    const FVector East(1.,0.,0.);
+    Path.Points[0]=Player;
+    Path.Points[1]=Mine;
+    Path.ImpactForward=East;
+    Path.ContactSeconds=.2;
+    Path.Count=1;
+    TestFalse(TEXT("Blocked rocket"),Shot.Consider(Path,East,EDamageKind::Projectile,true,
+        [](const FVector&,const FVector&){return false;}));
+    TestTrue(TEXT("Clear guided shot"),Shot.Consider(Path,East,EDamageKind::Projectile,true,
+        [](const FVector&,const FVector&){return true;}));
+    TestTrue(TEXT("Incoming from behind"),Shot.IsVisible()&&Shot.Guided&&Shot.Direction==EHitDirection::Rear);
+    FIncomingMarker Marker;
+    TestTrue(TEXT("Screen projection"),MakeIncomingMarker(FVector(500.,500.,0.),FVector(300.,500.,0.),1.,.2,Marker));
+    TestTrue(TEXT("Left impact marker points inward"),Marker.Left.X<Marker.Tip.X&&Marker.Tip.X<500.);
     FCombatCueState Cue;
     double Progress=0;
     TestFalse(TEXT("Initially inactive"),Cue.Sample(0,Progress));

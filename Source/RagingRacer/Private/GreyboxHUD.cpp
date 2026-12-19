@@ -16,6 +16,32 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
+void AGreyboxHUD::DrawIncomingShot(const APlayerController* PC,const RagingRacer::FIncomingProjectile& Shot,
+    const FVector& Position,float Scale)
+{
+    if(!Shot.IsVisible())return;
+    FVector2D Center,Source;
+    const FVector Anchor=Position+FVector(0,0,85);
+    if(!PC->ProjectWorldLocationToScreen(Anchor,Center,true)||
+        !PC->ProjectWorldLocationToScreen(Anchor+Shot.IncomingSide*200.,Source,true))return;
+    RagingRacer::FIncomingMarker Marker;
+    if(!RagingRacer::MakeIncomingMarker(FVector(Center.X,Center.Y,0.),FVector(Source.X,Source.Y,0.),
+        Scale,Shot.ContactSeconds,Marker))return;
+    const float Size=FMath::Max(.65f,Scale);
+    const auto Mark=[&](const FVector& Offset,const FLinearColor& Color,float Width)
+    {
+        const FVector L=Marker.Left+Offset,T=Marker.Tip+Offset,R=Marker.Right+Offset;
+        DrawLine(float(L.X),float(L.Y),float(T.X),float(T.Y),Color,Width);
+        DrawLine(float(T.X),float(T.Y),float(R.X),float(R.Y),Color,Width);
+    };
+    const FLinearColor Ink(.02f,.01f,.04f,.95f);
+    const FLinearColor Accent=Shot.Guided?FLinearColor(1.f,.23f,.65f):FLinearColor(1.f,.40f,.19f);
+    Mark(FVector::ZeroVector,Ink,7.f*Size);
+    if(Shot.Guided)Mark(Marker.LockOffset,Ink,7.f*Size);
+    Mark(FVector::ZeroVector,Accent,3.5f*Size);
+    if(Shot.Guided)Mark(Marker.LockOffset,Accent,3.5f*Size);
+}
+
 void AGreyboxHUD::DrawHazardWarning(const APlayerController* PC,const RagingRacer::FPlayerHazardWarning& Warning,float Scale)
 {
     if(!Warning.IsVisible())return;
@@ -886,7 +912,10 @@ void AGreyboxHUD::DrawHUD()
             }
         };
         if(Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible())
+        {
             DrawHazardWarning(PC,Mode->GetPlayerHazardWarning(),Scale);
+            DrawIncomingShot(PC,Mode->GetIncomingShot(),Pawn->GetActorLocation(),Scale);
+        }
         DrawCombatCue(Pawn);
         for(int32 I=0;I<3;++I)DrawCombatCue(Mode->GetRivalAt(I));
     }

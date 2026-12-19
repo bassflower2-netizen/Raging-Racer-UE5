@@ -5,6 +5,7 @@
 #include "RaceLedger.h"
 #include "RaceRewardNotice.h"
 #include "PlayerHazardWarning.h"
+#include "IncomingProjectile.h"
 #include "RaceAnnouncementState.h"
 #include "PrototypePickupVisual.h"
 #include "CareerTransactions.h"
@@ -39,6 +40,7 @@ public:
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     const RagingRacer::FPlayerHazardWarning& GetPlayerHazardWarning() const { return PlayerHazardWarning; }
+    const RagingRacer::FIncomingProjectile& GetIncomingShot() const { return IncomingShot; }
     FGuid GetPresentationRaceId() const { return RaceId; }
     TArray<FGuid> GetPresentationRacerIds() const
     {
@@ -213,6 +215,7 @@ private:
     int32 LastAudibleCountdown=INDEX_NONE;
     RagingRacer::FRaceAnnouncementState RaceAnnouncements;
     RagingRacer::FPlayerHazardWarning PlayerHazardWarning;
+    RagingRacer::FIncomingProjectile IncomingShot;
     RagingRacer::FPickupNotice PickupNotice;
     RagingRacer::FRaceRewardNotice RewardNotice;
     RagingRacer::FDemoMenuState DemoMenu;
