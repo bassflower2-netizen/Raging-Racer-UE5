@@ -792,3 +792,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-28 · Close racing on the replay map
 - Separate overlapping position labels and connect them to the map positions. Keep the player anchored and draw a short fading trace for visible cars. Cut the line on an outage, concealment, finish or discontinuous movement.
+
+## 2026-12-28 · Optional Sport rivals
+- Select Standard or Sport with Left or Right on the start row in Race Setup. Sport allows opponents to carry more speed on long, straight, clear approaches. No new horsepower, handling assists or extra ammunition. Standard remains the default.
+- Keep the choice out of career, saves, smoke automation and direct starts. Add a portable --sport comparison with the same tracks, grid and pickup seeds as --mixed.

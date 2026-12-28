@@ -209,3 +209,30 @@ Build the portable executable with the same C++20 flags as CI. Running it withou
 ```
 
 Compare the same worlds and seeds on both revisions. Each Loadout line includes driver, vehicle, placement, elapsed seconds, successful special charges on each lap, ground traps suffered and the number of 20 ms simulation steps spent detouring. Each race checks the four finishers, contact totals and charge accounting. The targeted run omits cross-world coverage checks. The portable random stream differs from Unreal, so compare seeds within the same harness and toolchain. It is a simulation with planar traffic and cannot establish native performance or final balance.
+
+## Sport rivals in free races
+
+Open Race Setup and select the start row. Left and Right on the keyboard or D-pad change the opponent pace. Confirm with Enter or A. The main menu shows the selected pace when Sport is active. The selection survives a restart in this menu session. It does not change settings, driver stats, vehicle limits, save files, career, direct launches or smoke races.
+
+Standard retains the previous steering and speed choices. In Sport, the field uses Standard pace through the initial sector. After the first checkpoint beyond the start line, a rival on a clear straight can request a higher target speed when it is aligned and stable. The increase ramps up over 18–30 metres of verified straight. Heading, cruise, bend and braking limits remain in charge. The higher request is suppressed in recovery, a pass, a detour, defensive positioning or a pickup approach.
+
+For paired simulations, run the same portable executable with the same seed and worlds. The optional switch affects the pace of the simulated field. There is no human driver in this comparison.
+
+```sh
+./rr-portable-logic --mixed 173 P01 P02 P03 P04 P05 P06 P07 P08 P09 P10 P11 P12
+./rr-portable-logic --sport 173 P01 P02 P03 P04 P05 P06 P07 P08 P09 P10 P11 P12
+```
+
+The standard suite still runs the original full mixed field plus three additional Sport grids (P01, P06 and P12). The diagnostic commands above omit unrelated tests. Always compare individual worlds as well as total finishing time, trap contacts and motion blocked by a sweep. A blocked step is a 20 ms simulation update and is not a count of distinct crashes.
+
+### Paired portable results for Sport
+
+Three pickup seeds (17, 42, 173), twelve circuits and four simulated drivers per race produced 144 paired times per setting. The times below sum the individual finishing times rounded by the harness. They are simulated seconds.
+
+| Pickup seed | Standard | Sport | Standard blocked steps | Sport blocked steps |
+| --- | ---: | ---: | ---: | ---: |
+| 17 | 18197.12 | 14866.16 | 870 | 512 |
+| 42 | 18406.49 | 14960.73 | 1544 | 715 |
+| 173 | 18274.08 | 14752.84 | 828 | 677 |
+
+Sport reduced total elapsed time by 18.8%. 143 of 144 entrants were quicker. Total trap contacts changed from 644 to 551. Two alternatives were rejected. Enabling Sport immediately gave faster totals but raised blocked steps on Pelagia from 9 to 349. An extra traffic projection still yielded 180 there and raised Vulcanis from 0 to 359. Keeping the standard launch until after the first sector returned both worlds to their original counts. Rubicon still has 1106 blocked steps across the three Sport grids and warrants investigation. These comparisons cannot establish human difficulty, controller feel, performance or Unreal collision behavior.

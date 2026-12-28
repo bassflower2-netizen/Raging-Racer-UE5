@@ -30,4 +30,24 @@ namespace RagingRacer
         default: return 1.;
         }
     }
+    // Optional free-race pace. Only extend the speed target on a verified
+    // straight. Look down the entire proposed corridor for live hazards.
+    template<typename FBlocked>
+    inline double RivalSportHorizon(bool Sport,bool ClearRoute,double Remaining,double Clearance,
+        double LateralSpeed,FBlocked&& BlockedTo)
+    {
+        if(!Sport||!ClearRoute||!FMath::IsFinite(Remaining)||!FMath::IsFinite(Clearance)||
+            !FMath::IsFinite(LateralSpeed)||FMath::Abs(LateralSpeed)>100.)return 0.;
+        const double Distance=FMath::Min(3000.,FMath::Min(Remaining,Clearance));
+        if(Distance<=1800.||BlockedTo(Distance))return 0.;
+        return Distance;
+    }
+    inline double RivalSportPace(double Base,double Target,double Horizon,double Error)
+    {
+        if(!FMath::IsFinite(Base)||!FMath::IsFinite(Target)||!FMath::IsFinite(Horizon)||
+            !FMath::IsFinite(Error)||Base<=0.||Target<=Base||Horizon<=1800.||Horizon>3000.||
+            FMath::Abs(Error)>=5.)return Base;
+        const double Share=(Horizon-1800.)/1200.;
+        return FMath::Min(Target,Base*(1.+.45*Share));
+    }
 }

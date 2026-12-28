@@ -20,6 +20,13 @@ bool FRivalBoostPolicyTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("No need to recheck a short straight"),ClearRivalAccelerationRoute(800.,3000.,3000.,false,false,MineAhead));
     TestFalse(TEXT("Near trap still wins"),ClearRivalAccelerationRoute(800.,3000.,3000.,false,true,MineAhead));
     TestEqual(TEXT("One extended scan"),Scans,1);
+    TestEqual(TEXT("Sport checks the far end of the lane"),RivalSportHorizon(true,true,2800.,3000.,0.,MineAhead),0.);
+    TestEqual(TEXT("Limited by the actual clear road"),RivalSportHorizon(true,true,2000.,3000.,0.,MineAhead),2000.);
+    TestEqual(TEXT("Slide suppresses sport"),RivalSportHorizon(true,true,2000.,3000.,101.,MineAhead),0.);
+    TestEqual(TEXT("Standard skips extra probes"),RivalSportHorizon(false,true,2000.,3000.,0.,MineAhead),0.);
+    TestEqual(TEXT("Only two sport probes"),Scans,3);
+    TestEqual(TEXT("Never exceed requested cruise"),RivalSportPace(800.,900.,3000.,0.),900.);
+    TestEqual(TEXT("Stay at normal pace when turning"),RivalSportPace(800.,1100.,3000.,5.),800.);
     TestTrue(TEXT("Clear straight"),AllowRivalAcceleration(1200.,2500.,2500.,false));
     TestFalse(TEXT("Bend despite clear probe"),AllowRivalAcceleration(1200.,2500.,1000.,false));
     TestFalse(TEXT("Obstacle despite straight"),AllowRivalAcceleration(1200.,1000.,2500.,false));

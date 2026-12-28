@@ -21,6 +21,8 @@ namespace RagingRacer
         bool bRaceSetupEnabled=false;
         bool bCareerEntryEnabled=false;
         int32 SetupRow=0;
+        // A free-race choice only. Do not write to the profile or settings.
+        bool bSportRivals=false;
         int32 WorldIndex=0,VehicleIndex=0,DriverIndex=0;
         bool HasRaceSetup() const { return bRaceSetupEnabled && !bPause; }
         bool HasCareerEntry() const { return HasRaceSetup() && bCareerEntryEnabled; }
@@ -100,6 +102,7 @@ namespace RagingRacer
                 if(!HasRaceSetup() || Back){Page=EDemoMenuPage::Main;Selected=3;return EDemoMenuCommand::None;}
                 if(Up)SetupRow=(SetupRow+3)%4;
                 if(Down)SetupRow=(SetupRow+1)%4;
+                if(SetupRow==3 && (Left||Right))bSportRivals=!bSportRivals;
                 if(SetupRow==3 && Confirm && IsValidRaceSetup())return EDemoMenuCommand::StartRace;
                 if(SetupRow<3 && (Confirm||Left||Right))
                 {

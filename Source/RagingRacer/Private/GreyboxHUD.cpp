@@ -427,7 +427,7 @@ void AGreyboxHUD::DrawHUD()
             TextAt(TEXT("12 WORLDS"),Accent,CX+346,CY+130,Font,1.05f);
             TextAt(TEXT("12 CHASSIS"),FLinearColor::White,CX+346,CY+161,Font,1.05f);
             TextAt(TEXT("12 DRIVERS"),FLinearColor::White,CX+346,CY+192,Font,1.05f);
-            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),Menu.HasCareerEntry()?TEXT("CAREER"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
+            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):Mode->HasSportRivals()?TEXT("START RACE   /   SPORT AI"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),Menu.HasCareerEntry()?TEXT("CAREER"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
             for(int32 I=0;I<Menu.MainRowCount();++I)
             {
                 const float RY=CY-110+I*(Menu.HasCareerEntry()?49:Menu.HasRaceSetup()?54:65);
@@ -464,6 +464,8 @@ void AGreyboxHUD::DrawHUD()
                 Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,61);
                 TextAt(Names[I],Chosen?Accent:FLinearColor::White,CX-250,RY+6,Font,1.0f);
                 if(I<3)TextAt(Values[I],Accent,CX-250,RY+30,Font,1.0f);
+                else TextAt(Menu.bSportRivals?TEXT("<  SPORT AI  >     ENTER / A TO START"):
+                    TEXT("<  STANDARD AI  >     ENTER / A TO START"),Accent,CX-250,RY+31,Font,.84f);
             }
             Panel(FLinearColor(.035f,.055f,.08f,1),CX+326,CY-270,220,540);
             WorldPreview(W,CX+474,CY-236,58);
@@ -474,7 +476,8 @@ void AGreyboxHUD::DrawHUD()
             PerformancePanel(Menu.WorldId(),Menu.VehicleId(),Menu.DriverId(),{},W,0,false,CX-546,CY-250);
             TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),FLinearColor::White,CX+338,CY+177,Font,.66f);
             CatalogStrip(EMenuCatalogKind::Free,V,CX-275,CY+151);
-            TextAt(TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+211,Font,.85f);
+            TextAt(Menu.SetupRow==3?TEXT("LEFT / RIGHT: RIVAL PACE   |   SPORT: FASTER STRAIGHTS"):
+                TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+211,Font,.85f);
             TextAt(TEXT("ESC / B: BACK   |   No career rewards"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+235,Font,.80f);
         }
         else if(Menu.Page==EDemoMenuPage::Controls)
@@ -1018,7 +1021,8 @@ void AGreyboxHUD::DrawHUD()
             TextAt(FString::Printf(TEXT("ENEMY DESTRUCTIONS: %lld   +%lld CR"),static_cast<long long>(Rewards.Destructions),static_cast<long long>(Rewards.DestructionCredits)),FLinearColor::White,X+32,Y0+275,Font,1.f);
             TextAt(FString::Printf(TEXT("VALUE PICKUPS: %d   +%lld CR"),Rewards.Pickups,static_cast<long long>(Rewards.PickupCredits)),FLinearColor::White,X+32,Y0+308,Font,1.f);
             TextAt(FString::Printf(TEXT("TOTAL EARNED: %lld CR"),static_cast<long long>(Rewards.Total)),Gold,X+32,Y0+346,Font,1.3f);
-            TextAt(TEXT("Development credits only - no career settlement."),Muted,X+28,Y0+428,Font,.9f);
+            TextAt(Mode->HasSportRivals()?TEXT("SPORT AI   |   Free race only. No career rewards."):
+                TEXT("Development credits only - no career settlement."),Muted,X+28,Y0+428,Font,.9f);
             TextAt(TEXT("R / MENU: RESTART"),FLinearColor::White,X+28,Y0+475,Font,1.05f);
             if(Mode->HasDemoMenu())TextAt(TEXT("ESC / VIEW: MAIN MENU"),FLinearColor::White,X+355,Y0+475,Font,1.05f);
             return;

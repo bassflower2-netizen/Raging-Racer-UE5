@@ -741,6 +741,36 @@ void CheckRivalHydroJet()
 
 void CheckRivalStraightPace()
 {
+    double Checked=0.;
+    const auto Trap=[&](double D){Checked=D;return D>=2850.;};
+    CHECK(RivalSportHorizon(false,true,3000.,3000.,0.,Trap)==0.);
+    CHECK(RivalSportHorizon(true,false,3000.,3000.,0.,Trap)==0.);
+    CHECK(RivalSportHorizon(true,true,1800.,3000.,0.,Trap)==0.);
+    CHECK(RivalSportHorizon(true,true,3000.,3000.,-101.,Trap)==0.);
+    CHECK(RivalSportHorizon(true,true,3000.,std::numeric_limits<double>::quiet_NaN(),0.,Trap)==0.);
+    CHECK(Checked==0.);
+    CHECK(RivalSportHorizon(true,true,3000.,3000.,0.,Trap)==0.&&Checked==3000.);
+    CHECK(RivalSportHorizon(true,true,2500.,3000.,100.,Trap)==2500.&&Checked==2500.);
+    CHECK(RivalSportHorizon(true,true,3000.,2100.,-100.,Trap)==2100.&&Checked==2100.);
+    CHECK(RivalSportPace(800.,1500.,1800.,0.)==800.);
+    CHECK(RivalSportPace(800.,1500.,3000.,5.)==800.);
+    CHECK(RivalSportPace(800.,1000.,3000.,0.)==1000.);
+    CHECK(FMath::IsNearlyEqual(RivalSportPace(800.,1500.,3000.,0.),1160.));
+    const auto SportPlan=[](double Horizon,bool Tactics,double Limit,bool Recovery,const FVector* Hazard)
+    {
+        FGreyboxRivalBrain Brain;
+        Brain.Initialize(0.,.70);
+        Brain.SetDefinedRouteTarget({450.,0.,120.},Recovery);
+        return Brain.Update({0.,0.,120.},0.,450.,.02,3000.,3000.,3000.,3000.,{},0.,
+            nullptr,nullptr,{},nullptr,Tactics,Limit,ERivalStraightBoost::None,Hazard,Horizon).Throttle;
+    };
+    const FVector TrapTarget(650.,120.,120.);
+    const double Standard=SportPlan(0.,true,0.,false,nullptr);
+    CHECK(SportPlan(3000.,true,0.,false,nullptr)>Standard);
+    CHECK(SportPlan(3000.,false,0.,false,nullptr)==Standard);
+    CHECK(SportPlan(3000.,true,600.,false,nullptr)==SportPlan(0.,true,600.,false,nullptr));
+    CHECK(SportPlan(3000.,true,0.,true,nullptr)==SportPlan(0.,true,0.,true,nullptr));
+    CHECK(SportPlan(3000.,true,0.,false,&TrapTarget)==SportPlan(0.,true,0.,false,&TrapTarget));
     using B=ERivalStraightBoost;
     CHECK(RivalStraightBoost(TEXT("V05"),true,true,1)==B::HydroJet);
     CHECK(RivalStraightBoost(TEXT("V05"),true,true,0)==B::None);
@@ -2417,6 +2447,17 @@ void CheckMenu()
     Select(false,false,false,false,true);
     CHECK(Setup.DriverId()==TEXT("D12"));
     Select(false,true,false,false);
+    CHECK(!Setup.bSportRivals&&Setup.SetupRow==3);
+    Select(false,false,false,false,true);
+    CHECK(Setup.bSportRivals);
+    Setup.Update(false,false,false,false,true);
+    CHECK(Setup.bSportRivals); // Held left does not turn the option off.
+    Select(false,false,false,false,false,true);
+    CHECK(!Setup.bSportRivals);
+    Select(false,false,true,false,false,true);
+    CHECK(!Setup.bSportRivals); // Reject ambiguous confirm and toggle.
+    Select(false,false,false,false,true);
+    CHECK(Setup.bSportRivals);
     CHECK(Select(false,false,true,false)==EDemoMenuCommand::StartRace);
     Setup.Open(true);
     CHECK(Setup.MainRowCount()==4);
@@ -3877,7 +3918,7 @@ struct FMixedCombatCoverage
 // Four independent race observers let the harness follow every finisher.
 // Production deliberately ends each local race as soon as its player finishes.
 void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=false,bool Full=false,int32 Seed=173,const char* World="P01",bool Mixed=false,bool EnvironmentalDamage=false,
-    FMixedCombatCoverage* Coverage=nullptr)
+    FMixedCombatCoverage* Coverage=nullptr,bool Sport=false)
 {
     constexpr double Dt=.02, Radius=110;
     FTrackDefinition D;
@@ -3894,6 +3935,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     CHECK(BuildDefinedTrackObstacles(D,Road,Zones,Obstacles));
     const bool MixedCombat=Combat && Mixed;
     CHECK(MixedCombat==(Coverage!=nullptr));
+    CHECK(!Sport||MixedCombat);
     CHECK(!MixedCombat || (Autonomous && AllArmed && Full));
     CHECK(!Combat || MixedCombat || FString(World)==TEXT("P01"));
     const bool HeatWorld=FString(World)==TEXT("P04");
@@ -4699,9 +4741,11 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 [&](double Distance){return HazardBlocked(C.P+Along*Distance);});
             const auto StraightBoost=RivalStraightBoost(C.Vehicle,AllowAcceleration,
                 Full&&C.Effects.IsActive(EActionSlot::Special),WaterDepth);
+            const double SportHorizon=RivalSportHorizon(Sport&&Tactics&&Progress->Checkpoints.GetProgress()>=2,AllowAcceleration,Remaining,Front,Lateral,
+                [&](double Distance){return HazardBlocked(C.P+Along*Distance);});
             auto Input=C.Brain.Update(C.P,C.Drive.GetYaw(),Speed,Dt,Front,Left,Right,
                 C.Brain.NeedsRearProbe(Speed,Front)?std::min({Probe(180),Probe(155),Probe(-155)}):3000.,
-                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,StraightBoost,AvoidHazard?&Detour.Target():nullptr);
+                EffectiveTuning,Lateral,BestPickup>0?&PickupTarget:nullptr,Pass?&PassTarget:nullptr,Strategy,nullptr,Tactics,CurveLimit,StraightBoost,AvoidHazard?&Detour.Target():nullptr,SportHorizon);
             const double ForwardSpeed=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw(),0).Vector());
             const bool AccelerationCharge=AllowRivalAccelerationCharge(C.Actions.GetCharges(EActionSlot::Special),
                 Progress->Checkpoints.GetCompletedLaps(),3,C.View.GetRank(C.Id),4,Full?C.HealthFraction():1.);
@@ -5333,9 +5377,10 @@ int main(int argc,char** argv)
     if(argc>1)
     {
         int32 Seed=0;
-        if(argc<4||argc>15||std::string_view(argv[1])!="--mixed"||!ParseMixedSeed(argv[2],Seed))
+        const bool Sport=std::string_view(argv[1])=="--sport";
+        if(argc<4||argc>15||(!Sport&&std::string_view(argv[1])!="--mixed")||!ParseMixedSeed(argv[2],Seed))
         {
-            std::cerr<<"Usage: rr-portable-logic --mixed SEED P01 [P02 ... P12]\n";
+            std::cerr<<"Usage: rr-portable-logic (--mixed|--sport) SEED P01 [P02 ... P12]\n";
             return 2;
         }
         std::set<std::string> Worlds;
@@ -5350,8 +5395,8 @@ int main(int argc,char** argv)
         }
         FMixedCombatCoverage Coverage;
         for(int I=3;I<argc;++I)
-            CheckTrafficRace(true,true,true,true,Seed,argv[I],true,false,&Coverage);
-        std::cout<<"PASS: "<<Worlds.size()<<" selected mixed races, seed "<<Seed
+            CheckTrafficRace(true,true,true,true,Seed,argv[I],true,false,&Coverage,Sport);
+        std::cout<<"PASS: "<<Worlds.size()<<(Sport?" selected sport races, seed ":" selected mixed races, seed ")<<Seed
             <<", "<<Checks<<" assertions (diagnostic only)\n";
         return 0;
     }
@@ -5374,6 +5419,9 @@ int main(int argc,char** argv)
         CheckTrafficRace(false,false,false,false,173,World,true);
     CheckTrafficRace(false,false,false,false,173,"P04",true,true);
     CheckTrafficRace(false,false,false,false,173,"P07",true,true);
+    FMixedCombatCoverage SportCoverage;
+    for(const char* World:{"P01","P06","P12"})
+        CheckTrafficRace(true,true,true,true,173,World,true,false,&SportCoverage,true);
     CheckMixedCombat();
     CheckTrafficRace(true);CheckTrafficRace(true,true);CheckTrafficRace(true,true,true);CheckTrafficRace(true,true,true,true);CheckTrafficRace(true,true,true,true,17);CheckTrafficRace(true,true,true,true,42);
     CHECK(FCombatHUDReadout::Fraction(-1,100)==0);

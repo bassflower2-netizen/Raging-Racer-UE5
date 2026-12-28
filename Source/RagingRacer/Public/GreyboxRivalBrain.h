@@ -104,7 +104,7 @@ namespace RagingRacer
         FArcadeDriveInput Update(const FVector& Position, double Yaw, double Speed, double Dt = 0,
             double ForwardClearance = 10000, double LeftClearance = 10000, double RightClearance = 10000,
             double RearClearance = 10000, const FArcadeDriveTuning& Tuning = {}, double LateralSpeed = 0, const FVector* PickupTarget = nullptr,const FVector* PassTarget = nullptr,const FRivalRaceStrategy& Strategy = {},const FVector* DefenseTarget = nullptr,bool bValidatedDefinedTactics=false,double BendSpeedLimit=0,
-            ERivalStraightBoost StraightBoost=ERivalStraightBoost::None,const FVector* HazardTarget=nullptr)
+            ERivalStraightBoost StraightBoost=ERivalStraightBoost::None,const FVector* HazardTarget=nullptr,double SportHorizon=0.)
         {
             if (Position.ContainsNaN() || !FMath::IsFinite(Yaw) || !FMath::IsFinite(Speed)) return {};
             if (!FMath::IsFinite(Dt) || Dt < 0 || Dt > 0.05 ||
@@ -176,6 +176,9 @@ namespace RagingRacer
             if(StraightBoost!=ERivalStraightBoost::None&&!bAvoidingHazard&&!bRouteRecovering&&!bBlockedMotion&&!bPassing&&!bPickup&&!bDefending&&
                 ForwardClearance>1800.&&FMath::Abs(Error)<5.)
                 DesiredSpeed=FMath::Min(CruiseSpeed,DesiredSpeed*RivalStraightMultiplier(StraightBoost));
+            if(bValidatedDefinedTactics&&SportHorizon>0.&&SportHorizon<=ForwardClearance&&
+                !bAvoidingHazard&&!bRouteRecovering&&!bBlockedMotion&&!bPassing&&!bPickup&&!bDefending)
+                DesiredSpeed=RivalSportPace(DesiredSpeed,HeadingSpeed,SportHorizon,Error);
             if(!bRouteRecovering&&FMath::IsFinite(BendSpeedLimit)&&BendSpeedLimit>0)
                 DesiredSpeed=FMath::Min(DesiredSpeed,BendSpeedLimit);
             if(bAvoidingHazard)DesiredSpeed=FMath::Min(DesiredSpeed,CruiseSpeed*.80);

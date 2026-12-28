@@ -37,6 +37,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     bool IsDemoMenuOpen() const { return bDemoMenuOpen; }
     bool HasDemoMenu() const { return bUseDemoMenu; }
+    bool HasSportRivals() const { return bUseDemoMenu && !bCareerFixture && DemoMenu.bSportRivals; }
     bool IsRacePaused() const { return bDemoMenuOpen && DemoMenu.bPause; }
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }

@@ -656,3 +656,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] Add direct jumps to sampled lap boundaries, player outages and sustained rank changes. Test highlighting with controlled exchanges and the twelve mixed grids.
 - [ ] Verify keyboard and shoulder-button jumps at the first and final mark, including a held bumper, in UE. Confirm timeline density and marker separation on the smallest viewport.
 - [x] Separate crowded replay numbers and draw short motion trails. Exercise 4,500 close formations at the plot centre and edges. A local drawing stub covered all twelve circuits and five viewports. It does not reproduce Unreal fonts or controller handling.
+
+## Free race rival pace · 2026-12-28
+- [x] Add an optional Sport pace for open straights. Keep Standard as the default. Exercise the actual steering command under braking, near a bend, during a diversion and on clear road. Test the start row with held and conflicting inputs.
+- [ ] In UE, check difficulty against a human, particularly Pelagia, Rubicon and Bog-Prime. Check radar clearance, traffic at the first turn and performance at 120 Hz. Watch both slow and fast drivers passing through a lane change. Compare against Standard before changing any career rules.
