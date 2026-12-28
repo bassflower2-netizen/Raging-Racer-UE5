@@ -187,13 +187,34 @@ bool AGreyboxHUD::DrawMapReplay(const AGreyboxRaceMode* Mode,const ARacerPawn* P
     Rect(24,507,992,6,Slate);
     const float Width=float(992.*Frame.Time/Tape.Duration());
     if(Width>0.f)Rect(24,507,Width,6,Mint);
+    for(const auto& M:Tape.GetMoments())
+    {
+        const bool Major=M.Kind==EMapMoment::Lap||M.Kind==EMapMoment::Start||M.Kind==EMapMoment::Finish;
+        const FLinearColor Color=Major?Gold:M.Kind==EMapMoment::Outage?Colors[1]:M.Kind==EMapMoment::Gain?Mint:Quiet;
+        Rect(22+float(992.*M.Time/Tape.Duration()),Major?494.f:499.f,4,Major?19.f:9.f,Color);
+    }
     Rect(21+Width,501,6,18,FLinearColor::White);
+    if(const auto* M=Tape.AtOrBefore(Frame.Time))
+    {
+        FString Event;
+        switch(M->Kind)
+        {
+        case EMapMoment::Start:Event=TEXT("GREEN LIGHT");break;
+        case EMapMoment::Gain:Event=FString::Printf(TEXT("UP TO P%d"),M->Rank);break;
+        case EMapMoment::Loss:Event=FString::Printf(TEXT("DOWN TO P%d"),M->Rank);break;
+        case EMapMoment::Outage:Event=TEXT("KNOCKED OUT");break;
+        case EMapMoment::Lap:Event=FString::Printf(TEXT("LAP %d"),M->Lap);break;
+        case EMapMoment::Finish:Event=FString::Printf(TEXT("FINISH P%d"),M->Rank);break;
+        }
+        Label(329,26,FString::Printf(TEXT("AT %.1fs   %s"),M->Time,*Event),Gold,.93f);
+    }
     Label(24,540,TEXT("TAB / X   RESULTS"),Mint,.95f);
     Label(270,540,Playback.Time()>=Tape.Duration()?TEXT("ENTER / A   REPLAY"):
         Playback.IsPaused()?TEXT("ENTER / A   PLAY"):TEXT("ENTER / A   PAUSE"),FLinearColor::White,.95f);
     Label(528,540,TEXT("LEFT / RIGHT   5 s"),FLinearColor::White,.95f);
     Label(811,540,TEXT("UP / DOWN   SPEED"),FLinearColor::White,.95f);
-    Label(24,574,TEXT("ARROWS / D-PAD     |     R / MENU AND ESC / VIEW KEEP THEIR RESULT ACTIONS"),Quiet,.77f);
+    Label(24,574,TEXT("Q / E   OR   LB / RB     JUMP TO MOMENT"),Gold,.85f);
+    Label(528,574,TEXT("ARROWS / D-PAD     |     TAB / X TO RETURN"),Quiet,.82f);
     return true;
 }
 

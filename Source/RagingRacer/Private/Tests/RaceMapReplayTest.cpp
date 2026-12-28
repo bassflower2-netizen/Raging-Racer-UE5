@@ -29,7 +29,13 @@ bool FRaceMapReplayTest::RunTest(const FString& Parameters)
     Controls.Poll({true},Replay.Duration(),.01);
     Controls.Poll({},Replay.Duration(),1.);
     TestTrue(TEXT("Stop on last sample"),Controls.IsOpen()&&Controls.IsPaused()&&Controls.Time()==.11);
+    TestTrue(TEXT("Finish is a jump target"),Replay.Jump(0.,true)==Replay.Duration());
+    FMapReplayKeys Keys;
+    Keys.PreviousMoment=true;
+    Controls.Poll(Keys,Replay.Duration(),.01,&Replay);
+    TestTrue(TEXT("Jump back to green"),Controls.IsPaused()&&Controls.Time()==0.);
     Replay.Reset();
+    TestTrue(TEXT("No stale jumps"),Replay.GetMoments().IsEmpty());
     TestFalse(TEXT("Restart clears tape"),Replay.Ready());
     return true;
 }

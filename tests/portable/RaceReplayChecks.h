@@ -118,3 +118,52 @@ void CheckRaceMapReplay()
     Panel.Poll({},0.,.1);
     CHECK(!Panel.IsOpen()&&Panel.Time()==0.);
 }
+
+void CheckReplayMoments()
+{
+    FRaceMapReplay Tape;
+    CHECK(!Tape.AtOrBefore(0.)&&Tape.GetMoments().IsEmpty());
+    FMapReplayFrame Frame;
+    for(int I=0;I<=150;++I)
+    {
+        Frame.Time=I/10.;
+        const bool Second=(I>=2&&I<=4)||(I>=10&&I<30);
+        for(int J=0;J<4;++J)
+        {
+            auto& C=Frame.Cars[J];
+            C.Rank=Second&&J<2?2-J:J+1;
+            C.Lap=I<50?1:I<100?2:3;
+        }
+        Frame.Cars[0].State=I==150?EMapCarState::Finished:
+            I>=64&&I<74?EMapCarState::Offline:EMapCarState::Racing;
+        CHECK(Tape.Record(Frame,I==150));
+    }
+    const auto& Marks=Tape.GetMoments();
+    CHECK(Marks.Num()==7);
+    CHECK(Marks[0].Kind==EMapMoment::Start&&Marks[0].Time==0.);
+    CHECK(Marks[1].Kind==EMapMoment::Loss&&Marks[1].Rank==2&&Marks[1].Time==1.5);
+    CHECK(Marks[2].Kind==EMapMoment::Gain&&Marks[2].Rank==1&&Marks[2].Time==3.5);
+    CHECK(Marks[3].Kind==EMapMoment::Lap&&Marks[3].Lap==2);
+    CHECK(Marks[4].Kind==EMapMoment::Outage&&Marks[4].Time==6.4);
+    CHECK(Marks[5].Kind==EMapMoment::Lap&&Marks[5].Lap==3);
+    CHECK(Marks[6].Kind==EMapMoment::Finish&&Marks[6].Time==Tape.Duration());
+    CHECK(Tape.AtOrBefore(1.49)==&Marks[0]&&Tape.AtOrBefore(1.5)==&Marks[1]);
+    CHECK(!Tape.AtOrBefore(-1.)&&!Tape.AtOrBefore(16.));
+    CHECK(Tape.Jump(0.,false)==0.&&Tape.Jump(15.,true)==15.);
+    FMapReplayPlayback Controls;
+    Controls.Poll({true},15.,0.,&Tape);
+    FMapReplayKeys Keys;
+    Keys.NextMoment=true;
+    for(int I=1;I<Marks.Num();++I)
+    {
+        Controls.Poll({},15.,0.,&Tape);
+        Controls.Poll(Keys,15.,.5,&Tape);
+        Controls.Poll(Keys,15.,.5,&Tape);
+        CHECK(Controls.IsPaused()&&Controls.Time()==Marks[I].Time);
+    }
+    Keys={};Keys.PreviousMoment=true;
+    Controls.Poll(Keys,15.,.5,&Tape);
+    CHECK(Controls.IsPaused()&&Controls.Time()==10.);
+    Tape.Reset();
+    CHECK(Tape.GetMoments().IsEmpty());
+}

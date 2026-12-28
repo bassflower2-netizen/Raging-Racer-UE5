@@ -653,3 +653,5 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Post-race map replay · 2026-12-28
 - [x] Record a bounded four-car map history and allow interactive playback from both results screens. Portable coverage includes clock boundaries, ranking, interrupted movement, long sessions, held inputs and reset.
 - [ ] In UE 5.9, check a close pass, stacked markers, a cloaked rival, respawn and a finish after an opponent. Hold X through the line, then release and press it again. Verify seeking, replay at the end, restart and both camera settings. Verify a pending save never offers playback. Profile capture in a late race and confirm the player cannot trigger another settlement.
+- [x] Add direct jumps to sampled lap boundaries, player outages and sustained rank changes. Test highlighting with controlled exchanges and the twelve mixed grids.
+- [ ] Verify keyboard and shoulder-button jumps at the first and final mark, including a held bumper, in UE. Confirm timeline density and marker separation on the smallest viewport.

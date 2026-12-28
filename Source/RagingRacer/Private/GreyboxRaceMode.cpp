@@ -1304,10 +1304,12 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             Keys.Pause=PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
             Keys.Back=PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Left);
             Keys.Forward=PC->IsInputKeyDown(EKeys::Right)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Right);
+            Keys.PreviousMoment=PC->IsInputKeyDown(EKeys::Q)||PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder);
+            Keys.NextMoment=PC->IsInputKeyDown(EKeys::E)||PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder);
             Keys.Slower=PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down);
             Keys.Faster=PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up);
         }
-        ReplayPlayer.Poll(Keys,Duration,DeltaSeconds);
+        ReplayPlayer.Poll(Keys,Duration,DeltaSeconds,&MapReplay);
     }
     if(bDemoMenuOpen) { PollDemoMenu(PC); return; }
     if(bCareerFixture && PC && PC->IsLocalController() &&

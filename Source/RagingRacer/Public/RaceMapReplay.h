@@ -36,6 +36,14 @@ namespace RagingRacer
         }
     };
 
+    enum class EMapMoment : uint8 { Start, Gain, Loss, Outage, Lap, Finish };
+    struct FMapMoment
+    {
+        double Time=0.;
+        EMapMoment Kind=EMapMoment::Start;
+        int32 Rank=0,Lap=0;
+    };
+
     // Local map history, independent of simulation, save data and scoring.
     // Thin older samples uniformly for unusually long races. Always retain
     // the grid and the final classification, even between sample ticks.
@@ -44,11 +52,66 @@ namespace RagingRacer
         TArray<FMapReplayFrame> Frames;
         double Period=.1;
         bool Sealed=false;
+        TArray<FMapMoment> Moments;
+
+        void BuildMoments()
+        {
+            // Reserve independent marks for both lap transitions and the
+            // finish. Within each time bucket prefer an outage over a pass.
+            // Avoid collecting a marker for every frame of a position duel.
+            constexpr int32 Buckets=48;
+            int32 Bucket=INDEX_NONE;
+            const auto& Start=Frames[0].Cars[0];
+            Moments.Add({0.,EMapMoment::Start,Start.Rank,Start.Lap});
+            int32 StableRank=Start.Rank,Since=0;
+            for(int32 I=1;I<Count()-1;++I)
+            {
+                const auto& Car=Frames[I].Cars[0];
+                const auto& Prev=Frames[I-1].Cars[0];
+                if(Car.Rank!=Prev.Rank)Since=I;
+                const double Now=Frames[I].Time;
+                const bool Change=Car.Rank!=StableRank&&Now-Frames[Since].Time>=.5;
+                const bool Outage=Car.State==EMapCarState::Offline&&Prev.State!=EMapCarState::Offline;
+                if(Car.Lap!=Prev.Lap)
+                    Moments.Add({Now,EMapMoment::Lap,Car.Rank,Car.Lap});
+                else if(Outage||Change)
+                {
+                    const auto Kind=Outage?EMapMoment::Outage:Car.Rank<StableRank?EMapMoment::Gain:EMapMoment::Loss;
+                    const FMapMoment Mark{Now,Kind,Car.Rank,Car.Lap};
+                    const int32 Index=FMath::Clamp(FMath::FloorToInt(Now/Duration()*Buckets),0,Buckets-1);
+                    if(Index!=Bucket)Moments.Add(Mark);
+                    else if(Outage&&(Moments.Last().Kind==EMapMoment::Gain||Moments.Last().Kind==EMapMoment::Loss))
+                        Moments[Moments.Num()-1]=Mark;
+                    Bucket=Index;
+                }
+                if(Change)StableRank=Car.Rank;
+            }
+            const auto& End=Frames.Last().Cars[0];
+            Moments.Add({Duration(),EMapMoment::Finish,End.Rank,End.Lap});
+        }
     public:
         static constexpr int32 Capacity=8192;
         int32 Count()const{return Frames.Num();}
         bool Ready()const{return Sealed&&Count()>=2;}
         double Duration()const{return Ready()?Frames.Last().Time:0.;}
+        const TArray<FMapMoment>& GetMoments()const{return Moments;}
+        const FMapMoment* AtOrBefore(double Time)const
+        {
+            if(!Ready()||!FMath::IsFinite(Time)||Time<0.||Time>Duration())return nullptr;
+            for(int32 I=Moments.Num()-1;I>=0;--I)if(Moments[I].Time<=Time)return &Moments[I];
+            return nullptr;
+        }
+        double Jump(double Time,bool Next)const
+        {
+            if(!Ready()||!FMath::IsFinite(Time))return 0.;
+            if(Next)
+            {
+                for(const auto& M:Moments)if(M.Time>Time)return M.Time;
+                return Duration();
+            }
+            for(int32 I=Moments.Num()-1;I>=0;--I)if(Moments[I].Time<Time)return Moments[I].Time;
+            return 0.;
+        }
         void Reset(){*this=FRaceMapReplay{};}
         bool Due(double Time,bool Final)const
         {
@@ -76,6 +139,7 @@ namespace RagingRacer
             }
             Frames.Add(Frame);
             Sealed=Final;
+            if(Sealed)BuildMoments();
             return true;
         }
         bool Sample(double Time,FMapReplayFrame& Out)const
@@ -112,6 +176,7 @@ namespace RagingRacer
     struct FMapReplayKeys
     {
         bool Toggle=false,Pause=false,Back=false,Forward=false,Slower=false,Faster=false;
+        bool PreviousMoment=false,NextMoment=false;
     };
     class FMapReplayPlayback
     {
@@ -123,7 +188,7 @@ namespace RagingRacer
         bool IsPaused()const{return Paused;}
         double Time()const{return Cursor;}
         double Speed()const{return Rate;}
-        void Poll(const FMapReplayKeys& Keys,double Duration,double Seconds)
+        void Poll(const FMapReplayKeys& Keys,double Duration,double Seconds,const FRaceMapReplay* Tape=nullptr)
         {
             const auto Last=Held;
             Held=Keys;
@@ -142,6 +207,13 @@ namespace RagingRacer
             {
                 if(Cursor>=Duration){Cursor=0.;Paused=false;}
                 else Paused=!Paused;
+                return;
+            }
+            if(Tape&&Tape->Ready()&&Tape->Duration()==Duration&&Keys.PreviousMoment!=Keys.NextMoment&&
+                ((Keys.PreviousMoment&&!Last.PreviousMoment)||(Keys.NextMoment&&!Last.NextMoment)))
+            {
+                Cursor=Tape->Jump(Cursor,Keys.NextMoment);
+                Paused=true;
                 return;
             }
             if(Keys.Slower!=Keys.Faster)

@@ -4027,6 +4027,22 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     int Repairs=0,Recharges=0,Values=0,Respawns=0;
     int Boosts=0,CloakUses=0,AnchorUses=0,CleanseUses=0,MudUses=0,HydroUses=0,GripUses=0,LiftUses=0,JumpUses=0,ReturnUses=0,BoostTicks=0,PickupAimTicks=0,RefilledFront=0,RefilledRear=0;
     const auto Active=[](const FCar& C){return !C.Finished&&C.Life.GetPhase()==ELifePhase::Alive;};
+    // Use car zero's director as the viewer. Other cars can complete the
+    // simulated fixture later, without changing its sealed result.
+    FRaceMapReplay Replay;
+    const auto CaptureReplay=[&]()
+    {
+        if(!MixedCombat)return;
+        const auto& View=Cars[0].View;
+        const bool Final=View.GetPhase()==ERacePhase::Finished;
+        if(!Replay.Due(View.GetElapsed(),Final))return;
+        FMapReplayFrame Frame;
+        Frame.Time=View.GetElapsed();
+        for(int I=0;I<4;++I)
+            CHECK(Frame.ReadCar(I,View,Cars[I].Id,Cars[I].P,Active(Cars[I]),I==0||!IsCloaked(Cars[I].Effects)));
+        CHECK(Replay.Record(Frame,Final));
+    };
+    CaptureReplay();
     int LandingDeaths=0,Finished=0;
     for(int Step=0;Step<90000 && Finished<4;++Step)
     {
@@ -5000,8 +5016,31 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     Observer.View.UpdateSectorFraction(C.Id,F,true,true);
             }
         }
+        CaptureReplay();
         for(int I=0;I<4;++I)for(int J=I+1;J<4;++J)
             if(Active(Cars[I])&&Active(Cars[J])&&!Cars[I].Deferred&&!Cars[J].Deferred)CHECK(FVector::Dist2D(Cars[I].P,Cars[J].P)>=2*Radius-1.e-6);
+    }
+    if(MixedCombat)
+    {
+        CHECK(Replay.Ready()&&Replay.Duration()==Cars[0].View.GetElapsed());
+        CHECK(Replay.Count()<=FRaceMapReplay::Capacity&&Replay.GetMoments().Num()<=52);
+        int Laps=0;
+        double Last=-1.;
+        FMapReplayFrame At;
+        for(const auto& M:Replay.GetMoments())
+        {
+            CHECK(M.Time>Last&&Replay.Sample(M.Time,At));
+            CHECK(M.Rank==At.Cars[0].Rank&&At.Cars[0].Lap==M.Lap);
+            if(M.Kind==EMapMoment::Lap)CHECK(M.Lap==++Laps+1);
+            Last=M.Time;
+        }
+        CHECK(Laps==2&&Last==Replay.Duration());
+        for(int I=0;I<4;++I)
+        {
+            const auto& View=Cars[0].View;
+            CHECK(At.Cars[I].Rank==View.GetRank(Cars[I].Id));
+            CHECK((At.Cars[I].State==EMapCarState::Finished)==View.Find(Cars[I].Id)->Checkpoints.IsFinished());
+        }
     }
     std::set<int32> Ranks;
     for(int I=0;I<4;++I)
@@ -5316,7 +5355,7 @@ int main(int argc,char** argv)
             <<", "<<Checks<<" assertions (diagnostic only)\n";
         return 0;
     }
-    CheckRaceMapReplay();
+    CheckRaceMapReplay();CheckReplayMoments();
     int32 SampleSeed=0;
     CHECK(ParseMixedSeed("173",SampleSeed)&&SampleSeed==173);
     for(const char* Bad:{"","-","42x"," 17","2147483648","-2147483649"})CHECK(!ParseMixedSeed(Bad,SampleSeed));

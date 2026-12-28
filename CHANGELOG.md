@@ -785,3 +785,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 - Watch a completed free or career race on the circuit map. The four ranked entries show lap, position, temporary outages, cloaking and confirmed finishes. The player's marker has a white border.
 - Toggle with Tab or Xbox X, pause or replay with Enter or A, seek five seconds with Left/Right and change speed with Up/Down (keys or D-pad). The existing result shortcuts remain available.
 - Sample local positions from green until closure. No new save data, rewards, race inputs, assets or network services. Unreal compilation, visuals and controller handling still need native validation.
+
+## 2026-12-28 · Replay highlights
+- Jump to laps, sustained changes in your position, knockouts and the finish with Q/E or LB/RB. The timeline is built from the actual retained map samples. Brief position flicker does not add a mark.
+- Run the same replay logic on the player observer in the twelve armed portable races. Check the final order and finish flags against that observer even when the remaining cars continue in the test harness.
