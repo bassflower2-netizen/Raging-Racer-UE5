@@ -61,11 +61,16 @@ bool FRaceResultsTest::RunTest(const FString& Parameters)
     Four.Advance(1);Four.Cross(Rival,0,true,true);Four.Cross(Player,0,true,true);
     Four.Advance(2);Four.Cross(Rival,1,true,true);Four.Cross(Player,1,true,true);
     Four.Advance(3);Four.Cross(Rival,0,true,true);
+    double Interval=0.;
+    TestTrue(TEXT("Compare only last common gate"),Four.ReadPlayerInterval(Rival,Interval)&&Interval==0.);
     Four.Advance(1);Four.Cross(Player,0,true,true);
+    TestFalse(TEXT("Live gap stops at closure"),Four.ReadPlayerInterval(Rival,Interval));
     TArray<FRaceStandingRow> Rows;
     TestTrue(TEXT("Result classification"),BuildHUDStandings(Four,Grid,1,Rows)&&Rows.Num()==4);
     if(Rows.Num()==4)
     {
+        TestTrue(TEXT("One second to winner"),ReadWinnerGap(Rows[0],Rows[1],Interval)&&Interval==1.);
+        TestFalse(TEXT("No interval for unfinished racer"),ReadWinnerGap(Rows[0],Rows[2],Interval));
         TestTrue(TEXT("Confirmed winner time"),Rows[0].Slot==1&&Rows[0].Finished&&Rows[0].FinishTime==6);
         TestTrue(TEXT("Confirmed player time"),Rows[1].Slot==0&&Rows[1].Finished&&Rows[1].FinishTime==7);
         TestTrue(TEXT("No fabricated finish time"),!Rows[2].Finished&&Rows[2].FinishTime<0&&!Rows[3].Finished&&Rows[3].FinishTime<0);

@@ -40,6 +40,9 @@ namespace RagingRacer
         double LapStartedAt = -1;
         TArray<double> LapTimes;
         FRaceSplitTiming Splits;
+        // Last accepted crossing per gate, in race time. Updated only by the
+        // director. Never compare the same gate from different laps.
+        TArray<double> GateClock;
     };
 
     // Trusted simulation supplies gate events in chronological order.
@@ -104,6 +107,11 @@ namespace RagingRacer
             auto* Entry = Racers.Find(Racer);
             if (!Entry || !Entry->Checkpoints.Cross(Gate, bForward, bEligible)) return false;
             Entry->SectorFraction=0;
+            if(GateCount<=FRaceSplitTiming::MaxGates)
+            {
+                if(Gate==Entry->GateClock.Num())Entry->GateClock.Add(Elapsed);
+                else if(Entry->GateClock.IsValidIndex(Gate))Entry->GateClock[Gate]=Elapsed;
+            }
             if(Racer==Player)
                 Entry->Splits.Cross(Gate,GateCount,Entry->LapStartedAt>=0?Elapsed-Entry->LapStartedAt:-1.);
             // Gate zero is the start/finish line; exclude the grid approach.
@@ -130,6 +138,24 @@ namespace RagingRacer
             return true;
         }
         const FRacerProgress* Find(const FGuid& Racer) const { return Racers.Find(Racer); }
+        // Signed rival time minus player time at their last shared gate.
+        // A whole lap of separation overwrites the older sample.
+        bool ReadPlayerInterval(const FGuid& Racer,double& Seconds) const
+        {
+            if(Phase!=ERacePhase::Running||Racer==Player||GateCount<2||GateCount>FRaceSplitTiming::MaxGates)return false;
+            const auto* A=Find(Racer);
+            const auto* B=Find(Player);
+            if(!A||!B)return false;
+            const int64 P=A->Checkpoints.GetProgress(),Q=B->Checkpoints.GetProgress();
+            const int64 Common=FMath::Min(P,Q);
+            if(Common<=0||FMath::Max(P,Q)-Common>=GateCount)return false;
+            const int32 Gate=static_cast<int32>((Common-1)%GateCount);
+            if(!A->GateClock.IsValidIndex(Gate)||!B->GateClock.IsValidIndex(Gate))return false;
+            const double Gap=A->GateClock[Gate]-B->GateClock[Gate];
+            if(!FMath::IsFinite(Gap))return false;
+            Seconds=Gap;
+            return true;
+        }
         int32 GetRank(const FGuid& Racer) const
         {
             const auto* Entry = Find(Racer);

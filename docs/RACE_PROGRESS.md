@@ -8,3 +8,9 @@ Initial grid before gate 0. Only expected gate, forward direction and eligible r
 0.0.29: motion batch validates participant IDs, geometry and unique segments, sorts crossing fractions across racers and advances race clock to each event. Exact ties use input order provisionally. Countdown movement ignored; caller splits at green, collisions and eligibility changes. No real actor motion or engine execution yet.
 
 0.0.49: motion batch merges validated timed pickup callbacks and gate crossings, gate priority on exact ties, stops at player finish. Finished rival combat disabled before subsequent hazards/projectiles. Combat remains post-motion, no full continuous event simulation. UE regression authored but not executed.
+
+## Timing gaps
+
+The standings show the rival's crossing time minus the player's crossing time in seconds. A negative time means the rival reached the last shared checkpoint first. A positive time means the player reached it first. Live positions can change between gates. The timing column updates when both racers have crossed the same numbered gate on the same lap.
+
+Each car keeps one accepted timestamp per gate on courses with up to 64 gates. The HUD shows a dash before both racers start, for a full lap of gate separation, on larger routes and outside running play. A reset discards every stamp. Time gaps never affect scoring or persistent records. At race closure the results use actual finish times relative to the winner and leave unfinished cars unclassified for timing.

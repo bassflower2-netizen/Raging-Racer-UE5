@@ -1570,6 +1570,56 @@ void CheckRaceAnnouncements()
     CHECK(!Announce.Sample(Race,Player,2,3,Cue));
     Race.Abort();CHECK(!ReadFinishAnnouncement(Race,Player,Cue));
 }
+void CheckRaceIntervals()
+{
+    const FGuid P=FGuid::NewGuid(),R=FGuid::NewGuid(),Other=FGuid::NewGuid();
+    FRaceDirectorState Race;
+    double Seconds=123.;
+    CHECK(Race.Begin({P,R},P,3,3,1.));
+    CHECK(!Race.ReadPlayerInterval(R,Seconds)&&Seconds==123.);
+    Race.Advance(2.);
+    CHECK(Race.Cross(R,0,true,true));
+    CHECK(PlayerIntervalLabel(Race,R)==TEXT("--"));
+    Race.Advance(.25);
+    CHECK(Race.Cross(P,0,true,true));
+    CHECK(!Race.ReadPlayerInterval(P,Seconds)&&!Race.ReadPlayerInterval(Other,Seconds));
+    CHECK(PlayerIntervalLabel(Race,R)==TEXT("-0.25"));
+    Race.Advance(1.);
+    CHECK(Race.Cross(P,1,true,true));
+    CHECK(!Race.Cross(R,1,false,true)&&!Race.Cross(R,1,true,false)&&!Race.Cross(R,2,true,true));
+    CHECK(PlayerIntervalLabel(Race,R)==TEXT("-0.25"));
+    Race.Advance(.5);
+    CHECK(Race.Cross(R,1,true,true)&&PlayerIntervalLabel(Race,R)==TEXT("+0.50"));
+    Race.Advance(1.);
+    CHECK(Race.Cross(R,2,true,true)&&Race.Cross(P,2,true,true));
+    CHECK(PlayerIntervalLabel(Race,R)==TEXT("0.00"));
+    for(int Gate:{0,1,2}){Race.Advance(1.);CHECK(Race.Cross(R,Gate,true,true));}
+    CHECK(!Race.ReadPlayerInterval(R,Seconds));
+    Race.Advance(.5);
+    CHECK(Race.Cross(P,0,true,true)&&PlayerIntervalLabel(Race,R)==TEXT("-2.50"));
+    CHECK(Race.Find(R)->GateClock.Num()==3);
+    Race.Abort();
+    CHECK(!Race.ReadPlayerInterval(R,Seconds));
+    CHECK(Race.Begin({P,R},P,2,1,0.)&&Race.Find(P)->GateClock.IsEmpty());
+    for(int Gate:{0,1,0})
+    {
+        Race.Advance(1.);CHECK(Race.Cross(R,Gate,true,true));
+        Race.Advance(.1);CHECK(Race.Cross(P,Gate,true,true));
+    }
+    CHECK(!Race.ReadPlayerInterval(R,Seconds));
+    CHECK(Race.Begin({P,R},P,65,1,0.)&&Race.Cross(P,0,true,true)&&Race.Cross(R,0,true,true));
+    CHECK(!Race.ReadPlayerInterval(R,Seconds)&&Race.Find(R)->GateClock.IsEmpty());
+    FRaceStandingRow Winner{1,1,3,true,128.125},Second{0,2,3,true,129.25};
+    CHECK(ReadWinnerGap(Winner,Second,Seconds)&&Seconds==1.125);
+    CHECK(!ReadWinnerGap(Winner,Winner,Seconds));
+    Second.Finished=false;
+    CHECK(!ReadWinnerGap(Winner,Second,Seconds));
+    Second.Finished=true;Second.FinishTime=Winner.FinishTime-.1;
+    CHECK(!ReadWinnerGap(Winner,Second,Seconds));
+    Second.FinishTime=std::numeric_limits<double>::quiet_NaN();
+    CHECK(!ReadWinnerGap(Winner,Second,Seconds));
+}
+
 void CheckRaceHUDPresentation()
 {
     for(const auto& Size:{FIntPoint(960,540),FIntPoint(1280,720),FIntPoint(1920,1080),FIntPoint(3440,1440),FIntPoint(1024,768),FIntPoint(3840,2160)})
@@ -5233,7 +5283,7 @@ int main(int argc,char** argv)
     CHECK(ParseMixedSeed("-2147483648",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::min());
     CHECK(ParseMixedSeed("2147483647",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::max());
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckIncomingVolley();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceIntervals();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckIncomingVolley();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

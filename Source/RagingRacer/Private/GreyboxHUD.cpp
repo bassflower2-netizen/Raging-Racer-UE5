@@ -735,7 +735,11 @@ void AGreyboxHUD::DrawHUD()
             Panel(Row.Slot==0?FLinearColor(.20f,.15f,.07f,1):FLinearColor(.10f,.14f,.20f,1),SX+8,RowY,224,68);
             TextAt(FString::Printf(TEXT("%d"),Row.Rank),RowColor,SX+16,RowY+5,Font,1.3f);
             TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,SX+52,RowY+5,Font,1.f);
-            TextAt(Row.Finished?TEXT("FINISHED"):TEXT("NOT FINISHED"),Quiet,SX+52,RowY+27,Font,.72f);
+            FString StatusText=Row.Finished?TEXT("FINISHED"):TEXT("NOT FINISHED");
+            double Gap=0.;
+            if(ReadWinnerGap(Rows[0],Row,Gap))
+                StatusText=FString::Printf(TEXT("+%.3f s TO WINNER"),Gap);
+            TextAt(StatusText,Quiet,SX+52,RowY+27,Font,.72f);
             if(Row.FinishTime>=0)
                 TextAt(FString::Printf(TEXT("%.3f s"),Row.FinishTime),RowColor,SX+52,RowY+45,Font,.85f);
             else if(!Row.Finished)
@@ -1340,12 +1344,14 @@ void AGreyboxHUD::DrawHUD()
         TextAt(Earned,FLinearColor(.35f,.95f,.6f),RX+12,NoticeY,Font,.73f);
     }
     TArray<FRaceStandingRow> StandingRows;
-    if(BuildHUDStandings(Race,Mode->GetPresentationRacerIds(),3,StandingRows))
+    const auto StandingIds=Mode->GetPresentationRacerIds();
+    if(BuildHUDStandings(Race,StandingIds,3,StandingRows))
     {
         const float StandingY=float(R.Standings.Y);
         Panel(Dark,R.Standings.X,R.Standings.Y,R.Standings.W,R.Standings.H);
         Panel(Gold,R.Standings.X,R.Standings.Y,R.Standings.W,3);
-        TextAt(TEXT("LIVE STANDINGS"),Muted,RX+12,StandingY+9,Font,.84f);
+        TextAt(TEXT("STANDINGS"),Muted,RX+12,StandingY+9,Font,.80f);
+        TextAt(TEXT("GAP s"),Muted,RX+139,StandingY+9,Font,.72f);
         TextAt(TEXT("LAP"),Muted,RX+198,StandingY+9,Font,.72f);
         for(const auto& Entry:StandingRows)
         {
@@ -1354,7 +1360,9 @@ void AGreyboxHUD::DrawHUD()
             const FLinearColor RowColor=Entry.Slot==0?Gold:FLinearColor::White;
             if(Entry.Slot==0)Panel(FLinearColor(.20f,.15f,.07f,.95f),RX+5,RowY-3,238,24);
             TextAt(FString::Printf(TEXT("%d"),Entry.Rank),RowColor,RX+12,RowY,Font,.9f);
-            TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,RX+38,RowY,Font,.9f);
+            TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,RX+35,RowY,Font,.80f);
+            const FString Interval=Entry.Slot==0?FString(TEXT("YOU")):PlayerIntervalLabel(Race,StandingIds[Entry.Slot]);
+            TextAt(Interval,RowColor,RX+139,RowY,Font,.72f);
             TextAt(Entry.Finished?FString(TEXT("FIN")):FString::Printf(TEXT("%d/3"),Entry.Lap),Muted,RX+198,RowY,Font,.76f);
         }
     }

@@ -772,3 +772,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-28 · Crossfire warnings
 - The player can see the two soonest incoming projectiles from distinct screen directions. Each retains its own guidance cue. The forecast keeps one unobstructed threat per 45-degree world sector and suppresses overlapping markers after camera projection.
 - Preserved the 0.30 s window and single-attack defense logic. Reset all sectors when the race closes or restarts. Added portable and Unreal automation cases for simultaneous threats.
+
+## 2026-12-28 · Race intervals
+- Show signed race-clock gaps to the player at the last shared checkpoint in live standings. Compare actual time at the same passage, including across lap boundaries.
+- Show confirmed finishers' deficits to the winner in free and career results. Preserve absolute times, open podium slots and unfinished status.

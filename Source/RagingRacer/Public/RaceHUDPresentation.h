@@ -40,6 +40,23 @@ namespace RagingRacer
         bool Finished=false;
         double FinishTime=-1;
     };
+    inline bool ReadWinnerGap(const FRaceStandingRow& Winner,const FRaceStandingRow& Row,double& Gap)
+    {
+        if(Winner.Rank!=1||Row.Rank<=1||!Winner.Finished||!Row.Finished||
+            !FMath::IsFinite(Winner.FinishTime)||!FMath::IsFinite(Row.FinishTime)||
+            Winner.FinishTime<0.||Row.FinishTime<Winner.FinishTime)return false;
+        Gap=Row.FinishTime-Winner.FinishTime;
+        return true;
+    }
+    inline FString PlayerIntervalLabel(const FRaceDirectorState& Race,const FGuid& Id)
+    {
+        double Seconds=0.;
+        if(!Race.ReadPlayerInterval(Id,Seconds))return TEXT("--");
+        if(FMath::Abs(Seconds)<.005)return TEXT("0.00");
+        if(Seconds>=1000.)return TEXT(">999");
+        if(Seconds<=-1000.)return TEXT("<-999");
+        return FString::Printf(TEXT("%+.2f"),Seconds);
+    }
     inline bool BuildHUDStandings(const FRaceDirectorState& Race,const TArray<FGuid>& Ids,
         int32 LapTarget,TArray<FRaceStandingRow>& Out)
     {

@@ -641,3 +641,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Crossfire · 2026-12-28
 - [x] Support two independent player warnings, retaining the earliest projected shot and suppressing overlapping directions. Include opposite shots, blocked paths, lost projection, adjacent sectors and guidance in portable tests.
 - [ ] Check both camera modes under real UE crossfire, including actor tag clearance and sweep cost with several guided salvos. Instrument before tuning the projection threshold.
+
+## Race intervals · 2026-12-28
+- [x] Add live checkpoint intervals and confirmed winner gaps. Cover out-of-order and reverse crossings, lapping, restart, exact ties and unconfirmed results.
+- [ ] Verify alignment with the longest driver name at 720p. Check an overtake between two checkpoints and confirm both cars must pass the next checkpoint to update the interval.
