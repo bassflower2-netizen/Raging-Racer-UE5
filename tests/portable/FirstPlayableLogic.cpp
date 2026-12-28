@@ -81,6 +81,7 @@ int Checks=0;
 #define CHECK(Expr) do { ++Checks; if(!(Expr)) { std::cerr << __FILE__ << ':' << __LINE__ << ": " << #Expr << '\n'; std::exit(1); } } while(false)
 
 #include "RaceReplayChecks.h"
+#include "TimeTrialChecks.h"
 
 void CheckPrototypeWeather()
 {
@@ -2447,18 +2448,28 @@ void CheckMenu()
     Select(false,false,false,false,true);
     CHECK(Setup.DriverId()==TEXT("D12"));
     Select(false,true,false,false);
-    CHECK(!Setup.bSportRivals&&Setup.SetupRow==3);
+    CHECK(!Setup.Sport()&&!Setup.TimeTrial()&&Setup.SetupRow==3);
     Select(false,false,false,false,true);
-    CHECK(Setup.bSportRivals);
+    CHECK(Setup.Sport());
     Setup.Update(false,false,false,false,true);
-    CHECK(Setup.bSportRivals); // Held left does not turn the option off.
+    CHECK(Setup.Sport()); // Held left does not turn the option off.
     Select(false,false,false,false,false,true);
-    CHECK(!Setup.bSportRivals);
+    CHECK(!Setup.Sport());
     Select(false,false,true,false,false,true);
-    CHECK(!Setup.bSportRivals); // Reject ambiguous confirm and toggle.
+    CHECK(!Setup.Sport()); // Reject ambiguous confirm and toggle.
     Select(false,false,false,false,true);
-    CHECK(Setup.bSportRivals);
+    CHECK(Setup.Sport());
     CHECK(Select(false,false,true,false)==EDemoMenuCommand::StartRace);
+    Select(false,false,false,false,true);
+    CHECK(Setup.TimeTrial()&&!Setup.Sport());
+    CHECK(Select(false,false,true,false)==EDemoMenuCommand::StartRace);
+    Select(false,false,false,false,true);
+    CHECK(Setup.Format==EFreeRaceFormat::Standard);
+    Select(false,false,false,false,false,true);
+    CHECK(Setup.TimeTrial()&&Setup.IsValidRaceSetup());
+    Setup.Format=EFreeRaceFormat(255);
+    CHECK(!Setup.IsValidRaceSetup()&&Select(false,false,true,false)==EDemoMenuCommand::None);
+    Setup.Format=EFreeRaceFormat::TimeTrial;
     Setup.Open(true);
     CHECK(Setup.MainRowCount()==4);
     Setup.Open();
@@ -3825,6 +3836,7 @@ void CheckRivals()
 void CheckClosedLoop()
 {
     constexpr double Dt=.02;
+    FTimeTrialGhost Ghost;
     for(const char* World:{"P01","P02","P03","P04","P05","P06","P07","P08","P09","P10","P11","P12"})
     {
         FTrackDefinition D;
@@ -3843,6 +3855,10 @@ void CheckClosedLoop()
         const auto Id=FGuid::NewGuid();
         FRaceDirectorState Race;
         CHECK(Race.Begin({Id},Id,Gates.Num(),3,0));
+        const FTrialKey Choice{10*(World[1]-'0')+World[2]-'0'-1,0,0,D.SplitLayoutRevision()};
+        Ghost.Begin(Choice);
+        CHECK(Choice.Valid()&&Ghost.ReferenceTime()==0.);
+        int Compared=0,Projected=0;
         FGreyboxRivalBrain Brain;
         Brain.Initialize(0,.7,Course,ResolveDriverTactics("D01"));
         FArcadeDriveState Drive;
@@ -3891,7 +3907,21 @@ void CheckClosedLoop()
                 Next=P;Fraction=0;
                 Drive.ResolveWall(Drive.GetVelocity().GetSafeNormal()*-1);
             }
-            if(!FRaceMotionBatch::Advance(Race,Gates,{{Id,P,Next,true,true,Fraction}},Dt)){Valid=false;break;}
+            const FRacerMotion Motion{Id,P,Next,true,true,Fraction};
+            if(!FRaceMotionBatch::Advance(Race,Gates,{Motion},Dt)){Valid=false;break;}
+            Ghost.Observe(Race,Motion,Gates[0]);
+            FVector Sample;
+            double Delta=0.;
+            if(Ghost.Project(Race.GetElapsed(),Sample))
+            {
+                ++Projected;
+                CHECK(!Sample.ContainsNaN()&&Progress->Checkpoints.GetCompletedLaps()>0);
+            }
+            if(Ghost.GetLastDelta(Delta))
+            {
+                ++Compared;
+                CHECK(Progress->Splits.HasDelta&&FMath::Abs(Progress->Splits.Delta-Delta)<1.e-7);
+            }
             Brain.NotifyMotionResult(Fraction,FVector::Dist2D(P,Next),Dt);
             P=Next;
         }
@@ -3904,6 +3934,10 @@ void CheckClosedLoop()
         CHECK(Race.GetPhase()==ERacePhase::Finished);
         CHECK(Result->LapTimes.Num()==3);
         CHECK(Result->FinishRank==1);
+        CHECK(Projected>500&&Compared>500);
+        CHECK(Ghost.ReferenceTime()==Result->Splits.Best.Last()&&Ghost.ImprovedOnLap()>0);
+        Ghost.Begin(Choice);
+        CHECK(Ghost.BestAtStart()==Result->Splits.Best.Last());
     }
 }
 
@@ -5401,6 +5435,7 @@ int main(int argc,char** argv)
         return 0;
     }
     CheckRaceMapReplay();CheckReplayMoments();CheckReplayMarkerLayout();
+    CheckTimeTrialGhost();
     int32 SampleSeed=0;
     CHECK(ParseMixedSeed("173",SampleSeed)&&SampleSeed==173);
     for(const char* Bad:{"","-","42x"," 17","2147483648","-2147483649"})CHECK(!ParseMixedSeed(Bad,SampleSeed));

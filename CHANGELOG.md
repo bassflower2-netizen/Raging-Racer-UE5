@@ -796,3 +796,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-28 · Optional Sport rivals
 - Select Standard or Sport with Left or Right on the start row in Race Setup. Sport allows opponents to carry more speed on long, straight, clear approaches. No new horsepower, handling assists or extra ammunition. Standard remains the default.
 - Keep the choice out of career, saves, smoke automation and direct starts. Add a portable --sport comparison with the same tracks, grid and pickup seeds as --mixed.
+
+## 2026-12-28 · Solo time trial
+- Cycle Standard, Time Trial and Sport on the last row of Race Setup. Time Trial puts one car on the track for three laps with no pickups or career settlement.
+- Chase the fastest complete lap on the road and minimap. Compare against its accepted checkpoint times and retry with the same setup to keep the ghost in memory.

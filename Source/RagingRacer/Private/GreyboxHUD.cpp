@@ -233,6 +233,60 @@ bool AGreyboxHUD::DrawMapReplay(const AGreyboxRaceMode* Mode,const ARacerPawn* P
     return true;
 }
 
+bool AGreyboxHUD::DrawTrialResult(const AGreyboxRaceMode* Mode,
+    const RagingRacer::FGreyboxHUDLayout& Layout,UFont* Font)
+{
+    using namespace RagingRacer;
+    const auto* Result=Mode->GetPlayerRaceProgress();
+    if(!Result||Result->LapTimes.Num()!=3)return false;
+    const auto& Ghost=Mode->GetTrialGhost();
+    const float S=float(Layout.Scale),X=float(Layout.Width*.5-470.),Y0=float(Layout.Height*.5-252.);
+    const FLinearColor Ink(.014f,.023f,.044f,.98f),Slate(.042f,.066f,.108f),Quiet(.59f,.69f,.8f);
+    const FLinearColor Mint(.26f,.95f,.79f),Gold(1.f,.72f,.24f);
+    const auto Rect=[&](float U,float V,float W,float H,const FLinearColor& Color)
+    {DrawRect(Color,(X+U)*S,(Y0+V)*S,W*S,H*S);};
+    const auto Label=[&](float U,float V,const FString& Text,const FLinearColor& Color,float Size=1.f)
+    {DrawText(Text,Color,(X+U)*S,(Y0+V)*S,Font,Size*S,false);};
+    const auto& Choice=Mode->GetDemoMenu();
+    Rect(0,0,940,504,Ink);
+    Rect(0,0,940,5,Mint);
+    Label(32,28,TEXT("TIME TRIAL"),Mint,1.8f);
+    Label(624,39,FString::Printf(TEXT("%s    /    %s    /    %s"),
+        *Choice.WorldId(),*Choice.VehicleId(),*Choice.DriverId()),Quiet,1.05f);
+    int32 Best=0;
+    for(int32 I=1;I<3;++I)if(Result->LapTimes[I]<Result->LapTimes[Best])Best=I;
+    const double Fastest=Result->LapTimes[Best];
+    const bool HadBest=Ghost.BestAtStart()>0.;
+    const bool Improved=Ghost.ImprovedOnLap()>0;
+    Rect(32,98,440,280,Slate);
+    Label(56,117,TEXT("FASTEST LAP"),Quiet,1.f);
+    Label(56,149,FString::Printf(TEXT("%.3f s"),Fastest),FLinearColor::White,2.f);
+    Label(56,211,Improved?(HadBest?TEXT("NEW SESSION BEST"):TEXT("FIRST GHOST RECORDED")):
+        TEXT("SESSION BEST RETAINED"),Improved?Mint:Quiet,1.05f);
+    Label(56,251,FString::Printf(TEXT("GHOST    %.3f s"),Ghost.ReferenceTime()),Mint,1.15f);
+    Label(56,309,HadBest?FString::Printf(TEXT("VS STARTING GHOST    %+.3f s"),Fastest-Ghost.BestAtStart()):
+        FString(TEXT("RETRY TO RACE YOUR GHOST")),Quiet,.95f);
+    Label(504,104,TEXT("LAPS"),Quiet);
+    Label(771,104,TEXT("VS FASTEST"),Quiet,.88f);
+    for(int32 I=0;I<3;++I)
+    {
+        const float Top=143.f+64*I;
+        const double Time=Result->LapTimes[I];
+        const bool Tie=Time==Fastest;
+        Rect(504,Top,404,54,Slate);
+        if(Tie)Rect(504,Top,5,54,Gold);
+        Label(522,Top+16,FString::Printf(TEXT("%02d"),I+1),Tie?Gold:Quiet);
+        Label(588,Top+16,FString::Printf(TEXT("%.3f s"),Time),FLinearColor::White,1.03f);
+        Label(771,Top+16,Tie?FString(TEXT("BEST")):FString::Printf(TEXT("+%.3f s"),Time-Fastest),Tie?Gold:Quiet,.88f);
+    }
+    Label(504,350,FString::Printf(TEXT("TOTAL WITH START    %.3f s"),Result->FinishTime),Quiet,.93f);
+    Label(32,398,TEXT("Ghost stays for retries with the same planet, vehicle and driver. No career rewards."),Quiet,.88f);
+    Rect(32,438,876,1,Slate);
+    Label(32,455,TEXT("R / MENU     RETRY"),Mint,1.05f);
+    Label(504,455,TEXT("ESC / VIEW     MAIN MENU"),FLinearColor::White,1.05f);
+    return true;
+}
+
 void AGreyboxHUD::DrawHUD()
 {
     Super::DrawHUD();
@@ -427,7 +481,7 @@ void AGreyboxHUD::DrawHUD()
             TextAt(TEXT("12 WORLDS"),Accent,CX+346,CY+130,Font,1.05f);
             TextAt(TEXT("12 CHASSIS"),FLinearColor::White,CX+346,CY+161,Font,1.05f);
             TextAt(TEXT("12 DRIVERS"),FLinearColor::White,CX+346,CY+192,Font,1.05f);
-            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):Mode->HasSportRivals()?TEXT("START RACE   /   SPORT AI"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),Menu.HasCareerEntry()?TEXT("CAREER"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
+            const TCHAR* Rows[]={Menu.bPause?TEXT("RESUME RACE"):Mode->IsTimeTrial()?TEXT("START TIME TRIAL"):Mode->HasSportRivals()?TEXT("START RACE   /   SPORT AI"):TEXT("START RACE"),Menu.bPause?TEXT("RESTART RACE"):TEXT("CONTROLS"),TEXT("SETTINGS"),Menu.bPause?TEXT("MAIN MENU"):Menu.HasRaceSetup()?TEXT("RACE SETUP"):TEXT("QUIT GAME"),Menu.HasCareerEntry()?TEXT("CAREER"):TEXT("QUIT GAME"),TEXT("QUIT GAME")};
             for(int32 I=0;I<Menu.MainRowCount();++I)
             {
                 const float RY=CY-110+I*(Menu.HasCareerEntry()?49:Menu.HasRaceSetup()?54:65);
@@ -453,7 +507,7 @@ void AGreyboxHUD::DrawHUD()
             const TCHAR* Vehicles[]={TEXT("Dune-Viper MK-IV"),TEXT("Cryo-Fang X7"),TEXT("Mire-Crusher 8x8"),TEXT("Magma-Breaker V12"),
                 TEXT("Hydro-Dart S9"),TEXT("Gale-Phantom GT"),TEXT("Acid-Runner K2"),TEXT("Gravity-Titan"),TEXT("Spore-Stalker"),TEXT("Canyon-Wraith"),TEXT("Zero-G Striker"),TEXT("Neon-Bastion")};
             const int32 W=FMath::Clamp(Menu.WorldIndex,0,11),V=FMath::Clamp(Menu.VehicleIndex,0,11),D=FMath::Clamp(Menu.DriverIndex,0,11);
-            const TCHAR* Names[]={TEXT("PLANET"),TEXT("VEHICLE"),TEXT("DRIVER"),TEXT("START TEST RACE")};
+            const TCHAR* Names[]={TEXT("PLANET"),TEXT("VEHICLE"),TEXT("DRIVER"),TEXT("MODE   /   ENTER OR A TO START")};
             const FString Values[]={FString::Printf(TEXT("%s  (%d/12)"),Worlds[W],W+1),
                 FString::Printf(TEXT("%s  (%d/12)"),Vehicles[V],V+1),
                 FString(DriverDisplay[D].Name),TEXT("")};
@@ -464,8 +518,8 @@ void AGreyboxHUD::DrawHUD()
                 Panel(Chosen?FLinearColor(.22f,.13f,.06f,1):FLinearColor(.10f,.14f,.20f,1),CX-265,RY,530,61);
                 TextAt(Names[I],Chosen?Accent:FLinearColor::White,CX-250,RY+6,Font,1.0f);
                 if(I<3)TextAt(Values[I],Accent,CX-250,RY+30,Font,1.0f);
-                else TextAt(Menu.bSportRivals?TEXT("<  SPORT AI  >     ENTER / A TO START"):
-                    TEXT("<  STANDARD AI  >     ENTER / A TO START"),Accent,CX-250,RY+31,Font,.84f);
+                else TextAt(Menu.TimeTrial()?TEXT("<  TIME TRIAL  >    SOLO + GHOST"):
+                    Menu.Sport()?TEXT("<  SPORT AI  >"):TEXT("<  STANDARD AI  >"),Accent,CX-250,RY+31,Font,.94f);
             }
             Panel(FLinearColor(.035f,.055f,.08f,1),CX+326,CY-270,220,540);
             WorldPreview(W,CX+474,CY-236,58);
@@ -476,7 +530,8 @@ void AGreyboxHUD::DrawHUD()
             PerformancePanel(Menu.WorldId(),Menu.VehicleId(),Menu.DriverId(),{},W,0,false,CX-546,CY-250);
             TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),FLinearColor::White,CX+338,CY+177,Font,.66f);
             CatalogStrip(EMenuCatalogKind::Free,V,CX-275,CY+151);
-            TextAt(Menu.SetupRow==3?TEXT("LEFT / RIGHT: RIVAL PACE   |   SPORT: FASTER STRAIGHTS"):
+            TextAt(Menu.SetupRow==3?(Menu.TimeTrial()?TEXT("LEFT / RIGHT: MODE    |    3 LAPS    /    NO PICKUPS"):
+                TEXT("LEFT / RIGHT: MODE   |   SPORT: FASTER STRAIGHTS")):
                 TEXT("UP / DOWN: ROW   LEFT / RIGHT or A: CHANGE"),Accent,CX-265,CY+211,Font,.85f);
             TextAt(TEXT("ESC / B: BACK   |   No career rewards"),FLinearColor(.65f,.7f,.8f,1),CX-265,CY+235,Font,.80f);
         }
@@ -993,6 +1048,12 @@ void AGreyboxHUD::DrawHUD()
             return;
         }
     }
+    if(Mode->IsTimeTrial() && Race.GetPhase()==ERacePhase::Finished)
+    {
+        if(!DrawTrialResult(Mode,Layout,Font))
+            Line(TEXT("TIMING UNAVAILABLE   |   R / MENU TO RETRY"));
+        return;
+    }
     if(!Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
     {
         const auto* Result=Mode->GetPlayerRaceProgress();
@@ -1029,6 +1090,10 @@ void AGreyboxHUD::DrawHUD()
         }
     }
     if (!Pawn) return;
+    const auto& Trial=Mode->GetTrialGhost();
+    const FLinearColor GhostTint(.26f,.95f,.79f,.84f);
+    FVector GhostPoint;
+    const bool ShowGhost=Mode->IsTimeTrial()&&Race.GetPhase()==ERacePhase::Running&&Trial.Project(Race.GetElapsed(),GhostPoint);
     if(Race.GetPhase()==ERacePhase::Running&&Pawn->IsDriveEligible()&&Pawn->GetCameraImpactFeedback()>0)
     {
         const FLinearColor ImpactColor(1.f,.32f,.16f,float(.45*Pawn->GetCameraImpactFeedback()));
@@ -1129,6 +1194,40 @@ void AGreyboxHUD::DrawHUD()
         Mode->GetPlayerRaceProgress(),Pawn->GetActorLocation(),Pawn->GetVelocity(),NavigationEligible,NavigationRunning);
     if(PC && (Race.GetPhase()==ERacePhase::Countdown || Race.GetPhase()==ERacePhase::Running))
     {
+        // A projected outline follows the recorded lap. No actor, collision or input.
+        if(ShowGhost&&Pawn->IsDriveEligible()&&FVector::Dist2D(GhostPoint,Pawn->GetActorLocation())>220.)
+        {
+            FVector Near;
+            FVector Axis=FVector::ZeroVector;
+            if(Trial.Project(Race.GetElapsed()+.08,Near))Axis=Near-GhostPoint;
+            else if(Trial.Project(Race.GetElapsed()-.08,Near))Axis=GhostPoint-Near;
+            Axis.Z=0.;
+            const FVector Forward=Axis.SizeSquared()>1.?Axis.GetSafeNormal():FVector::ForwardVector;
+            const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
+            const auto ToPixel=[&](double U,double V,double H,FVector2D& Screen)
+            {
+                return PC->ProjectWorldLocationToScreen(GhostPoint+Forward*U+Right*V+FVector(0,0,H),Screen,true)&&
+                    Screen.X>0&&Screen.X<Canvas->ClipX&&Screen.Y>0&&Screen.Y<Canvas->ClipY;
+            };
+            const auto Wire=[&](double U,double V,double H,double EndU,double EndV,double EndH)
+            {
+                FVector2D A,B;
+                if(ToPixel(U,V,H,A)&&ToPixel(EndU,EndV,EndH,B))
+                    DrawLine(A.X,A.Y,B.X,B.Y,GhostTint,1.75f*Scale);
+            };
+            for(const double Side:{-1.,1.})
+            {
+                Wire(164,0,-12,96,79*Side,-12);
+                Wire(96,79*Side,-12,-138,79*Side,-12);
+                Wire(-138,79*Side,-12,-138,0,-12);
+                Wire(96,79*Side,-12,33,48*Side,42);
+                Wire(33,48*Side,42,-61,48*Side,42);
+                Wire(-61,48*Side,42,-138,79*Side,-12);
+                Wire(-15,0,48,-48,32*Side,48);
+            }
+            Wire(33,-48,42,33,48,42);
+            Wire(-61,-48,42,-61,48,42);
+        }
         const auto DrawRacerTag=[&](const ARacerPawn* Racer,const TCHAR* Tag,const FLinearColor& Color)
         {
             if(!IsValid(Racer) || !Racer->IsRaceBodyVisible())return;
@@ -1263,9 +1362,18 @@ void AGreyboxHUD::DrawHUD()
                 }
             };
             for(int32 I=0;I<3;++I)Dot(Mode->GetRivalAt(I),RivalColors[I],false);
+            FVector2D GhostMap;
+            if(ShowGhost&&Map.Project(GhostPoint,GhostMap))
+            {
+                for(const double Side:{-1.,1.})
+                {
+                    DrawLine((GhostMap.X-8)*Scale,GhostMap.Y*Scale,GhostMap.X*Scale,(GhostMap.Y+8*Side)*Scale,GhostTint,2*Scale);
+                    DrawLine((GhostMap.X+8)*Scale,GhostMap.Y*Scale,GhostMap.X*Scale,(GhostMap.Y+8*Side)*Scale,GhostTint,2*Scale);
+                }
+            }
             Dot(Pawn,FLinearColor(.25f,.75f,1),true);
             TextAt(TEXT("YOU"),FLinearColor(.25f,.75f,1),MapX+12,MapY+216,Font,.75f);
-            TextAt(TEXT("AI"),FLinearColor::White,MapX+78,MapY+216,Font,.75f);
+            TextAt(Mode->IsTimeTrial()?TEXT("GHOST"):TEXT("AI"),Mode->IsTimeTrial()?GhostTint:FLinearColor::White,MapX+78,MapY+216,Font,.75f);
             TextAt(Recovering?TEXT("RETURN"):RouteLine.Num()>1?TEXT("ROUTE / CP"):TEXT("NEXT CP"),
                 Recovering?FLinearColor(1.f,.48f,.12f):RouteLine.Num()>1?FLinearColor(.24f,.90f,.44f):FLinearColor(1,.8f,.2f),
                 MapX+138,MapY+216,Font,.75f);
@@ -1310,10 +1418,11 @@ void AGreyboxHUD::DrawHUD()
     Panel(Dark,R.Race.X,R.Race.Y,R.Race.W,R.Race.H);
     Panel(Gold,R.Race.X,R.Race.Y,R.Race.W,3);
     TextAt(FString::Printf(TEXT("%s | %s | %s"),*Mode->GetActiveWorld(),*Pawn->GetVehicleId(),*Pawn->GetDriverId()),Muted,24,22,Font,.84f);
-    TextAt(TEXT("POSITION"),Muted,24,48,Font,.72f);
+    TextAt(Mode->IsTimeTrial()?TEXT("SOLO"):TEXT("POSITION"),Muted,24,48,Font,.72f);
     const int32 PositionChange=RankCue.Sample(Mode->GetPresentationRaceId(),Mode->GetPlayerRank(),
         Mode->GetParticipantCount(),Race.GetElapsed(),Race.GetPhase()==ERacePhase::Running);
-    TextAt(FString::Printf(TEXT("%d / %d"),Mode->GetPlayerRank(),Mode->GetParticipantCount()),Gold,24,63,Font,1.8f);
+    if(Mode->IsTimeTrial())TextAt(TEXT("TRIAL"),GhostTint,24,63,Font,1.6f);
+    else TextAt(FString::Printf(TEXT("%d / %d"),Mode->GetPlayerRank(),Mode->GetParticipantCount()),Gold,24,63,Font,1.8f);
     if(PositionChange!=0)
         TextAt(FString::Printf(TEXT("%+d"),PositionChange),PositionChange>0?FLinearColor(.28f,.9f,.42f):FLinearColor(1.f,.32f,.25f),135,70,Font,.95f);
     TextAt(TEXT("LAP"),Muted,193,48,Font,.72f);
@@ -1365,11 +1474,13 @@ void AGreyboxHUD::DrawHUD()
             int32 SavedDelta=0;
             const bool Saved=Mode->IsCareerFixture()&&ReadSavedSplitDelta(StartRecords.Split,Mode->GetSplitLayoutRevision(),
                 Race.GetGateCount(),Split.LastGate,Split.LastTime,SavedDelta);
-            const double Delta=Saved?double(SavedDelta)/1000.:Split.Delta;
-            const FString Value=Saved?FString::Printf(TEXT("%s VS SAVED SPLIT  %+.3f s"),*Label,Delta):
+            double Delta=Saved?double(SavedDelta)/1000.:Split.Delta;
+            const bool Compared=Mode->IsTimeTrial()&&Trial.GetLastDelta(Delta);
+            const FString Value=Compared?FString::Printf(TEXT("%s VS GHOST  %+.3f s"),*Label,Delta):
+                Saved?FString::Printf(TEXT("%s VS SAVED SPLIT  %+.3f s"),*Label,Delta):
                 Split.HasDelta?FString::Printf(TEXT("%s VS LAP  %+.3f s"),*Label,Delta):
                 FString::Printf(TEXT("%s SPLIT  %.3f s"),*Label,Split.LastTime);
-            const auto Color=!(Saved||Split.HasDelta)?Muted:Delta<0?FLinearColor(.28f,.9f,.42f):
+            const auto Color=!(Saved||Compared||Split.HasDelta)?Muted:Delta<0?FLinearColor(.28f,.9f,.42f):
                 Delta>0?FLinearColor(1.f,.42f,.25f):Muted;
             TextAt(Value,Color,24,TimingY+87,Font,.8f);
         }
@@ -1482,51 +1593,78 @@ void AGreyboxHUD::DrawHUD()
         Condition(FString::Printf(TEXT("%s | %.2f m"),Pawn->IsReturningToDeck()?TEXT("RCS RETURN"):Pawn->IsJumping()?TEXT("AIRBORNE"):TEXT("LIFT"),FMath::Max(0.,Pawn->GetActorLocation().Z-GaleDeckZ)/100.),Muted);
 
     const float RX=float(R.Credits.X);
-    const auto RewardFeed=Mode->GetRewardNotice();
-    const auto RaceRewards=Mode->GetRaceRewardSummary();
-    Panel(Dark,RX,R.Credits.Y,R.Credits.W,Mode->IsCareerFixture()?R.Credits.H:RewardFeed.Visible()?88:66);
-    TextAt(FString::Printf(TEXT("%s CR  +%lld"),Mode->IsCareerFixture()?TEXT("RACE"):TEXT("TEST"),static_cast<long long>(Mode->GetTestCredits())),Gold,RX+12,350,Font,.95f);
-    if(RaceRewards.IsConsistent())
-        TextAt(FString::Printf(TEXT("KO %lld  |  VALUE %d"),static_cast<long long>(RaceRewards.Destructions),RaceRewards.Pickups),
-            Muted,RX+12,370,Font,.78f);
-    if(Mode->IsCareerFixture())
+    if(Mode->IsTimeTrial())
     {
-        TextAt(FString::Printf(TEXT("BALANCE  %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,RX+12,388,Font,.78f);
-        TextAt(FString::Printf(TEXT("WORLD POINTS  %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),Muted,RX+12,404,Font,.78f);
-    }
-    if(RewardFeed.Visible())
-    {
-        FString Earned;
-        if(RewardFeed.Destruction>0)Earned=FString::Printf(TEXT("KO +%lld"),static_cast<long long>(RewardFeed.Destruction));
-        if(RewardFeed.Pickup>0)
+        Panel(Dark,RX,R.Credits.Y,R.Credits.W,R.Credits.H);
+        Panel(GhostTint,RX,R.Credits.Y,R.Credits.W,3);
+        TextAt(TEXT("SESSION GHOST"),GhostTint,RX+12,350,Font,.9f);
+        TextAt(Trial.ReferenceTime()>0.?TimingText(Trial.ReferenceTime()):FString(TEXT("SET A LAP")),FLinearColor::White,RX+12,374,Font,1.22f);
+        TextAt(Trial.ReferenceTime()<=0.?TEXT("FIRST LAP RECORDS"):
+            Trial.ImprovedOnLap()>0?TEXT("NEW BEST RECORDED"):TEXT("PREVIOUS RUN"),Muted,RX+12,410,Font,.78f);
+        if(const auto* Progress=Mode->GetPlayerRaceProgress())
         {
-            if(!Earned.IsEmpty())Earned+=TEXT(" | ");
-            Earned+=FString::Printf(TEXT("PICKUP +%lld"),static_cast<long long>(RewardFeed.Pickup));
+            const float Top=float(R.Standings.Y);
+            Panel(Dark,RX,Top,R.Standings.W,R.Standings.H);
+            TextAt(TEXT("THIS RUN"),Muted,RX+12,Top+10,Font,.82f);
+            for(int32 I=0;I<3;++I)
+            {
+                const bool Done=Progress->LapTimes.IsValidIndex(I);
+                const bool Now=!Done&&I==Progress->LapTimes.Num();
+                const float Row=Top+40+I*32;
+                const auto Tint=Trial.ImprovedOnLap()==I+1?GhostTint:Now?Gold:Muted;
+                TextAt(FString::Printf(TEXT("LAP %d"),I+1),Tint,RX+12,Row,Font,.87f);
+                TextAt(TimingText(Done?Progress->LapTimes[I]:Now?LapTiming.Current:-1.),Tint,RX+93,Row,Font,.9f);
+            }
         }
-        const float NoticeY=Mode->IsCareerFixture()?420.f:396.f;
-        TextAt(Earned,FLinearColor(.35f,.95f,.6f),RX+12,NoticeY,Font,.73f);
     }
-    TArray<FRaceStandingRow> StandingRows;
-    const auto StandingIds=Mode->GetPresentationRacerIds();
-    if(BuildHUDStandings(Race,StandingIds,3,StandingRows))
+    else
     {
-        const float StandingY=float(R.Standings.Y);
-        Panel(Dark,R.Standings.X,R.Standings.Y,R.Standings.W,R.Standings.H);
-        Panel(Gold,R.Standings.X,R.Standings.Y,R.Standings.W,3);
-        TextAt(TEXT("STANDINGS"),Muted,RX+12,StandingY+9,Font,.80f);
-        TextAt(TEXT("GAP s"),Muted,RX+139,StandingY+9,Font,.72f);
-        TextAt(TEXT("LAP"),Muted,RX+198,StandingY+9,Font,.72f);
-        for(const auto& Entry:StandingRows)
+        const auto RewardFeed=Mode->GetRewardNotice();
+        const auto RaceRewards=Mode->GetRaceRewardSummary();
+        Panel(Dark,RX,R.Credits.Y,R.Credits.W,Mode->IsCareerFixture()?R.Credits.H:RewardFeed.Visible()?88:66);
+        TextAt(FString::Printf(TEXT("%s CR  +%lld"),Mode->IsCareerFixture()?TEXT("RACE"):TEXT("TEST"),static_cast<long long>(Mode->GetTestCredits())),Gold,RX+12,350,Font,.95f);
+        if(RaceRewards.IsConsistent())
+            TextAt(FString::Printf(TEXT("KO %lld  |  VALUE %d"),static_cast<long long>(RaceRewards.Destructions),RaceRewards.Pickups),
+                Muted,RX+12,370,Font,.78f);
+        if(Mode->IsCareerFixture())
         {
-            const float RowY=StandingY+34+(Entry.Rank-1)*26;
-            const auto* Entrant=Entry.Slot==0?Pawn:Mode->GetRivalAt(Entry.Slot-1);
-            const FLinearColor RowColor=Entry.Slot==0?Gold:FLinearColor::White;
-            if(Entry.Slot==0)Panel(FLinearColor(.20f,.15f,.07f,.95f),RX+5,RowY-3,238,24);
-            TextAt(FString::Printf(TEXT("%d"),Entry.Rank),RowColor,RX+12,RowY,Font,.9f);
-            TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,RX+35,RowY,Font,.80f);
-            const FString Interval=Entry.Slot==0?FString(TEXT("YOU")):PlayerIntervalLabel(Race,StandingIds[Entry.Slot]);
-            TextAt(Interval,RowColor,RX+139,RowY,Font,.72f);
-            TextAt(Entry.Finished?FString(TEXT("FIN")):FString::Printf(TEXT("%d/3"),Entry.Lap),Muted,RX+198,RowY,Font,.76f);
+            TextAt(FString::Printf(TEXT("BALANCE  %lld"),static_cast<long long>(Mode->GetCareerBalance())),Muted,RX+12,388,Font,.78f);
+            TextAt(FString::Printf(TEXT("WORLD POINTS  %lld / %d"),static_cast<long long>(Mode->GetCareerPoints()),QualificationThreshold),Muted,RX+12,404,Font,.78f);
+        }
+        if(RewardFeed.Visible())
+        {
+            FString Earned;
+            if(RewardFeed.Destruction>0)Earned=FString::Printf(TEXT("KO +%lld"),static_cast<long long>(RewardFeed.Destruction));
+            if(RewardFeed.Pickup>0)
+            {
+                if(!Earned.IsEmpty())Earned+=TEXT(" | ");
+                Earned+=FString::Printf(TEXT("PICKUP +%lld"),static_cast<long long>(RewardFeed.Pickup));
+            }
+            const float NoticeY=Mode->IsCareerFixture()?420.f:396.f;
+            TextAt(Earned,FLinearColor(.35f,.95f,.6f),RX+12,NoticeY,Font,.73f);
+        }
+        TArray<FRaceStandingRow> StandingRows;
+        const auto StandingIds=Mode->GetPresentationRacerIds();
+        if(BuildHUDStandings(Race,StandingIds,3,StandingRows))
+        {
+            const float StandingY=float(R.Standings.Y);
+            Panel(Dark,R.Standings.X,R.Standings.Y,R.Standings.W,R.Standings.H);
+            Panel(Gold,R.Standings.X,R.Standings.Y,R.Standings.W,3);
+            TextAt(TEXT("STANDINGS"),Muted,RX+12,StandingY+9,Font,.80f);
+            TextAt(TEXT("GAP s"),Muted,RX+139,StandingY+9,Font,.72f);
+            TextAt(TEXT("LAP"),Muted,RX+198,StandingY+9,Font,.72f);
+            for(const auto& Entry:StandingRows)
+            {
+                const float RowY=StandingY+34+(Entry.Rank-1)*26;
+                const auto* Entrant=Entry.Slot==0?Pawn:Mode->GetRivalAt(Entry.Slot-1);
+                const FLinearColor RowColor=Entry.Slot==0?Gold:FLinearColor::White;
+                if(Entry.Slot==0)Panel(FLinearColor(.20f,.15f,.07f,.95f),RX+5,RowY-3,238,24);
+                TextAt(FString::Printf(TEXT("%d"),Entry.Rank),RowColor,RX+12,RowY,Font,.9f);
+                TextAt(IsValid(Entrant)?HUDDriverShortName(Entrant->GetDriverId()):TEXT("--"),RowColor,RX+35,RowY,Font,.80f);
+                const FString Interval=Entry.Slot==0?FString(TEXT("YOU")):PlayerIntervalLabel(Race,StandingIds[Entry.Slot]);
+                TextAt(Interval,RowColor,RX+139,RowY,Font,.72f);
+                TextAt(Entry.Finished?FString(TEXT("FIN")):FString::Printf(TEXT("%d/3"),Entry.Lap),Muted,RX+198,RowY,Font,.76f);
+            }
         }
     }
     TextAt(Pawn->IsHeadingCamera()?TEXT("CAM: HEADING UP | C / RS"):TEXT("CAM: NORTH UP | C / RS"),Muted,12,float(Layout.Height-17),Font,.72f);

@@ -3,6 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "RaceMotionBatch.h"
 #include "RaceMapReplay.h"
+#include "TimeTrialGhost.h"
 #include "RaceLedger.h"
 #include "RaceRewardNotice.h"
 #include "PlayerHazardWarning.h"
@@ -37,7 +38,9 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     bool IsDemoMenuOpen() const { return bDemoMenuOpen; }
     bool HasDemoMenu() const { return bUseDemoMenu; }
-    bool HasSportRivals() const { return bUseDemoMenu && !bCareerFixture && DemoMenu.bSportRivals; }
+    bool HasSportRivals() const { return bUseDemoMenu && !bCareerFixture && DemoMenu.Sport(); }
+    bool IsTimeTrial() const { return bUseDemoMenu && !bCareerFixture && DemoMenu.TimeTrial(); }
+    const RagingRacer::FTimeTrialGhost& GetTrialGhost() const { return TrialGhost; }
     bool IsRacePaused() const { return bDemoMenuOpen && DemoMenu.bPause; }
     const RagingRacer::FDemoMenuState& GetDemoMenu() const { return DemoMenu; }
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
@@ -202,6 +205,7 @@ private:
     RagingRacer::FTrackRoadPlan ActiveRoadPlan;
     TArray<RagingRacer::FDefinedEnvironmentZone> ActiveZones;
     RagingRacer::FRaceDirectorState Director;
+    RagingRacer::FTimeTrialGhost TrialGhost;
     RagingRacer::FRaceMapReplay MapReplay;
     RagingRacer::FMapReplayPlayback ReplayPlayer;
     void CaptureMapReplay();

@@ -99,11 +99,13 @@ bool FDemoMenuStateTest::RunTest(const FString& Parameters)
     Press(false,true,false,false);Press(false,false,true,false);
     TestEqual(TEXT("Driver independent"),Setup.DriverId(),FString(TEXT("D02")));
     Press(false,true,false,false);
-    TestFalse(TEXT("Free race defaults to standard"),Setup.bSportRivals);
+    TestFalse(TEXT("Free race defaults to standard"),Setup.Sport());
     Press(false,false,false,false,true);
-    TestTrue(TEXT("Select sport on the start row"),Setup.bSportRivals);
+    TestTrue(TEXT("Select sport on the start row"),Setup.Sport());
     Setup.Update(false,false,false,false,true);
-    TestTrue(TEXT("Hold only toggles once"),Setup.bSportRivals);
+    TestTrue(TEXT("Hold only toggles once"),Setup.Sport());
+    Press(false,false,false,false,true);
+    TestTrue(TEXT("Solo time trial"),Setup.TimeTrial()&&!Setup.Sport());
     TestEqual(TEXT("Pace choice leaves preferences alone"),Setup.EncodeSettings(),FDemoMenuState{}.EncodeSettings());
     TestTrue(TEXT("Start selected race"),Press(false,false,true,false)==EDemoMenuCommand::StartRace);
     Setup.Open(true);

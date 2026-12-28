@@ -660,3 +660,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Free race rival pace · 2026-12-28
 - [x] Add an optional Sport pace for open straights. Keep Standard as the default. Exercise the actual steering command under braking, near a bend, during a diversion and on clear road. Test the start row with held and conflicting inputs.
 - [ ] In UE, check difficulty against a human, particularly Pelagia, Rubicon and Bog-Prime. Check radar clearance, traffic at the first turn and performance at 120 Hz. Watch both slow and fast drivers passing through a lane change. Compare against Standard before changing any career rules.
+
+## Solo time trial · 2026-12-28
+- [x] Add an optional solo three-lap run with a session ghost, checkpoint comparisons, a dedicated timing board and retry. Exercise all twelve worlds in the headless harness.
+- [ ] Check the projected outline, map, sound and menu transitions with a controller in UE 5.9. Recheck a four-car session immediately afterwards.

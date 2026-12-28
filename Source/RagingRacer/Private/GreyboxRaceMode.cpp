@@ -456,11 +456,12 @@ bool AGreyboxRaceMode::StartFixture()
     if ((bCareerFixture || bUseDemoMenu) && !Pawn->SetRaceDriver(SelectedDriver)) return ReportFixtureStartFailure(TEXT("Player driver initialization"));
     Pawn->ApplyPrototypeLivery(0);
     TArray<FRivalRosterEntry> Roster;
-    const bool bUseCatalogRoster=bCareerFixture||bUseDemoMenu;
+    const bool bUseCatalogRoster=(bCareerFixture||bUseDemoMenu)&&!IsTimeTrial();
     if(bUseCatalogRoster && !BuildRivalRoster(SelectedWorld,SelectedVehicle,SelectedDriver,Roster))
         return ReportFixtureStartFailure(TEXT("Rival roster"));
     TArray<FGuid> Grid = {Id};
-    for (int32 I=0; I<3; ++I)
+    const int32 RivalCount=IsTimeTrial()?0:3;
+    for (int32 I=0; I<RivalCount; ++I)
     {
         const double Lane = (I-1)*180.0;
         FActorSpawnParameters Params;
@@ -557,12 +558,14 @@ bool AGreyboxRaceMode::StartFixture()
         CloseFixture();
         return ReportFixtureStartFailure(TEXT("Reward ledger initialization"));
     }
-    if (!SpawnPickups())
+    if (!IsTimeTrial() && !SpawnPickups())
     {
         Director.Abort();
         CloseFixture();
         return ReportFixtureStartFailure(TEXT("Pickup generation"));
     }
+    if(IsTimeTrial())
+        TrialGhost.Begin({DemoMenu.WorldIndex,DemoMenu.VehicleIndex,DemoMenu.DriverIndex,SplitLayoutRevision});
     for (const auto& Rival : Rivals)
         Rival->OnConfirmedKill.AddUObject(this,&AGreyboxRaceMode::HandleConfirmedKill);
     if(bStartupSmoke)
@@ -1424,7 +1427,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
     // Validate the parallel rival arrays before indexing or activating any
     // participant. A lost actor during countdown must produce a recoverable
     // runtime error instead of being dereferenced at green.
-    if(Rivals.Num()!=3 || RivalIds.Num()!=Rivals.Num() ||
+    if(Rivals.Num()!=(IsTimeTrial()?0:3) || RivalIds.Num()!=Rivals.Num() ||
        RivalBrains.Num()!=Rivals.Num() || RivalPickupTargets.Num()!=Rivals.Num())
     {
         AbortRuntime(TEXT("Rival roster cardinality"));
@@ -1572,6 +1575,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             AbortRuntime(TEXT("Motion and pickup settlement"));
             break;
         }
+        if(IsTimeTrial())TrialGhost.Observe(Director,Motion,Gates[0]);
         // Combat decisions after all motion events are settled, never during a sweep.
         if (Director.GetPhase() == ERacePhase::Running)
         {
@@ -1729,7 +1733,7 @@ void AGreyboxRaceMode::CloseFixture()
     ERaceSound FinishAnnouncement;
     if(IsValid(PlayerRacer.Get())&&ReadFinishAnnouncement(Director,PlayerId,FinishAnnouncement))
     {
-        PlayerRacer->PlayLocalRaceSound(FinishAnnouncement);
+        PlayerRacer->PlayLocalRaceSound(IsTimeTrial()?ERaceSound::Finish:FinishAnnouncement);
         if(!bCareerSaveBlocked)FinishCameraStartedAt=GetWorld()->GetRealTimeSeconds();
     }
 }

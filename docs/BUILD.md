@@ -236,3 +236,12 @@ Three pickup seeds (17, 42, 173), twelve circuits and four simulated drivers per
 | 173 | 18274.08 | 14752.84 | 828 | 677 |
 
 Sport reduced total elapsed time by 18.8%. 143 of 144 entrants were quicker. Total trap contacts changed from 644 to 551. Two alternatives were rejected. Enabling Sport immediately gave faster totals but raised blocked steps on Pelagia from 9 to 349. An extra traffic projection still yielded 180 there and raised Vulcanis from 0 to 359. Keeping the standard launch until after the first sector returned both worlds to their original counts. Rubicon still has 1106 blocked steps across the three Sport grids and warrants investigation. These comparisons cannot establish human difficulty, controller feel, performance or Unreal collision behavior.
+
+## Solo time trial · 2026-12-28
+In Race Setup, highlight the last row. Right from Standard selects Time Trial, Left selects Sport. Confirm with A or Enter. A trial uses the selected driver, chassis and world for three laps. Obstacles, terrain, weather and normal driving actions remain active. No rivals or pickups spawn. Trial data has no career settlement or disk storage.
+
+The first accepted start crossing begins the clock. Each completed lap can replace the reference for the next lap. Negative checkpoint differences mean the player is ahead of the ghost at that gate. The HUD projects a mint outline and a map diamond. The outline disappears near the player. A retry preserves the fastest completed lap, even if a subsequent lap was interrupted. Starting a trial on a different world, layout, vehicle or driver replaces the single in-memory entry. Returning to the original combination after that starts fresh.
+
+The portable suite checks all twelve defined routes, comparing ghost times and checkpoint differences to the director. It covers the countdown, incorrect gate order, non-driving samples, contact shortened movement, retries, aborted runs and bounded storage. A separate local drawing stub checked 180 result cards in five viewports. It uses substitute text measurements.
+
+Pending on UE 5.9: run RagingRacer.Race.TimeTrialGhost, then start a trial from the menu. Expect Racers=1 in the fixture log. Check lap two, a jump, respawn, pause, holding through the line, the finish sound and an immediate retry. Switch to a different driver, then return to Standard, Sport and career. Confirm the full grid and pickups return in each four-car mode and that career records are untouched by the trials.

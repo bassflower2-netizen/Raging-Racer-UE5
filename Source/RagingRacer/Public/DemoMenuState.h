@@ -6,6 +6,7 @@ namespace RagingRacer
 {
     enum class EDemoMenuPage : uint8 { Main, Controls, Settings, RaceSetup, ConfirmAbort, AudioMix };
     enum class EDemoMenuCommand : uint8 { None, StartRace, Quit, Resume, Restart, MainMenu, StartCareer };
+    enum class EFreeRaceFormat : uint8 { Standard, TimeTrial, Sport };
     struct FDemoMenuState
     {
         EDemoMenuPage Page=EDemoMenuPage::Main;
@@ -22,7 +23,9 @@ namespace RagingRacer
         bool bCareerEntryEnabled=false;
         int32 SetupRow=0;
         // A free-race choice only. Do not write to the profile or settings.
-        bool bSportRivals=false;
+        EFreeRaceFormat Format=EFreeRaceFormat::Standard;
+        bool Sport()const{return Format==EFreeRaceFormat::Sport;}
+        bool TimeTrial()const{return Format==EFreeRaceFormat::TimeTrial;}
         int32 WorldIndex=0,VehicleIndex=0,DriverIndex=0;
         bool HasRaceSetup() const { return bRaceSetupEnabled && !bPause; }
         bool HasCareerEntry() const { return HasRaceSetup() && bCareerEntryEnabled; }
@@ -32,7 +35,7 @@ namespace RagingRacer
         FString DriverId() const { return FString::Printf(TEXT("D%02d"),DriverIndex+1); }
         bool IsValidRaceSetup() const
         {
-            return WorldIndex>=0 && WorldIndex<12 && VehicleIndex>=0 && VehicleIndex<12 && DriverIndex>=0 && DriverIndex<12;
+            return uint8(Format)<=uint8(EFreeRaceFormat::Sport) && WorldIndex>=0 && WorldIndex<12 && VehicleIndex>=0 && VehicleIndex<12 && DriverIndex>=0 && DriverIndex<12;
         }
         static FIntPoint ResolutionSize(int32 Index)
         {
@@ -102,7 +105,8 @@ namespace RagingRacer
                 if(!HasRaceSetup() || Back){Page=EDemoMenuPage::Main;Selected=3;return EDemoMenuCommand::None;}
                 if(Up)SetupRow=(SetupRow+3)%4;
                 if(Down)SetupRow=(SetupRow+1)%4;
-                if(SetupRow==3 && (Left||Right))bSportRivals=!bSportRivals;
+                if(SetupRow==3 && (Left||Right))
+                    Format=EFreeRaceFormat((int32(Format)+(Left?2:1))%3);
                 if(SetupRow==3 && Confirm && IsValidRaceSetup())return EDemoMenuCommand::StartRace;
                 if(SetupRow<3 && (Confirm||Left||Right))
                 {

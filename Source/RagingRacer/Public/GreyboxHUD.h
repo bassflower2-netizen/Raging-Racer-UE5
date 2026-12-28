@@ -19,6 +19,8 @@ class RAGINGRACER_API AGreyboxHUD : public AHUD
     TObjectPtr<UTexture2D> DriverPortrait;
     FString LoadedPortraitPath;
     RagingRacer::FMenuCircuitPreview CircuitPreview;
+    bool DrawTrialResult(const AGreyboxRaceMode* Mode,
+        const RagingRacer::FGreyboxHUDLayout& Layout,UFont* Font);
     bool DrawMapReplay(const AGreyboxRaceMode* Mode,const ARacerPawn* Player,
         const RagingRacer::FGreyboxHUDLayout& Layout,UFont* Font);
     void DrawDriverPortrait(const FString& DriverId,float X,float Y,float Size,float Scale);
