@@ -776,3 +776,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-28 · Race intervals
 - Show signed race-clock gaps to the player at the last shared checkpoint in live standings. Compare actual time at the same passage, including across lap boundaries.
 - Show confirmed finishers' deficits to the winner in free and career results. Preserve absolute times, open podium slots and unfinished status.
+
+## 2026-12-28 · Circuit preview
+- Free and career race selection now preview each course directly from its centerline, first gate and environment intervals. Green marks the start direction. Amber marks special road sections, split at bends. The caption shows lap length in metres and the terrain theme.
+- Cache only the selected circuit. Reuse the live minimap projection and keep driver art, owned vehicle controls and planet permissions independent.

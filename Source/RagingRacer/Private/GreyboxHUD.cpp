@@ -172,6 +172,30 @@ void AGreyboxHUD::DrawHUD()
             Panel(RGB(V*Light),X+(Size-W)*.5f,Y+I*Size/24,W,Size/24+.3f);
         }
     };
+    const auto DrawCircuit=[&](const FString& World,float X,float Y,float Size)
+    {
+        if(!CircuitPreview.Select(World))return;
+        const FLinearColor Ink(.018f,.03f,.05f,1),Accent(1.f,.62f,.14f,1);
+        Panel(Ink,X,Y,Size,Size+18);
+        const auto LineOnMap=[&](const FVector2D& A,const FVector2D& B,const FLinearColor& Color,float Width)
+        {
+            DrawLine((X+float(A.X)*Size)*Scale,(Y+float(A.Y)*Size)*Scale,
+                (X+float(B.X)*Size)*Scale,(Y+float(B.Y)*Size)*Scale,Color,Width*Scale);
+        };
+        const auto& Nodes=CircuitPreview.Outline;
+        for(int32 I=0;I<Nodes.Num();++I)
+            LineOnMap(Nodes[I],Nodes[(I+1)%Nodes.Num()],FLinearColor(.54f,.69f,.82f),3.f);
+        for(const auto& Stroke:CircuitPreview.Strokes)LineOnMap(Stroke.A,Stroke.B,Accent,5.f);
+        const auto& F=CircuitPreview.Forward;
+        const auto& Start=CircuitPreview.Start;
+        const FVector2D Across(-F.Y,F.X);
+        const FVector2D Tip=Start+F*.055;
+        for(float Width:{6.f,3.f})
+            for(double Side:{-1.,1.})
+                LineOnMap(Start-F*.05+Across*(Side*.05),Tip,Width>3.f?Ink:FLinearColor(.18f,1.f,.56f),Width);
+        TextAt(FString::Printf(TEXT("%d m  |  %s"),CircuitPreview.LengthMeters,CircuitPreview.Terrain()),
+            FLinearColor::White,X+6,Y+Size,Font,Size<120?.64f:.77f);
+    };
     const auto ActionDetails=[&](const FString& Vehicle,float X,float Y)
     {
         const FLinearColor SlotColors[]={FLinearColor(.26f,.62f,1),FLinearColor(1,.32f,.25f),FLinearColor(1,.78f,.24f),FLinearColor(.30f,.88f,.43f)};
@@ -318,6 +342,7 @@ void AGreyboxHUD::DrawHUD()
             WorldPreview(W,CX+474,CY-236,58);
             ChassisPreview(Menu.VehicleId(),CX+346,CY-250,120);
             ActionDetails(Menu.VehicleId(),CX+338,CY-112);
+            DrawCircuit(Menu.WorldId(),CX+141,CY-122,108);
             DrawDriverPortrait(Menu.DriverId(),CX+135,CY+20,120,Scale);
             PerformancePanel(Menu.WorldId(),Menu.VehicleId(),Menu.DriverId(),{},W,0,false,CX-546,CY-250);
             TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),FLinearColor::White,CX+338,CY+177,Font,.66f);
@@ -647,6 +672,7 @@ void AGreyboxHUD::DrawHUD()
             TextAt(Labels[I],Chosen?Gold:FLinearColor::White,CX-270,Y0+8,Font,1.05f);
             if(I<2)TextAt(Values[I],Muted,CX-270,Y0+24,Font,.95f);
         }
+        DrawCircuit(Setup.WorldId(),CX+100,CY-126,170);
         CatalogStrip(Setup.GetRow()==0?EMenuCatalogKind::World:EMenuCatalogKind::Vehicle,
             Setup.GetRow()==0?Setup.WorldIndex():Setup.VehicleIndex(),CX-275,CY+112);
         TextAt(TEXT("UP / DOWN: row   LEFT / RIGHT or A: change"),Gold,CX-285,CY+171,Font,.85f);

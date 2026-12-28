@@ -1,5 +1,6 @@
 #include "DefinedWorldCatalog.h"
 #include "DefinedStartGrid.h"
+#include "MenuCircuitPreview.h"
 #include "WorldDriveTuning.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -41,6 +42,10 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
         FTrackRoadPlan GridRoad;
         TArray<FVector> StartGrid;
         if(!TestTrue(FString::Printf(TEXT("%s defined geometry"),World),ResolveDefinedWorld(World,GridDefinition)))return false;
+        FMenuCircuitPreview Preview;
+        TestTrue(TEXT("Menu circuit loads"),Preview.Select(World));
+        TestEqual(TEXT("Menu matches track"),Preview.Outline.Num(),GridDefinition.GetNodes().Num());
+        TestTrue(TEXT("Menu direction matches +X start"),Preview.Forward.Y<-.99);
         if(!TestTrue(TEXT("Grid road"),BuildTrackRoadPlan(GridDefinition,GridRoad)))return false;
         if(!TestTrue(TEXT("Safe start grid"),BuildDefinedStartGrid(GridDefinition,GridRoad,StartGrid)))return false;
         TestEqual(TEXT("Four distinct grid positions"),StartGrid.Num(),4);

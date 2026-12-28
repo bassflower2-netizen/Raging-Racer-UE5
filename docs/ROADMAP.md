@@ -645,3 +645,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Race intervals · 2026-12-28
 - [x] Add live checkpoint intervals and confirmed winner gaps. Cover out-of-order and reverse crossings, lapping, restart, exact ties and unconfirmed results.
 - [ ] Verify alignment with the longest driver name at 720p. Check an overtake between two checkpoints and confirm both cars must pass the next checkpoint to update the interval.
+
+## Circuit preview · 2026-12-28
+- [x] Preview all twelve tracks in both race selectors. Test the course bounds, actual start position, total highlighted length and preview changes.
+- [ ] Verify thumbnail text and highlighted row contrast on the 720p UE canvas with Pippo selected. Check planet, driver and vehicle switches separately.

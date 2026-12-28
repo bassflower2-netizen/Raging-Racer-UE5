@@ -10,6 +10,7 @@
 #include "VehicleActionState.h"
 #include "PrototypeChassisVisual.h"
 #include "MenuChassisPreview.h"
+#include "MenuCircuitPreview.h"
 #include "MenuLoadoutDetails.h"
 #include "MenuCatalogStrip.h"
 #include "MenuVehiclePerformance.h"
@@ -1904,6 +1905,44 @@ void CheckMenuLoadoutDetails()
     CHECK(!ResolveMenuActionDetail(TEXT("V13"),EActionSlot::Forward,D));
     CHECK(!ResolveMenuActionDetail(TEXT("V01"),EActionSlot::Count,D));
 }
+void CheckMenuCircuitPreview()
+{
+    FMenuCircuitPreview Preview;
+    const auto Inside=[](const FVector2D& P)
+    {return !P.ContainsNaN()&&P.X>=.09999&&P.Y>=.09999&&P.X<=.90001&&P.Y<=.90001;};
+    const auto Distance=[](FVector2D A,FVector2D B){return std::hypot(A.X-B.X,A.Y-B.Y);};
+    CHECK(!Preview.Select(TEXT("")));
+    for(int I=1;I<=12;++I)
+    {
+        const auto Id=FString::Printf(TEXT("P%02d"),I);
+        FTrackDefinition D;
+        CHECK(ResolveDefinedWorld(Id,D)&&Preview.Select(Id));
+        CHECK(Preview.Outline.Num()==D.GetNodes().Num()&&Preview.World==Id);
+        CHECK(Preview.LengthMeters==FMath::RoundToInt(D.GetLength()/100.));
+        CHECK(Inside(Preview.Start)&&Preview.Forward.Y<-.99);
+        CHECK(FString(Preview.Terrain())!=TEXT("--"));
+        const auto* Cached=&Preview.Outline[0];
+        CHECK(Preview.Select(Id)&&Cached==&Preview.Outline[0]);
+        double Total=0.,Highlight=0.,ZoneLength=0.;
+        for(int J=0;J<Preview.Outline.Num();++J)
+        {
+            CHECK(Inside(Preview.Outline[J]));
+            Total+=Distance(Preview.Outline[J],Preview.Outline[(J+1)%Preview.Outline.Num()]);
+        }
+        for(const auto& Stroke:Preview.Strokes)
+        {
+            CHECK(Inside(Stroke.A)&&Inside(Stroke.B));
+            Highlight+=Distance(Stroke.A,Stroke.B);
+        }
+        for(const auto& Zone:DefinedWorldZones(Id))ZoneLength+=Zone.End-Zone.Start;
+        CHECK(FMath::IsNearlyEqual(Highlight/Total,ZoneLength/D.GetLength(),1.e-6));
+        CHECK(FMath::IsNearlyEqual(Distance(Preview.Start,Preview.Outline[0])/Total,
+            D.GetGateDistances()[0]/D.GetLength(),1.e-6));
+    }
+    CHECK(!Preview.Select(TEXT("P99"))&&Preview.Outline.IsEmpty()&&Preview.Strokes.IsEmpty());
+    CHECK(Preview.Select(TEXT("P01"))&&Preview.Strokes.IsEmpty());
+}
+
 void CheckMenuChassisPreview()
 {
     for(int32 I=0;I<12;++I)
@@ -5283,7 +5322,7 @@ int main(int argc,char** argv)
     CHECK(ParseMixedSeed("-2147483648",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::min());
     CHECK(ParseMixedSeed("2147483647",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::max());
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceIntervals();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckIncomingVolley();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuCircuitPreview();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceIntervals();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckIncomingVolley();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

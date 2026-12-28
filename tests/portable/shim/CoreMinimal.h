@@ -144,6 +144,15 @@ inline const FTransform FTransform::Identity{};
 
 inline constexpr double UE_SMALL_NUMBER=1.e-8;
 inline constexpr double MAX_dbl=std::numeric_limits<double>::max();
+struct FVector2D {
+    double X=0,Y=0;
+    static const FVector2D ZeroVector;
+    bool ContainsNaN()const{return !std::isfinite(X)||!std::isfinite(Y);}
+    FVector2D operator+(const FVector2D& B)const{return {X+B.X,Y+B.Y};}
+    FVector2D operator-(const FVector2D& B)const{return {X-B.X,Y-B.Y};}
+    FVector2D operator*(double S)const{return {X*S,Y*S};}
+};
+inline const FVector2D FVector2D::ZeroVector{};
 struct FVector {
     double X=0,Y=0,Z=0;
     static const FVector ZeroVector,ForwardVector,UpVector;

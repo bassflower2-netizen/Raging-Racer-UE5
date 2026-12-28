@@ -3,6 +3,7 @@
 #include "GameFramework/HUD.h"
 #include "RaceHUDPresentation.h"
 #include "PrototypeTrackGuidance.h"
+#include "MenuCircuitPreview.h"
 #include "GreyboxHUD.generated.h"
 
 class UTexture2D;
@@ -15,6 +16,7 @@ class RAGINGRACER_API AGreyboxHUD : public AHUD
     UPROPERTY(Transient)
     TObjectPtr<UTexture2D> DriverPortrait;
     FString LoadedPortraitPath;
+    RagingRacer::FMenuCircuitPreview CircuitPreview;
     void DrawDriverPortrait(const FString& DriverId,float X,float Y,float Size,float Scale);
     RagingRacer::FRaceHUDRankCue RankCue;
     RagingRacer::FRaceHUDFinishCue FinishCue;
