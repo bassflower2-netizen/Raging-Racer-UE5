@@ -1,5 +1,5 @@
 #pragma once
-#include "RaceMapReplay.h"
+#include "ReplayMapLayout.h"
 
 void CheckRaceMapReplay()
 {
@@ -57,6 +57,14 @@ void CheckRaceMapReplay()
     CHECK(Out.Cars[2].State==EMapCarState::Offline&&Out.Cars[3].State==EMapCarState::Hidden);
     CHECK(Tape.Sample(.15,Out)&&Out.Cars[2].State==EMapCarState::Offline);
     CHECK(Tape.Sample(.2,Out)&&Out.Cars[2].State==EMapCarState::Racing);
+    int Segments[4]={};
+    FReplayTrail::Draw(Tape,Out,[&](const FReplayTrail::FStroke& Line)
+    {
+        CHECK(Line.Slot>=0&&Line.Slot<4&&Line.From.X<Line.To.X);
+        CHECK(Line.Age>=0&&Line.Age<FReplayTrail::Steps);
+        ++Segments[Line.Slot];
+    });
+    CHECK(Segments[0]==2&&Segments[1]==2&&Segments[2]==0&&Segments[3]==0);
     CHECK(Tape.Sample(Tape.Duration()-.005,Out)&&Out.Cars[1].State==EMapCarState::Finished);
     CHECK(Out.Cars[0].State==EMapCarState::Racing&&Out.Cars[0].Lap==3);
     CHECK(Tape.Sample(Tape.Duration(),Out)&&Out.Cars[0].State==EMapCarState::Finished);
@@ -166,4 +174,39 @@ void CheckReplayMoments()
     CHECK(Controls.IsPaused()&&Controls.Time()==10.);
     Tape.Reset();
     CHECK(Tape.GetMoments().IsEmpty());
+}
+
+
+void CheckReplayMarkerLayout()
+{
+    FMinimapProjection Map;
+    Map.Scale=1.;Map.ScreenCenter={320.,270.};Map.HalfExtent={277.,175.};
+    for(int X=-175;X<=175;X+=25)
+        for(int Y=-277;Y<=277;Y+=277)
+            for(int Variant=0;Variant<100;++Variant)
+            {
+                FMapReplayFrame Frame;
+                for(int I=0;I<4;++I)
+                    Frame.Cars[I].Position={FMath::Clamp(double(X)+((I*Variant)%21),-175.,175.),
+                        FMath::Clamp(double(Y)-((I*Variant)%17),-277.,277.),0.};
+                const auto Plot=FReplayMapLayout::Build(Frame,Map);
+                CHECK(!Plot.Cars[0].Offset);
+                for(int I=0;I<4;++I)
+                {
+                    const auto& M=Plot.Cars[I];
+                    CHECK(M.Visible&&M.Label.X>=34.&&M.Label.X<=606.&&M.Label.Y>=80.&&M.Label.Y<=460.);
+                    CHECK(M.Anchor.X==320.+Frame.Cars[I].Position.Y&&M.Anchor.Y==270.-Frame.Cars[I].Position.X);
+                    for(int J=0;J<I;++J)
+                    {
+                        const auto D=M.Label-Plot.Cars[J].Label;
+                        CHECK(FMath::Abs(D.X)>=26.||FMath::Abs(D.Y)>=26.);
+                    }
+                }
+            }
+    FMapReplayFrame Frame;
+    Frame.Cars[0].State=EMapCarState::Offline;
+    Frame.Cars[1].State=EMapCarState::Hidden;
+    Frame.Cars[2].State=EMapCarState::Finished;
+    Frame.Cars[3].Position.Y=278.;
+    for(const auto& M:FReplayMapLayout::Build(Frame,Map).Cars)CHECK(!M.Visible);
 }

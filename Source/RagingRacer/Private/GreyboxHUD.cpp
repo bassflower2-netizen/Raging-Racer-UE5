@@ -12,6 +12,7 @@
 #include "MenuCatalogStrip.h"
 #include "MenuVehiclePerformance.h"
 #include "MinimapProjection.h"
+#include "ReplayMapLayout.h"
 #include "GreyboxRaceMode.h"
 #include "RacerPawn.h"
 #include "GreyboxPickup.h"
@@ -162,6 +163,21 @@ bool AGreyboxHUD::DrawMapReplay(const AGreyboxRaceMode* Mode,const ARacerPawn* P
         const FVector Side=FVector::CrossProduct(FVector::UpVector,G.Forward)*G.HalfWidth;
         Segment(G.Center-Side,G.Center+Side,I==0?Mint:Quiet,I==0?4.f:1.f);
     }
+    FReplayTrail::Draw(Tape,Frame,[&](const FReplayTrail::FStroke& Stroke)
+    {
+        auto Color=Colors[Stroke.Slot];
+        Color.A=1.f-float(Stroke.Age)/FReplayTrail::Steps;
+        Segment(Stroke.From,Stroke.To,Color,Stroke.Slot==0?4.f:2.5f);
+    });
+    const auto Plot=FReplayMapLayout::Build(Frame,Map);
+    for(int32 I=0;I<4;++I)
+    {
+        const auto& Mark=Plot.Cars[I];
+        if(!Mark.Offset)continue;
+        DrawLine(float(X+Mark.Anchor.X)*S,float(Y0+Mark.Anchor.Y)*S,
+            float(X+Mark.Label.X)*S,float(Y0+Mark.Label.Y)*S,Colors[I],2.f*S);
+        Rect(float(Mark.Anchor.X)-3.f,float(Mark.Anchor.Y)-3.f,6,6,Colors[I]);
+    }
     // Draw the player last. Numbers on the map match the order on the right.
     for(int32 I=3;I>=0;--I)
     {
@@ -177,9 +193,8 @@ bool AGreyboxHUD::DrawMapReplay(const AGreyboxRaceMode* Mode,const ARacerPawn* P
         const TCHAR* Status=Finished?TEXT("FINISHED"):Car.State==EMapCarState::Offline?TEXT("RESPAWNING"):
             Car.State==EMapCarState::Hidden?TEXT("CLOAKED"):TEXT("RACING");
         Label(710,Top+53,FString::Printf(TEXT("LAP %d / 3    %s"),Car.Lap,Status),Finished?Mint:Quiet,.91f);
-        FVector2D Point;
-        if(Car.State!=EMapCarState::Racing||!Map.Project(Car.Position,Point))continue;
-        const float U=float(Point.X),V=float(Point.Y);
+        if(!Plot.Cars[I].Visible)continue;
+        const float U=float(Plot.Cars[I].Label.X),V=float(Plot.Cars[I].Label.Y);
         Rect(U-12,V-12,24,24,I==0?FLinearColor::White:Ink);
         Rect(U-10,V-10,20,20,Colors[I]);
         Label(U-5,V-9,FString::FromInt(Car.Rank),FLinearColor::Black,.94f);

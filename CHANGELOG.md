@@ -789,3 +789,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-28 · Replay highlights
 - Jump to laps, sustained changes in your position, knockouts and the finish with Q/E or LB/RB. The timeline is built from the actual retained map samples. Brief position flicker does not add a mark.
 - Run the same replay logic on the player observer in the twelve armed portable races. Check the final order and finish flags against that observer even when the remaining cars continue in the test harness.
+
+## 2026-12-28 · Close racing on the replay map
+- Separate overlapping position labels and connect them to the map positions. Keep the player anchored and draw a short fading trace for visible cars. Cut the line on an outage, concealment, finish or discontinuous movement.
