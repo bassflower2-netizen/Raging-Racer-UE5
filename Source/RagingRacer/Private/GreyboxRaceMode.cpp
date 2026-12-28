@@ -1268,12 +1268,47 @@ bool AGreyboxRaceMode::CheckFullRaceSmoke()
     return true;
 }
 
+void AGreyboxRaceMode::CaptureMapReplay()
+{
+    using namespace RagingRacer;
+    const bool Final=Director.GetPhase()==ERacePhase::Finished;
+    if(bStartupSmoke||bFullRaceSmoke||!MapReplay.Due(Director.GetElapsed(),Final)||
+        GetNetMode()==NM_DedicatedServer||Rivals.Num()!=3||RivalIds.Num()!=3)return;
+    FMapReplayFrame Frame;
+    Frame.Time=Director.GetElapsed();
+    for(int32 I=0;I<4;++I)
+    {
+        const auto* Car=I==0?PlayerRacer.Get():Rivals[I-1].Get();
+        if(!IsValid(Car)||!Frame.ReadCar(I,Director,I==0?PlayerId:RivalIds[I-1],
+            Car->GetActorLocation(),Car->IsDriveEligible(),
+            Car->IsRaceBodyVisible()&&(I==0||!Car->IsCloaked())))return;
+    }
+    MapReplay.Record(Frame,Final);
+}
+
 void AGreyboxRaceMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(CheckStartupSmoke()||CheckFullRaceSmoke())return;
     using namespace RagingRacer;
     const auto* PC = GetWorld()->GetFirstPlayerController();
+    // Track the fire button through the finish so it cannot open the
+    // replay until released. Menu / View keep the existing result actions.
+    if(!bStartupSmoke&&!bFullRaceSmoke&&PC&&PC->IsLocalController())
+    {
+        FMapReplayKeys Keys;
+        Keys.Toggle=PC->IsInputKeyDown(EKeys::Tab)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left);
+        const double Duration=CanWatchReplay()?MapReplay.Duration():0.;
+        if(Duration>0.)
+        {
+            Keys.Pause=PC->IsInputKeyDown(EKeys::Enter)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom);
+            Keys.Back=PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Left);
+            Keys.Forward=PC->IsInputKeyDown(EKeys::Right)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Right);
+            Keys.Slower=PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Down);
+            Keys.Faster=PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Gamepad_DPad_Up);
+        }
+        ReplayPlayer.Poll(Keys,Duration,DeltaSeconds);
+    }
     if(bDemoMenuOpen) { PollDemoMenu(PC); return; }
     if(bCareerFixture && PC && PC->IsLocalController() &&
         GetWorld()->GetOutermost()->GetName()==TEXT("/Game/Maps/FirstPlayableGenerated"))
@@ -1450,6 +1485,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 bool Ready = PlayerRacer->ActivateCombat();
                 for (const auto& Rival : Rivals) Ready = Rival->ActivateCombat() && Ready;
                 if (!Ready) { AbortRuntime(TEXT("Combat activation")); break; }
+                CaptureMapReplay();
                 PlayerRacer->PlayLocalRaceSound(ERaceSound::Go);
             }
         }
@@ -1608,6 +1644,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 }
             }
         }
+        CaptureMapReplay();
         if (Director.GetPhase() != ERacePhase::Running)
         {
             CloseFixture();
@@ -1822,6 +1859,8 @@ void AGreyboxRaceMode::ResetFixture()
     if(IsValid(PlayerRacer.Get()))PlayerRacer->RestoreDrivingCamera();
     FinishCameraStartedAt=-1;
     PlayerRacer = nullptr;
+    MapReplay.Reset();
+    ReplayPlayer=FMapReplayPlayback{};
     Director = FRaceDirectorState{};
     RewardNotice.Reset();
     if(IsValid(Track.Get()))

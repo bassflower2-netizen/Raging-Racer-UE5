@@ -780,3 +780,8 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-28 · Circuit preview
 - Free and career race selection now preview each course directly from its centerline, first gate and environment intervals. Green marks the start direction. Amber marks special road sections, split at bends. The caption shows lap length in metres and the terrain theme.
 - Cache only the selected circuit. Reuse the live minimap projection and keep driver art, owned vehicle controls and planet permissions independent.
+
+## 2026-12-28 · Map replay
+- Watch a completed free or career race on the circuit map. The four ranked entries show lap, position, temporary outages, cloaking and confirmed finishes. The player's marker has a white border.
+- Toggle with Tab or Xbox X, pause or replay with Enter or A, seek five seconds with Left/Right and change speed with Up/Down (keys or D-pad). The existing result shortcuts remain available.
+- Sample local positions from green until closure. No new save data, rewards, race inputs, assets or network services. Unreal compilation, visuals and controller handling still need native validation.

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "RaceMotionBatch.h"
+#include "RaceMapReplay.h"
 #include "RaceLedger.h"
 #include "RaceRewardNotice.h"
 #include "PlayerHazardWarning.h"
@@ -41,6 +42,13 @@ public:
     const RagingRacer::FRaceDirectorState& GetRaceState() const { return Director; }
     const RagingRacer::FPlayerHazardWarning& GetPlayerHazardWarning() const { return PlayerHazardWarning; }
     const RagingRacer::FIncomingVolley& GetIncomingVolley() const { return IncomingVolley; }
+    const RagingRacer::FRaceMapReplay& GetMapReplay() const { return MapReplay; }
+    const RagingRacer::FMapReplayPlayback& GetReplayPlayer() const { return ReplayPlayer; }
+    bool CanWatchReplay() const
+    {
+        return MapReplay.Ready() && Director.GetPhase()==RagingRacer::ERacePhase::Finished &&
+            !bCareerSaveBlocked && !HasPendingCareerFinish() && FixtureStartError.IsEmpty();
+    }
     FGuid GetPresentationRaceId() const { return RaceId; }
     TArray<FGuid> GetPresentationRacerIds() const
     {
@@ -193,6 +201,9 @@ private:
     RagingRacer::FTrackRoadPlan ActiveRoadPlan;
     TArray<RagingRacer::FDefinedEnvironmentZone> ActiveZones;
     RagingRacer::FRaceDirectorState Director;
+    RagingRacer::FRaceMapReplay MapReplay;
+    RagingRacer::FMapReplayPlayback ReplayPlayer;
+    void CaptureMapReplay();
     TArray<RagingRacer::FRaceGateGeometry> Gates;
     FGuid PlayerId;
     double Accumulator = 0;

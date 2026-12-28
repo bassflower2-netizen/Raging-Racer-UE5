@@ -106,6 +106,97 @@ void AGreyboxHUD::DrawHazardWarning(const APlayerController* PC,const RagingRace
     Mark(Accent,3.f*Size);
 }
 
+bool AGreyboxHUD::DrawMapReplay(const AGreyboxRaceMode* Mode,const ARacerPawn* Player,
+    const RagingRacer::FGreyboxHUDLayout& Layout,UFont* Font)
+{
+    using namespace RagingRacer;
+    const auto& Tape=Mode->GetMapReplay();
+    const auto& Playback=Mode->GetReplayPlayer();
+    FMapReplayFrame Frame;
+    if(!Tape.Sample(Playback.Time(),Frame))return false;
+    const auto& Nodes=Mode->GetTrackMapNodes();
+    const auto& Road=Mode->GetTrackMapRoad();
+    TArray<FVector> Extents=Nodes;
+    if(Mode->HasDefinedTrackMap())
+    {
+        Extents.Append(Road.LeftEdge);
+        Extents.Append(Road.RightEdge);
+    }
+    FMinimapProjection Map;
+    if(!FMinimapProjection::Build(Extents,{320.,270.},{554.,350.},Map))return false;
+
+    const float S=float(Layout.Scale),X=float(Layout.Width*.5-520.),Y0=float(Layout.Height*.5-305.);
+    const FLinearColor Ink(.014f,.023f,.044f,.98f),Slate(.042f,.066f,.108f),Quiet(.59f,.69f,.8f);
+    const FLinearColor Mint(.26f,.95f,.79f),Gold(1.f,.72f,.24f);
+    const FLinearColor Colors[]={{.25f,.75f,1.f},{1.f,.35f,.2f},{1.f,.8f,.2f},{.35f,1.f,.45f}};
+    const auto Rect=[&](float U,float V,float W,float H,const FLinearColor& Color)
+    {DrawRect(Color,(X+U)*S,(Y0+V)*S,W*S,H*S);};
+    const auto Label=[&](float U,float V,const FString& Text,const FLinearColor& Color,float Size=1.f)
+    {DrawText(Text,Color,(X+U)*S,(Y0+V)*S,Font,Size*S,false);};
+    const auto Segment=[&](const FVector& From,const FVector& To,const FLinearColor& Color,float Width)
+    {
+        FVector2D A,B;
+        if(!Map.Project(From,A)||!Map.Project(To,B))return;
+        DrawLine(float(X+A.X)*S,float(Y0+A.Y)*S,float(X+B.X)*S,float(Y0+B.Y)*S,Color,Width*S);
+    };
+    Rect(0,0,1040,610,Ink);
+    Rect(0,0,1040,4,Mint);
+    Label(24,18,TEXT("MAP REPLAY"),Mint,1.6f);
+    Label(233,25,Mode->GetActiveWorld(),Quiet,1.05f);
+    Label(644,22,FString::Printf(TEXT("%.1f / %.1f s"),Frame.Time,Tape.Duration()),FLinearColor::White,1.17f);
+    Label(890,22,FString::Printf(TEXT("%s  %.1fx"),Playback.IsPaused()?TEXT("PAUSE"):TEXT("PLAY"),
+        Playback.Speed()),Gold,1.05f);
+    Rect(20,66,600,408,Slate);
+    for(int32 I=0;I<Nodes.Num();++I)
+        Segment(Nodes[I],Nodes[(I+1)%Nodes.Num()],FLinearColor(.19f,.28f,.38f),9.f);
+    if(Mode->HasDefinedTrackMap())
+    {
+        for(const auto* Edge:{&Road.LeftEdge,&Road.RightEdge})
+            for(int32 I=0;I<Edge->Num();++I)
+                Segment((*Edge)[I],(*Edge)[(I+1)%Edge->Num()],Quiet,1.f);
+    }
+    const auto& Gates=Mode->GetRaceGates();
+    for(int32 I=0;I<Gates.Num();++I)
+    {
+        const auto& G=Gates[I];
+        const FVector Side=FVector::CrossProduct(FVector::UpVector,G.Forward)*G.HalfWidth;
+        Segment(G.Center-Side,G.Center+Side,I==0?Mint:Quiet,I==0?4.f:1.f);
+    }
+    // Draw the player last. Numbers on the map match the order on the right.
+    for(int32 I=3;I>=0;--I)
+    {
+        const auto& Car=Frame.Cars[I];
+        const auto* Racer=I==0?Player:Mode->GetRivalAt(I-1);
+        const float Top=66.f+103.f*(Car.Rank-1);
+        const bool Finished=Car.State==EMapCarState::Finished;
+        Rect(638,Top,382,95,Slate);
+        Rect(638,Top,5,95,Colors[I]);
+        Label(657,Top+21,FString::FromInt(Car.Rank),Colors[I],2.1f);
+        const TCHAR* Name=IsValid(Racer)?HUDDriverShortName(Racer->GetDriverId()):TEXT("--");
+        Label(710,Top+13,FString::Printf(TEXT("%s%s"),Name,I==0?TEXT("  /  YOU"):TEXT("")),Colors[I],1.2f);
+        const TCHAR* Status=Finished?TEXT("FINISHED"):Car.State==EMapCarState::Offline?TEXT("RESPAWNING"):
+            Car.State==EMapCarState::Hidden?TEXT("CLOAKED"):TEXT("RACING");
+        Label(710,Top+53,FString::Printf(TEXT("LAP %d / 3    %s"),Car.Lap,Status),Finished?Mint:Quiet,.91f);
+        FVector2D Point;
+        if(Car.State!=EMapCarState::Racing||!Map.Project(Car.Position,Point))continue;
+        const float U=float(Point.X),V=float(Point.Y);
+        Rect(U-12,V-12,24,24,I==0?FLinearColor::White:Ink);
+        Rect(U-10,V-10,20,20,Colors[I]);
+        Label(U-5,V-9,FString::FromInt(Car.Rank),FLinearColor::Black,.94f);
+    }
+    Rect(24,507,992,6,Slate);
+    const float Width=float(992.*Frame.Time/Tape.Duration());
+    if(Width>0.f)Rect(24,507,Width,6,Mint);
+    Rect(21+Width,501,6,18,FLinearColor::White);
+    Label(24,540,TEXT("TAB / X   RESULTS"),Mint,.95f);
+    Label(270,540,Playback.Time()>=Tape.Duration()?TEXT("ENTER / A   REPLAY"):
+        Playback.IsPaused()?TEXT("ENTER / A   PLAY"):TEXT("ENTER / A   PAUSE"),FLinearColor::White,.95f);
+    Label(528,540,TEXT("LEFT / RIGHT   5 s"),FLinearColor::White,.95f);
+    Label(811,540,TEXT("UP / DOWN   SPEED"),FLinearColor::White,.95f);
+    Label(24,574,TEXT("ARROWS / D-PAD     |     R / MENU AND ESC / VIEW KEEP THEIR RESULT ACTIONS"),Quiet,.77f);
+    return true;
+}
+
 void AGreyboxHUD::DrawHUD()
 {
     Super::DrawHUD();
@@ -696,6 +787,7 @@ void AGreyboxHUD::DrawHUD()
     }
     // The race stops at the player's finish. Show confirmed finish times
     // only; remaining entrants have a position at closure, not a result time.
+    if(Mode->CanWatchReplay()&&Mode->GetReplayPlayer().IsOpen()&&DrawMapReplay(Mode,Pawn,Layout,Font))return;
     const auto ResultLayout=FRaceResultLayout::Build(Layout);
     const auto DrawFinishHeader=[&](float X,float Y)
     {
@@ -771,8 +863,13 @@ void AGreyboxHUD::DrawHUD()
             else if(!Row.Finished)
                 TextAt(FString::Printf(TEXT("LAP %d / 3 AT CLOSE"),Row.Lap),Quiet,SX+52,RowY+45,Font,.72f);
         }
-        TextAt(TEXT("OPEN = no confirmed finish"),Quiet,SX+12,SY+463,Font,.73f);
-        TextAt(TEXT("Unfinished order is provisional."),Quiet,SX+12,SY+483,Font,.72f);
+        if(Mode->CanWatchReplay())
+        {
+            Panel(FLinearColor(.07f,.23f,.25f,1),SX+8,SY+454,224,29);
+            TextAt(TEXT("TAB / X   MAP REPLAY"),FLinearColor(.34f,.95f,.89f),SX+20,SY+459,Font,.91f);
+        }
+        else TextAt(TEXT("OPEN = no confirmed finish"),Quiet,SX+12,SY+463,Font,.73f);
+        TextAt(TEXT("Unfinished order is provisional."),Quiet,SX+12,SY+489,Font,.72f);
     };
     if(Mode->IsCareerFixture() && Race.GetPhase()==ERacePhase::Finished)
     {

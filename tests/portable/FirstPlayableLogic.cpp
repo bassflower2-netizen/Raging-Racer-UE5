@@ -80,6 +80,8 @@ using namespace RagingRacer;
 int Checks=0;
 #define CHECK(Expr) do { ++Checks; if(!(Expr)) { std::cerr << __FILE__ << ':' << __LINE__ << ": " << #Expr << '\n'; std::exit(1); } } while(false)
 
+#include "RaceReplayChecks.h"
+
 void CheckPrototypeWeather()
 {
     for(int32 I=0;I<12;++I)
@@ -5314,6 +5316,7 @@ int main(int argc,char** argv)
             <<", "<<Checks<<" assertions (diagnostic only)\n";
         return 0;
     }
+    CheckRaceMapReplay();
     int32 SampleSeed=0;
     CHECK(ParseMixedSeed("173",SampleSeed)&&SampleSeed==173);
     for(const char* Bad:{"","-","42x"," 17","2147483648","-2147483649"})CHECK(!ParseMixedSeed(Bad,SampleSeed));

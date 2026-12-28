@@ -14,3 +14,11 @@ Initial grid before gate 0. Only expected gate, forward direction and eligible r
 The standings show the rival's crossing time minus the player's crossing time in seconds. A negative time means the rival reached the last shared checkpoint first. A positive time means the player reached it first. Live positions can change between gates. The timing column updates when both racers have crossed the same numbered gate on the same lap.
 
 Each car keeps one accepted timestamp per gate on courses with up to 64 gates. The HUD shows a dash before both racers start, for a full lap of gate separation, on larger routes and outside running play. A reset discards every stamp. Time gaps never affect scoring or persistent records. At race closure the results use actual finish times relative to the winner and leave unfinished cars unclassified for timing.
+
+## Map replay
+
+Tab or Xbox X on either result screen toggles the overhead replay. Enter or A pauses, resumes or restarts at the end. Left and Right seek five seconds and pause. Up and Down change the rate between 0.5x and 16x, starting at 4x. Use the arrow keys or D-pad. Existing result commands such as restarting the fixture still leave the result screen. A pending career finish takes priority.
+
+The map uses the original grid identities and rank at each sample. Cars disappear when offline, hidden or finished. The right column retains their status. The history starts at green, excludes paused time and ends when the player finishes. It is an approximate visual record sampled at 10 Hz. Only positions between nearby visible samples are interpolated. The recorded order can miss very short passes. The classification at closure comes directly from the race director.
+
+History stays in memory for the current result only. When the 8,192-frame limit is reached, every other frame is retained and the period doubles. The last sample is forced at closure. Aborting, retrying or starting another race cannot load or restore game state from a replay. Smoke tests and dedicated servers skip capture.

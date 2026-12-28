@@ -649,3 +649,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Circuit preview · 2026-12-28
 - [x] Preview all twelve tracks in both race selectors. Test the course bounds, actual start position, total highlighted length and preview changes.
 - [ ] Verify thumbnail text and highlighted row contrast on the 720p UE canvas with Pippo selected. Check planet, driver and vehicle switches separately.
+
+## Post-race map replay · 2026-12-28
+- [x] Record a bounded four-car map history and allow interactive playback from both results screens. Portable coverage includes clock boundaries, ranking, interrupted movement, long sessions, held inputs and reset.
+- [ ] In UE 5.9, check a close pass, stacked markers, a cloaked rival, respawn and a finish after an opponent. Hold X through the line, then release and press it again. Verify seeking, replay at the end, restart and both camera settings. Verify a pending save never offers playback. Profile capture in a late race and confirm the player cannot trigger another settlement.
