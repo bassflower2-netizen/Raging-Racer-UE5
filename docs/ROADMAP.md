@@ -633,3 +633,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [ ] Investigate MudSurge exit timing before changing V03. On P03 with seeds 17, 23, 42, 71, 173 and 612, applying the speed-deficit rule without the throttle floor lost 0.59 s on average. Also restoring pace with the base mud speed ratio lost 0.62 s. Retain the current rules.
 - [x] Add an incoming projectile direction marker with guided lock feedback. Exercise curved paths, blocked segments, earliest threat and 24 screen directions at three scales.
 - [ ] Verify projectile marker and actual hit side in UE for a side pass and two simultaneous shots. Check occlusion, breaking guidance, name-tag clearance and frame cost in the next native batch.
+
+## Driver portraits · 2026-12-28
+- [x] Rename D01 to Pippo in UE and show his portrait in career driver selection and free Race Setup. Preserve save compatibility.
+- [ ] In editor and packaged builds, cycle D12 → D01 → D02 and back via gamepad, confirm the image appears only for Pippo and stays clear of text at 720p and 1080p. Confirm the saved selection and results screen.

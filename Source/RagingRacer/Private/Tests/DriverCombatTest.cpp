@@ -30,7 +30,7 @@ bool FDriverCombatTest::RunTest(const FString& Parameters)
     FTransform Spawn;
     TestTrue(TEXT("Respawn"),Life.Advance(1.0,Spawn));
     TestEqual(TEXT("Respawn retains capacity"),Life.GetHealth(),120.0);
-    TestEqual(TEXT("Finan penalty"),DriverHealthCapacity(100,FindDriver(TEXT("D01"))),95.0);
+    TestEqual(TEXT("Pippo penalty"),DriverHealthCapacity(100,FindDriver(TEXT("D01"))),95.0);
     TestEqual(TEXT("Wrap"),NextDriverId(TEXT("D12")),FString(TEXT("D01")));
     return true;
 }

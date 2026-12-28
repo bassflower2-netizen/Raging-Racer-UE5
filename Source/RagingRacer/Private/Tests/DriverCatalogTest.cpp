@@ -24,7 +24,7 @@ bool FDriverCatalogTest::RunTest(const FString& Parameters)
     TestNull(TEXT("Unknown driver"),FindDriver(TEXT("D13")));
     TestEqual(TEXT("Neutral default"),ApplyDriverDrive(Base,nullptr).Grip,Base.Grip);
     TestTrue(TEXT("Bram defense"),DriverDefenseMultiplier(FindDriver(TEXT("D08")))>1);
-    TestTrue(TEXT("Finan penalty"),DriverDefenseMultiplier(FindDriver(TEXT("D01")))<1);
+    TestTrue(TEXT("Pippo penalty"),DriverDefenseMultiplier(FindDriver(TEXT("D01")))<1);
     return true;
 }
 #endif

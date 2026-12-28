@@ -87,7 +87,7 @@ namespace RagingRacer
     }
     inline const TCHAR* HUDDriverShortName(const FString& Id)
     {
-        const TCHAR* Names[]={TEXT("Finan"),TEXT("Conky"),TEXT("Frank"),TEXT("GameBlamer"),
+        const TCHAR* Names[]={TEXT("Pippo"),TEXT("Conky"),TEXT("Frank"),TEXT("GameBlamer"),
             TEXT("Dennis"),TEXT("Soren"),TEXT("Viktor"),TEXT("Bram"),TEXT("Rhea"),TEXT("Cole"),TEXT("Nolan"),TEXT("Kira")};
         for(int32 I=0;I<12;++I)if(Id==FString::Printf(TEXT("D%02d"),I+1))return Names[I];
         return TEXT("--");

@@ -1,5 +1,9 @@
 #include "GreyboxHUD.h"
 #include "GreyboxHUDLayout.h"
+#include "DriverSelection.h"
+#include "Engine/Texture2D.h"
+#include "ImageUtils.h"
+#include "Misc/Paths.h"
 #include "CombatHUDReadout.h"
 #include "RaceHUDPresentation.h"
 #include "PrototypeCombatVisual.h"
@@ -15,6 +19,23 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+
+void AGreyboxHUD::DrawDriverPortrait(const FString& DriverId,float X,float Y,float Size,float Scale)
+{
+    const TCHAR* RelativePath=RagingRacer::DriverPortraitPath(DriverId);
+    if(!RelativePath)return;
+    // Keep the texture alive across menu switches, including GC. Never retry a missing file per frame.
+    if(LoadedPortraitPath!=RelativePath)
+    {
+        LoadedPortraitPath=RelativePath;
+        DriverPortrait=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/LoadedPortraitPath);
+        if(!DriverPortrait)
+            UE_LOG(LogTemp,Warning,TEXT("Driver portrait unavailable: %s"),RelativePath);
+    }
+    if(!DriverPortrait)return;
+    DrawRect(FLinearColor(1.f,.62f,.14f,1.f),(X-2)*Scale,(Y-2)*Scale,(Size+4)*Scale,(Size+4)*Scale);
+    DrawTexture(DriverPortrait.Get(),X*Scale,Y*Scale,Size*Scale,Size*Scale,0.f,0.f,1.f,1.f);
+}
 
 void AGreyboxHUD::DrawIncomingShot(const APlayerController* PC,const RagingRacer::FIncomingProjectile& Shot,
     const FVector& Position,float Scale)
@@ -285,6 +306,7 @@ void AGreyboxHUD::DrawHUD()
             WorldPreview(W,CX+474,CY-236,58);
             ChassisPreview(Menu.VehicleId(),CX+346,CY-250,120);
             ActionDetails(Menu.VehicleId(),CX+338,CY-112);
+            DrawDriverPortrait(Menu.DriverId(),CX+135,CY+20,120,Scale);
             PerformancePanel(Menu.WorldId(),Menu.VehicleId(),Menu.DriverId(),{},W,0,false,CX-546,CY-250);
             TextAt(TEXT("BASE VALUES / BEFORE BONUSES"),FLinearColor::White,CX+338,CY+177,Font,.66f);
             CatalogStrip(EMenuCatalogKind::Free,V,CX-275,CY+151);
@@ -380,10 +402,11 @@ void AGreyboxHUD::DrawHUD()
             Panel(FLinearColor::White,X+332,RY+12,2,16);
             TextAt(FString::Printf(TEXT("%+d%%"),B.Percent),Color,X+453,RY+10,Font,.95f);
         }
-        ChassisPreview(P.SignatureVehicle,X+582,Y0+144,150);
-        WorldPreview(Selection.GetIndex(),X+786,Y0+153,112);
+        DrawDriverPortrait(P.Id,X+874,Y0+63,214,Scale);
+        ChassisPreview(P.SignatureVehicle,X+574,Y0+144,150);
+        WorldPreview(Selection.GetIndex(),X+742,Y0+153,112);
         TextAt(TEXT("SIGNATURE CHASSIS"),Muted,X+582,Y0+297,Font,.78f);
-        TextAt(TEXT("HOME WORLD"),Muted,X+786,Y0+277,Font,.78f);
+        TextAt(TEXT("HOME WORLD"),Muted,X+742,Y0+277,Font,.78f);
         float TY=Y0+335;
         const auto Wrap=[&](const FString& Text)
         {

@@ -764,3 +764,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## Incoming projectile direction — 2026-12-19
 - Draw an inward marker on the expected impact side for the earliest unobstructed projectile within 0.30 seconds. Add a second chevron when the projectile is actively guided to the player. Project the approach direction in the current camera without displaying the attacker.
 - Reuse the opponent defense forecast and pawn hull radius. Preserve the existing guided path sweeps against track geometry and intervening racers. Sample once per rendered physics frame. No automatic player action, hit resolution or balance change.
+
+## 2026-12-28 · Pippo
+- D01 now appears as Pippo „Sandfuchs“ Vance in both selectors, with the short name Pippo in race standings and results. The saved ID, six attributes, world, chassis and pinned reference remain unchanged.
+- Added an original comic portrait with a propeller cap, based on the creator's character art. The HUD loads it once on demand. Only the game-ready JPEG is staged with the project.

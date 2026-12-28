@@ -31,6 +31,7 @@
 #include "CombatHUDReadout.h"
 #include "VehicleImpairments.h"
 #include "RearHazardRules.h"
+#include "DriverSelection.h"
 #include "RaceHUDPresentation.h"
 #include "RaceAnnouncementState.h"
 #include "PrototypeDrivingAudio.h"
@@ -1686,6 +1687,13 @@ void CheckRaceHUDPresentation()
     CHECK(ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(Id),3)==ERaceHUDSignal::FinalLap);
     StandingsRace.Advance(2.5);
     CHECK(ReadRaceHUDSignal(StandingsRace,StandingsRace.Find(Id),3)==ERaceHUDSignal::None);
+    FDriverSelection PortraitSelection;
+    PortraitSelection.Initialize(TEXT("D01"));
+    CHECK(FString(PortraitSelection.GetDisplay().Name)==TEXT("Pippo „Sandfuchs“ Vance"));
+    CHECK(FString(HUDDriverShortName(TEXT("D01")))==TEXT("Pippo"));
+    CHECK(FString(DriverPortraitPath(PortraitSelection.GetProfile().Id))==TEXT("DriverPortraits/D01.jpg"));
+    for(int32 I=1;I<12;++I) CHECK(!DriverPortraitPath(DriverProfiles[I].Id));
+    CHECK(!DriverPortraitPath(TEXT("../D01")));
     CHECK(FString(HUDDriverShortName(TEXT("D04")))==TEXT("GameBlamer"));
     CHECK(FString(HUDDriverShortName(TEXT("D99")))==TEXT("--"));
     CHECK(BuildHUDStandings(StandingsRace,Grid,3,Rows));
