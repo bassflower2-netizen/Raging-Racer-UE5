@@ -39,6 +39,69 @@ namespace RagingRacer
             return true;
         }
     };
+    // Bound the HUD work independently of projectile count. Retain the earliest
+    // unobstructed impact in each 45-degree sector, using the final approach
+    // of guided shots. These buckets never affect combat or automatic defense.
+    struct FIncomingVolley
+    {
+        static constexpr int32 SectorCount=8;
+        FIncomingProjectile Sectors[SectorCount]{};
+
+        template<typename FSegmentClear>
+        bool Consider(const FProjectileThreatPath& Path,const FVector& Heading,EDamageKind Kind,
+            bool LockedHere,FSegmentClear&& Clear)
+        {
+            if(Path.ImpactForward.ContainsNaN()||Path.ImpactForward.IsNearlyZero())return false;
+            const double Angle=FMath::RadiansToDegrees(FMath::Atan2(Path.ImpactForward.Y,Path.ImpactForward.X));
+            const int32 Sector=(FMath::FloorToInt((Angle+22.5)/45.)+SectorCount)%SectorCount;
+            return Sectors[Sector].Consider(Path,Heading,Kind,LockedHere,Clear);
+        }
+
+        void Reset()
+        {
+            for(auto& Shot:Sectors)Shot=FIncomingProjectile{};
+        }
+
+        bool HasThreat() const
+        {
+            for(const auto& Shot:Sectors)if(Shot.IsVisible())return true;
+            return false;
+        }
+
+        // Project before comparing angles. In a tilted camera, different
+        // world directions can put two chevrons on top of each other.
+        template<typename FProject>
+        int32 Select(const FVector& Center,FProject&& Project,int32 (&Indices)[2],FVector (&Points)[2]) const
+        {
+            if(Center.ContainsNaN())return 0;
+            FVector Screen[SectorCount],Axis[SectorCount];
+            bool Visible[SectorCount]={};
+            int32 First=-1;
+            for(int32 I=0;I<SectorCount;++I)
+            {
+                const auto& Shot=Sectors[I];
+                if(!Shot.IsVisible()||!Project(Shot.IncomingSide,Screen[I])||Screen[I].ContainsNaN())continue;
+                Axis[I]=(Screen[I]-Center).GetSafeNormal2D();
+                if(Axis[I].ContainsNaN()||Axis[I].IsNearlyZero())continue;
+                Visible[I]=true;
+                if(First<0||Shot.ContactSeconds<Sectors[First].ContactSeconds)First=I;
+            }
+            if(First<0)return 0;
+            Indices[0]=First;
+            Points[0]=Screen[First];
+            int32 Second=-1;
+            for(int32 I=0;I<SectorCount;++I)
+            {
+                if(!Visible[I]||I==First||FVector::DotProduct(Axis[I],Axis[First])>.75)continue;
+                if(Second<0||Sectors[I].ContactSeconds<Sectors[Second].ContactSeconds)Second=I;
+            }
+            if(Second<0)return 1;
+            Indices[1]=Second;
+            Points[1]=Screen[Second];
+            return 2;
+        }
+    };
+
     struct FIncomingMarker
     {
         FVector Tip,Left,Right,LockOffset;

@@ -110,6 +110,17 @@ bool AGreyboxProjectile::IsGuidedTo(const ARacerPawn* Target) const
 
 bool AGreyboxProjectile::ConsiderThreatTo(const ARacerPawn* Target,RagingRacer::FIncomingProjectile& Earliest) const
 {
+    return ForecastThreat(Target,Earliest);
+}
+
+bool AGreyboxProjectile::ConsiderThreatTo(const ARacerPawn* Target,RagingRacer::FIncomingVolley& Volley) const
+{
+    return ForecastThreat(Target,Volley);
+}
+
+template<typename TForecast>
+bool AGreyboxProjectile::ForecastThreat(const ARacerPawn* Target,TForecast& Forecast) const
+{
     using namespace RagingRacer;
     if(!IsValid(Target)||Target==SourceRacer.Get()||!Target->IsDriveEligible()||!GetWorld()||IsActorBeingDestroyed())return false;
     const double TargetRadius=Target->GetProjectileTargetRadius();
@@ -132,7 +143,7 @@ bool AGreyboxProjectile::ConsiderThreatTo(const ARacerPawn* Target,RagingRacer::
     Objects.AddObjectTypesToQuery(ECC_WorldStatic);
     Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
     Objects.AddObjectTypesToQuery(ECC_Pawn);
-    return Earliest.Consider(Path,Target->GetActorForwardVector(),ImpactKind,bActiveGuide&&Guide==Target,
+    return Forecast.Consider(Path,Target->GetActorForwardVector(),ImpactKind,bActiveGuide&&Guide==Target,
         [&](const FVector& From,const FVector& To)
         {
             FHitResult Hit;

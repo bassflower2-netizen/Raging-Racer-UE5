@@ -637,3 +637,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Driver portraits · 2026-12-28
 - [x] Rename D01 to Pippo in UE and show his portrait in career driver selection and free Race Setup. Preserve save compatibility.
 - [ ] In editor and packaged builds, cycle D12 → D01 → D02 and back via gamepad, confirm the image appears only for Pippo and stays clear of text at 720p and 1080p. Confirm the saved selection and results screen.
+
+## Crossfire · 2026-12-28
+- [x] Support two independent player warnings, retaining the earliest projected shot and suppressing overlapping directions. Include opposite shots, blocked paths, lost projection, adjacent sectors and guidance in portable tests.
+- [ ] Check both camera modes under real UE crossfire, including actor tag clearance and sweep cost with several guided salvos. Instrument before tuning the projection threshold.

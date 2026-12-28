@@ -768,3 +768,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-28 · Pippo
 - D01 now appears as Pippo „Sandfuchs“ Vance in both selectors, with the short name Pippo in race standings and results. The saved ID, six attributes, world, chassis and pinned reference remain unchanged.
 - Added an original comic portrait with a propeller cap, based on the creator's character art. The HUD loads it once on demand. Only the game-ready JPEG is staged with the project.
+
+## 2026-12-28 · Crossfire warnings
+- The player can see the two soonest incoming projectiles from distinct screen directions. Each retains its own guidance cue. The forecast keeps one unobstructed threat per 45-degree world sector and suppresses overlapping markers after camera projection.
+- Preserved the 0.30 s window and single-attack defense logic. Reset all sectors when the race closes or restarts. Added portable and Unreal automation cases for simultaneous threats.

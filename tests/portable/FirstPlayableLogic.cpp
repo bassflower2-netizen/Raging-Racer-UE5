@@ -775,6 +775,59 @@ void CheckRivalStraightPace()
     }
 }
 
+void CheckIncomingVolley()
+{
+    const FVector Origin=FVector::ZeroVector,East(1.,0.,0.),Center(640.,360.,0.);
+    const auto Project=[&](const FVector& Side,FVector& Screen){Screen=Center+Side*100.;return true;};
+    FIncomingVolley Volley;
+    int32 Indices[2];
+    FVector Points[2];
+    int Sweeps=0;
+    const auto Add=[&](double Degrees,double Time,bool Guided,bool Blocked)
+    {
+        FProjectileThreatPath Path{};
+        Path.Count=1;
+        Path.ImpactForward=FRotator(0.,Degrees,0.).Vector();
+        Path.Points[0]=Origin-Path.ImpactForward*100.;
+        Path.Points[1]=Origin;
+        Path.ContactSeconds=Time;
+        return Volley.Consider(Path,East,EDamageKind::Projectile,Guided,
+            [&](const FVector&,const FVector&){++Sweeps;return !Blocked;});
+    };
+    CHECK(!Volley.HasThreat()&&Volley.Select(Center,Project,Indices,Points)==0);
+    CHECK(Add(0.,.20,false,false)&&Volley.HasThreat());
+    CHECK(!Add(5.,.25,true,false)&&Sweeps==1);
+    CHECK(!Add(180.,.05,true,true)&&Sweeps==2);
+    CHECK(Volley.Select(Center,Project,Indices,Points)==1&&!Volley.Sectors[Indices[0]].Guided);
+    CHECK(Add(180.,.12,true,false)&&Add(90.,.24,false,false));
+    CHECK(Volley.Select(Center,Project,Indices,Points)==2);
+    CHECK(Volley.Sectors[Indices[0]].Guided&&Points[0].X>Center.X&&Points[1].X<Center.X);
+    CHECK(Add(90.,.10,false,false));
+    CHECK(Volley.Select(Center,Project,Indices,Points)==2);
+    CHECK(Points[0].Y<Center.Y&&Volley.Sectors[Indices[1]].Guided);
+    // A foreshortened view merges the two closest markers. Use the other side.
+    CHECK(Volley.Select(Center,[&](const FVector& Side,FVector& Screen)
+        {Screen=Center+FVector(Side.X-Side.Y,Side.Y*.2,0.)*100.;return true;},Indices,Points)==2);
+    CHECK(Points[0].X>Center.X&&Points[1].X<Center.X);
+    CHECK(Volley.Select(Center,[&](const FVector& Side,FVector& Screen)
+        {Screen=Center+Side*100.;return Side.X<-.9;},Indices,Points)==1);
+    CHECK(Points[0].X<Center.X);
+    CHECK(Volley.Select(Center,[&](const FVector&,FVector& Screen){Screen=Center;return true;},Indices,Points)==0);
+    for(int Degrees=0;Degrees<360;Degrees+=5)
+    {
+        Volley.Reset();
+        CHECK(Add(Degrees,.1,false,false)&&Add(Degrees+180.,.1,true,false));
+        CHECK(Volley.Select(Center,Project,Indices,Points)==2);
+        CHECK((Points[0]-Center).Equals(Center-Points[1]));
+        CHECK(Volley.Sectors[Indices[0]].Guided!=Volley.Sectors[Indices[1]].Guided);
+    }
+    Volley.Reset();
+    CHECK(Add(21.,.1,false,false)&&Add(24.,.15,true,false));
+    CHECK(Volley.Select(Center,Project,Indices,Points)==1&&!Volley.Sectors[Indices[0]].Guided);
+    Volley.Reset();
+    CHECK(!Volley.HasThreat());
+}
+
 void CheckIncomingProjectile()
 {
     const FVector Origin=FVector::ZeroVector,East(1.,0.,0.),North(0.,1.,0.);
@@ -5180,7 +5233,7 @@ int main(int argc,char** argv)
     CHECK(ParseMixedSeed("-2147483648",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::min());
     CHECK(ParseMixedSeed("2147483647",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::max());
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckIncomingVolley();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

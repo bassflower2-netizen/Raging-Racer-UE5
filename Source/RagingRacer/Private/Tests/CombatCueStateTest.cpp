@@ -35,6 +35,19 @@ bool FCombatCueStateTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Clear guided shot"),Shot.Consider(Path,East,EDamageKind::Projectile,true,
         [](const FVector&,const FVector&){return true;}));
     TestTrue(TEXT("Incoming from behind"),Shot.IsVisible()&&Shot.Guided&&Shot.Direction==EHitDirection::Rear);
+    FIncomingVolley Volley;
+    const auto Unblocked=[](const FVector&,const FVector&){return true;};
+    TestTrue(TEXT("Volley rear"),Volley.Consider(Path,East,EDamageKind::Projectile,true,Unblocked));
+    Path.ImpactForward=-East;
+    Path.ContactSeconds=.1;
+    Path.Points[0]=Mine;
+    Path.Points[1]=Player;
+    TestTrue(TEXT("Volley front"),Volley.Consider(Path,East,EDamageKind::Projectile,false,Unblocked));
+    int32 Indices[2];
+    FVector Points[2];
+    const auto Project=[](const FVector& Side,FVector& Screen){Screen=Side*100.;return true;};
+    if(TestEqual(TEXT("Two opposite warning markers"),Volley.Select(FVector::ZeroVector,Project,Indices,Points),2))
+        TestTrue(TEXT("Rear lock retained"),Points[0].X>0.&&Points[1].X<0.&&Volley.Sectors[Indices[1]].Guided);
     FIncomingMarker Marker;
     TestTrue(TEXT("Screen projection"),MakeIncomingMarker(FVector(500.,500.,0.),FVector(300.,500.,0.),1.,.2,Marker));
     TestTrue(TEXT("Left impact marker points inward"),Marker.Left.X<Marker.Tip.X&&Marker.Tip.X<500.);

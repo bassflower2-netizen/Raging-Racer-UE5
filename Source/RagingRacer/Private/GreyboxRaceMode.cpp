@@ -575,7 +575,7 @@ bool AGreyboxRaceMode::StartFixture()
     LastAudibleCountdown=INDEX_NONE;
     RaceAnnouncements.Reset();
     PlayerHazardWarning={};
-    IncomingShot={};
+    IncomingVolley.Reset();
     PickupNotice.Reset();
     RewardNotice.Reset();
     FixtureStartError.Reset();
@@ -1571,7 +1571,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
             if(bSampleWarnings)
             {
                 PlayerHazardWarning={};
-                IncomingShot={};
+                IncomingVolley.Reset();
             }
             for(const auto& Entry:StepHazards)
             {
@@ -1587,7 +1587,7 @@ void AGreyboxRaceMode::Tick(float DeltaSeconds)
                 if(!IsValid(Shot))continue;
                 Shot->Step(RunningTime);
                 if(bSampleWarnings&&IsValid(Shot))
-                    Shot->ConsiderThreatTo(PlayerRacer.Get(),IncomingShot);
+                    Shot->ConsiderThreatTo(PlayerRacer.Get(),IncomingVolley);
             }
             // The startup smoke isolates deterministic player movement and
             // action consumers from autonomous weapon attacks. Normal races
@@ -1646,7 +1646,7 @@ void AGreyboxRaceMode::CloseFixture()
     if (bFixtureClosed) return;
     bFixtureClosed = true;
     PlayerHazardWarning={};
-    IncomingShot={};
+    IncomingVolley.Reset();
     if(IsValid(Track.Get()))
     {
         Track->UpdateStartZoneLighting(Director);
@@ -1835,7 +1835,7 @@ void AGreyboxRaceMode::ResetFixture()
     Accumulator = 0;
     AICombatElapsed = 0;
     PlayerHazardWarning={};
-    IncomingShot={};
+    IncomingVolley.Reset();
     PickupSeed = 0;
     GarageFeedback.Reset();
     FixtureStartError.Reset();

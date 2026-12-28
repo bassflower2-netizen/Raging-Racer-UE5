@@ -18,7 +18,10 @@ public:
     RagingRacer::EDamageKind GetImpactKind() const { return ImpactKind; }
     bool IsGuidedTo(const ARacerPawn* Target) const;
     bool ConsiderThreatTo(const ARacerPawn* Target,RagingRacer::FIncomingProjectile& Earliest) const;
+    bool ConsiderThreatTo(const ARacerPawn* Target,RagingRacer::FIncomingVolley& Volley) const;
 private:
+    template<typename TForecast>
+    bool ForecastThreat(const ARacerPawn* Target,TForecast& Forecast) const;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Marker;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> TrailMeshes;
     RagingRacer::FProjectileTrailState Trail;

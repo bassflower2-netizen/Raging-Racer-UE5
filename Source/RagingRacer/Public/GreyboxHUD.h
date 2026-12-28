@@ -6,7 +6,7 @@
 #include "GreyboxHUD.generated.h"
 
 class UTexture2D;
-namespace RagingRacer { struct FPlayerHazardWarning; struct FIncomingProjectile; }
+namespace RagingRacer { struct FPlayerHazardWarning; struct FIncomingVolley; }
 
 UCLASS()
 class RAGINGRACER_API AGreyboxHUD : public AHUD
@@ -19,7 +19,7 @@ class RAGINGRACER_API AGreyboxHUD : public AHUD
     RagingRacer::FRaceHUDRankCue RankCue;
     RagingRacer::FRaceHUDFinishCue FinishCue;
     RagingRacer::FWrongWayCue WrongWayCue;
-    void DrawIncomingShot(const APlayerController* PC,const RagingRacer::FIncomingProjectile& Shot,
+    void DrawIncomingVolley(const APlayerController* PC,const RagingRacer::FIncomingVolley& Volley,
         const FVector& Position,float Scale);
     void DrawHazardWarning(const APlayerController* PC,const RagingRacer::FPlayerHazardWarning& Warning,float Scale);
 public:
