@@ -4019,6 +4019,17 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             if(!ClearsDefinedRouteObstacles(Obstacles,FMath::Lerp(A,B,double(I)/N)))return false;
         return true;
     };
+    // Diagnostic only: a clearance observation is not a confirmed rank overtake.
+    enum class EPassEnd { Cleared,Timeout,Route,Lead,Guard,Side,Road,Hazard,Hull,Traffic,Detour,Reset,Finish,Count };
+    struct FPassDiagnostics
+    {
+        int Starts=0;
+        int Ends[static_cast<int>(EPassEnd::Count)]={};
+        bool Open=false;
+        void Start(){CHECK(!Open);Open=true;++Starts;}
+        void End(EPassEnd Reason){if(Open){Open=false;++Ends[static_cast<int>(Reason)];}}
+        int TotalEnds() const{int N=0;for(int Count:Ends)N+=Count;return N;}
+    };
     struct FCar
     {
         FGuid Id=FGuid::NewGuid();
@@ -4051,6 +4062,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         FVector P,Next;
         bool Finished=false;
         int Blocks=0,PassTicks=0,TrapContacts=0,DetourTicks=0;
+        FPassDiagnostics PassDiagnostics;
         int SpecialPerLap[3]={};
         bool TrySpecial()
         {
@@ -4596,6 +4608,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         for(auto& C:Cars)
         {
             C.Next=C.P;C.Fraction=0;C.PendingLandingSpeed=0.;C.PendingLandingDamage=0.;
+            if(C.Finished)C.PassDiagnostics.End(EPassEnd::Finish);
+            else if(!Active(C)||C.Brain.GetPassingState().GetSide()==0)C.PassDiagnostics.End(EPassEnd::Reset);
             if(!Active(C))continue;
             const auto* Progress=C.View.Find(C.Id);
             const double Speed=C.Drive.GetVelocity().Size2D();
@@ -4659,39 +4673,48 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 }
             }
             auto& Passing=C.Brain.GetPassingState();
+            if(Passing.GetSide()==0)C.PassDiagnostics.End(EPassEnd::Route);
             Passing.Advance(Dt);
+            if(Passing.GetSide()==0)C.PassDiagnostics.End(EPassEnd::Timeout);
             bool Pass=false;
+            EPassEnd PassEnd=EPassEnd::Route;
             const FCar* Lead=nullptr;
             const bool ContinuingPass=Passing.GetSide()!=0;
             double Gap=1401;
             if(Tactics&&Remaining>1800)
             {
+                PassEnd=EPassEnd::Lead;
                 const auto Across=FVector::CrossProduct(FVector::UpVector,Along);
                 for(const auto& Other:Cars)
                 {
                     if(&Other==&C||!Active(Other)||C.Deferred||Other.Deferred)continue;
                     const auto Offset=Other.P-C.P;
                     const double G=FVector::DotProduct(Offset,Along);
-                    if(G<Gap&&Passing.AcceptsLead(Other.Id,G,FVector::DotProduct(Offset,Across),Offset.Z)){Lead=&Other;Gap=G;}
+                    const double AcrossGap=FVector::DotProduct(Offset,Across);
+                    if(ContinuingPass&&Other.Id==Passing.GetLeadId()&&G<=-350.&&G>=-1401.&&
+                        FMath::Abs(AcrossGap)<=650.&&FMath::Abs(Offset.Z)<180.)PassEnd=EPassEnd::Cleared;
+                    if(G<Gap&&Passing.AcceptsLead(Other.Id,G,AcrossGap,Offset.Z)){Lead=&Other;Gap=G;}
                 }
                 const auto TrySide=[&](int Side)
                 {
-                    if((Side<0?Left:Right)<550||!Lead||
-                        !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget,ContinuingPass)||
-                        (!ClearObstacleChord(C.P,PassTarget)||HazardBlocked(PassTarget)))return false;
+                    if((Side<0?Left:Right)<550||!Lead){PassEnd=EPassEnd::Side;return false;}
+                    if(!DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget,ContinuingPass)||
+                        !ClearObstacleChord(C.P,PassTarget)){PassEnd=EPassEnd::Road;return false;}
+                    if(HazardBlocked(PassTarget)){PassEnd=EPassEnd::Hazard;return false;}
                     const FVector Lane=PassTarget-C.P;
                     for(const auto& Other:Cars)
                     {
                         if(&Other==&C||!Active(Other))continue;
-                        if(!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
+                        if(!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius){PassEnd=EPassEnd::Hull;return false;}
                         if(&Other==Lead&&!ContinuingPass)continue;
                         const FVector Offset=Other.P-C.P,Relative=Other.Drive.GetVelocity()-C.Drive.GetVelocity();
                         if(PassingLaneThreat(FVector::DotProduct(Offset,Along),FVector::DotProduct(Offset,Across),
                             FVector::DotProduct(Relative,Along),FVector::DotProduct(Relative,Across),
-                            FVector::DotProduct(Lane,Along),FVector::DotProduct(Lane,Across)))return false;
+                            FVector::DotProduct(Lane,Along),FVector::DotProduct(Lane,Across))){PassEnd=EPassEnd::Traffic;return false;}
                     }
                     return true;
                 };
+                if(Lead)PassEnd=EPassEnd::Guard;
                 if(Lead&&!PrioritizeRivalRepair(Full?C.HealthFraction():1.,RepairSelected,BestPickup)&&
                     CanContinuePass(Remaining,Full?C.HealthFraction():1.,Strategy.PassHealth,Front))
                 {
@@ -4700,8 +4723,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         FVector::DotProduct(C.Drive.GetVelocity()-Lead->Drive.GetVelocity(),Along),Remaining))
                     {
                         const int Side=PreferredPassingSide(Left,Right,FVector::DotProduct(Lead->P-C.P,Across));
-                        if(TrySide(Side)){Passing.Start(Side,Lead->Id);Pass=true;}
-                        else if(TrySide(-Side)){Passing.Start(-Side,Lead->Id);Pass=true;}
+                        if(TrySide(Side)){Passing.Start(Side,Lead->Id);C.PassDiagnostics.Start();Pass=true;}
+                        else if(TrySide(-Side)){Passing.Start(-Side,Lead->Id);C.PassDiagnostics.Start();Pass=true;}
                     }
                 }
             }
@@ -4724,8 +4747,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             };
             const bool AvoidHazard=Detour.Update(C.P,Along,Remaining,Left,Right,Dt,
                 Tactics&&!Recovering&&!C.Brain.IsMotionRecovering(),HazardAhead,DetourChordClear);
-            if(AvoidHazard){++C.DetourTicks;Pass=false;BestPickup=0.;}
-            if(!Pass)Passing.Stop();else ++C.PassTicks;
+            if(AvoidHazard){++C.DetourTicks;Pass=false;BestPickup=0.;PassEnd=EPassEnd::Detour;}
+            if(!Pass){Passing.Stop();C.PassDiagnostics.End(PassEnd);}else ++C.PassTicks;
             const double Lateral=FVector::DotProduct(C.Drive.GetVelocity(),FRotator(0,C.Drive.GetYaw()+90,0).Vector());
             FArcadeDriveTuning LocalTuning=C.Tuning;
             FVector Wind=FVector::ZeroVector;
@@ -5126,12 +5149,19 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
     std::set<int32> Ranks;
     for(int I=0;I<4;++I)
     {
-        const auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
+        auto& C=Cars[I];const auto* Result=C.View.Find(C.Id);
+        C.PassDiagnostics.End(EPassEnd::Finish);
+        CHECK(C.PassDiagnostics.Starts==C.PassDiagnostics.TotalEnds());
         std::cout << (EnvironmentalDamage?"EnvironmentalRace":Mixed?"Mixed":Full?"Full":AllArmed?"AllArmed":Autonomous?"Autonomous":Combat?"Combat":"Traffic") << " " << World << " car=" << I+1 << " rank=" << Result->FinishRank
             << " laps=" << Result->Checkpoints.GetCompletedLaps() << " time=" << Result->FinishTime
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
         if(Mixed)
         {
+            static constexpr const char* Reasons[]={"cleared","timeout","route","lead","guard","side","road","hazard","hull","traffic","detour","reset","finish"};
+            static_assert(sizeof(Reasons)/sizeof(Reasons[0])==static_cast<int>(EPassEnd::Count));
+            std::cout<<"Passing diagnostic "<<World<<" car="<<I+1<<" starts="<<C.PassDiagnostics.Starts;
+            for(int J=0;J<static_cast<int>(EPassEnd::Count);++J)std::cout<<" "<<Reasons[J]<<"="<<C.PassDiagnostics.Ends[J];
+            std::cout<<std::endl;
             std::cout << "Mixed environment " << World << " car=" << I+1 << " zone ticks=" << C.ZoneTicks
                 << " wind ticks=" << C.WindTicks << " spore ticks=" << C.SporeTicks << std::endl;
             if(!Zones.IsEmpty())CHECK(C.ZoneTicks>0);

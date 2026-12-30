@@ -793,3 +793,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 - Bind a committed pass to one participant ID; keep the selected side while alongside and until the opponent is at least 350 cm behind, subject to the existing timer, road, clearance, health, traffic and hazard checks. Clear the identity on cancellation, expiry and recovery. No player or career changes.
 - Fix numerical cancellation and skipped tiny movements in the portable sphere sweep (test harness only; Unreal uses its native sweep). The existing separation assertion is unchanged.
 - Full portable regression: 10,900,068 assertions; all tests passed. Seed 42 matched-harness comparison is mixed: P01/P12 fewer blocks, P09 more; no claim of improved overtaking success or native balance.
+
+## 2026-12-30 · Portable pass diagnostics
+- Add per-car pass start and terminal-reason counters to mixed-grid diagnostic logs, with start/end accounting regression. Distinguish observed opponent clearance from a confirmed race-position overtake. No gameplay or native collision code changed.

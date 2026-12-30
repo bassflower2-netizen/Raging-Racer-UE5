@@ -666,3 +666,6 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] Pin lead identity, retain lane target while alongside, clear on timeout/abort/reset; preserve safety checks and author portable/native automation cases.
 - [x] Fix portable sphere-sweep numerical corner case exposed by seed 173 P10. Source and full strict portable suite passed (10,900,068 assertions); seed 173 P10 passed (332,740); four seed 42 races passed (975,930).
 - [ ] Investigate P09 block steps in the matched-solver comparison (97 → 674). Instrument pass starts, completed passes and cancellation reasons rather than treating committed ticks as success. Native overtaking, traffic and balance checks remain pending.
+
+- [x] Instrument portable pass start/end accounting and classify abort reasons. Seed 42 P09: 15 starts; 8 moving-traffic cancellations, 2 side-clearance, 2 detour, 1 route, 2 reset; zero observed clearance releases. Investigate lead vs third-party forecast before changing safety margins.
+- [x] Strict full portable regression (10,900,546 assertions); all 428 pre-existing output lines byte-identical to the previous verified run after excluding diagnostic lines and aggregate assertion total. Separate P09 diagnostic experiment identified 7/8 traffic cancellations as the selected lead, 1/8 third-party traffic. No forecast tuning shipped yet.
