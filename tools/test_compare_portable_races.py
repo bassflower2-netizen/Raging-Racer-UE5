@@ -84,6 +84,13 @@ class CompareRacesTests(unittest.TestCase):
         self.assertEqual(len(regressions(rows, 100, None)), 1)
         self.assertIn("P09", regressions(rows, 100, None)[0])
 
+    def test_lift_diagnostic_between_result_and_loadout(self):
+        diagnostic = "Lift diagnostic P01 car=1 readyTicks=10 approachRejected=10 maneuverRejected=0 routeRejected=0 activationRejected=0 uses=0\n"
+        for make, parse in ((fixture, parse_run), (full_fixture, parse_full_armed_run)):
+            original = make()
+            extended = original.replace("Loadout V01 D01", diagnostic + "Loadout V01 D01", 1)
+            self.assertEqual(parse(original), parse(extended))
+
     def test_full_suite_invalid_inputs(self):
         valid = full_fixture()
         cases = [fixture(), "\n".join(valid.splitlines()[:-1]), valid + valid,

@@ -815,3 +815,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-30 · Compare complete portable suites
 - Add an explicit `--from-full-suite` comparison mode. Validate the full-suite completion marker and separate unarmed/armed twelve-world grids, then compare only the paired armed 48 finishers. Preserve the existing targeted-log mode and per-world thresholds. CI now also checks the parser on its own actual completed default output while preserving a failing C++ pipeline exit.
+
+## 2026-12-30 · Portable HoverLift decision diagnostics
+- Record per-V06 ready decision ticks, mutually exclusive approach/maneuver/route/activation rejection counts and actual activations in armed mixed races. Availability includes mobility, action resources and effect context; the approach count includes the existing command and clearance windows. A tick is not a distinct encounter.
+- Check every ready tick is accounted for and the successful activations match the charges spent. Keep existing flight checks, brake/steering decisions and runtime code unchanged. Portable flight collision is still not native 3D validation.

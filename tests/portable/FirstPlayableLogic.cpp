@@ -4171,6 +4171,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         bool Finished=false;
         int Blocks=0,PassTicks=0,TrapContacts=0,DetourTicks=0;
         FPassDiagnostics PassDiagnostics;
+        // Count ready *decision ticks*, not distinct obstacle encounters.
+        int LiftReady=0,LiftApproachRejected=0,LiftManeuverRejected=0,LiftRouteRejected=0,LiftActivationRejected=0,LiftActivated=0;
         int SpecialPerLap[3]={};
         bool TrySpecial()
         {
@@ -4975,14 +4977,22 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             const bool CompetingManeuver=!Tactics||Recovering||C.Brain.IsMotionRecovering()||Pass||BestPickup>0.||HazardAhead||AvoidHazard;
             const auto ClearFlight=[&](const FVector& A,const FVector& B){return !HazardBlockedChord(A,B,ForwardSpeed);};
             const bool LiftOpportunity=ShouldUseRivalGaleLift(Input,ForwardSpeed,Front,CompetingManeuver);
-            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V06")&&LiftOpportunity&&
+            if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V06")&&
                 SpecialProfile&&SpecialProfile->Kind==EEffectKind::VerticalLift&&
                 C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,{}))
             {
-                if(ClearRivalGaleRoute(C.P,FRotator(0,C.Drive.GetYaw(),0).Vector(),ForwardSpeed,
-                    Front,SpecialProfile->DurationSeconds,Remaining,ClearFlight)&&C.TrySpecial())
+                ++C.LiftReady;
+                if(!LiftOpportunity)
                 {
-                    CHECK(C.Effects.Start(EActionSlot::Special,{}));++LiftUses;
+                    if(ShouldUseRivalGaleLift(Input,ForwardSpeed,Front,false))++C.LiftManeuverRejected;
+                    else ++C.LiftApproachRejected;
+                }
+                else if(!ClearRivalGaleRoute(C.P,FRotator(0,C.Drive.GetYaw(),0).Vector(),ForwardSpeed,
+                    Front,SpecialProfile->DurationSeconds,Remaining,ClearFlight))++C.LiftRouteRejected;
+                else if(!C.TrySpecial())++C.LiftActivationRejected;
+                else
+                {
+                    CHECK(C.Effects.Start(EActionSlot::Special,{}));++LiftUses;++C.LiftActivated;
                 }
             }
             if(Full&&C.CanUseMobility()&&C.Vehicle==TEXT("V10")&&!C.Jump.IsAirborne()&&LiftOpportunity)
@@ -5280,6 +5290,16 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 if(C.Actions.GetCharges(EActionSlot::Special)<3)Coverage->Special.insert(*C.Vehicle);
                 if(C.Actions.GetCharges(EActionSlot::Defense)<3)Coverage->Defense.insert(*C.Vehicle);
                 CHECK(C.SpecialPerLap[0]+C.SpecialPerLap[1]+C.SpecialPerLap[2]==3-C.Actions.GetCharges(EActionSlot::Special));
+                if(C.Vehicle==TEXT("V06"))
+                {
+                    CHECK(C.LiftReady==C.LiftApproachRejected+C.LiftManeuverRejected+
+                        C.LiftRouteRejected+C.LiftActivationRejected+C.LiftActivated);
+                    CHECK(C.LiftActivated==3-C.Actions.GetCharges(EActionSlot::Special));
+                    std::cout<<"Lift diagnostic "<<World<<" car="<<I+1<<" readyTicks="<<C.LiftReady
+                        <<" approachRejected="<<C.LiftApproachRejected<<" maneuverRejected="<<C.LiftManeuverRejected
+                        <<" routeRejected="<<C.LiftRouteRejected<<" activationRejected="<<C.LiftActivationRejected
+                        <<" uses="<<C.LiftActivated<<std::endl;
+                }
                 std::cout << "Loadout " << *C.Vehicle << " " << *C.Driver
                     << " special=" << 3-C.Actions.GetCharges(EActionSlot::Special)
                     << " defense=" << 3-C.Actions.GetCharges(EActionSlot::Defense)

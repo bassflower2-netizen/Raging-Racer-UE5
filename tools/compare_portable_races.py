@@ -153,8 +153,8 @@ def parse_full_armed_run(text: str) -> Run:
             seeds.add(int(match.group(4)))
             pairs.extend((pending, line))
             pending = None
-        elif line.startswith(("Mixed environment ", "Passing diagnostic ")):
-            # Both optional diagnostic lines occur between a mixed result and
+        elif line.startswith(("Mixed environment ", "Passing diagnostic ", "Lift diagnostic ")):
+            # Optional diagnostic lines occur between a mixed result and
             # its armed loadout. They do not establish which grid it belongs to.
             continue
         else:
