@@ -5,12 +5,16 @@ on:
       - 'Source/RagingRacer/Public/**'
       - 'Source/RagingRacer/Private/**'
       - 'tests/portable/**'
+      - 'tools/compare_portable_races.py'
+      - 'tools/test_compare_portable_races.py'
       - '.github/workflows/portable-logic.yml'
   pull_request:
     paths:
       - 'Source/RagingRacer/Public/**'
       - 'Source/RagingRacer/Private/**'
       - 'tests/portable/**'
+      - 'tools/compare_portable_races.py'
+      - 'tools/test_compare_portable_races.py'
       - '.github/workflows/portable-logic.yml'
   workflow_dispatch:
 permissions:
@@ -27,3 +31,5 @@ jobs:
         run: g++ -std=c++20 -O2 -Wall -Wextra -Werror -pedantic -I tests/portable/shim -I Source/RagingRacer/Public tests/portable/FirstPlayableLogic.cpp -o /tmp/rr-portable-logic
       - name: Run portable assertions
         run: /tmp/rr-portable-logic
+      - name: Validate diagnostic comparison parser
+        run: python3 -m unittest discover -s tools -p test_compare_portable_races.py -v

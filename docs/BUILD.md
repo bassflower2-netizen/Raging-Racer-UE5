@@ -227,3 +227,14 @@ The portable traffic solver now tests nonzero planar displacement even below 1e-
 #### Passing diagnostic output
 
 The mixed-grid portable runner records one terminal reason for every committed pass start and verifies the totals balance. `cleared` is only an observation of the original opponent at least 350 cm behind in the same plausible local road envelope, not a confirmed race-position overtake. The other categories are timeout, route, missing/out-of-envelope lead, guard (repair/health/forward clearance), side clearance, road/static obstacle, hazard, hull sweep, moving traffic forecast, detour override, external reset and finish. The observed first cancellation reason is not necessarily the root cause of a subsequently blocked physics step. The counters do not affect native or portable decisions.
+
+#### Compare portable race runs without hiding per-world regressions
+
+For each revision, run the exact same `--mixed` selection with the same compiler/toolchain and save the complete stdout. The comparator accepts only completed targeted runs, checks seed, world list, roster, four unique ranks per race and matching result/loadout information, and reports summed race-clock seconds, blocked steps and committed pass ticks for each world plus the total. No native success or overtaking success is inferred. Example:
+
+```sh
+python3 tools/compare_portable_races.py baseline.log candidate.log \
+  --max-block-increase 100 --max-seconds-increase 10
+```
+
+Thresholds are optional, per-world diagnostic limits chosen for the experiment, not final balance requirements. Exit 0 means comparable (and any supplied limits satisfied), 1 invalid/incomplete or mismatched logs, 2 limits exceeded (or argument error). The Python unit tests run in portable CI. The rejected `experiment/committed-lead-forecast-20261230` branch demonstrates why per-world gates matter: seed 42 P09 improved, but seed 173 armed P10 worsened from 758 to 1,598 blocked steps and +47.341 summed finish seconds. Main keeps the prior forecast.

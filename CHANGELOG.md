@@ -796,3 +796,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-30 · Portable pass diagnostics
 - Add per-car pass start and terminal-reason counters to mixed-grid diagnostic logs, with start/end accounting regression. Distinguish observed opponent clearance from a confirmed race-position overtake. No gameplay or native collision code changed.
+
+## 2026-12-30 · Portable race comparison tool
+- Add a matched-seed, matched-loadout portable log comparator with per-world elapsed/block/pass-tick totals and optional diagnostic regression limits. Invalid, incomplete or incompatible logs fail rather than silently compare; unit tests run in portable CI.
+- Preserve the rejected lead-forecast experiment separately; no game code change or native validation in this tooling increment.
