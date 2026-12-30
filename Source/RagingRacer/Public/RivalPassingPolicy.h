@@ -82,6 +82,27 @@ namespace RagingRacer
         return Clip(Along,RelativeAlong,-500.,TargetAlong+350.)&&
             Clip(Across,RelativeAcross,TargetAcross-270.,TargetAcross+270.);
     }
+    // The target lane is anchored to the current road-space position, not
+    // to the lateral velocity of our own car. For the selected lead, forecast
+    // its actual lateral motion into that lane, and separately protect against
+    // imminent hull contact along the current relative trajectory. Other
+    // traffic still uses the original conservative rectangular forecast.
+    inline bool PassingCommittedLeadThreat(double Along,double Across,double RelativeAlong,
+        double RelativeAcross,double LeadAcrossVelocity,double TargetAlong,double TargetAcross)
+    {
+        if(!FMath::IsFinite(Along)||!FMath::IsFinite(Across)||!FMath::IsFinite(RelativeAlong)||
+            !FMath::IsFinite(RelativeAcross)||!FMath::IsFinite(LeadAcrossVelocity)||
+            !FMath::IsFinite(TargetAlong)||!FMath::IsFinite(TargetAcross)||TargetAlong<=0.)return true;
+        constexpr double Window=.70,Clearance=270.;
+        const double SpeedSq=RelativeAlong*RelativeAlong+RelativeAcross*RelativeAcross;
+        const double Dot=Along*RelativeAlong+Across*RelativeAcross;
+        if(!FMath::IsFinite(SpeedSq)||!FMath::IsFinite(Dot))return true;
+        const double T=SpeedSq>0.?FMath::Clamp(-Dot/SpeedSq,0.,Window):0.;
+        const double X=Along+RelativeAlong*T,Y=Across+RelativeAcross*T;
+        const double SeparationSq=X*X+Y*Y;
+        if(!FMath::IsFinite(SeparationSq)||SeparationSq<=Clearance*Clearance)return true;
+        return PassingLaneThreat(Along,Across,RelativeAlong,LeadAcrossVelocity,TargetAlong,TargetAcross);
+    }
     inline int32 PreferredPassingSide(double LeftClearance,double RightClearance,double LeadOffset)
     {
         if(!FMath::IsFinite(LeftClearance)||!FMath::IsFinite(RightClearance)||

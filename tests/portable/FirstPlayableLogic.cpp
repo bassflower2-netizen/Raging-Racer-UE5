@@ -3736,6 +3736,17 @@ void CheckRivals()
     CHECK(!PassingLaneThreat(-1201,340,1000,0,600,340));
     CHECK(PassingLaneThreat(-1200,340,1000,0,600,340));
     CHECK(PassingLaneThreat(400,340,0,std::numeric_limits<double>::quiet_NaN(),600,340));
+    // The lead's straight motion cannot enter a fixed lateral target lane
+    // merely because we are moving away from it. Actual relative contact
+    // and a real lead lane change remain independently blocking.
+    CHECK(PassingLaneThreat(600,0,0,200,600,340));
+    CHECK(!PassingCommittedLeadThreat(600,0,0,200,0,600,340));
+    CHECK(PassingCommittedLeadThreat(600,0,0,200,200,600,340));
+    CHECK(PassingCommittedLeadThreat(400,0,-300,0,0,600,340));
+    CHECK(PassingCommittedLeadThreat(0,-270,0,0,0,350,70));
+    CHECK(!PassingCommittedLeadThreat(0,-340,0,0,0,350,0));
+    CHECK(PassingCommittedLeadThreat(600,0,0,0,std::numeric_limits<double>::quiet_NaN(),600,340));
+    CHECK(PassingCommittedLeadThreat(600,0,0,0,0,0,340));
     CHECK(PreferredPassingSide(1000,1500,200)==1);
     CHECK(PreferredPassingSide(1000,1050,200)==-1);
     CHECK(PreferredPassingSide(1050,1000,-200)==1);
@@ -4020,7 +4031,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
         return true;
     };
     // Diagnostic only: a clearance observation is not a confirmed rank overtake.
-    enum class EPassEnd { Cleared,Timeout,Route,Lead,Guard,Side,Road,Hazard,Hull,Traffic,Detour,Reset,Finish,Count };
+    enum class EPassEnd { Cleared,Timeout,Route,Lead,Guard,Side,Road,Hazard,Hull,Traffic,LeadTraffic,Detour,Reset,Finish,Count };
     struct FPassDiagnostics
     {
         int Starts=0;
@@ -4708,9 +4719,13 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         if(!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius){PassEnd=EPassEnd::Hull;return false;}
                         if(&Other==Lead&&!ContinuingPass)continue;
                         const FVector Offset=Other.P-C.P,Relative=Other.Drive.GetVelocity()-C.Drive.GetVelocity();
-                        if(PassingLaneThreat(FVector::DotProduct(Offset,Along),FVector::DotProduct(Offset,Across),
-                            FVector::DotProduct(Relative,Along),FVector::DotProduct(Relative,Across),
-                            FVector::DotProduct(Lane,Along),FVector::DotProduct(Lane,Across))){PassEnd=EPassEnd::Traffic;return false;}
+                        const bool IsLead=&Other==Lead;
+                        const double G=FVector::DotProduct(Offset,Along),L=FVector::DotProduct(Offset,Across);
+                        const double VA=FVector::DotProduct(Relative,Along),VL=FVector::DotProduct(Relative,Across);
+                        const double TA=FVector::DotProduct(Lane,Along),TL=FVector::DotProduct(Lane,Across);
+                        const bool Threat=IsLead?PassingCommittedLeadThreat(G,L,VA,VL,FVector::DotProduct(Other.Drive.GetVelocity(),Across),TA,TL):
+                            PassingLaneThreat(G,L,VA,VL,TA,TL);
+                        if(Threat){PassEnd=IsLead?EPassEnd::LeadTraffic:EPassEnd::Traffic;return false;}
                     }
                     return true;
                 };
@@ -5157,7 +5172,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             << " blocks=" << C.Blocks << " pass ticks=" << C.PassTicks << " pos=" << C.P.X << "," << C.P.Y << std::endl;
         if(Mixed)
         {
-            static constexpr const char* Reasons[]={"cleared","timeout","route","lead","guard","side","road","hazard","hull","traffic","detour","reset","finish"};
+            static constexpr const char* Reasons[]={"cleared","timeout","route","lead","guard","side","road","hazard","hull","traffic","leadtraffic","detour","reset","finish"};
             static_assert(sizeof(Reasons)/sizeof(Reasons[0])==static_cast<int>(EPassEnd::Count));
             std::cout<<"Passing diagnostic "<<World<<" car="<<I+1<<" starts="<<C.PassDiagnostics.Starts;
             for(int J=0;J<static_cast<int>(EPassEnd::Count);++J)std::cout<<" "<<Reasons[J]<<"="<<C.PassDiagnostics.Ends[J];

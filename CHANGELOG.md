@@ -796,3 +796,8 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-30 · Portable pass diagnostics
 - Add per-car pass start and terminal-reason counters to mixed-grid diagnostic logs, with start/end accounting regression. Distinguish observed opponent clearance from a confirmed race-position overtake. No gameplay or native collision code changed.
+
+## 2026-12-30 · Committed lead traffic forecast
+- For the selected lead only, forecast actual lateral motion in the fixed road-space target lane and independently reject current relative trajectories approaching within 270 cm over 0.70 s. Retain the conservative third-party forecast, physical sweeps, hazard and road gates, and initial acquisition rules.
+- Portable diagnostic logs now distinguish lead-specific traffic cancellation from third-party traffic. No change to player controls or collision response.
+- Experimental branch only, not for main: default seed 173 P10 armed grid regressed substantially despite green portable suite. Preserve main's conservative forecast.

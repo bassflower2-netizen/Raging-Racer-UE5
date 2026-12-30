@@ -17,6 +17,12 @@ bool FRivalPassingPolicyTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Distant traffic"),PassingLaneThreat(-1500,340,0,0,600,340));
     TestTrue(TEXT("Crossing traffic"),PassingLaneThreat(400,700,0,-600,600,340));
     TestFalse(TEXT("Other lane"),PassingLaneThreat(400,-340,0,0,600,340));
+    TestTrue(TEXT("Conservative third-party forecast retained"),PassingLaneThreat(600,0,0,200,600,340));
+    TestFalse(TEXT("Committed lead stays outside fixed lane"),PassingCommittedLeadThreat(600,0,0,200,0,600,340));
+    TestTrue(TEXT("Lead drifts into lane"),PassingCommittedLeadThreat(600,0,0,200,200,600,340));
+    TestTrue(TEXT("Direct relative contact still blocks"),PassingCommittedLeadThreat(400,0,-300,0,0,600,340));
+    TestTrue(TEXT("Touching safety radius blocks"),PassingCommittedLeadThreat(0,-270,0,0,0,350,70));
+    TestFalse(TEXT("Safe alongside clearance"),PassingCommittedLeadThreat(0,-340,0,0,0,350,0));
     TestEqual(TEXT("Prefer more space"),PreferredPassingSide(1000,1500,200),1);
     TestEqual(TEXT("Near tie favors shorter lateral change"),PreferredPassingSide(1000,1050,200),-1);
     TestFalse(TEXT("Abort when health drops"),CanContinuePass(2500,.2,.3,1000));

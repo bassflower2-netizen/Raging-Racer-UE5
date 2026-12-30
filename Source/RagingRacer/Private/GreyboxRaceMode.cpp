@@ -955,7 +955,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const auto& PickupCourse=Brain.GetCourse();
     const bool Scan=Brain.ShouldScanPickups(RunningTime);
     // Shared moving-traffic validation for all optional tactical maneuvers.
-    const auto TacticalTrafficBlocked=[&](const FVector& Target,const FVector& Direction,const ARacerPawn* Excluded)
+    const auto TacticalTrafficBlocked=[&](const FVector& Target,const FVector& Direction,const ARacerPawn* Excluded,
+        const ARacerPawn* CommittedLead=nullptr)
     {
         const FVector Lane=Target-Start;
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
@@ -971,11 +972,13 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             if(!IsValid(Other)||Other==Rival||Other==Excluded||!Other->IsDriveEligible())return false;
             const FVector Offset=Other->GetActorLocation()-Start;
             if(FMath::Abs(Offset.Z)>=180.)return false;
-            const FVector Relative=Other->GetVelocity()-OwnVelocity;
+            const FVector OtherVelocity=Other->GetVelocity(),Relative=OtherVelocity-OwnVelocity;
             if(Offset.ContainsNaN()||Relative.ContainsNaN())return true;
-            return PassingLaneThreat(FVector::DotProduct(Offset,Direction),
-                FVector::DotProduct(Offset,Right),FVector::DotProduct(Relative,Direction),
-                FVector::DotProduct(Relative,Right),TargetAlong,TargetAcross);
+            const double Gap=FVector::DotProduct(Offset,Direction),AcrossGap=FVector::DotProduct(Offset,Right);
+            const double RelativeAlong=FVector::DotProduct(Relative,Direction),RelativeAcross=FVector::DotProduct(Relative,Right);
+            if(Other==CommittedLead)return PassingCommittedLeadThreat(Gap,AcrossGap,RelativeAlong,RelativeAcross,
+                FVector::DotProduct(OtherVelocity,Right),TargetAlong,TargetAcross);
+            return PassingLaneThreat(Gap,AcrossGap,RelativeAlong,RelativeAcross,TargetAlong,TargetAcross);
         };
         if(Threatens(PlayerRacer.Get()))return true;
         for(const auto& Other:Rivals)if(Threatens(Other.Get()))return true;
@@ -1056,7 +1059,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
             if((Side<0?LeftClearance:RightClearance)<550) return false;
             FVector Target;
             if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target,bContinuingPass):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target,bContinuingPass))) return false;
-            if(HazardBlocked(Target)||TacticalTrafficBlocked(Target,Along,bContinuingPass?nullptr:Lead))return false;
+            if(HazardBlocked(Target)||TacticalTrafficBlocked(Target,Along,bContinuingPass?nullptr:Lead,bContinuingPass?Lead:nullptr))return false;
             FHitResult Hit;
             if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
             PassTarget=Target;
