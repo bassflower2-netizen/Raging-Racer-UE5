@@ -34,6 +34,25 @@ namespace RagingRacer
             return {{X,Y,960,550},{X+20,Y+16,660,518},{X+700,Y+16,240,518}};
         }
     };
+    // A lap consists of the ordered sectors from the initial start/finish
+    // crossing to its next accepted crossing. This is checkpoint progress,
+    // not estimated physical distance within the current sector.
+    struct FLapGateProgress
+    {
+        int32 Completed=0,Total=0;
+        bool IsValid() const{return Total>=2&&Completed>=0&&Completed<=Total;}
+        double Fraction() const{return IsValid()?double(Completed)/Total:0.;}
+    };
+    inline FLapGateProgress ReadLapGateProgress(const FRaceDirectorState& Race,const FRacerProgress* P)
+    {
+        if(!P||(Race.GetPhase()!=ERacePhase::Running&&Race.GetPhase()!=ERacePhase::Countdown&&
+            Race.GetPhase()!=ERacePhase::Finished)||Race.GetGateCount()<2)return {};
+        const int32 Gates=Race.GetGateCount();
+        const int64 Progress=P->Checkpoints.GetProgress();
+        if(Progress<0||P->Checkpoints.GetNextGate()<0||P->Checkpoints.GetNextGate()>=Gates)return {};
+        const int32 Completed=P->Checkpoints.IsFinished()?Gates:Progress==0?0:static_cast<int32>((Progress-1)%Gates);
+        return {Completed,Gates};
+    }
     struct FRaceStandingRow
     {
         int32 Slot=0,Rank=0,Lap=0;

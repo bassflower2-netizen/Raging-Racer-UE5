@@ -806,3 +806,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-30 · Whole-lap standings gaps
 - If the live standings have no same-passage time comparison because two started racers differ by at least one full lap of accepted checkpoint progress, show the signed integer lap gap (`+1L` trailing, `-1L` leading). Return to the time gap within one lap; leave unstarted/invalid/closed race cases unavailable. The gap column identifies seconds/laps. No change to checkpoint acceptance, rank, finish, scoring or persistence.
+
+## 2026-12-30 · Lap checkpoint progress strip
+- Add a small gold segmented checkpoint progress strip below the live lap number. It starts empty, advances only for accepted local player checkpoint sectors, resets at the next valid lap start, and fills at confirmed race finish. It does not infer sector distance or award progression. Use a proportional strip for unusually large gate counts. No physics, checkpoint, rank or save changes.

@@ -34,9 +34,14 @@ bool FRaceDirectorStateTest::RunTest(const FString& Parameters)
     D.Abort();
     TestTrue(TEXT("Aborted"), D.GetPhase() == ERacePhase::Aborted);
     TestTrue(TEXT("New lap-gap race"),D.Begin({Player,Rival},Player,3,3,0));
+    TestTrue(TEXT("Empty progress before first start"),ReadLapGateProgress(D,D.Find(Player)).Completed==0);
     int32 Gap=99;
     TestFalse(TEXT("No gap before either start"),D.ReadPlayerLapGap(Rival,Gap));
-    for(int32 Gate:{0,1,2,0})TestTrue(TEXT("Player progress"),D.Cross(Player,Gate,true,true));
+    for(int32 Gate:{0,1,2,0})
+    {
+        TestTrue(TEXT("Player progress"),D.Cross(Player,Gate,true,true));
+        TestTrue(TEXT("Lap sector bar matches accepted gate"),ReadLapGateProgress(D,D.Find(Player)).Completed==Gate);
+    }
     TestFalse(TEXT("Unstarted rival is not treated as lapped"),D.ReadPlayerLapGap(Rival,Gap));
     TestTrue(TEXT("Rival starts"),D.Cross(Rival,0,true,true));
     TestTrue(TEXT("One full lap behind"),D.ReadPlayerLapGap(Rival,Gap)&&Gap==1);

@@ -1226,6 +1226,25 @@ void AGreyboxHUD::DrawHUD()
         TextAt(FString::Printf(TEXT("%+d"),PositionChange),PositionChange>0?FLinearColor(.28f,.9f,.42f):FLinearColor(1.f,.32f,.25f),135,70,Font,.95f);
     TextAt(TEXT("LAP"),Muted,193,48,Font,.72f);
     TextAt(FString::Printf(TEXT("%d / 3"),Mode->GetPlayerLap()),FLinearColor::White,193,63,Font,1.6f);
+    const auto LapGates=ReadLapGateProgress(Race,Mode->GetPlayerRaceProgress());
+    if(LapGates.IsValid())
+    {
+        constexpr float BarWidth=122.f,BarY=94.f,Height=5.f;
+        // One segment per accepted checkpoint sector on the authored tracks.
+        // For unusually large gate counts, retain a simple proportional bar.
+        if(LapGates.Total<=16)
+        {
+            constexpr float Gap=2.f;
+            const float Width=(BarWidth-Gap*(LapGates.Total-1))/LapGates.Total;
+            for(int32 I=0;I<LapGates.Total;++I)
+                Panel(I<LapGates.Completed?Gold:TrackColor,193+I*(Width+Gap),BarY,Width,Height);
+        }
+        else
+        {
+            Panel(TrackColor,193,BarY,BarWidth,Height);
+            if(LapGates.Completed>0)Panel(Gold,193,BarY,BarWidth*LapGates.Fraction(),Height);
+        }
+    }
     TextAt(FString::Printf(TEXT("%.0f"),RaceHUDSpeedKmh(Pawn->GetVelocity().Size2D())),FLinearColor::White,24,101,Font,1.7f);
     TextAt(TEXT("km/h"),Muted,115,113,Font,.8f);
     TextAt(FString::Printf(TEXT("%.2f s"),Race.GetElapsed()),Muted,193,110,Font,.95f);
