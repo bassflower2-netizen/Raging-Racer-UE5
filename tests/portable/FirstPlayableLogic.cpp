@@ -1905,6 +1905,50 @@ void CheckMenuLoadoutDetails()
     CHECK(!ResolveMenuActionDetail(TEXT("V13"),EActionSlot::Forward,D));
     CHECK(!ResolveMenuActionDetail(TEXT("V01"),EActionSlot::Count,D));
 }
+void CheckMinimapPlayerMarker()
+{
+    FMinimapProjection Map;
+    FVector2D Marker(7,8);
+    bool Clamped=true;
+    CHECK(!Map.ProjectPlayerMarker(FVector::ZeroVector,7.,Marker,Clamped));
+    CHECK(Marker.X==7&&Marker.Y==8&&Clamped);
+    for(int I=1;I<=12;++I)
+    {
+        const auto Id=FString::Printf(TEXT("P%02d"),I);
+        FTrackDefinition D;FTrackRoadPlan Road;
+        CHECK(ResolveDefinedWorld(Id,D)&&BuildTrackRoadPlan(D,Road));
+        TArray<FVector> Extents=D.GetNodes();Extents.Append(Road.LeftEdge);Extents.Append(Road.RightEdge);
+        CHECK(FMinimapProjection::Build(Extents,{124,125},{210,176},Map));
+        for(const auto& P:Extents)
+        {
+            FVector2D Exact;
+            CHECK(Map.Project(P,Exact)&&Map.ProjectPlayerMarker(P,7.,Marker,Clamped));
+            CHECK(!Clamped&&Marker.X==Exact.X&&Marker.Y==Exact.Y);
+        }
+        // Sample 24 bearings well outside the map, including all cardinal
+        // directions. The clipped marker stays on the correct center ray.
+        for(int Angle=0;Angle<360;Angle+=15)
+        {
+            const auto Heading=FRotator(0,Angle,0).Vector();
+            const double X=Heading.X,Y=Heading.Y;
+            const FVector P(Map.WorldCenter.X+X*300./Map.Scale,Map.WorldCenter.Y+Y*300./Map.Scale,120.);
+            CHECK(!Map.Project(P,Marker));
+            CHECK(Map.ProjectPlayerMarker(P,7.,Marker,Clamped)&&Clamped);
+            const auto Delta=Marker-Map.ScreenCenter;
+            CHECK(FMath::Abs(Delta.X)<=Map.HalfExtent.X-7.+1.e-8&&FMath::Abs(Delta.Y)<=Map.HalfExtent.Y-7.+1.e-8);
+            CHECK(FMath::IsNearlyEqual(FMath::Abs(Delta.X),Map.HalfExtent.X-7.,1.e-8)||
+                FMath::IsNearlyEqual(FMath::Abs(Delta.Y),Map.HalfExtent.Y-7.,1.e-8));
+            CHECK(FMath::IsNearlyEqual(Delta.X*X+Delta.Y*Y,0.,1.e-8));
+            CHECK(Delta.X*Y-Delta.Y*X>0.);
+        }
+        const FVector Center(Map.WorldCenter.X,Map.WorldCenter.Y,120.);
+        CHECK(Map.ProjectPlayerMarker(Center,7.,Marker,Clamped)&&!Clamped);
+        CHECK(Marker.X==124&&Marker.Y==125);
+        CHECK(!Map.ProjectPlayerMarker(Center,88.,Marker,Clamped));
+        CHECK(!Map.ProjectPlayerMarker(FVector(std::numeric_limits<double>::quiet_NaN(),0,0),7.,Marker,Clamped));
+        CHECK(Marker.X==124&&Marker.Y==125&&!Clamped);
+    }
+}
 void CheckMenuCircuitPreview()
 {
     FMenuCircuitPreview Preview;
@@ -5474,7 +5518,7 @@ int main(int argc,char** argv)
     CHECK(ParseMixedSeed("-2147483648",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::min());
     CHECK(ParseMixedSeed("2147483647",SampleSeed)&&SampleSeed==std::numeric_limits<int32>::max());
     CheckUpgradeEconomy();CheckTrackGuidance();CheckTrackFinish();CheckPickupVisuals();CheckRivalCombatPolicy();CheckBendPlanning();CheckDriverRacePreferences();CheckRaceAnnouncements();CheckDrivingAudio();
-    CheckPrototypeChassis();CheckMenuCircuitPreview();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceIntervals();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckIncomingVolley();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
+    CheckPrototypeChassis();CheckMinimapPlayerMarker();CheckMenuCircuitPreview();CheckMenuChassisPreview();CheckMenuLoadoutDetails();CheckMenuCatalogStrip();CheckMenuVehiclePerformance();CheckRaceIntervals();CheckRaceHUDPresentation();CheckDriveVisual();CheckActionVisual();CheckCombatVisual();CheckRivalHydroJet();CheckRivalStraightPace();CheckIncomingProjectile();CheckIncomingVolley();CheckPlayerHazardWarning();CheckRearHazardImpacts();CheckImpairmentTimers();CheckHazardVisual();CheckGroundVisual();CheckVehicleAudio();CheckWorldAudio();CheckSpatialAudio();CheckMusicPlaylist();CheckPrototypeScenery();CheckWorldLighting();CheckPrototypeWeather();
     CheckLocalDriveInput();
     CheckCameraFraming();
     CheckActions();CheckCheckpoints();CheckMenu();CheckAudioMix();CheckCareerPause();CheckCareerSetup();CheckGarageMenu();CheckCareerAdvance();CheckCareerOverview();CheckCareerTrackRecords();CheckDamage();CheckLifecycle();CheckRaceAndLedger();CheckDrive();CheckTracks();CheckLocalSurfaceMatrix();CheckEnvironmentalDamage();CheckSpecialConsumers();CheckRivalRoster();CheckRivals();CheckClosedLoop();CheckTrafficRace();

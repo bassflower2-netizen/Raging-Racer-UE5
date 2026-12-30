@@ -17,6 +17,15 @@ bool FMinimapProjectionTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Positive X points up"),Map.Project(FVector(2000,500,0),P)&&P.Equals(FVector2D(100,40),.01));
     TestTrue(TEXT("Positive Y points right"),Map.Project(FVector(1000,1000,0),P)&&P.Equals(FVector2D(130,100),.01));
     TestFalse(TEXT("Out-of-panel position rejected"),Map.Project(FVector(100000,100000,0),P));
+    bool bClamped=false;
+    TestTrue(TEXT("Off-map player bearing retained"),Map.ProjectPlayerMarker(FVector(100000,500,0),7.,P,bClamped)&&bClamped);
+    TestTrue(TEXT("North marker inset"),P.Equals(FVector2D(100,47),.01));
+    TestTrue(TEXT("East marker inset"),Map.ProjectPlayerMarker(FVector(1000,100000,0),7.,P,bClamped)&&bClamped&&P.Equals(FVector2D(183,100),.01));
+    TestTrue(TEXT("South marker inset"),Map.ProjectPlayerMarker(FVector(-100000,500,0),7.,P,bClamped)&&bClamped&&P.Equals(FVector2D(100,153),.01));
+    TestTrue(TEXT("West marker inset"),Map.ProjectPlayerMarker(FVector(1000,-100000,0),7.,P,bClamped)&&bClamped&&P.Equals(FVector2D(17,100),.01));
+    TestTrue(TEXT("Re-entry restores exact position"),Map.ProjectPlayerMarker(FVector(1000,500,0),7.,P,bClamped)&&!bClamped&&P.Equals(FVector2D(100,100),.01));
+    TestFalse(TEXT("Reject invalid inset"),Map.ProjectPlayerMarker(FVector(1000,500,0),60.,P,bClamped));
+    TestTrue(TEXT("Invalid input preserves marker"),!bClamped&&P.Equals(FVector2D(100,100),.01));
     TestFalse(TEXT("Invalid size rejected"),FMinimapProjection::Build(Rectangle,FVector2D(100,100),FVector2D(0,120),Map));
     TestTrue(TEXT("Failed setup preserves prior projection"),FMath::IsNearlyEqual(Map.Scale,.06));
     for(const TCHAR* World:{TEXT("P01"),TEXT("P02"),TEXT("P03")})

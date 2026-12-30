@@ -672,3 +672,8 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 
 - [x] Save the rejected committed-lead forecast to `experiment/committed-lead-forecast-20261230` (a0ac333), not main. Its full suite passed (10,906,263 assertions), but the default seed 173 armed P10 regression (758 → 1,598 blocks, +47.341 summed seconds) outweighed the seed 42 P09 improvement. Across both default mixed grids blocks increased 1275 → 1945. Retain the conservative forecast on main.
 - [x] Add a strict comparison tool for complete matched `--mixed` logs with optional per-world block/time gates, synthetic negative-path tests and portable CI integration. This is diagnostic only; explicit experimental limits must not be interpreted as native or release acceptance.
+
+## Off-map player locator · 2026-12-30
+- [x] Add an explicit hollow off-map player bearing and restore the exact marker on re-entry. Use the existing visibility gate; preserve opponent and navigation behavior. Cover all twelve road maps, 24 bearings per world, invalid input and exact on-map regression.
+- [ ] Native check at 720p/1080p for edge marker/legend clarity and re-entry/respawn, including a world switch. No gameplay or route-recovery change.
+- [x] Strict complete portable suite passed (10,903,044 assertions, 2,498 added); all 532 pre-existing result/diagnostic output lines identical after excluding assertion summary. Source checks passed; native UE not run.

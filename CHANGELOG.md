@@ -800,3 +800,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-30 · Portable race comparison tool
 - Add a matched-seed, matched-loadout portable log comparator with per-world elapsed/block/pass-tick totals and optional diagnostic regression limits. Invalid, incomplete or incompatible logs fail rather than silently compare; unit tests run in portable CI.
 - Preserve the rejected lead-forecast experiment separately; no game code change or native validation in this tooling increment.
+
+## 2026-12-30 · Off-map player marker
+- Keep a visible local player's bearing when the actual position lies outside the live minimap's authored road extents. A hollow cyan marker on the inset map edge and `YOU OUT` distinguish this approximation from its exact on-map position; normal marker and heading return on re-entry. Opponent visibility, checkpoints, recovery, physics and pre-race previews remain unchanged.

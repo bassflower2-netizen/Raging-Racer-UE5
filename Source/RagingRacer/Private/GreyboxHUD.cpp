@@ -1139,11 +1139,23 @@ void AGreyboxHUD::DrawHUD()
                 if(bNext && Map.Project(G.Center,P))
                     TextAt(FString::Printf(TEXT("%d"),I+1),FLinearColor(1,.8f,.2f),P.X+5,P.Y-12,Font,.75f);
             }
+            bool bPlayerOffMap=false;
             const auto Dot=[&](const ARacerPawn* Racer,const FLinearColor& Color,bool bPlayer)
             {
                 if(!IsValid(Racer)||!Racer->IsRaceBodyVisible())return;
                 FVector2D P;
-                if(!Map.Project(Racer->GetActorLocation(),P))return;
+                bool bClamped=false;
+                if(!(bPlayer?Map.ProjectPlayerMarker(Racer->GetActorLocation(),7.,P,bClamped):Map.Project(Racer->GetActorLocation(),P)))return;
+                if(bPlayer&&bClamped)
+                {
+                    // Hollow marker denotes an approximate edge bearing, not
+                    // the racer's true position or heading inside the map.
+                    bPlayerOffMap=true;
+                    Panel(FLinearColor::Black,P.X-6,P.Y-6,12,12);
+                    Panel(Color,P.X-4.5,P.Y-4.5,9,9);
+                    Panel(FLinearColor::Black,P.X-2.5,P.Y-2.5,5,5);
+                    return;
+                }
                 const float R=bPlayer?4.5f:3.5f;
                 Panel(FLinearColor::Black,P.X-R-1,P.Y-R-1,2*R+2,2*R+2);
                 Panel(Color,P.X-R,P.Y-R,2*R,2*R);
@@ -1155,7 +1167,7 @@ void AGreyboxHUD::DrawHUD()
             };
             for(int32 I=0;I<3;++I)Dot(Mode->GetRivalAt(I),RivalColors[I],false);
             Dot(Pawn,FLinearColor(.25f,.75f,1),true);
-            TextAt(TEXT("YOU"),FLinearColor(.25f,.75f,1),MapX+12,MapY+216,Font,.75f);
+            TextAt(bPlayerOffMap?TEXT("YOU OUT"):TEXT("YOU"),FLinearColor(.25f,.75f,1),MapX+12,MapY+216,Font,bPlayerOffMap?.66f:.75f);
             TextAt(TEXT("AI"),FLinearColor::White,MapX+55,MapY+216,Font,.75f);
             if(!Blockers.IsEmpty())
             {

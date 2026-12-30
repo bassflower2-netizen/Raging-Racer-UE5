@@ -43,5 +43,29 @@ namespace RagingRacer
             Out=ScreenCenter+D;
             return true;
         }
+
+        // The local player may leave the map's authored road extents. Keep a
+        // clearly marked approximate edge position along the actual world
+        // bearing; ordinary markers and track geometry still use Project().
+        bool ProjectPlayerMarker(const FVector& P,double Inset,FVector2D& Out,bool& bClamped) const
+        {
+            if(P.ContainsNaN()||WorldCenter.ContainsNaN()||ScreenCenter.ContainsNaN()||HalfExtent.ContainsNaN()||
+                !FMath::IsFinite(Scale)||Scale<=0.||!FMath::IsFinite(Inset)||Inset<0.||
+                Inset>=HalfExtent.X||Inset>=HalfExtent.Y)return false;
+            FVector2D Exact;
+            if(Project(P,Exact))
+            {
+                if(Exact.ContainsNaN())return false;
+                Out=Exact;bClamped=false;return true;
+            }
+            const FVector2D D((P.Y-WorldCenter.Y)*Scale,-(P.X-WorldCenter.X)*Scale);
+            if(D.ContainsNaN())return false;
+            double T=1.;
+            if(FMath::Abs(D.X)>HalfExtent.X-Inset)T=FMath::Min(T,(HalfExtent.X-Inset)/FMath::Abs(D.X));
+            if(FMath::Abs(D.Y)>HalfExtent.Y-Inset)T=FMath::Min(T,(HalfExtent.Y-Inset)/FMath::Abs(D.Y));
+            const FVector2D Edge=ScreenCenter+D*T;
+            if(!FMath::IsFinite(T)||T<=0.||Edge.ContainsNaN())return false;
+            Out=Edge;bClamped=true;return true;
+        }
     };
 }

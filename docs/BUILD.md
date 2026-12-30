@@ -238,3 +238,7 @@ python3 tools/compare_portable_races.py baseline.log candidate.log \
 ```
 
 Thresholds are optional, per-world diagnostic limits chosen for the experiment, not final balance requirements. Exit 0 means comparable (and any supplied limits satisfied), 1 invalid/incomplete or mismatched logs, 2 limits exceeded (or argument error). The Python unit tests run in portable CI. The rejected `experiment/committed-lead-forecast-20261230` branch demonstrates why per-world gates matter: seed 42 P09 improved, but seed 173 armed P10 worsened from 758 to 1,598 blocked steps and +47.341 summed finish seconds. Main keeps the prior forecast.
+
+### Off-map player marker
+
+The live minimap normally uses exact world-aligned projections. If a visible local racer leaves that map's extent, its hollow cyan marker is clamped along the true center-to-racer bearing to a seven-design-pixel inset. The legend changes to `YOU OUT`, and the ordinary heading line is suppressed until the racer re-enters. This is an edge bearing, not a position estimate or automatic route recovery. Other racer markers and static geometry are never clamped. Test at 720p and 1080p with a racer forced outside each map edge, re-entering, and respawning; check the header/footer, cloak/body-visibility behavior and world switching. Native visual verification remains pending.
