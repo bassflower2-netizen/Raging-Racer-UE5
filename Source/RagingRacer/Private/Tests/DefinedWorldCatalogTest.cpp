@@ -47,6 +47,18 @@ bool FDefinedWorldCatalogTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("Menu matches track"),Preview.Outline.Num(),GridDefinition.GetNodes().Num());
         TestTrue(TEXT("Menu direction matches +X start"),Preview.Forward.Y<-.99);
         if(!TestTrue(TEXT("Grid road"),BuildTrackRoadPlan(GridDefinition,GridRoad)))return false;
+        TArray<FDefinedTrackObstacle> Obstacles;
+        if(!TestTrue(TEXT("Map blockers use collision plan"),BuildDefinedTrackObstacles(GridDefinition,GridRoad,DefinedWorldZones(World),Obstacles)))return false;
+        TestEqual(TEXT("Menu blocker count"),Preview.Blockers.Num(),Obstacles.Num());
+        TArray<FVector> Extents=GridDefinition.GetNodes();
+        Extents.Append(GridRoad.LeftEdge);Extents.Append(GridRoad.RightEdge);
+        FMinimapProjection Map;
+        if(!TestTrue(TEXT("Full road projection"),FMinimapProjection::Build(Extents,{.5,.5},{.80,.80},Map)))return false;
+        for(int32 I=0;I<Obstacles.Num()&&I<Preview.Blockers.Num();++I)
+        {
+            FVector2D Expected;
+            TestTrue(TEXT("Blocker on actual map"),Map.Project(Obstacles[I].Center,Expected)&&Preview.Blockers[I].Equals(Expected,1.e-6));
+        }
         if(!TestTrue(TEXT("Safe start grid"),BuildDefinedStartGrid(GridDefinition,GridRoad,StartGrid)))return false;
         TestEqual(TEXT("Four distinct grid positions"),StartGrid.Num(),4);
         TestTrue(TEXT("Player position unchanged"),StartGrid[0].Equals(FVector(1600,0,120),0.01));

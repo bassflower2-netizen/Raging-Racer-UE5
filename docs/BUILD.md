@@ -209,3 +209,7 @@ Build the portable executable with the same C++20 flags as CI. Running it withou
 ```
 
 Compare the same worlds and seeds on both revisions. Each Loadout line includes driver, vehicle, placement, elapsed seconds, successful special charges on each lap, ground traps suffered and the number of 20 ms simulation steps spent detouring. Each race checks the four finishers, contact totals and charge accounting. The targeted run omits cross-world coverage checks. The portable random stream differs from Unreal, so compare seeds within the same harness and toolchain. It is a simulation with planar traffic and cannot establish native performance or final balance.
+
+### Fixed course obstacle markers
+
+Pre-race maps and the live circuit map show static collision obstacles with outlined red crosses (P09: 2 roots, P10: 3 rocks, P11: 4 meteors, P12: 4 barriers). The pre-race count includes closely spaced obstacles even if their glyphs overlap at small sizes. These are point markers, not footprint boundaries. Random pickups, rival cars and deployed traps are not included. Test a switch from P12 to P01 (no markers), then P09, and check the map, portrait and route overlay at 720p and 1080p. Native visual verification remains pending.

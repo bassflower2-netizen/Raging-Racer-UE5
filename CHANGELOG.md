@@ -780,3 +780,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-28 · Circuit preview
 - Free and career race selection now preview each course directly from its centerline, first gate and environment intervals. Green marks the start direction. Amber marks special road sections, split at bends. The caption shows lap length in metres and the terrain theme.
 - Cache only the selected circuit. Reuse the live minimap projection and keep driver art, owned vehicle controls and planet permissions independent.
+
+## 2026-12-30 · Fixed course obstacles on maps
+- Show fixed, authored collision obstacles in both race selectors and the live circuit map as outlined crosses. The selection preview derives its obstacle list from the same road/obstacle builder as gameplay and fits the full road. The live map uses the active race's existing obstacle data.
+- Show the number of fixed blockers in pre-race previews and a legend in the live map on affected worlds. No change to collisions, random pickups, AI, career progression or deployed weapon hazards.

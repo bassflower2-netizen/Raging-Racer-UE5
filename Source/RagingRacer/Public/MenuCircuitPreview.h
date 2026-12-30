@@ -1,6 +1,6 @@
 #pragma once
 #include "DefinedWorldCatalog.h"
-#include "DefinedEnvironmentZones.h"
+#include "DefinedTrackObstacles.h"
 #include "MinimapProjection.h"
 
 namespace RagingRacer
@@ -17,6 +17,7 @@ namespace RagingRacer
         FString World;
         TArray<FVector2D> Outline;
         TArray<FZoneStroke> Strokes;
+        TArray<FVector2D> Blockers;
         FVector2D Start=FVector2D::ZeroVector,Forward=FVector2D::ZeroVector;
         int32 LengthMeters=0;
 
@@ -47,7 +48,11 @@ namespace RagingRacer
             FMenuCircuitPreview Next;
             Next.World=Id;
             const bool Valid=Next.Build();
-            if(!Valid)Next.Outline=TArray<FVector2D>{};
+            if(!Valid)
+            {
+                Next=FMenuCircuitPreview{};
+                Next.World=Id;
+            }
             *this=MoveTemp(Next);
             return Valid;
         }
@@ -58,8 +63,23 @@ namespace RagingRacer
             if(!ResolveDefinedWorld(World,Track))return false;
             const auto& Nodes=Track.GetNodes();
             const auto Zones=DefinedWorldZones(World);
+            FTrackRoadPlan Road;
+            TArray<FDefinedTrackObstacle> Obstacles;
+            if(!ValidateDefinedZones(Track,Zones)||!BuildTrackRoadPlan(Track,Road)||
+               !BuildDefinedTrackObstacles(Track,Road,Zones,Obstacles))return false;
+            // Fit the whole road just like the live minimap, not only its
+            // centreline: an outer-edge blocker must not disappear or clip.
+            TArray<FVector> Extents=Nodes;
+            Extents.Append(Road.LeftEdge);
+            Extents.Append(Road.RightEdge);
             FMinimapProjection Map;
-            if(!ValidateDefinedZones(Track,Zones)||!FMinimapProjection::Build(Nodes,{.5,.5},{.80,.80},Map))return false;
+            if(!FMinimapProjection::Build(Extents,{.5,.5},{.80,.80},Map))return false;
+            for(const auto& Obstacle:Obstacles)
+            {
+                FVector2D Point;
+                if(!Map.Project(Obstacle.Center,Point))return false;
+                Blockers.Add(Point);
+            }
             LengthMeters=FMath::RoundToInt(Track.GetLength()/100.);
             FVector Gate,Tangent;
             double Width;

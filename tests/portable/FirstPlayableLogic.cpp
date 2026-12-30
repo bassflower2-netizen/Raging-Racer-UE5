@@ -1921,8 +1921,29 @@ void CheckMenuCircuitPreview()
         CHECK(Preview.LengthMeters==FMath::RoundToInt(D.GetLength()/100.));
         CHECK(Inside(Preview.Start)&&Preview.Forward.Y<-.99);
         CHECK(FString(Preview.Terrain())!=TEXT("--"));
+        // Compare against the actual collision plan, with the same outer-road
+        // fit as in the race HUD. P09-P12 have fixed blockers; P01-P08 do not.
+        const int32 Counts[]={0,0,0,0,0,0,0,0,2,3,4,4};
+        FTrackRoadPlan Road;
+        TArray<FDefinedTrackObstacle> Obstacles;
+        CHECK(BuildTrackRoadPlan(D,Road));
+        CHECK(BuildDefinedTrackObstacles(D,Road,DefinedWorldZones(Id),Obstacles));
+        CHECK(Preview.Blockers.Num()==Counts[I-1]&&Preview.Blockers.Num()==Obstacles.Num());
+        TArray<FVector> Extents=D.GetNodes();
+        Extents.Append(Road.LeftEdge);Extents.Append(Road.RightEdge);
+        FMinimapProjection Map;
+        CHECK(FMinimapProjection::Build(Extents,{.5,.5},{.80,.80},Map));
+        for(int32 J=0;J<Obstacles.Num();++J)
+        {
+            FVector2D Expected;
+            CHECK(Map.Project(Obstacles[J].Center,Expected));
+            CHECK(Inside(Preview.Blockers[J])&&Distance(Preview.Blockers[J],Expected)<1.e-9);
+            for(int32 K=0;K<J;++K)CHECK(Distance(Preview.Blockers[J],Preview.Blockers[K])>1.e-5);
+        }
         const auto* Cached=&Preview.Outline[0];
+        const auto* CachedBlocker=Preview.Blockers.IsEmpty()?nullptr:&Preview.Blockers[0];
         CHECK(Preview.Select(Id)&&Cached==&Preview.Outline[0]);
+        if(CachedBlocker)CHECK(CachedBlocker==&Preview.Blockers[0]);
         double Total=0.,Highlight=0.,ZoneLength=0.;
         for(int J=0;J<Preview.Outline.Num();++J)
         {
@@ -1939,8 +1960,12 @@ void CheckMenuCircuitPreview()
         CHECK(FMath::IsNearlyEqual(Distance(Preview.Start,Preview.Outline[0])/Total,
             D.GetGateDistances()[0]/D.GetLength(),1.e-6));
     }
-    CHECK(!Preview.Select(TEXT("P99"))&&Preview.Outline.IsEmpty()&&Preview.Strokes.IsEmpty());
-    CHECK(Preview.Select(TEXT("P01"))&&Preview.Strokes.IsEmpty());
+    CHECK(Preview.Select(TEXT("P01"))&&Preview.Strokes.IsEmpty()&&Preview.Blockers.IsEmpty());
+    CHECK(Preview.Select(TEXT("P12"))&&Preview.Blockers.Num()==4);
+    CHECK(!Preview.Select(TEXT("P99"))&&Preview.Outline.IsEmpty()&&Preview.Strokes.IsEmpty()&&Preview.Blockers.IsEmpty());
+    CHECK(Preview.LengthMeters==0);
+    CHECK(!Preview.Select(TEXT("P99"))&&Preview.Blockers.IsEmpty());
+    CHECK(Preview.Select(TEXT("P01"))&&Preview.Strokes.IsEmpty()&&Preview.Blockers.IsEmpty());
 }
 
 void CheckMenuChassisPreview()

@@ -172,11 +172,23 @@ void AGreyboxHUD::DrawHUD()
             Panel(RGB(V*Light),X+(Size-W)*.5f,Y+I*Size/24,W,Size/24+.3f);
         }
     };
+    const FLinearColor BlockerColor(1.f,.34f,.23f,1.f);
+    // A cross is distinguishable from the square racer markers and from
+    // highlighted terrain, even without the warning colour.
+    const auto DrawMapBlocker=[&](const FVector2D& Center,float Radius)
+    {
+        for(float Width:{3.5f,1.5f})
+            for(float Side:{-1.f,1.f})
+                DrawLine((Center.X-Radius)*Scale,(Center.Y-Side*Radius)*Scale,
+                    (Center.X+Radius)*Scale,(Center.Y+Side*Radius)*Scale,
+                    Width>2.f?FLinearColor::Black:BlockerColor,Width*Scale);
+    };
     const auto DrawCircuit=[&](const FString& World,float X,float Y,float Size)
     {
         if(!CircuitPreview.Select(World))return;
         const FLinearColor Ink(.018f,.03f,.05f,1),Accent(1.f,.62f,.14f,1);
-        Panel(Ink,X,Y,Size,Size+18);
+        const bool HasBlockers=!CircuitPreview.Blockers.IsEmpty();
+        Panel(Ink,X,Y,Size,Size+(HasBlockers?32:18));
         const auto LineOnMap=[&](const FVector2D& A,const FVector2D& B,const FLinearColor& Color,float Width)
         {
             DrawLine((X+float(A.X)*Size)*Scale,(Y+float(A.Y)*Size)*Scale,
@@ -186,6 +198,8 @@ void AGreyboxHUD::DrawHUD()
         for(int32 I=0;I<Nodes.Num();++I)
             LineOnMap(Nodes[I],Nodes[(I+1)%Nodes.Num()],FLinearColor(.54f,.69f,.82f),3.f);
         for(const auto& Stroke:CircuitPreview.Strokes)LineOnMap(Stroke.A,Stroke.B,Accent,5.f);
+        for(const auto& Point:CircuitPreview.Blockers)
+            DrawMapBlocker({X+Point.X*Size,Y+Point.Y*Size},Size<120?2.5f:3.f);
         const auto& F=CircuitPreview.Forward;
         const auto& Start=CircuitPreview.Start;
         const FVector2D Across(-F.Y,F.X);
@@ -195,6 +209,12 @@ void AGreyboxHUD::DrawHUD()
                 LineOnMap(Start-F*.05+Across*(Side*.05),Tip,Width>3.f?Ink:FLinearColor(.18f,1.f,.56f),Width);
         TextAt(FString::Printf(TEXT("%d m  |  %s"),CircuitPreview.LengthMeters,CircuitPreview.Terrain()),
             FLinearColor::White,X+6,Y+Size,Font,Size<120?.64f:.77f);
+        if(HasBlockers)
+        {
+            DrawMapBlocker({X+9.,Y+Size+23.},3.f);
+            TextAt(FString::Printf(TEXT("%d BLOCKS"),CircuitPreview.Blockers.Num()),
+                BlockerColor,X+17,Y+Size+14,Font,.64f);
+        }
     };
     const auto ActionDetails=[&](const FString& Vehicle,float X,float Y)
     {
@@ -1089,6 +1109,14 @@ void AGreyboxHUD::DrawHUD()
                 for(int32 I=1;I<RouteLine.Num();++I)
                     Segment(RouteLine[I-1],RouteLine[I],RouteColor,3.5f);
             }
+            // Use the actual race plan, not a second obstacle catalogue.
+            // Movable rivals, pickups and deployed hazards are not fixed blockers.
+            const auto& Blockers=Mode->GetTrackMapObstacles();
+            for(const auto& Obstacle:Blockers)
+            {
+                FVector2D Point;
+                if(Map.Project(Obstacle.Center,Point))DrawMapBlocker(Point,3.5f);
+            }
             if(Recovering)
             {
                 FVector2D Target;
@@ -1128,10 +1156,15 @@ void AGreyboxHUD::DrawHUD()
             for(int32 I=0;I<3;++I)Dot(Mode->GetRivalAt(I),RivalColors[I],false);
             Dot(Pawn,FLinearColor(.25f,.75f,1),true);
             TextAt(TEXT("YOU"),FLinearColor(.25f,.75f,1),MapX+12,MapY+216,Font,.75f);
-            TextAt(TEXT("AI"),FLinearColor::White,MapX+78,MapY+216,Font,.75f);
+            TextAt(TEXT("AI"),FLinearColor::White,MapX+55,MapY+216,Font,.75f);
+            if(!Blockers.IsEmpty())
+            {
+                DrawMapBlocker({MapX+86.,MapY+225.},3.f);
+                TextAt(TEXT("BLOCK"),BlockerColor,MapX+94,MapY+216,Font,.70f);
+            }
             TextAt(Recovering?TEXT("RETURN"):RouteLine.Num()>1?TEXT("ROUTE / CP"):TEXT("NEXT CP"),
                 Recovering?FLinearColor(1.f,.48f,.12f):RouteLine.Num()>1?FLinearColor(.24f,.90f,.44f):FLinearColor(1,.8f,.2f),
-                MapX+138,MapY+216,Font,.75f);
+                MapX+160,MapY+216,Font,.72f);
         }
 
         // Highlight the actual ordered checkpoint, not a decorative trigger.

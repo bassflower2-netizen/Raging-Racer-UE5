@@ -649,3 +649,9 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Circuit preview · 2026-12-28
 - [x] Preview all twelve tracks in both race selectors. Test the course bounds, actual start position, total highlighted length and preview changes.
 - [ ] Verify thumbnail text and highlighted row contrast on the 720p UE canvas with Pippo selected. Check planet, driver and vehicle switches separately.
+
+## Fixed course obstacles on maps · 2026-12-30
+- [x] Add collision-plan blocker markers to both race selectors and the live minimap, with projected positions, world-switch invalidation and four-world coverage.
+- [ ] Native UE 5.9 verification at 720p/1080p: check visibility of nearby paired P12 blockers, route and driver portrait clearance, and stale marker removal when switching to P01.
+
+- [x] Local source checks and strict C++20 portable suite passed (10,927,868 assertions; 98 added). All recorded race simulation output matched the starting revision. Six simulated map-bootstrap tests passed. Native UE remains unverified.
