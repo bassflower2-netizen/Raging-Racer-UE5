@@ -138,6 +138,21 @@ namespace RagingRacer
             return true;
         }
         const FRacerProgress* Find(const FGuid& Racer) const { return Racers.Find(Racer); }
+        // Whole laps of accepted checkpoint progress, not estimated physical
+        // distance. Positive means the rival trails the player, consistently
+        // with the signed time interval below. Do not compare an unstarted car.
+        bool ReadPlayerLapGap(const FGuid& Racer,int32& Laps) const
+        {
+            if(Phase!=ERacePhase::Running||Racer==Player||GateCount<2)return false;
+            const auto* A=Find(Racer);const auto* B=Find(Player);
+            if(!A||!B)return false;
+            const int64 P=A->Checkpoints.GetProgress(),Q=B->Checkpoints.GetProgress();
+            if(P<=0||Q<=0)return false;
+            const int64 Gap=(Q-P)/GateCount;
+            if(Gap==0)return false;
+            // Checkpoint initialization bounds the target to 1000 laps.
+            Laps=static_cast<int32>(Gap);return true;
+        }
         // Signed rival time minus player time at their last shared gate.
         // A whole lap of separation overwrites the older sample.
         bool ReadPlayerInterval(const FGuid& Racer,double& Seconds) const

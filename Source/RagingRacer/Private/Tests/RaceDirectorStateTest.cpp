@@ -1,4 +1,5 @@
 #include "RaceDirectorState.h"
+#include "RaceHUDPresentation.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRaceDirectorStateTest, "RagingRacer.Race.Director", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -32,6 +33,19 @@ bool FRaceDirectorStateTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Restart"), D.Begin({Player,Rival},Player,2,1,0));
     D.Abort();
     TestTrue(TEXT("Aborted"), D.GetPhase() == ERacePhase::Aborted);
+    TestTrue(TEXT("New lap-gap race"),D.Begin({Player,Rival},Player,3,3,0));
+    int32 Gap=99;
+    TestFalse(TEXT("No gap before either start"),D.ReadPlayerLapGap(Rival,Gap));
+    for(int32 Gate:{0,1,2,0})TestTrue(TEXT("Player progress"),D.Cross(Player,Gate,true,true));
+    TestFalse(TEXT("Unstarted rival is not treated as lapped"),D.ReadPlayerLapGap(Rival,Gap));
+    TestTrue(TEXT("Rival starts"),D.Cross(Rival,0,true,true));
+    TestTrue(TEXT("One full lap behind"),D.ReadPlayerLapGap(Rival,Gap)&&Gap==1);
+    TestEqual(TEXT("Lap gap label"),PlayerIntervalLabel(D,Rival),FString(TEXT("+1L")));
+    TestTrue(TEXT("Rival closes within one lap"),D.Cross(Rival,1,true,true));
+    TestFalse(TEXT("No full lap gap"),D.ReadPlayerLapGap(Rival,Gap));
+    TestEqual(TEXT("Time label restored"),PlayerIntervalLabel(D,Rival),FString(TEXT("0.00")));
+    D.Abort();
+    TestFalse(TEXT("Abort hides lap gap"),D.ReadPlayerLapGap(Rival,Gap));
     return true;
 }
 #endif

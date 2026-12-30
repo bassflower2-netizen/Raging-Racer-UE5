@@ -1575,9 +1575,10 @@ void CheckRaceIntervals()
 {
     const FGuid P=FGuid::NewGuid(),R=FGuid::NewGuid(),Other=FGuid::NewGuid();
     FRaceDirectorState Race;
-    double Seconds=123.;
+    double Seconds=123.;int32 LapGap=99;
     CHECK(Race.Begin({P,R},P,3,3,1.));
     CHECK(!Race.ReadPlayerInterval(R,Seconds)&&Seconds==123.);
+    CHECK(!Race.ReadPlayerLapGap(R,LapGap)&&LapGap==99);
     Race.Advance(2.);
     CHECK(Race.Cross(R,0,true,true));
     CHECK(PlayerIntervalLabel(Race,R)==TEXT("--"));
@@ -1596,8 +1597,11 @@ void CheckRaceIntervals()
     CHECK(PlayerIntervalLabel(Race,R)==TEXT("0.00"));
     for(int Gate:{0,1,2}){Race.Advance(1.);CHECK(Race.Cross(R,Gate,true,true));}
     CHECK(!Race.ReadPlayerInterval(R,Seconds));
+    CHECK(Race.ReadPlayerLapGap(R,LapGap)&&LapGap==-1&&PlayerIntervalLabel(Race,R)==TEXT("-1L"));
+    CHECK(!Race.ReadPlayerLapGap(P,LapGap)&&!Race.ReadPlayerLapGap(Other,LapGap)&&LapGap==-1);
     Race.Advance(.5);
     CHECK(Race.Cross(P,0,true,true)&&PlayerIntervalLabel(Race,R)==TEXT("-2.50"));
+    CHECK(!Race.ReadPlayerLapGap(R,LapGap)&&LapGap==-1);
     CHECK(Race.Find(R)->GateClock.Num()==3);
     Race.Abort();
     CHECK(!Race.ReadPlayerInterval(R,Seconds));
@@ -1610,6 +1614,24 @@ void CheckRaceIntervals()
     CHECK(!Race.ReadPlayerInterval(R,Seconds));
     CHECK(Race.Begin({P,R},P,65,1,0.)&&Race.Cross(P,0,true,true)&&Race.Cross(R,0,true,true));
     CHECK(!Race.ReadPlayerInterval(R,Seconds)&&Race.Find(R)->GateClock.IsEmpty());
+    Race.Abort();
+    CHECK(Race.Begin({P,R},P,3,3,0.));
+    for(int Gate:{0,1,2,0})CHECK(Race.Cross(P,Gate,true,true));
+    CHECK(!Race.ReadPlayerLapGap(R,LapGap)&&PlayerIntervalLabel(Race,R)==TEXT("--"));
+    CHECK(Race.Cross(R,0,true,true));
+    CHECK(Race.ReadPlayerLapGap(R,LapGap)&&LapGap==1&&PlayerIntervalLabel(Race,R)==TEXT("+1L"));
+    for(int Gate:{1,2,0})CHECK(Race.Cross(P,Gate,true,true));
+    CHECK(Race.ReadPlayerLapGap(R,LapGap)&&LapGap==2&&PlayerIntervalLabel(Race,R)==TEXT("+2L"));
+    CHECK(!Race.Cross(R,1,false,true)&&PlayerIntervalLabel(Race,R)==TEXT("+2L"));
+    CHECK(Race.Cross(R,1,true,true)&&PlayerIntervalLabel(Race,R)==TEXT("+1L"));
+    for(int Gate:{2,0,1})CHECK(Race.Cross(R,Gate,true,true));
+    CHECK(!Race.ReadPlayerLapGap(R,LapGap)&&PlayerIntervalLabel(Race,R)==TEXT("0.00"));
+    Race.Abort();CHECK(!Race.ReadPlayerLapGap(R,LapGap)&&PlayerIntervalLabel(Race,R)==TEXT("--"));
+    // Integer lap gap remains available even when a track exceeds split history capacity.
+    CHECK(Race.Begin({P,R},P,65,2,0.)&&Race.Cross(P,0,true,true)&&Race.Cross(R,0,true,true));
+    for(int Gate=1;Gate<65;++Gate)CHECK(Race.Cross(P,Gate,true,true));
+    CHECK(Race.Cross(P,0,true,true)&&Race.ReadPlayerLapGap(R,LapGap)&&LapGap==1);
+    CHECK(PlayerIntervalLabel(Race,R)==TEXT("+1L"));
     FRaceStandingRow Winner{1,1,3,true,128.125},Second{0,2,3,true,129.25};
     CHECK(ReadWinnerGap(Winner,Second,Seconds)&&Seconds==1.125);
     CHECK(!ReadWinnerGap(Winner,Winner,Seconds));

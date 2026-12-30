@@ -681,3 +681,8 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 ## Next native batch · 2026-12-30
 - [x] Refresh the README verification boundary and preserve the original first-playable gate as historical baseline. Add [current native playtest checklist](NEXT_NATIVE_PLAYTEST.md) with safe isolated checkout/profile, build, targeted/full smoke matrix, manual controls/HUD/AI/career and evidence requirements.
 - [ ] Execute on the owner's trusted Windows x64 UE 5.9 host and record the precise revision and actual results. Do not equate any previous portable run or owner report with current native compatibility.
+
+## Whole-lap standings gap · 2026-12-30
+- [x] Add a read-only signed gap in whole laps of accepted checkpoint progress when the last shared gate timestamp cannot be compared. Preserve existing seconds and unavailable labels; test positive, negative, multiple laps, closing the gap, unstarted/aborted and long gate counts.
+- [ ] Native visual check at 720p and 1080p and lapping/rejoining run. No rank, scoring or persistent changes.
+- [x] Strict complete portable suite passed (10,903,134 assertions, 90 added); all 532 previous result/diagnostic output lines identical excluding aggregate assertion total. Source checks passed; native UE not run.

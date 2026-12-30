@@ -51,7 +51,11 @@ namespace RagingRacer
     inline FString PlayerIntervalLabel(const FRaceDirectorState& Race,const FGuid& Id)
     {
         double Seconds=0.;
-        if(!Race.ReadPlayerInterval(Id,Seconds))return TEXT("--");
+        if(!Race.ReadPlayerInterval(Id,Seconds))
+        {
+            int32 Laps=0;
+            return Race.ReadPlayerLapGap(Id,Laps)?FString::Printf(TEXT("%+dL"),Laps):FString(TEXT("--"));
+        }
         if(FMath::Abs(Seconds)<.005)return TEXT("0.00");
         if(Seconds>=1000.)return TEXT(">999");
         if(Seconds<=-1000.)return TEXT("<-999");

@@ -242,3 +242,7 @@ Thresholds are optional, per-world diagnostic limits chosen for the experiment, 
 ### Off-map player marker
 
 The live minimap normally uses exact world-aligned projections. If a visible local racer leaves that map's extent, its hollow cyan marker is clamped along the true center-to-racer bearing to a seven-design-pixel inset. The legend changes to `YOU OUT`, and the ordinary heading line is suppressed until the racer re-enters. This is an edge bearing, not a position estimate or automatic route recovery. Other racer markers and static geometry are never clamped. Test at 720p and 1080p with a racer forced outside each map edge, re-entering, and respawning; check the header/footer, cloak/body-visibility behavior and world switching. Native visual verification remains pending.
+
+### Live whole-lap gap label
+
+The standings compare race-clock times at the last shared accepted gate when the timestamp history is comparable. When two started racers are separated by a whole lap or more of validated checkpoint progress, use an integer lap-count gap instead (`+1L` or `-1L`, relative to the player). Fractional lap position and estimated time are not inferred. The time label returns automatically when the gap shrinks enough to compare a shared passage. Unstarted racers, malformed participants, inactive/closed races and unavailable data keep `--`. Native check: lap a rival and be lapped, verify sign against rank, close the gap, and restart without stale labels; verify `GAP s/L` header and longest driver name at 720p. Actual balance and gameplay are unchanged.

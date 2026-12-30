@@ -803,3 +803,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-30 · Off-map player marker
 - Keep a visible local player's bearing when the actual position lies outside the live minimap's authored road extents. A hollow cyan marker on the inset map edge and `YOU OUT` distinguish this approximation from its exact on-map position; normal marker and heading return on re-entry. Opponent visibility, checkpoints, recovery, physics and pre-race previews remain unchanged.
+
+## 2026-12-30 · Whole-lap standings gaps
+- If the live standings have no same-passage time comparison because two started racers differ by at least one full lap of accepted checkpoint progress, show the signed integer lap gap (`+1L` trailing, `-1L` leading). Return to the time gap within one lap; leave unstarted/invalid/closed race cases unavailable. The gap column identifies seconds/laps. No change to checkpoint acceptance, rank, finish, scoring or persistence.

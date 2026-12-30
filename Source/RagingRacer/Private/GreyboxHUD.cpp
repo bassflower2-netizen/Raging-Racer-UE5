@@ -1422,7 +1422,7 @@ void AGreyboxHUD::DrawHUD()
         Panel(Dark,R.Standings.X,R.Standings.Y,R.Standings.W,R.Standings.H);
         Panel(Gold,R.Standings.X,R.Standings.Y,R.Standings.W,3);
         TextAt(TEXT("STANDINGS"),Muted,RX+12,StandingY+9,Font,.80f);
-        TextAt(TEXT("GAP s"),Muted,RX+139,StandingY+9,Font,.72f);
+        TextAt(TEXT("GAP s/L"),Muted,RX+139,StandingY+9,Font,.70f);
         TextAt(TEXT("LAP"),Muted,RX+198,StandingY+9,Font,.72f);
         for(const auto& Entry:StandingRows)
         {
