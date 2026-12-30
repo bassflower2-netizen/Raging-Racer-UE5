@@ -3228,6 +3228,53 @@ void CheckRivalCombatPolicy()
     CHECK(!PlanRivalRCSReturn(CurrentFlight,std::numeric_limits<double>::infinity(),.16,ReturnPlan));
     CHECK(!PlanRivalRCSReturn(CurrentFlight,900.,std::numeric_limits<double>::quiet_NaN(),ReturnPlan));
     CHECK(ReturnPlan.Count==0);
+    // RCS spends must account for timed nonblocking ground traps even when
+    // the racer is stationary. A distance-derived chord would have zero time.
+    for(const double Speed:{0.,120.,900.})
+    {
+        CurrentFlight.RestoreAtHeight(250.);
+        CHECK(PlanRivalRCSReturn(CurrentFlight,Speed,.16,ReturnPlan));
+        const FVector Start(0.,0.,GaleDeckZ+250.),Velocity(Speed,0.,0.);
+        int32 Queries=0;
+        CHECK(ClearRivalRCSRoute(Start,Velocity,GaleDeckZ,ReturnPlan,
+            [&](const FVector& A,const FVector& B,double Delay,double Duration)
+            {
+                CHECK(FMath::IsNearlyEqual(Delay,Queries*FRivalJumpPlan::StepSeconds));
+                CHECK(Duration==FRivalJumpPlan::StepSeconds);
+                CHECK(FMath::IsNearlyEqual(B.X-A.X,Speed*Duration,.001));
+                CHECK(B.Z<=A.Z);++Queries;return true;
+            }));
+        CHECK(Queries==ReturnPlan.Count);
+        const FVector Mine(ReturnPlan.Samples[ReturnPlan.Count-1].Distance,0.,GaleDeckZ);
+        const auto ClearOfMine=[&](const FVector& Position,double Age)
+        {
+            return ClearRivalRCSRoute(Start,Velocity,GaleDeckZ,ReturnPlan,
+                [&](const FVector& A,const FVector& B,double Delay,double Duration)
+                {return !FHazardRouteLeg(A,B,Delay,Duration).BlockedBy(Position,170.,Age);});
+        };
+        CHECK(!ClearOfMine(Mine,0.)); // arms before descent enters the trigger band
+        CHECK(!ClearOfMine(Mine,1.));
+        CHECK(ClearOfMine(Mine,11.95)); // expired before the trigger band
+        CHECK(ClearOfMine(Mine+FVector(0.,221.,0.),1.));
+        Queries=0;
+        CHECK(!ClearRivalRCSRoute(Start,Velocity,GaleDeckZ,ReturnPlan,
+            [&](const FVector&,const FVector&,double,double){return ++Queries<2;}));
+        CHECK(Queries==2);
+        auto Invalid=ReturnPlan;
+        Invalid.Samples[Invalid.Count-1].Height=1.;Queries=0;
+        CHECK(!ClearRivalRCSRoute(Start,Velocity,GaleDeckZ,Invalid,
+            [&](const FVector&,const FVector&,double,double){++Queries;return true;}));
+        CHECK(Queries==0);
+    }
+    CurrentFlight.RestoreAtHeight(1.);
+    CHECK(PlanRivalRCSReturn(CurrentFlight,0.,.16,ReturnPlan));
+    const auto LowReturnClear=[&](double Age)
+    {
+        return ClearRivalRCSRoute(FVector(0.,0.,GaleDeckZ+1.),FVector::ZeroVector,GaleDeckZ,ReturnPlan,
+            [&](const FVector& A,const FVector& B,double Delay,double Duration)
+            {return !FHazardRouteLeg(A,B,Delay,Duration).BlockedBy(FVector(0.,0.,GaleDeckZ),170.,Age);});
+    };
+    CHECK(LowReturnClear(0.)&&!LowReturnClear(1.));
     // Anchor selection is based on the same effective surface factor used
     // by movement, including gravity mine exposure and invalid fields.
     for(double Gravity:{.25,.5,1.,2.5,3.})
@@ -4786,7 +4833,14 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 FRivalJumpPlan Plan;
                 if(C.Actions.CanActivate(EActionSlot::Special)&&C.Effects.CanStart(EActionSlot::Special,Context)&&
                     PlanRivalRCSReturn(C.Jump,C.Drive.GetVelocity().Size2D(),LunarGravity,Plan)&&
-                    C.TrySpecial())
+                    ClearRivalRCSRoute(C.P,C.Drive.GetVelocity(),GaleDeckZ,Plan,
+                        [&](const FVector& A,const FVector& B,double Delay,double Duration)
+                        {
+                            const FHazardRouteLeg Leg(A,B,Delay,Duration);
+                            for(const auto& Trap:Traps)
+                                if(!Trap.Used && &Cars[Trap.Source]!=&C&&Leg.BlockedBy(Trap.P,Trap.Impact.Radius,Trap.Age))return false;
+                            return true;
+                        })&&C.TrySpecial())
                 {
                     CHECK(C.Effects.Start(EActionSlot::Special,Context));C.RCSReturn=true;++ReturnUses;
                 }

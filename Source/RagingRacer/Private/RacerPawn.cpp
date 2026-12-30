@@ -1290,7 +1290,8 @@ ARacerPawn* ARacerPawn::FindPrototypeTarget(bool bRear, FVector& OutEndpoint) co
 }
 
 void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance,
-    bool bAllowAcceleration,double PlannedSpeedCap,bool bCompetingManeuver)
+    bool bAllowAcceleration,double PlannedSpeedCap,bool bCompetingManeuver,
+    const TArray<TWeakObjectPtr<AGreyboxHazard>>& StepHazards)
 {
     using namespace RagingRacer;
     if (HasAuthority() && bDriveEligible && ActiveVehicleId==TEXT("V07"))
@@ -1339,26 +1340,22 @@ void ARacerPawn::ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command
             const FVector Start=GetActorLocation();
             FRivalJumpPlan Plan;
             const double Speed=PlanarVelocity.Size2D();
-            bool bClear=!Start.ContainsNaN() && !PlanarVelocity.ContainsNaN() &&
-                PlanRivalRCSReturn(Jump,Speed,Gravity,Plan);
-            const FVector Direction=Speed>0.?PlanarVelocity/Speed:FVector::ZeroVector;
-            FVector Previous=Start;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalRCSReturn),false,this);
             FCollisionObjectQueryParams Objects;
             Objects.AddObjectTypesToQuery(ECC_Pawn);
             Objects.AddObjectTypesToQuery(ECC_WorldStatic);
             Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
             const auto Hull=FCollisionShape::MakeSphere(110);
-            for(int32 I=0;bClear && I<Plan.Count;++I)
-            {
-                const auto& Sample=Plan.Samples[I];
-                FVector Next=Start+Direction*Sample.Distance;
-                Next.Z=GaleDeckZ+Sample.Height;
-                FHitResult ReturnHit;
-                bClear=!Next.ContainsNaN() && !GetWorld()->SweepSingleByObjectType(ReturnHit,Previous,Next,
-                    FQuat::Identity,Objects,Hull,Query);
-                Previous=Next;
-            }
+            const bool bClear=PlanRivalRCSReturn(Jump,Speed,Gravity,Plan)&&
+                ClearRivalRCSRoute(Start,PlanarVelocity,GaleDeckZ,Plan,
+                    [&](const FVector& A,const FVector& B,double Delay,double Duration)
+                    {
+                        const FHazardRouteLeg Leg(A,B,Delay,Duration);
+                        for(const auto& Entry:StepHazards)
+                            if(const auto* Hazard=Entry.Get();Hazard&&Hazard->BlocksRivalManeuver(this,Leg))return false;
+                        FHitResult ReturnHit;
+                        return !GetWorld()->SweepSingleByObjectType(ReturnHit,A,B,FQuat::Identity,Objects,Hull,Query);
+                    });
             if(bClear)RequestSelfAction(EActionSlot::Special);
         }
         return;

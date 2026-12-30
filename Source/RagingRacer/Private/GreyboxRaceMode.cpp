@@ -1192,7 +1192,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         Rival->GetActionCharges(EActionSlot::Special),Progress->Checkpoints.GetCompletedLaps(),3,
         Director.GetRank(RacerId),GetParticipantCount(),HealthFraction);
     Rival->ConsiderAISpecial(Command,ForwardClearance,bAllowAcceleration&&!Brain.IsMotionRecovering()&&bAccelerationCharge,EffectiveTuning.MaxSpeed,
-        bCompetingManeuver||!bVerticalCorridorClear);
+        bCompetingManeuver||!bVerticalCorridorClear,StepHazards);
     // V03 braking defense is already evaluated inside ConsiderAISpecial.
     return Command;
 }

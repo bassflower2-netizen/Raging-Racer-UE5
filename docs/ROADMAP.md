@@ -655,3 +655,9 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [ ] Native UE 5.9 verification at 720p/1080p: check visibility of nearby paired P12 blockers, route and driver portrait clearance, and stale marker removal when switching to P01.
 
 - [x] Local source checks and strict C++20 portable suite passed (10,927,868 assertions; 98 added). All recorded race simulation output matched the starting revision. Six simulated map-bootstrap tests passed. Native UE remains unverified.
+
+## AI RCS return safety · 2026-12-30
+- [x] Share timed return sample traversal with portable tests; query the current race-step hazards before optional V11 rapid descent. Preserve existing native sweeps and player action.
+- [x] Source checks; strict portable complete suite 10,928,011 assertions (+143); seed 17 four V11 grids 1,125,334 assertions. All recorded race simulation outputs unchanged from previous revision.
+- [ ] Native verification: compare actual landings, collision interruption and trap arming/expiry, no automatic immunity or guarantee of safe natural descent.
+- [ ] Next: investigate passing commitment losing its selected lead as lateral separation increases.

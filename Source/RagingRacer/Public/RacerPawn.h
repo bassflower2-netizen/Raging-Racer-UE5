@@ -26,6 +26,7 @@
 
 namespace RagingRacer { struct FRearHazardImpact; }
 class ARacerPawn;
+class AGreyboxHazard;
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FConfirmedRacerKill, ARacerPawn*, ARacerPawn*, uint64);
 
 class USphereComponent;
@@ -84,7 +85,8 @@ public:
     void DiscardPendingCollisionDamage();
     RagingRacer::FArcadeDriveTuning GetEffectiveDriveTuning() const;
     void ConsiderAISpecial(const RagingRacer::FArcadeDriveInput& Command, double ForwardClearance,
-        bool bAllowAcceleration,double PlannedSpeedCap,bool bCompetingManeuver=false);
+        bool bAllowAcceleration,double PlannedSpeedCap,bool bCompetingManeuver,
+        const TArray<TWeakObjectPtr<AGreyboxHazard>>& StepHazards);
     void PollLocalActions();
     bool RequestForwardWeapon();
     bool RequestRearWeapon(bool* PlacementBlocked=nullptr);

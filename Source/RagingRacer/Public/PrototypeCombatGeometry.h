@@ -280,6 +280,10 @@ namespace RagingRacer
         FHazardRouteLeg(const FVector& Position,const FVector& From,const FVector& To,double Speed)
             : A(From),B(To),Delay(HazardRouteTravelSeconds(Position,From,Speed)),
               Travel(HazardRouteTravelSeconds(From,To,Speed)) {}
+        // Sampled flight can have zero planar movement but still consumes
+        // real simulation time. Do not infer its timing from XY distance.
+        FHazardRouteLeg(const FVector& From,const FVector& To,double StartSeconds,double Duration)
+            : A(From),B(To),Delay(StartSeconds),Travel(Duration) {}
         bool BlockedBy(const FVector& Hazard,double Radius,double Age) const
         {
             // Reject distant traps relative to this leg, not the current
@@ -287,7 +291,7 @@ namespace RagingRacer
             const double R=Radius+HazardRouteSafetyMargin;
             if(Hazard.X<FMath::Min(A.X,B.X)-R||Hazard.X>FMath::Max(A.X,B.X)+R||
                 Hazard.Y<FMath::Min(A.Y,B.Y)-R||Hazard.Y>FMath::Max(A.Y,B.Y)+R)return false;
-            return Age>=0.&&Radius>0.&&HazardBlocksRouteChord(Hazard,A,B,R,Age+Delay,Travel);
+            return FMath::IsFinite(Delay)&&Delay>=0.&&Age>=0.&&Radius>0.&&HazardBlocksRouteChord(Hazard,A,B,R,Age+Delay,Travel);
         }
     };
 

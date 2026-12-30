@@ -1,4 +1,6 @@
 #include "RubiconRules.h"
+#include "PrototypeCombatGeometry.h"
+#include "GaleCombatRules.h"
 #include "GreyboxCourse.h"
 #include "DefinedWorldCatalog.h"
 #include "DefinedTrackObstacles.h"
@@ -39,6 +41,21 @@ bool FRubiconRulesTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Respawn descends to deck"),Jump.IsAirborne());
     Jump.RestoreAtHeight(0);
     TestFalse(TEXT("Ground respawn not airborne"),Jump.IsAirborne());
+    // Stationary emergency return: a trap can arm during vertical descent.
+    Jump.RestoreAtHeight(250.);
+    FRivalJumpPlan ReturnPlan;
+    if(!TestTrue(TEXT("Stationary RCS plan"),PlanRivalRCSReturn(Jump,0.,.16,ReturnPlan)))return false;
+    const FVector ReturnStart(0.,0.,GaleDeckZ+250.);
+    const auto ClearWithAge=[&](double Age)
+    {
+        return ClearRivalRCSRoute(ReturnStart,FVector::ZeroVector,GaleDeckZ,ReturnPlan,
+            [&](const FVector& A,const FVector& B,double Delay,double Duration)
+            {return !FHazardRouteLeg(A,B,Delay,Duration).BlockedBy(FVector(0.,0.,GaleDeckZ),170.,Age);});
+    };
+    TestFalse(TEXT("Trap arms during return"),ClearWithAge(0.));
+    TestFalse(TEXT("Armed trap blocks return"),ClearWithAge(1.));
+    TestTrue(TEXT("Expired before contact"),ClearWithAge(11.95));
+    TestTrue(TEXT("Prediction preserves airborne state"),Jump.IsAirborne()&&Jump.GetHeight()==250.);
     const auto D=MakeRubiconPrototype();
     const auto DefinedZones=DefinedWorldZones(TEXT("P10"));
     FTrackRoadPlan Road;

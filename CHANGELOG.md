@@ -784,3 +784,7 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-30 · Fixed course obstacles on maps
 - Show fixed, authored collision obstacles in both race selectors and the live circuit map as outlined crosses. The selection preview derives its obstacle list from the same road/obstacle builder as gameplay and fits the full road. The live map uses the active race's existing obstacle data.
 - Show the number of fixed blockers in pre-race previews and a legend in the live map on affected worlds. No change to collisions, random pickups, AI, career progression or deployed weapon hazards.
+
+## 2026-12-30 · AI RCS return hazard checks
+- Zero-G Striker rivals now check the sampled rapid-descent trajectory against the current fixed-step ground-trap registry as well as native collision sweeps. Actual sample arrival times cover stationary and moving descents; no change to the player action or damage rules.
+- Portable regressions cover traps arming mid-flight, expiry, lateral clearance, substep continuity and invalid plans. The default complete race suite and seed 17 on the four V11 grids retain identical simulation logs.

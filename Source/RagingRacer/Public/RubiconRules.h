@@ -139,6 +139,42 @@ namespace RagingRacer
         Out=Candidate;
         return true;
     }
+    // Use sampled flight time for a rapid return, including a vertical
+    // descent at zero planar speed. The consumer checks each chord against
+    // collision and timed hazard triggers before allowing a charge spend.
+    template<typename ClearSegment>
+    inline bool ClearRivalRCSRoute(const FVector& Start,const FVector& PlanarVelocity,double Deck,
+        const FRivalJumpPlan& Plan,ClearSegment&& Clear)
+    {
+        if(Start.ContainsNaN()||PlanarVelocity.ContainsNaN()||FMath::Abs(PlanarVelocity.Z)>.001||
+            !FMath::IsFinite(Deck)||Plan.Count<=0||Plan.Count>FRivalJumpPlan::MaxSamples)return false;
+        const double Speed=PlanarVelocity.Size2D();
+        if(!FMath::IsFinite(Speed))return false;
+        const FVector Direction=Speed>0.?PlanarVelocity/Speed:FVector::ZeroVector;
+        // Validate the entire input before issuing any queries.
+        double PreviousHeight=Start.Z-Deck;
+        if(!FMath::IsFinite(PreviousHeight)||PreviousHeight<0.||PreviousHeight>250.001)return false;
+        for(int32 I=0;I<Plan.Count;++I)
+        {
+            const auto& Sample=Plan.Samples[I];
+            if(!FMath::IsFinite(Sample.Distance)||!FMath::IsFinite(Sample.Height)||
+                !FMath::IsNearlyEqual(Sample.Distance,Speed*FRivalJumpPlan::StepSeconds*(I+1),.01)||
+                Sample.Height<0.||Sample.Height>PreviousHeight+.001||
+                (Start+Direction*Sample.Distance).ContainsNaN())return false;
+            PreviousHeight=Sample.Height;
+        }
+        if(PreviousHeight!=0.)return false;
+        FVector Previous=Start;
+        for(int32 I=0;I<Plan.Count;++I)
+        {
+            const auto& Sample=Plan.Samples[I];
+            FVector Next=Start+Direction*Sample.Distance;
+            Next.Z=Deck+Sample.Height;
+            if(!Clear(Previous,Next,I*FRivalJumpPlan::StepSeconds,FRivalJumpPlan::StepSeconds))return false;
+            Previous=Next;
+        }
+        return true;
+    }
     inline double LandingDamage(double Speed,double Resistance)
     {
         if (!FMath::IsFinite(Speed)||!FMath::IsFinite(Resistance)||Resistance<0||Resistance>1) return 0;

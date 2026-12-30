@@ -213,3 +213,7 @@ Compare the same worlds and seeds on both revisions. Each Loadout line includes 
 ### Fixed course obstacle markers
 
 Pre-race maps and the live circuit map show static collision obstacles with outlined red crosses (P09: 2 roots, P10: 3 rocks, P11: 4 meteors, P12: 4 barriers). The pre-race count includes closely spaced obstacles even if their glyphs overlap at small sizes. These are point markers, not footprint boundaries. Random pickups, rival cars and deployed traps are not included. Test a switch from P12 to P01 (no markers), then P09, and check the map, portrait and route overlay at 720p and 1080p. Native visual verification remains pending.
+
+### AI RCS return safety
+
+V11 AI evaluates the whole sampled rapid descent against timed ground hazards, including zero planar speed, before spending its special charge. Native collision sweeps remain in place. In a native batch verify armed, arming and expiring traps near low-gravity landings, including stationary descent and an interrupted flight. A rejected voluntary return does not cancel gravity or promise a safe natural landing. Portable comparisons use constant planar velocity and do not simulate UE hull sweeps.
