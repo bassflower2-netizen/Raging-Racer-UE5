@@ -812,3 +812,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-30 · Native smoke passing trace
 - Add opt-in `RR_AI_PASS_EVENT` lines during full native race smoke only, recording world, elapsed time, stable racer/lead grid slots, side, and observed commitment start/end/change reason. Preserve the existing forecast, safety sweeps and action decisions. Ordinary interactive races do not emit these event lines.
+
+## 2026-12-30 · Compare complete portable suites
+- Add an explicit `--from-full-suite` comparison mode. Validate the full-suite completion marker and separate unarmed/armed twelve-world grids, then compare only the paired armed 48 finishers. Preserve the existing targeted-log mode and per-world thresholds. CI now also checks the parser on its own actual completed default output while preserving a failing C++ pipeline exit.

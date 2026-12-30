@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two completed --mixed runs. This is diagnostic, not native UE validation."""
+"""Compare matched portable armed races from --mixed or complete default runs."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,7 @@ from pathlib import Path
 RESULT = re.compile(r"Mixed (P\d{2}) car=(\d+) rank=(\d+) laps=(\d+) time=(\S+) blocks=(\d+) pass ticks=(\d+) pos=\S+")
 LOADOUT = re.compile(r"Loadout (V\d{2}) (D\d{2}) .*? world=(P\d{2}) seed=(-?\d+) rank=(\d+) time=(\S+) .*?")
 COMPLETE = re.compile(r"PASS: (\d+) selected mixed races, seed (-?\d+), (\d+) assertions \(diagnostic only\)")
+FULL_COMPLETE = re.compile(r"PASS: (\d+) portable C\+\+ assertions; not an Unreal build")
 VALID_PLANETS = {f"P{i:02}" for i in range(1, 13)}
 VALID_VEHICLES = {f"V{i:02}" for i in range(1, 13)}
 VALID_DRIVERS = {f"D{i:02}" for i in range(1, 13)}
@@ -111,6 +112,72 @@ def parse_run(text: str) -> Run:
     return Run(seed, worlds)
 
 
+def parse_full_armed_run(text: str) -> Run:
+    """Extract the armed 12-world matrix, never mix it with the unarmed grid."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    complete = FULL_COMPLETE.fullmatch(lines[-1]) if lines else None
+    if complete is None or int(complete.group(1)) <= 0:
+        raise ValueError("Missing final PASS marker from a complete default portable suite")
+    pairs: list[str] = []
+    seeds: set[int] = set()
+    unarmed: dict[str, dict[int, int]] = {}
+    pending: str | None = None
+
+    def finish_unarmed() -> None:
+        nonlocal pending
+        if pending is None:
+            return
+        match = RESULT.fullmatch(pending)
+        if match is None:
+            raise ValueError(f"Malformed result: {pending}")
+        world, car, rank, laps, elapsed, _, _ = match.groups()
+        car, rank, laps = map(int, (car, rank, laps))
+        if world not in VALID_PLANETS or not 1 <= car <= 4 or not 1 <= rank <= 4 or laps != 3 or number(elapsed) <= 0:
+            raise ValueError(f"Invalid unarmed finisher: {pending}")
+        grid = unarmed.setdefault(world, {})
+        if car in grid:
+            raise ValueError(f"Duplicate unpaired/unarmed car {world}/{car}")
+        grid[car] = rank
+        pending = None
+
+    for line in lines[:-1]:
+        if line.startswith("Mixed P"):
+            finish_unarmed()
+            if RESULT.fullmatch(line) is None:
+                raise ValueError(f"Malformed result: {line}")
+            pending = line
+        elif line.startswith("Loadout "):
+            match = LOADOUT.fullmatch(line)
+            if match is None or pending is None:
+                raise ValueError(f"Unexpected or malformed loadout: {line}")
+            seeds.add(int(match.group(4)))
+            pairs.extend((pending, line))
+            pending = None
+        elif line.startswith(("Mixed environment ", "Passing diagnostic ")):
+            # Both optional diagnostic lines occur between a mixed result and
+            # its armed loadout. They do not establish which grid it belongs to.
+            continue
+        else:
+            finish_unarmed()
+            if line.startswith("PASS:"):
+                raise ValueError("Multiple run summaries; compare one default invocation per file")
+    finish_unarmed()
+    if set(unarmed) != VALID_PLANETS or any(set(grid) != {1, 2, 3, 4} or set(grid.values()) != {1, 2, 3, 4} for grid in unarmed.values()):
+        raise ValueError("Expected one complete unarmed 12-world matrix in the default suite")
+    if len(seeds) != 1:
+        raise ValueError("Expected one seed across the armed matrix")
+    if len(pairs) != 2 * 4 * len(VALID_PLANETS):
+        raise ValueError("Expected 48 paired armed results in the default suite")
+    seed = next(iter(seeds))
+    # Reuse the strict paired-result validator after checking the actual full
+    # run completion marker and the separate unarmed matrix.
+    pairs.append(f"PASS: 12 selected mixed races, seed {seed}, {complete.group(1)} assertions (diagnostic only)")
+    run = parse_run("\n".join(pairs))
+    if set(run.worlds) != VALID_PLANETS:
+        raise ValueError("Expected exactly the canonical armed 12-world matrix")
+    return run
+
+
 def compare(old: Run, new: Run) -> list[Delta]:
     if old.seed != new.seed or old.worlds.keys() != new.worlds.keys():
         raise ValueError("Seed or world selection differs; comparison is invalid")
@@ -145,17 +212,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--from-full-suite", action="store_true", help="compare only the armed 12-world matrix in complete default logs")
     parser.add_argument("--max-block-increase", type=int, help="optional per-world regression gate")
     parser.add_argument("--max-seconds-increase", type=number, help="optional per-world summed time gate")
     args = parser.parse_args(argv)
     if args.max_block_increase is not None and args.max_block_increase < 0:
         parser.error("--max-block-increase must be nonnegative")
     try:
-        old, new = (parse_run(p.read_text(encoding="utf-8-sig")) for p in (args.baseline, args.candidate))
+        read = parse_full_armed_run if args.from_full_suite else parse_run
+        old, new = (read(p.read_text(encoding="utf-8-sig")) for p in (args.baseline, args.candidate))
         rows = compare(old, new)
     except (OSError, ValueError) as exc:
         print(f"Invalid comparison: {exc}", file=sys.stderr)
         return 1
+    if args.from_full_suite:
+        print("Complete default logs: armed mixed-world matrix only; unarmed and other test cases excluded from metrics.")
     print(f"Comparable portable runs: seed {old.seed}; {len(rows)} worlds; {4 * len(rows)} finishers per run")
     print(f"{'World':<7} {'Seconds old':>12} {'new':>12} {'delta':>12} {'Blocks old':>11} {'new':>8} {'delta':>8} {'Pass ticks old':>15} {'new':>8}")
     for r in [*rows, total(rows)]:

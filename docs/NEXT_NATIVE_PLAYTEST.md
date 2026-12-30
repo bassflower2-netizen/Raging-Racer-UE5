@@ -1,6 +1,6 @@
 # Next native UE 5.9 validation session · 2026-12-30
 
-**Candidate:** `6a7413c` gameplay source (or a newer explicitly recorded, trusted `main` commit). The last local complete portable result at this candidate was 10,903,044 assertions; all prior result/diagnostic output lines for the HUD-only change were unchanged. This is not a native test. The last owner-reported interactive baseline was 2026-12-16; no current native editor build, native automation report, Windows package or visual test is verified by this document. The experimental lead forecast on `experiment/committed-lead-forecast-20261230` was not merged.
+**Candidate:** `aefde13` gameplay source (or a newer explicitly recorded, trusted `main` commit). The last local complete portable result at this candidate was 10,905,752 assertions; all 532 prior result/diagnostic output lines for the latest smoke-trace/HUD-only increments were unchanged. This is not a native test. The last owner-reported interactive baseline was 2026-12-16; no current native editor build, native automation report, Windows package or visual test is verified by this document. The experimental lead forecast on `experiment/committed-lead-forecast-20261230` was not merged.
 
 ## 1. Prepare safely
 

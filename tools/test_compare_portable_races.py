@@ -6,7 +6,7 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 
-from compare_portable_races import compare, main, parse_run, regressions, total
+from compare_portable_races import compare, main, parse_full_armed_run, parse_run, regressions, total
 
 
 def fixture(seed=42, worlds=("P01", "P09"), extra_blocks=0, extra_seconds=Decimal(0)):
@@ -24,6 +24,16 @@ def fixture(seed=42, worlds=("P01", "P09"), extra_blocks=0, extra_seconds=Decima
         lines.append(f"Full seed={seed} pickups repair=0 recharge=0")
     lines.append(f"PASS: {len(worlds)} selected mixed races, seed {seed}, 100 assertions (diagnostic only)")
     return "\n".join(lines) + "\n"
+
+
+def full_fixture(seed=173, extra_blocks=0, extra_seconds=Decimal(0)):
+    worlds = tuple(f"P{i:02}" for i in range(1, 13))
+    unarmed = [line for line in fixture(seed=seed, worlds=worlds).splitlines()
+               if not line.startswith(("Loadout ", "PASS:"))]
+    armed = fixture(seed=seed, worlds=worlds, extra_blocks=extra_blocks,
+                    extra_seconds=extra_seconds).splitlines()[:-1]
+    return "\n".join(["Closed loop P01 laps=3", *unarmed, *armed,
+                      "PASS: 10000 portable C++ assertions; not an Unreal build"]) + "\n"
 
 
 class CompareRacesTests(unittest.TestCase):
@@ -64,6 +74,29 @@ class CompareRacesTests(unittest.TestCase):
             with self.subTest(case=case[:70]), self.assertRaises(ValueError):
                 parse_run(case)
 
+    def test_full_suite_armed_extraction(self):
+        old = parse_full_armed_run(full_fixture())
+        new = parse_full_armed_run(full_fixture(extra_blocks=200, extra_seconds=Decimal("0.125")))
+        rows = compare(old, new)
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(total(rows).blocks, 200)
+        self.assertEqual(total(rows).seconds, Decimal("1.500"))
+        self.assertEqual(len(regressions(rows, 100, None)), 1)
+        self.assertIn("P09", regressions(rows, 100, None)[0])
+
+    def test_full_suite_invalid_inputs(self):
+        valid = full_fixture()
+        cases = [fixture(), "\n".join(valid.splitlines()[:-1]), valid + valid,
+                 valid.replace("seed=173 rank=1", "seed=42 rank=1", 1),
+                 valid.replace("Mixed P01 car=1", "Mixed P01 car=2", 1),
+                 "\n".join(line for line in valid.splitlines() if not line.startswith("Loadout V01 D01")),
+                 "\n".join(line for line in valid.splitlines() if not line.startswith("Mixed P12 car="))]
+        for case in cases:
+            with self.subTest(case=case[:70]), self.assertRaises(ValueError):
+                parse_full_armed_run(case)
+        with self.assertRaises(ValueError):
+            parse_run(valid)
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as folder:
             old = Path(folder) / "old.log"
@@ -76,7 +109,12 @@ class CompareRacesTests(unittest.TestCase):
                 self.assertEqual(main([str(old), str(new), "--max-block-increase", "6"]), 2)
                 new.write_text(fixture(seed=43), encoding="utf-8")
                 self.assertEqual(main([str(old), str(new)]), 1)
+                old.write_text(full_fixture(), encoding="utf-8")
+                new.write_text(full_fixture(extra_blocks=7), encoding="utf-8")
+                self.assertEqual(main([str(old), str(new), "--from-full-suite"]), 0)
+                self.assertEqual(main([str(old), str(new), "--from-full-suite", "--max-block-increase", "6"]), 2)
             self.assertIn("8 finishers", stdout.getvalue())
+            self.assertIn("48 finishers", stdout.getvalue())
             self.assertIn("P09: blocks +7", stderr.getvalue())
             self.assertIn("Invalid comparison", stderr.getvalue())
 

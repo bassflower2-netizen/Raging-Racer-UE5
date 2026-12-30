@@ -254,3 +254,14 @@ The lap counter has a slim strip showing confirmed checkpoint sectors in the cur
 ### Native full-race pass diagnostics
 
 When the existing `-RRFullRaceSmoke` mode is active, `RR_AI_PASS_EVENT` log lines report actual observed commitment transitions inside AI command construction, rather than a log per fixed step. `RacerSlot=0` is the automated smoke player, 1–3 are rivals; `LeadSlot` is the selected participant (negative if unavailable); `Side` is the committed left/right side. `START` records acceptance, `END` a stopped or expired commitment, `CHANGED` an unexpected in-place identity/side transition. Reasons include route/timeout, observed clearance, missing lead, repair/guard, side/road/hazard/traffic/sweep, detour and drive recovery. These are first observed command-stage reasons, not proven root causes or successful overtakes. Lifecycle or race-close resets outside command construction may not produce an END; don't require accounting equality or invent an outcome. Interactive races do not emit these lines, and the smoke acceptance marker remains unchanged. Native log delivery is authored but unverified here; collect P09/P10/P11 logs with the next UE 5.9 batch.
+
+#### Compare full default portable logs
+
+Use `--from-full-suite` when both files are stdout from complete default portable test invocations (no `--mixed` arguments):
+
+```sh
+python3 tools/compare_portable_races.py baseline-full.log candidate-full.log \
+  --from-full-suite --max-block-increase 100 --max-seconds-increase 10
+```
+
+This mode requires the full completion marker, one complete unarmed 12-world matrix and one separately paired armed matrix (48 finishers with a shared seed and matching loadouts). It reports only the armed matrix metrics, never mixes the two grids or other test scenarios. The original targeted mode remains the default. Portable CI stores stdout using a failure-preserving pipeline, runs parser unit tests and compares that same completed output to itself as a format-compatibility check; the self-comparison is not a cross-revision balance gate. The actual recorded rejected forecast full-log comparison correctly reports P10 +840 blocks/+47.341 seconds and P08 +20.836 seconds. The latest two verified main gameplay logs compared with zero tolerance give identical per-world metrics.
