@@ -1032,17 +1032,19 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const FVector Along=bDefinedTactics?DefinedForward:(Corner-Start).GetSafeNormal2D();
     const FVector Across=FVector::CrossProduct(FVector::UpVector,Along);
     ARacerPawn* Lead=nullptr;
+    FGuid LeadId;
     double Gap=1401;
-    const auto CheckLead=[&](ARacerPawn* Other)
+    const bool bContinuingPass=Passing.GetSide()!=0;
+    const auto CheckLead=[&](ARacerPawn* Other,const FGuid& Id)
     {
         if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
         const FVector Offset=Other->GetActorLocation()-Start;
         const double G=FVector::DotProduct(Offset,Along);
-        if(G>0&&G<Gap&&FMath::Abs(FVector::DotProduct(Offset,Across))<270&&FMath::Abs(Offset.Z)<180)
-        {Gap=G;Lead=Other;}
+        if(G<Gap&&Passing.AcceptsLead(Id,G,FVector::DotProduct(Offset,Across),Offset.Z))
+        {Gap=G;Lead=Other;LeadId=Id;}
     };
-    CheckLead(PlayerRacer.Get());
-    for(const auto& Other:Rivals) CheckLead(Other.Get());
+    CheckLead(PlayerRacer.Get(),PlayerId);
+    for(int32 I=0;I<Rivals.Num()&&I<RivalIds.Num();++I)CheckLead(Rivals[I].Get(),RivalIds[I]);
     const double Remaining=bDefinedTactics?DefinedRemaining:FVector::Dist2D(Corner,Start);
     const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
     const auto& PassCourse=ActiveCourse;
@@ -1053,8 +1055,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         {
             if((Side<0?LeftClearance:RightClearance)<550) return false;
             FVector Target;
-            if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target))) return false;
-            if(HazardBlocked(Target)||TacticalTrafficBlocked(Target,Along,Lead))return false;
+            if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target,bContinuingPass):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target,bContinuingPass))) return false;
+            if(HazardBlocked(Target)||TacticalTrafficBlocked(Target,Along,bContinuingPass?nullptr:Lead))return false;
             FHitResult Hit;
             if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
             PassTarget=Target;
@@ -1066,8 +1068,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         {
             const int32 Preferred=PreferredPassingSide(LeftClearance,RightClearance,
                 FVector::DotProduct(Lead->GetActorLocation()-Start,Across));
-            if(TrySide(Preferred)){Passing.Start(Preferred);bPass=true;}
-            else if(TrySide(-Preferred)){Passing.Start(-Preferred);bPass=true;}
+            if(TrySide(Preferred)){Passing.Start(Preferred,LeadId);bPass=true;}
+            else if(TrySide(-Preferred)){Passing.Start(-Preferred,LeadId);bPass=true;}
         }
     }
     if(!bPass) Passing.Stop();

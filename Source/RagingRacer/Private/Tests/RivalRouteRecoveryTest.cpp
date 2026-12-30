@@ -21,10 +21,11 @@ bool FRivalRouteRecoveryTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Return via corner"),Wrong.Point.Equals(FVector(5000,0,120)));
     FGreyboxRivalBrain B;
     B.Initialize(0,.7);
-    B.GetPassingState().Start(1);
+    B.GetPassingState().Start(1,FGuid::NewGuid());
     B.SynchronizeRoute(0,FVector(3000,0,120));
     TestTrue(TEXT("Recovery flag"),B.IsRouteRecovering());
     TestEqual(TEXT("Passing canceled"),B.GetPassingState().GetSide(),0);
+    TestFalse(TEXT("Passing lead identity cleared"),B.GetPassingState().GetLeadId().IsValid());
     B.SynchronizeRoute(0,FVector(1500,0,120));
     TestFalse(TEXT("Recovery clears on approach"),B.IsRouteRecovering());
     return true;

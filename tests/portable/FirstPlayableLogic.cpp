@@ -3669,7 +3669,7 @@ void CheckRivals()
                 const FVector PassPosition(1600,0,120);
                 B.SetDefinedRouteTarget(FVector(4600,0,120));
                 auto& PassState=B.GetPassingState();
-                PassState.Start(1);
+                PassState.Start(1,FGuid::NewGuid());
                 CHECK(PassState.GetSide()==1);
                 const auto FastPass=B.Update(PassPosition,0,1800,.02,500,3000,3000,3000,
                     Drive,0,nullptr,&PassAim,{},nullptr,true);
@@ -3747,6 +3747,45 @@ void CheckRivals()
     CHECK(Target.Y<0);
     CHECK(MakePassingTarget(C,P,Corner,Lead,1,Target));
     CHECK(Target.Y>0);
+    // Once the passing side is reached, the selected lead has moved out of
+    // the initial 270 cm acquisition band. Do not select a different car
+    // or aim back at the racing line while the two hulls remain alongside.
+    const FGuid LeadId=FGuid::NewGuid(),OtherId=FGuid::NewGuid();
+    FRivalPassingState Commitment;
+    CHECK(Commitment.AcceptsLead(LeadId,600.,0.,0.));
+    CHECK(!Commitment.AcceptsLead(LeadId,0.,-340.,0.));
+    Commitment.Start(1,LeadId);
+    CHECK(Commitment.GetSide()==1&&Commitment.GetLeadId()==LeadId);
+    CHECK(!Commitment.AcceptsLead(OtherId,300.,0.,0.));
+    CHECK(Commitment.AcceptsLead(LeadId,0.,-340.,0.));
+    CHECK(Commitment.AcceptsLead(LeadId,-349.,-340.,0.));
+    CHECK(!Commitment.AcceptsLead(LeadId,-350.,-340.,0.));
+    CHECK(!Commitment.AcceptsLead(LeadId,0.,-340.,180.));
+    const FVector SidePosition(2500.,340.,120.),SideLead(2500.,0.,120.),SideCorner(5000.,340.,120.);
+    CHECK(!MakePassingTarget(C,SidePosition,SideCorner,SideLead,1,Target));
+    CHECK(MakePassingTarget(C,SidePosition,SideCorner,SideLead,1,Target,true));
+    CHECK(Target.X>SidePosition.X&&Target.Y==SidePosition.Y);
+    FTrackDefinition PassTrack=MakeDesertPrototype();FTrackRoadPlan PassRoad;
+    CHECK(BuildTrackRoadPlan(PassTrack,PassRoad));
+    for(double Gap:{300.,0.,-349.})
+    {
+        CHECK(DefinedPassTarget(PassRoad,SidePosition,FVector(1.,0.,0.),2500.,SideLead+FVector(Gap,0.,0.),1,Target,true));
+        CHECK(Target.X>SidePosition.X&&Target.Y==SidePosition.Y);
+    }
+    CHECK(!DefinedPassTarget(PassRoad,SidePosition,FVector(1.,0.,0.),2500.,SideLead+FVector(-350.,0.,0.),1,Target,true));
+    CHECK(!DefinedPassTarget(PassRoad,SidePosition,FVector(1.,0.,0.),1799.,SideLead,1,Target,true));
+    // If the committed opponent is lost, the cooldown prevents retargeting
+    // during the same manoeuvre. Reset and expiry discard the identity.
+    Commitment.Start(-1,OtherId);
+    CHECK(Commitment.GetSide()==1&&Commitment.GetLeadId()==LeadId);
+    Commitment.Stop();
+    CHECK(!Commitment.GetLeadId().IsValid()&&!Commitment.CanStart());
+    Commitment.Start(-1,OtherId);CHECK(Commitment.GetSide()==0);
+    Commitment.Clear();Commitment.Start(-1,OtherId);
+    CHECK(Commitment.GetLeadId()==OtherId);
+    for(int I=0;I<41;++I)Commitment.Advance(.05);
+    CHECK(!Commitment.GetLeadId().IsValid()&&Commitment.GetSide()==0);
+
     CHECK(CanDefendLine(1,.8,1000,200,3000));
     CHECK(!CanDefendLine(2,.8,1000,200,3000));
     CHECK(!CanDefendLine(1,.2,1000,200,3000));
@@ -4623,6 +4662,7 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             Passing.Advance(Dt);
             bool Pass=false;
             const FCar* Lead=nullptr;
+            const bool ContinuingPass=Passing.GetSide()!=0;
             double Gap=1401;
             if(Tactics&&Remaining>1800)
             {
@@ -4632,19 +4672,19 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     if(&Other==&C||!Active(Other)||C.Deferred||Other.Deferred)continue;
                     const auto Offset=Other.P-C.P;
                     const double G=FVector::DotProduct(Offset,Along);
-                    if(G>0&&G<Gap&&FMath::Abs(FVector::DotProduct(Offset,Across))<270){Lead=&Other;Gap=G;}
+                    if(G<Gap&&Passing.AcceptsLead(Other.Id,G,FVector::DotProduct(Offset,Across),Offset.Z)){Lead=&Other;Gap=G;}
                 }
                 const auto TrySide=[&](int Side)
                 {
                     if((Side<0?Left:Right)<550||!Lead||
-                        !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget)||
+                        !DefinedPassTarget(Road,C.P,Along,Remaining,Lead->P,Side,PassTarget,ContinuingPass)||
                         (!ClearObstacleChord(C.P,PassTarget)||HazardBlocked(PassTarget)))return false;
                     const FVector Lane=PassTarget-C.P;
                     for(const auto& Other:Cars)
                     {
                         if(&Other==&C||!Active(Other))continue;
                         if(!C.Deferred&&!Other.Deferred&&SegmentDistance(C.P,PassTarget,Other.P)<2*Radius)return false;
-                        if(&Other==Lead)continue;
+                        if(&Other==Lead&&!ContinuingPass)continue;
                         const FVector Offset=Other.P-C.P,Relative=Other.Drive.GetVelocity()-C.Drive.GetVelocity();
                         if(PassingLaneThreat(FVector::DotProduct(Offset,Along),FVector::DotProduct(Offset,Across),
                             FVector::DotProduct(Relative,Along),FVector::DotProduct(Relative,Across),
@@ -4660,8 +4700,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                         FVector::DotProduct(C.Drive.GetVelocity()-Lead->Drive.GetVelocity(),Along),Remaining))
                     {
                         const int Side=PreferredPassingSide(Left,Right,FVector::DotProduct(Lead->P-C.P,Across));
-                        if(TrySide(Side)){Passing.Start(Side);Pass=true;}
-                        else if(TrySide(-Side)){Passing.Start(-Side);Pass=true;}
+                        if(TrySide(Side)){Passing.Start(Side,Lead->Id);Pass=true;}
+                        else if(TrySide(-Side)){Passing.Start(-Side,Lead->Id);Pass=true;}
                     }
                 }
             }
@@ -4920,7 +4960,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                 }
             }
             const double A=Delta.SizeSquared2D();
-            if(A>1.e-12)
+            // Even sub-micrometre motion can cross an already touching sphere.
+            if(A>0.)
                 for(int J=0;J<4;++J)
                 {
                     if(I==J||!Active(Cars[J])||C.Deferred||Cars[J].Deferred)continue;
@@ -4930,7 +4971,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
                     const double C0=Offset.SizeSquared2D()-FMath::Square(2*Radius);
                     const double Disc=B*B-A*C0;
                     if(B>=0||Disc<0)continue;
-                    const double Contact=FMath::Max(0.,(-B-FMath::Sqrt(Disc))/A);
+                    // Rationalized smaller root avoids cancellation close to contact.
+                    const double Contact=FMath::Max(0.,C0/(-B+FMath::Sqrt(Disc)));
                     if(Contact<Hit)
                     {
                         Hit=FMath::Max(0.,Contact-1.e-7);
@@ -5078,7 +5120,8 @@ void CheckTrafficRace(bool Combat=false,bool Autonomous=false,bool AllArmed=fals
             }
         }
         for(int I=0;I<4;++I)for(int J=I+1;J<4;++J)
-            if(Active(Cars[I])&&Active(Cars[J])&&!Cars[I].Deferred&&!Cars[J].Deferred)CHECK(FVector::Dist2D(Cars[I].P,Cars[J].P)>=2*Radius-1.e-6);
+            if(Active(Cars[I])&&Active(Cars[J])&&!Cars[I].Deferred&&!Cars[J].Deferred)
+                CHECK(FVector::Dist2D(Cars[I].P,Cars[J].P)>=2*Radius-1.e-6);
     }
     std::set<int32> Ranks;
     for(int I=0;I<4;++I)

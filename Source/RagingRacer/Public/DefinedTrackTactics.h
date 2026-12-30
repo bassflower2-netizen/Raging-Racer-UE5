@@ -1,6 +1,7 @@
 #pragma once
 #include "TrackRoadGeometry.h"
 #include "ArcadeDriveState.h"
+#include "RivalPassingPolicy.h"
 namespace RagingRacer
 {
     // Tactical horizon is independent of the short steering lookahead.
@@ -102,15 +103,11 @@ namespace RagingRacer
         return Need/(1+Distance/800+2.*(1.-Alignment));
     }
     inline bool DefinedPassTarget(const FTrackRoadPlan& Road,const FVector& P,const FVector& F,
-        double Remaining,const FVector& Lead,int32 Side,FVector& Out)
+        double Remaining,const FVector& Lead,int32 Side,FVector& Out,bool Continuing=false)
     {
-        if((Side!=-1&&Side!=1)||Remaining<1800)return false;
-        const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
-        const double Gap=FVector::DotProduct(Lead-P,F);
-        const double Offset=FVector::DotProduct(Lead-P,Right)+Side*340;
-        if(Gap<=0||FMath::Abs(Offset)>650)return false;
-        const FVector T=P+F*FMath::Clamp(Gap*.65,350.0,850.0)+Right*Offset;
-        if(!DefinedTacticalChord(Road,P,T,150))return false;
+        if(!FMath::IsFinite(Remaining)||Remaining<1800)return false;
+        FVector T;
+        if(!BuildPassingLaneTarget(P,F,Lead,Side,Continuing,T)||!DefinedTacticalChord(Road,P,T,150))return false;
         Out=T;return true;
     }
     inline bool DefinedDefenseTarget(const FTrackRoadPlan& Road,const FVector& P,const FVector& F,

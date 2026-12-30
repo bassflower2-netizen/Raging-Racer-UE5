@@ -788,3 +788,8 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 ## 2026-12-30 · AI RCS return hazard checks
 - Zero-G Striker rivals now check the sampled rapid-descent trajectory against the current fixed-step ground-trap registry as well as native collision sweeps. Actual sample arrival times cover stationary and moving descents; no change to the player action or damage rules.
 - Portable regressions cover traps arming mid-flight, expiry, lateral clearance, substep continuity and invalid plans. The default complete race suite and seed 17 on the four V11 grids retain identical simulation logs.
+
+## 2026-12-30 · AI passing commitment
+- Bind a committed pass to one participant ID; keep the selected side while alongside and until the opponent is at least 350 cm behind, subject to the existing timer, road, clearance, health, traffic and hazard checks. Clear the identity on cancellation, expiry and recovery. No player or career changes.
+- Fix numerical cancellation and skipped tiny movements in the portable sphere sweep (test harness only; Unreal uses its native sweep). The existing separation assertion is unchanged.
+- Full portable regression: 10,900,068 assertions; all tests passed. Seed 42 matched-harness comparison is mixed: P01/P12 fewer blocks, P09 more; no claim of improved overtaking success or native balance.

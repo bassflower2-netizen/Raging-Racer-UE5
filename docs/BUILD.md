@@ -217,3 +217,9 @@ Pre-race maps and the live circuit map show static collision obstacles with outl
 ### AI RCS return safety
 
 V11 AI evaluates the whole sampled rapid descent against timed ground hazards, including zero planar speed, before spending its special charge. Native collision sweeps remain in place. In a native batch verify armed, arming and expiring traps near low-gravity landings, including stationary descent and an interrupted flight. A rejected voluntary return does not cancel gravity or promise a safe natural landing. Portable comparisons use constant planar velocity and do not simulate UE hull sweeps.
+
+### AI passing commitment
+
+The AI retains the original opponent ID and side through the alongside phase instead of reacquiring a new lead as soon as the opponent leaves the narrow forward detection band. The 350 cm rear release, 650 cm tracking band and existing two-second commitment are provisional. All existing safety gates remain; the committed lead also participates in the moving-traffic safety forecast. In UE, check straight passes, a third car entering the lane, a trap, a corner, a destroyed lead, and recovery. Review P09 separately before tuning balance.
+
+The portable traffic solver now tests nonzero planar displacement even below 1e-12 squared cm and uses a cancellation-resistant quadratic root. No native collision code was changed. On seed 173 P10 this corrects a sub-micrometre overlap accumulation without weakening the assertion. With the corrected solver on both revisions, four seed-42 mixed races (P01/P03/P09/P12) finished all 16 cars: baseline vs new total race-clock seconds 5632.035 vs 5611.112, block steps 697 vs 785, passing steps 1847 vs 517. P09 block steps rose 97 to 674; P01 fell 365 to 99 and P12 fell 224 to 1. Committed-step counts do not measure completed overtakes. Native validation and more targeted balance diagnostics remain necessary.

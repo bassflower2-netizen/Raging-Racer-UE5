@@ -661,3 +661,8 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] Source checks; strict portable complete suite 10,928,011 assertions (+143); seed 17 four V11 grids 1,125,334 assertions. All recorded race simulation outputs unchanged from previous revision.
 - [ ] Native verification: compare actual landings, collision interruption and trap arming/expiry, no automatic immunity or guarantee of safe natural descent.
 - [ ] Next: investigate passing commitment losing its selected lead as lateral separation increases.
+
+## AI passing commitment · 2026-12-30
+- [x] Pin lead identity, retain lane target while alongside, clear on timeout/abort/reset; preserve safety checks and author portable/native automation cases.
+- [x] Fix portable sphere-sweep numerical corner case exposed by seed 173 P10. Source and full strict portable suite passed (10,900,068 assertions); seed 173 P10 passed (332,740); four seed 42 races passed (975,930).
+- [ ] Investigate P09 block steps in the matched-solver comparison (97 → 674). Instrument pass starts, completed passes and cancellation reasons rather than treating committed ticks as success. Native overtaking, traffic and balance checks remain pending.

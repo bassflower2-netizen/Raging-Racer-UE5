@@ -12,10 +12,11 @@ bool FRivalPlanningTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Bounded scanning"),Scans>=9&&Scans<=11);
     TestFalse(TEXT("No rear probes on clear straight"),B.NeedsRearProbe(1000,3000));
     TestTrue(TEXT("Rear probes when stuck"),B.NeedsRearProbe(20,100));
-    B.GetPassingState().Start(-1);
+    B.GetPassingState().Start(-1,FGuid::NewGuid());
     B.GetDefenseState().Start(1);
     B.ResetTransientManeuvers();
     TestEqual(TEXT("Passing cleared"),B.GetPassingState().GetSide(),0);
+    TestFalse(TEXT("Passing lead identity cleared"),B.GetPassingState().GetLeadId().IsValid());
     TestEqual(TEXT("Defense cleared"),B.GetDefenseState().GetSide(),0);
     TestTrue(TEXT("Immediate rescan after reset"),B.ShouldScanPickups(.01));
     return true;

@@ -15,19 +15,40 @@ namespace RagingRacer
             FMath::IsFinite(P.PassClosing)&&FMath::IsFinite(P.PassHorizon)&&
             ClosingSpeed>=P.PassClosing&&Remaining>=P.PassHorizon;
     }
-    inline bool MakePassingTarget(const FGreyboxCourse& Course,const FVector& Position,
-        const FVector& Corner,const FVector& Lead,int32 Side,FVector& Out)
+    // Keep an already selected opponent until our hull is ahead of it.
+    // Initial acquisition retains the narrow forward-lane envelope; the
+    // committed pass can follow the same opponent alongside, not a new one.
+    inline bool PassingLeadInRange(double Gap,double Across,double Height,bool Continuing)
     {
-        if(Position.ContainsNaN()||Corner.ContainsNaN()||Lead.ContainsNaN()||(Side!=-1&&Side!=1)) return false;
-        const FVector Direction=(Corner-Position).GetSafeNormal2D();
-        if(Direction.IsNearlyZero()) return false;
+        return FMath::IsFinite(Gap)&&FMath::IsFinite(Across)&&FMath::IsFinite(Height)&&
+            FMath::Abs(Height)<180.&&Gap<1401.&&
+            (Continuing?(Gap>-350.&&FMath::Abs(Across)<=650.):(Gap>0.&&FMath::Abs(Across)<270.));
+    }
+    inline bool BuildPassingLaneTarget(const FVector& Position,const FVector& Direction,
+        const FVector& Lead,int32 Side,bool Continuing,FVector& Out)
+    {
+        if(Position.ContainsNaN()||Direction.ContainsNaN()||Lead.ContainsNaN()||(Side!=-1&&Side!=1)||
+            FMath::Abs(Direction.Z)>.001||FMath::Abs(Direction.SizeSquared2D()-1.)>.001)return false;
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Direction);
-        const double Gap=FVector::DotProduct(Lead-Position,Direction);
-        if(!FMath::IsFinite(Gap)||Gap<=0.)return false;
-        const double SideOffset=FVector::DotProduct(Lead-Position,Right)+Side*340;
-        const double Advance=FMath::Clamp(Gap*.65,350.0,850.0);
-        const FVector Target=Position+Direction*Advance+Right*SideOffset;
-        if(FMath::Abs(SideOffset)>650||!Course.IsClearRoadPosition(Target,110)) return false;
+        const FVector Relative=Lead-Position;
+        const double Gap=FVector::DotProduct(Relative,Direction);
+        const double Lateral=FVector::DotProduct(Relative,Right);
+        if(!PassingLeadInRange(Gap,Lateral,Relative.Z,Continuing))return false;
+        const double Offset=Lateral+Side*340.;
+        if(FMath::Abs(Offset)>650.)return false;
+        // Once alongside, keep a short target ahead in the existing lane.
+        const double Advance=FMath::Clamp(Gap*.65,350.,850.);
+        Out=Position+Direction*Advance+Right*Offset;
+        return !Out.ContainsNaN();
+    }
+    inline bool MakePassingTarget(const FGreyboxCourse& Course,const FVector& Position,
+        const FVector& Corner,const FVector& Lead,int32 Side,FVector& Out,bool Continuing=false)
+    {
+        if(Corner.ContainsNaN())return false;
+        const FVector Direction=(Corner-Position).GetSafeNormal2D();
+        FVector Target;
+        if(!BuildPassingLaneTarget(Position,Direction,Lead,Side,Continuing,Target)||
+            !Course.IsClearRoadPosition(Target,110))return false;
         const double Distance=FVector::Dist2D(Position,Target);
         if(!FMath::IsFinite(Distance)||Distance>3200.)return false;
         const int32 Steps=FMath::Max(1,FMath::CeilToInt(Distance/50.));
@@ -79,14 +100,23 @@ namespace RagingRacer
     class FRivalPassingState
     {
         int32 Side=0;
+        FGuid LeadId;
         double Remaining=0;
         double Cooldown=0;
     public:
-        void Clear(){Side=0;Remaining=Cooldown=0;}
+        void Clear(){Side=0;LeadId=FGuid{};Remaining=Cooldown=0;}
         int32 GetSide() const{return Side;}
+        const FGuid& GetLeadId() const{return LeadId;}
         bool CanStart() const{return Side==0&&Cooldown<=0;}
-        void Start(int32 InSide){if(CanStart()&&(InSide==-1||InSide==1)){Side=InSide;Remaining=2.0;}}
-        void Stop(){if(Side!=0){Side=0;Remaining=0;Cooldown=.6;}}
+        bool AcceptsLead(const FGuid& Id,double Gap,double Across,double Height) const
+        {
+            return Id.IsValid()&&(Side==0||Id==LeadId)&&PassingLeadInRange(Gap,Across,Height,Side!=0);
+        }
+        void Start(int32 InSide,const FGuid& Id)
+        {
+            if(CanStart()&&Id.IsValid()&&(InSide==-1||InSide==1)){Side=InSide;LeadId=Id;Remaining=2.0;}
+        }
+        void Stop(){if(Side!=0){Side=0;LeadId=FGuid{};Remaining=0;Cooldown=.6;}}
         void Advance(double Dt)
         {
             if(!FMath::IsFinite(Dt)||Dt<=0||Dt>.05) return;
