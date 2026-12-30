@@ -1,9 +1,11 @@
 # First Playable v0.1.0 — acceptance gate
 
-Status: candidate preparation, not a released or verified playable build.
-Starting source baseline: 0.0.127. Scope is one Desert development race.
-Suspend additional planet geometry work until a first real Unreal build
-and a completed local race have been observed. Preserve all career canon.
+Historical first-playable acceptance gate, starting source baseline 0.0.127
+(one Desert development race). The owner reported a playable interactive
+UE 5.9 session on 2026-12-16; later development expanded the source to all
+12 worlds. This original checklist is retained as a foundational regression,
+not current release status or a feature freeze. For the current candidate,
+see [Next native playtest](NEXT_NATIVE_PLAYTEST.md). Preserve all career canon.
 
 ## Quick start on the Windows development host
 

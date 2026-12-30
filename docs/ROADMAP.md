@@ -677,3 +677,7 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] Add an explicit hollow off-map player bearing and restore the exact marker on re-entry. Use the existing visibility gate; preserve opponent and navigation behavior. Cover all twelve road maps, 24 bearings per world, invalid input and exact on-map regression.
 - [ ] Native check at 720p/1080p for edge marker/legend clarity and re-entry/respawn, including a world switch. No gameplay or route-recovery change.
 - [x] Strict complete portable suite passed (10,903,044 assertions, 2,498 added); all 532 pre-existing result/diagnostic output lines identical after excluding assertion summary. Source checks passed; native UE not run.
+
+## Next native batch · 2026-12-30
+- [x] Refresh the README verification boundary and preserve the original first-playable gate as historical baseline. Add [current native playtest checklist](NEXT_NATIVE_PLAYTEST.md) with safe isolated checkout/profile, build, targeted/full smoke matrix, manual controls/HUD/AI/career and evidence requirements.
+- [ ] Execute on the owner's trusted Windows x64 UE 5.9 host and record the precise revision and actual results. Do not equate any previous portable run or owner report with current native compatibility.
