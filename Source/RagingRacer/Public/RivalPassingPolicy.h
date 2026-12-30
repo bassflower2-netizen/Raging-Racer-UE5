@@ -124,4 +124,19 @@ namespace RagingRacer
             if(Side!=0){Remaining-=Dt;if(Remaining<=0)Stop();}
         }
     };
+    // Read-only pass identity snapshot for opt-in native smoke diagnostics.
+    struct FPassingTraceSnapshot
+    {
+        int32 Side=0;
+        FGuid Lead;
+    };
+    enum class EPassingTraceChange:uint8 { None,Started,Ended,Changed };
+    inline FPassingTraceSnapshot ReadPassingTrace(const FRivalPassingState& State)
+    {return {State.GetSide(),State.GetLeadId()};}
+    inline EPassingTraceChange ComparePassingTrace(const FPassingTraceSnapshot& Old,const FPassingTraceSnapshot& Now)
+    {
+        if(Old.Side==0)return Now.Side==0?EPassingTraceChange::None:EPassingTraceChange::Started;
+        if(Now.Side==0)return EPassingTraceChange::Ended;
+        return Old.Side==Now.Side&&Old.Lead==Now.Lead?EPassingTraceChange::None:EPassingTraceChange::Changed;
+    }
 }

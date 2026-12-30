@@ -22,10 +22,15 @@ bool FRivalPassingPolicyTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Abort when health drops"),CanContinuePass(2500,.2,.3,1000));
     TestFalse(TEXT("Abort at emergency clearance"),CanContinuePass(2500,1,.3,349));
     FRivalPassingState S;
+    const auto IdleTrace=ReadPassingTrace(S);
     const FGuid Lead=FGuid::NewGuid(),Other=FGuid::NewGuid();
     S.Start(-1,Lead); S.Start(1,Other);
     TestEqual(TEXT("Side stable"),S.GetSide(),-1);
     TestTrue(TEXT("Selected opponent retained"),S.GetLeadId()==Lead);
+    const auto ActiveTrace=ReadPassingTrace(S);
+    TestTrue(TEXT("Trace start"),ComparePassingTrace(IdleTrace,ActiveTrace)==EPassingTraceChange::Started);
+    TestTrue(TEXT("Stable trace doesn't repeat"),ComparePassingTrace(ActiveTrace,ReadPassingTrace(S))==EPassingTraceChange::None);
+    TestTrue(TEXT("Detect unexpected identity change"),ComparePassingTrace(ActiveTrace,{-1,Other})==EPassingTraceChange::Changed);
     TestFalse(TEXT("Do not retarget during pass"),S.AcceptsLead(Other,400.,0.,0.));
     TestTrue(TEXT("Keep tracking alongside"),S.AcceptsLead(Lead,0.,340.,0.));
     TestFalse(TEXT("Release after hull clears"),S.AcceptsLead(Lead,-350.,340.,0.));
@@ -34,6 +39,7 @@ bool FRivalPassingPolicyTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("No swerve toward lead"),Out.Y==Own.Y&&Out.X>Own.X);
     for(int32 I=0;I<41;++I) S.Advance(.05);
     TestEqual(TEXT("Expires"),S.GetSide(),0);
+    TestTrue(TEXT("Trace end"),ComparePassingTrace(ActiveTrace,ReadPassingTrace(S))==EPassingTraceChange::Ended);
     TestFalse(TEXT("Expired identity cleared"),S.GetLeadId().IsValid());
     TestFalse(TEXT("Cooldown"),S.CanStart());
     for(int32 I=0;I<13;++I) S.Advance(.05);

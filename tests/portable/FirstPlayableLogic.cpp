@@ -3852,10 +3852,17 @@ void CheckRivals()
     // or aim back at the racing line while the two hulls remain alongside.
     const FGuid LeadId=FGuid::NewGuid(),OtherId=FGuid::NewGuid();
     FRivalPassingState Commitment;
+    const auto IdleTrace=ReadPassingTrace(Commitment);
+    CHECK(ComparePassingTrace(IdleTrace,IdleTrace)==EPassingTraceChange::None);
     CHECK(Commitment.AcceptsLead(LeadId,600.,0.,0.));
     CHECK(!Commitment.AcceptsLead(LeadId,0.,-340.,0.));
     Commitment.Start(1,LeadId);
     CHECK(Commitment.GetSide()==1&&Commitment.GetLeadId()==LeadId);
+    const auto ActiveTrace=ReadPassingTrace(Commitment);
+    CHECK(ComparePassingTrace(IdleTrace,ActiveTrace)==EPassingTraceChange::Started);
+    CHECK(ComparePassingTrace(ActiveTrace,ReadPassingTrace(Commitment))==EPassingTraceChange::None);
+    CHECK(ComparePassingTrace(ActiveTrace,{1,OtherId})==EPassingTraceChange::Changed);
+    CHECK(ComparePassingTrace(ActiveTrace,{-1,LeadId})==EPassingTraceChange::Changed);
     CHECK(!Commitment.AcceptsLead(OtherId,300.,0.,0.));
     CHECK(Commitment.AcceptsLead(LeadId,0.,-340.,0.));
     CHECK(Commitment.AcceptsLead(LeadId,-349.,-340.,0.));
@@ -3879,6 +3886,7 @@ void CheckRivals()
     Commitment.Start(-1,OtherId);
     CHECK(Commitment.GetSide()==1&&Commitment.GetLeadId()==LeadId);
     Commitment.Stop();
+    CHECK(ComparePassingTrace(ActiveTrace,ReadPassingTrace(Commitment))==EPassingTraceChange::Ended);
     CHECK(!Commitment.GetLeadId().IsValid()&&!Commitment.CanStart());
     Commitment.Start(-1,OtherId);CHECK(Commitment.GetSide()==0);
     Commitment.Clear();Commitment.Start(-1,OtherId);

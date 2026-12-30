@@ -691,3 +691,8 @@ No UE gameplay is confirmed yet. Godot 0.0.71 is reference, not UE completion.
 - [x] Add a read-only current-lap checkpoint-sector progress indicator using actual accepted local player progress. Test gate counts 2/3/5/8/12/16/65, reverse/offline/wrong participant attempts, lap reset and finish. No checkpoint/scoring change.
 - [ ] Native visual check at 720p/1080p, including short and long gate counts, countdown/restart and finish. Strip shows checkpoint progress, not physical distance.
 - [x] Strict complete portable suite passed (10,905,746 assertions; 2,612 added); all 532 previous result/diagnostic output lines identical except aggregate assertion total. Source checks passed; native UE pending.
+
+## Native smoke passing trace · 2026-12-30
+- [x] Add an opt-in command-stage trace of start/end/changed commitment identity and first observed reason to full native race smoke. Retain all original safety decisions; no per-tick logging in normal play. Portable/native-value tests cover trace transitions; native execution remains pending.
+- [ ] Inspect actual UE log events from P09/P10/P11 and correlate with native smoke progress and player observation. An observed clearance is not a confirmed rank overtake; lifecycle resets outside the command path may lack terminal events.
+- [x] Strict complete portable suite passed (10,905,752 assertions, 6 added); all 532 previous result/diagnostic output lines identical except aggregate assertion total. Source checks passed. Native log integration unexecuted.

@@ -27,6 +27,8 @@ After the build and generated map are ready, close the interactive session befor
 
 If these targeted worlds pass, run again without `-Worlds` for the full twelve-world matrix. Allow sufficient time per world; the default is 30 minutes per world. The native smoke checks player completion of three laps, rival advancement and accounting; it does not prove every rival completed all laps before closure or final balance.
 
+In builds with the native passing trace, retain `RR_AI_PASS_EVENT` lines from the P09/P10/P11 logs. They record command-stage transitions and first observed reasons, not confirmed rank overtakes. They may omit endings caused by resets outside the command path; absence of an END is not evidence of success or failure.
+
 ## 3. Interactive acceptance — free race first
 
 Record **PASS / FAIL / NOT RUN** separately for each item. Use free Race Setup to avoid persistent career changes; start with P01. Check at 1280×720 and, if available, 1920×1080.

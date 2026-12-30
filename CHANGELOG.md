@@ -809,3 +809,6 @@ Independent action charges, cooldowns, capped refill and inactive gating in C++;
 
 ## 2026-12-30 · Lap checkpoint progress strip
 - Add a small gold segmented checkpoint progress strip below the live lap number. It starts empty, advances only for accepted local player checkpoint sectors, resets at the next valid lap start, and fills at confirmed race finish. It does not infer sector distance or award progression. Use a proportional strip for unusually large gate counts. No physics, checkpoint, rank or save changes.
+
+## 2026-12-30 · Native smoke passing trace
+- Add opt-in `RR_AI_PASS_EVENT` lines during full native race smoke only, recording world, elapsed time, stable racer/lead grid slots, side, and observed commitment start/end/change reason. Preserve the existing forecast, safety sweeps and action decisions. Ordinary interactive races do not emit these event lines.

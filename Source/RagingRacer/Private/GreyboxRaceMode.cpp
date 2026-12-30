@@ -894,6 +894,29 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const TArray<TWeakObjectPtr<AGreyboxHazard>>& StepHazards)
 {
     using namespace RagingRacer;
+    auto& Passing=Brain.GetPassingState();
+    FPassingTraceSnapshot PassTrace=ReadPassingTrace(Passing);
+    // Opt-in native smoke only: log transitions, not every fixed-step query.
+    // A trace event is an observed commitment outcome, not a rank overtake.
+    const auto TracePass=[&](const TCHAR* Reason)
+    {
+        if(!bFullRaceSmoke)return;
+        const auto Now=ReadPassingTrace(Passing);
+        const auto Change=ComparePassingTrace(PassTrace,Now);
+        if(Change==EPassingTraceChange::None)return;
+        const auto Slot=[this](const FGuid& Id)
+        {
+            if(Id==PlayerId)return 0;
+            const int32 Index=RivalIds.IndexOfByKey(Id);
+            return Index==INDEX_NONE?INDEX_NONE:Index+1;
+        };
+        const auto& EventState=Change==EPassingTraceChange::Ended?PassTrace:Now;
+        const TCHAR* Event=Change==EPassingTraceChange::Started?TEXT("START"):
+            Change==EPassingTraceChange::Ended?TEXT("END"):TEXT("CHANGED");
+        UE_LOG(LogTemp,Display,TEXT("RR_AI_PASS_EVENT World=%s Time=%.3f RacerSlot=%d LeadSlot=%d Side=%d Event=%s Reason=%s"),
+            *ActiveWorld,Director.GetElapsed(),Slot(RacerId),Slot(EventState.Lead),EventState.Side,Event,Reason);
+        PassTrace=Now;
+    };
     // Sphere probes match the approximate pawn hull, ignore self and
     // nonblocking checkpoint markers, and see walls plus other racers.
     FCollisionQueryParams Query(SCENE_QUERY_STAT(RivalObstacle), false, Rival);
@@ -915,6 +938,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         Brain.SetDefinedRouteTarget(Aim,Recovering);
     }
     else Brain.SynchronizeRoute(Progress->Checkpoints.GetNextGate(),Start,Rival->GetVelocity().Size2D());
+    TracePass(TEXT("route"));
     FVector DefinedForward=FVector::ZeroVector;
     double DefinedRemaining=0;
     const bool bDefinedTactics=bDefinedPrototype&&!Brain.IsRouteRecovering()&&
@@ -1024,8 +1048,8 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     if(BestPickupScore<=0) CachedPickup.Reset();
     // Track the nearest slower racer ahead on this straight. Maintain a
     // selected side briefly to prevent oscillation between lanes.
-    auto& Passing=Brain.GetPassingState();
     Passing.Advance(RunningTime);
+    TracePass(TEXT("timeout"));
     FVector PassTarget;
     bool bPass=false;
     const FVector Corner=Brain.GetRouteCorner();
@@ -1035,12 +1059,16 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     FGuid LeadId;
     double Gap=1401;
     const bool bContinuingPass=Passing.GetSide()!=0;
+    bool bObservedClearance=false;
     const auto CheckLead=[&](ARacerPawn* Other,const FGuid& Id)
     {
         if(!IsValid(Other)||Other==Rival||!Other->IsDriveEligible()) return;
         const FVector Offset=Other->GetActorLocation()-Start;
         const double G=FVector::DotProduct(Offset,Along);
-        if(G<Gap&&Passing.AcceptsLead(Id,G,FVector::DotProduct(Offset,Across),Offset.Z))
+        const double Lateral=FVector::DotProduct(Offset,Across);
+        if(bFullRaceSmoke&&bContinuingPass&&Id==Passing.GetLeadId()&&G<=-350.&&G>=-1401.&&
+            FMath::Abs(Lateral)<=650.&&FMath::Abs(Offset.Z)<180.)bObservedClearance=true;
+        if(G<Gap&&Passing.AcceptsLead(Id,G,Lateral,Offset.Z))
         {Gap=G;Lead=Other;LeadId=Id;}
     };
     CheckLead(PlayerRacer.Get(),PlayerId);
@@ -1049,16 +1077,21 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     const double Closing=Lead?FVector::DotProduct(Rival->GetVelocity()-Lead->GetVelocity(),Along):0;
     const auto& PassCourse=ActiveCourse;
     const bool bUrgentRepair=PrioritizeRivalRepair(HealthFraction,bRepairSelected,BestPickupScore);
+    const TCHAR* PassReason=bRecoveringRoute?TEXT("route"):bUrgentRepair?TEXT("repair"):
+        !Lead?(bObservedClearance?TEXT("clearance"):TEXT("lead")):TEXT("guard");
     if(!bRecoveringRoute&&!bUrgentRepair&&Lead&&CanContinuePass(Remaining,HealthFraction,Strategy.PassHealth,ForwardClearance))
     {
         const auto TrySide=[&](int32 Side)
         {
-            if((Side<0?LeftClearance:RightClearance)<550) return false;
+            if((Side<0?LeftClearance:RightClearance)<550){PassReason=TEXT("side");return false;}
             FVector Target;
-            if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target,bContinuingPass):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target,bContinuingPass))) return false;
-            if(HazardBlocked(Target)||TacticalTrafficBlocked(Target,Along,bContinuingPass?nullptr:Lead))return false;
+            if(!(bDefinedPrototype?DefinedPassTarget(ActiveRoadPlan,Start,Along,Remaining,Lead->GetActorLocation(),Side,Target,bContinuingPass):MakePassingTarget(PassCourse,Start,Corner,Lead->GetActorLocation(),Side,Target,bContinuingPass)))
+            {PassReason=TEXT("road");return false;}
+            if(HazardBlocked(Target)){PassReason=TEXT("hazard");return false;}
+            if(TacticalTrafficBlocked(Target,Along,bContinuingPass?nullptr:Lead)){PassReason=TEXT("traffic");return false;}
             FHitResult Hit;
-            if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query)) return false;
+            if(GetWorld()->SweepSingleByObjectType(Hit,Start,Target,FQuat::Identity,Objects,FCollisionShape::MakeSphere(110),Query))
+            {PassReason=TEXT("sweep");return false;}
             PassTarget=Target;
             return true;
         };
@@ -1073,6 +1106,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         }
     }
     if(!bPass) Passing.Stop();
+    TracePass(bPass?TEXT("accepted"):PassReason);
     // Early one-move defensive line selection, subordinate to passing and pickups.
     auto& Defense=Brain.GetDefenseState();
     Defense.Advance(RunningTime);
@@ -1130,6 +1164,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
     if(bDetour)
     {
         Passing.Stop();Defense.Stop();bPass=false;bDefend=false;
+        TracePass(TEXT("detour"));
         BestPickupScore=0.;CachedPickup.Reset();
     }
     const auto EffectiveTuning=Rival->GetEffectiveDriveTuning();
@@ -1147,6 +1182,7 @@ RagingRacer::FArcadeDriveInput AGreyboxRaceMode::BuildAICommand(ARacerPawn* Riva
         ForwardClearance, LeftClearance, RightClearance,
         Brain.NeedsRearProbe(Rival->GetVelocity().Size(),ForwardClearance)?FMath::Min(Probe(180),FMath::Min(Probe(155),Probe(-155))):3000.0,
         EffectiveTuning, FVector::DotProduct(Rival->GetVelocity(),Rival->GetActorRightVector()),BestPickupScore>0?&PickupTarget:nullptr,bPass?&PassTarget:nullptr,Strategy,bDefend?&DefenseTarget:nullptr,bDefinedTactics,CurveLimit,StraightBoost,bDetour?&Detour.Target():nullptr);
+    TracePass(TEXT("drive_recovery"));
     // Only spend extra sweeps on a real HoverLift opportunity. A clear
     // corridor at full height is insufficient if the pawn hits the obstacle
     // while climbing. Use the actual lift rate, deck and hull geometry.
